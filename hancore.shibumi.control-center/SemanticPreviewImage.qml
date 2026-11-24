@@ -39,7 +39,7 @@ Item {
     return matches.length > 0 ? [matches[0]] : [workspacePreviewOptions[0]]
   }
   readonly property var compactPickerPreviewOptions: {
-    const configured = String(controller.imagePickerStyle || "carousel")
+    const configured = String(controller.themePickerStyle || "carousel")
     const selected = configured === "omarchy" ? "carousel" : configured
     const matches = pickerPreviewOptions.filter(function(option) {
       return option.value === selected
@@ -881,8 +881,8 @@ Item {
         controller: root.controller
         styleValue: modelData.value
         label: modelData.label
-        selectedValue: root.controller.imagePickerStyle === "omarchy"
-          ? "carousel" : root.controller.imagePickerStyle
+        selectedValue: root.controller.themePickerStyle === "omarchy"
+          ? "carousel" : root.controller.themePickerStyle
         foreground: root.foreground
         accent: root.accent
         uiScale: 0.82

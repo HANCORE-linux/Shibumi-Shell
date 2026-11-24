@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../hancore.shibumi.state/ShibumiConfig.js" as Config
+import "../hancore.shibumi.state/StateStorageModel.js" as Storage
 import "../hancore.shibumi.bar/core/V2LayoutModel.js" as V2Layout
 
 TestCase {
@@ -8,6 +9,21 @@ TestCase {
 
   function same(a, b) {
     return JSON.stringify(a) === JSON.stringify(b)
+  }
+
+  function test_pickerOverrideWrites() {
+    for (const picker of [{}, {imageStyle: "tanzaku"}, {style: "hearthstone"}]) {
+      const entry = {shibumi: {version: 1, picker: picker}}
+      const raw = JSON.stringify(entry)
+      const before = Config.normalize(entry.shibumi)
+      compare(JSON.stringify(entry), raw)
+      const after = JSON.parse(JSON.stringify(before))
+      after.picker.themeStyle = "hearthstone"
+      const stored = Storage.replacement(entry, before, Config.normalize(after))
+      compare(JSON.stringify(stored.shibumi.picker),
+        JSON.stringify(Object.assign({}, picker, {themeStyle: "hearthstone"})))
+      compare(stored.shibumi.picker.wallpaperStyle, undefined)
+    }
   }
 
   function test_configContract() {

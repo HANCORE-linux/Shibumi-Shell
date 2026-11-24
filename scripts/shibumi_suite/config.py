@@ -474,7 +474,12 @@ def select_omarchy_image_picker(config: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(picker, dict):
             picker = {}
             shibumi["picker"] = picker
-        picker["imageStyle"] = "omarchy"
+        retained = entry.setdefault("shibumiRetainedPickerStyles", {}) if entry else {}
+        for key in ("themeStyle", "wallpaperStyle"):
+            if picker.get(key) != "omarchy":
+                # Preserve absence as well as explicit choices; repeated handoffs are inert.
+                retained[key] = picker.get(key)
+                picker[key] = "omarchy"
     return result
 
 

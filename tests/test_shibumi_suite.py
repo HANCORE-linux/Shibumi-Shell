@@ -3003,17 +3003,19 @@ class SuiteLifecycleTests(unittest.TestCase):
 
     def test_deactivate_activate_restores_picker_provider(self) -> None:
         self.install()
-        for provider in ("tanzaku", "hearthstone", "omarchy"):
-            with self.subTest(provider=provider):
+        for provider, overrides, keep in [(p, o, k) for p in ("tanzaku", "hearthstone", "omarchy")
+                for o in ({}, {"themeStyle": "hearthstone", "wallpaperStyle": "omarchy"})
+                for k in (False, True)]:
+            with self.subTest(provider=provider, overrides=overrides, keep_layout=keep):
                 config = json.loads(self.paths.config_file.read_text())
-                picker = {"imageStyle": provider, "mediaStyle": "hearthstone"}
+                picker = {"imageStyle": provider, "mediaStyle": "hearthstone", **overrides}
                 state_entry(config)["shibumi"]["picker"] = picker
                 atomic_write(self.paths.config_file, encode_config(config))
                 for _ in range(2):  # An already inactive host must not overwrite memory.
-                    self.assertEqual(command_deactivate(self.args(), self.suite, self.paths, self.runtime), 0)
+                    self.assertEqual(command_deactivate(self.args(keep_layout=keep), self.suite, self.paths, self.runtime), 0)
                     inactive = json.loads(self.paths.config_file.read_text())
                     self.assertEqual(state_entry(inactive)["shibumi"]["picker"],
-                                     {**picker, "imageStyle": "omarchy"})
+                                     {**picker, "themeStyle": "omarchy", "wallpaperStyle": "omarchy"})
                 self.assertEqual(command_activate(self.args(), self.suite, self.paths, self.runtime), 0)
                 active = json.loads(self.paths.config_file.read_text())
                 self.assertEqual(state_entry(active)["shibumi"]["picker"], picker)

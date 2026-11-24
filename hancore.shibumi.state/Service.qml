@@ -581,13 +581,14 @@ Item {
     if (["omarchy", "tanzaku", "hearthstone"].indexOf(style) < 0)
       return false
     return commit(function(next) {
-      const picker = ShibumiConfig.normalize(next).picker
-      next.picker = {
-        style: picker.mediaStyle,
-        imageStyle: style,
-        mediaStyle: picker.mediaStyle
-      }
+      next.picker.imageStyle = style
     })
+  }
+
+  function setImagePickerStyleFor(mode, value) {
+    if (["theme", "wallpaper"].indexOf(mode) < 0
+        || ["omarchy", "tanzaku", "hearthstone"].indexOf(value) < 0) return false
+    return commit(function(next) { next.picker[mode + "Style"] = value })
   }
 
   function setMediaPickerStyle(value) {
@@ -595,12 +596,8 @@ Item {
     const style = candidate === "default" ? "carousel" : candidate
     if (["tanzaku", "hearthstone", "carousel"].indexOf(style) < 0) return false
     return commit(function(next) {
-      const picker = ShibumiConfig.normalize(next).picker
-      next.picker = {
-        style: style,
-        imageStyle: picker.imageStyle,
-        mediaStyle: style
-      }
+      next.picker.style = style
+      next.picker.mediaStyle = style
     })
   }
 
