@@ -11,10 +11,10 @@ Column {
   property color foreground: Commons.Color.menu.text
   property color accent: Commons.Color.menu.selectedText
   property bool motionActive: false
-  readonly property bool ready: imagePickerRepeater.count === 3
+  readonly property bool ready: themeRow.count === 3 && wallpaperRow.count === 3
     && mediaPickerRepeater.count === 3
   readonly property int previewCardCount:
-    imagePickerRepeater.count + mediaPickerRepeater.count
+    themeRow.count + wallpaperRow.count + mediaPickerRepeater.count
 
   width: parent ? parent.width : 1
   spacing: Commons.Style.space(10)
@@ -32,10 +32,16 @@ Column {
   }
 
   Separator {}
-  SectionLabel { text: "THEMES & WALLPAPERS" }
+  SectionLabel { text: "THEMES" }
+  ImagePickerRow { id: themeRow; pickerMode: "theme" }
+  SectionLabel { text: "WALLPAPERS" }
+  ImagePickerRow { id: wallpaperRow; pickerMode: "wallpaper" }
 
-  Row {
-    width: parent.width
+  component ImagePickerRow: Row {
+    id: imageRow
+    required property string pickerMode
+    readonly property int count: imagePickerRepeater.count
+    width: root.width
     spacing: Commons.Style.space(7)
 
     Repeater {
@@ -52,12 +58,13 @@ Column {
         controller: root.controller
         label: modelData.label
         styleValue: modelData.value
-        selectedValue: root.controller.imagePickerStyle
+        selectedValue: imageRow.pickerMode === "theme"
+          ? root.controller.themePickerStyle : root.controller.wallpaperPickerStyle
         foreground: root.foreground
         accent: root.accent
         uiScale: root.uiScale
         onChosen: function(styleValue) {
-          root.controller.setImagePickerStyle(styleValue)
+          root.controller.setImagePickerStyleFor(imageRow.pickerMode, styleValue)
         }
       }
     }

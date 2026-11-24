@@ -200,7 +200,8 @@ for contract in \
   'BarSurfaceSettings.qml:BAR ACCENT' \
   'WorkspaceSettingsPage.qml:VISIBLE WORKSPACES' \
   'WorkspaceSettingsPage.qml:MARKER STYLE' \
-  'PickerSettingsPage.qml:THEMES & WALLPAPERS' \
+  'PickerSettingsPage.qml:THEMES' \
+  'PickerSettingsPage.qml:WALLPAPERS' \
   'PickerSettingsPage.qml:SCREENSHOTS & VIDEOS'; do
   file=${contract%%:*}
   section=${contract#*:}
@@ -1331,7 +1332,7 @@ if rg -Fq '{ value: "red"' "$control_dir/BarSurfaceSettings.qml" \
   fail "retired pre-V1 palette choices remain"
 fi
 
-for contract in 'THEMES & WALLPAPERS' 'SCREENSHOTS & VIDEOS' \
+for contract in 'text: "THEMES"' 'text: "WALLPAPERS"' 'SCREENSHOTS & VIDEOS' \
     'value: "omarchy", label: "Omarchy · Default"'; do
   rg -Fq "$contract" "$control_dir/PickerSettingsPage.qml" \
     || fail "missing split picker setting: $contract"
@@ -1341,7 +1342,7 @@ image_picker_block=$(sed -n '/id: imagePickerRepeater/,/delegate:/p' \
 if rg -Fq 'value: "carousel"' <<<"$image_picker_block"; then
   fail "Carousel remains selectable for themes and wallpapers"
 fi
-rg -Fq 'readonly property bool ready: imagePickerRepeater.count === 3' \
+rg -Fq 'readonly property bool ready: themeRow.count === 3 && wallpaperRow.count === 3' \
   "$control_dir/PickerSettingsPage.qml" \
   || fail "theme/wallpaper picker exposes more than three choices"
 rg -U -q 'id: mediaPickerRepeater[\s\S]*model: \[\n[[:space:]]*\{ value: "carousel", label: "Carousel · Default" \},\n[[:space:]]*\{ value: "tanzaku", label: "Tanzaku" \},\n[[:space:]]*\{ value: "hearthstone", label: "Hearthstone" \}' \
