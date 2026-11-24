@@ -401,6 +401,7 @@ Item {
       windowTokens: Math.max(0, Number(provider.windowTokens) || 0),
       hourlyTokens: Math.max(0, Number(provider.hourlyTokens) || 0),
       limits: provider.limits,
+      otherAccounts: provider.otherAccounts || [],
       recentDays: provider.recentDays || [],
       models: cloneModels(provider.backend === "omarchy.agents" ? agentModels(provider.modelUsage) : provider.models),
       tierLabel: String(provider.tierLabel || "").slice(0, 512),

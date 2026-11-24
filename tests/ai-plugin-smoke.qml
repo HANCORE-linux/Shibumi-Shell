@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "ai" as Ai
+import qs.Commons as Commons
 
 ShellRoot {
   id: root
@@ -84,8 +85,49 @@ ShellRoot {
           label.value >= 1e9 && label.columnWidth > 0
           && label.implicitWidth <= label.columnWidth))
         return root.fail("daily token labels exceed their columns or compact format drifted")
-      genericProbe.start()
+      otherAccountsContract()
     })
+  }
+
+  function otherAccountsContract() {
+    const saved = agentsService.agentRecords.claude, raw = JSON.parse(codexStatusRecord(true, true))
+    raw.id = "claude"; raw.name = "Claude Code"; raw.tierLabel = "Team"
+    const windows = values => values.map((percent, i) => ({label: i ? "Weekly" : "Session (5-hour)", percent: percent, resetsAt: ""}))
+    raw.limits = windows([0.23, 0.61])
+    const active = {active: true, label: "Work", plan: "Team", limits: raw.limits}
+    const other = {active: false, label: "Personal", plan: "Pro", limits: windows([0, 0.92]), email: "private@example.test", id: "secret-id", usageStatusText: "secret-status"}
+    let stage = 0, baseline = ""
+    function next() {
+      raw.accounts = [undefined, [active], [active, other], [active, Object.assign({}, other, {stale: true, limits: windows([0, 0.92, 0.5])}), {active: false, label: "Empty", plan: "Pro", limits: []}]][stage]
+      agentsService.applyAgentRecord("claude", JSON.stringify(raw))
+      Qt.callLater(function() { Qt.callLater(function() {
+        const p = agentsService.providerFor("claude"), nodes = root.descendants(emptyAgentsPanel)
+        nodes.slice().reverse().forEach(n => { if (typeof n.forceLayout === "function") n.forceLayout() })
+        const names = nodes.filter(n => n.modelData && "stale" in n.modelData && "plan" in n.modelData)
+        const rows = nodes.filter(n => "usageColor" in n), compact = rows.filter(n => n.width < emptyAgentsPanel.contentWidth * 0.75)
+        const texts = nodes.filter(n => "text" in n).map(n => String(n.text))
+        const geometry = JSON.stringify(rows.slice(0, 2).map(n => [n.width, n.height, n.mapToItem(emptyAgentsPanel, 0, 0).y]))
+        if (!stage) baseline = geometry
+        console.log("464_ACCOUNTS", JSON.stringify({stage: stage, model: p.otherAccounts, names: names.length, rows: rows.length, compact: compact.length, geometry: geometry}))
+        if (geometry !== baseline || names.length !== (stage < 2 ? 0 : stage - 1) || rows.length !== [2, 2, 4, 5][stage]
+            || texts.some(t => /private@|secret-id|secret-status/.test(t)) || p.tierLabel !== "Team"
+            || agentsService.limitWindows(p).map(w => w.percent).join() !== "23,61"
+            || (stage >= 2 && (compact[0].value !== 0 || compact[1].value !== 92 || compact[0].y !== compact[1].y))
+            || (stage === 2 && !Qt.colorEqual(compact[1].usageColor, Commons.Color.urgent))
+            || (stage === 3 && (!compact.every(n => n.dimmed) || compact[2].y <= compact[0].y || !texts.includes("Unavailable"))))
+          return root.fail("other accounts privacy/order/rows/active geometry")
+        if (++stage < 4) return next()
+        raw.accounts = Array.from({length: 20}, () => Object.assign({}, other, {label: "x".repeat(600), plan: "y".repeat(600), limits: windows(Array(16).fill(0))}))
+        agentsService.applyAgentRecord("claude", JSON.stringify(raw))
+        const bounded = agentsService.providerFor("claude").otherAccounts
+        if (bounded.length !== 16 || !bounded.every(a => a.label.length === 512 && a.plan.length === 512 && a.limits.length === 6 && !a.email && !a.id)) return root.fail("account bounds")
+        raw.accounts = [Object.assign({}, other, {limits: windows([2])}), Object.assign({}, other, {limits: windows(Array(17).fill(0))}), null]
+        agentsService.applyAgentRecord("claude", JSON.stringify(raw))
+        if (agentsService.providerFor("claude").otherAccounts.length) return root.fail("invalid account limits")
+        agentsService.agentRecords.claude = saved; agentsService.providerRevision++; genericProbe.start()
+      }) })
+    }
+    next()
   }
 
   QtObject { id: cacheShell; property var state: null; property var bar: fakeBar; function serviceFor(_id) { return state } }

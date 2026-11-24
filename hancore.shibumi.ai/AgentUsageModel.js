@@ -117,6 +117,28 @@ function limitSnapshot(limits, index) {
   }
 }
 
+function otherAccountsSnapshot(accounts) {
+  var result = []
+  if (!Array.isArray(accounts)) return result
+  for (var i = 0; i < Math.min(accounts.length, 16); i++) {
+    var account = accounts[i]
+    if (!isPlainObject(account) || account.active !== false
+        || typeof account.label !== "string" || !Array.isArray(account.limits)
+        || account.limits.length > 16) continue
+    var limits = []
+    for (var j = 0; j < account.limits.length; j++) {
+      var limit = limitSnapshot(account.limits, j)
+      if (!limit) break
+      if (limits.length < 6) limits.push(limit)
+    }
+    if (j !== account.limits.length) continue
+    result.push({label: boundedString(account.label, ""),
+      plan: typeof account.plan === "string" ? boundedString(account.plan, "") : "",
+      stale: account.stale === true, limits: limits})
+  }
+  return result
+}
+
 function parseRecord(raw, expectedId, nowMs, nonTabRecord) {
   var text = String(raw || "")
   if (text.length === 0 || text.length > 2 * 1024 * 1024) return null
@@ -152,6 +174,7 @@ function parseRecord(raw, expectedId, nowMs, nonTabRecord) {
     providerName: boundedString(record.name, record.id),
     ready: record.ready === true,
     limits: limits,
+    otherAccounts: otherAccountsSnapshot(record.accounts),
     recentDays: (Array.isArray(record.recentDays) ? record.recentDays : [])
       .filter(day => isPlainObject(day) && typeof day.date === "string" && validTimestamp(day.date + "T00:00:00Z")
         && isNonNegativeRecordNumber(day.messageCount))
