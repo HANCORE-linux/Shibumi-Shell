@@ -297,6 +297,7 @@ Item {
     id: telemetry
     active: root.active
     nativeLiveness: liveness
+    _metadataDemand: root.sessionCount > 0
   }
 
   NetworkReachability {

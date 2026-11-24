@@ -205,6 +205,39 @@ def main() -> int:
     if forbidden.intersection(snapshot):
         raise AssertionError("private backend identity escaped telemetry")
 
+    light = module["collect_counters"]
+    fence = {"interfaceName": "eth0", "ifindex": 7, "primary": primary, "owner": ":1.7"}
+    for fault in ["none", "before", "after", "primary", "owner", "counter"]:
+        calls = []
+        def fenced_counter(iface, counter):
+            assert iface == "eth0"
+            calls.append(counter)
+            if fault == "counter" and counter == "rx_bytes": raise telemetry_error("missing")
+            return (8 if fault == "before" or fault == "after" and len(calls) > 1 else 7) if counter == "ifindex" else fake_counter(iface, counter)
+        def fenced_properties(path, interface, properties, deadline, destination):
+            assert path == module["ROOT_PATH"] and properties == [("PrimaryConnection", "o")] and destination == ":1.7"
+            calls.append("primary"); return {"PrimaryConnection": "/" if fault == "primary" else primary}
+        collect_globals.update(read_counter=fenced_counter, get_properties=fenced_properties,
+                               get_name_owner=lambda deadline: calls.append("owner") or (":1.8" if fault == "owner" else ":1.7"))
+        try:
+            if fault == "counter": expect_error(telemetry_error, lambda: light(fence)); continue
+            result = light(fence)
+            assert result["event"] == ("counters" if fault == "none" else "changed")
+            if fault == "none":
+                assert calls == ["ifindex", "rx_bytes", "tx_bytes", "ifindex", "primary", "owner"]
+                assert [result["counters"][k] for k in ["rxBytes", "txBytes"]] == [snapshot[k] for k in ["rxBytes", "txBytes"]]
+            for key, value in [("interfaceName", "../bad"), ("ifindex", 0), ("ifindex", True), ("primary", "/"), ("owner", "org.freedesktop.NetworkManager")]:
+                expect_error(telemetry_error, lambda: light(fence | {key: value}))
+        finally: collect_globals.update(originals)
+    collect_globals.update(get_name_owner=fake_owner, get_properties=fake_properties, ip_snapshot=fake_ip, read_counter=fake_counter)
+    try:
+        full_fence = {}; collect_snapshot(full_fence)
+        assert full_fence == fence | {"ifindex": 654321}
+        indices = iter([7, 8])
+        collect_globals["read_counter"] = lambda iface, key: next(indices) if key == "ifindex" else fake_counter(iface, key)
+        expect_error(telemetry_error, collect_snapshot)
+    finally: collect_globals.update(originals)
+
     owner_calls = 0
     collect_globals.update(originals)
     collect_globals["get_properties"] = fake_properties
