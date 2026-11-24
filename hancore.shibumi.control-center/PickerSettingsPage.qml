@@ -11,10 +11,12 @@ Column {
   property color foreground: Commons.Color.menu.text
   property color accent: Commons.Color.menu.selectedText
   property bool motionActive: false
-  readonly property bool ready: themeRow.count === 3 && wallpaperRow.count === 3
+  property string pickerMode: "theme"
+  onVisibleChanged: if (visible) pickerMode = "theme"
+  readonly property bool ready: imagePickerRepeater.count === 3
     && mediaPickerRepeater.count === 3
   readonly property int previewCardCount:
-    themeRow.count + wallpaperRow.count + mediaPickerRepeater.count
+    imagePickerRepeater.count + mediaPickerRepeater.count
 
   width: parent ? parent.width : 1
   spacing: Commons.Style.space(10)
@@ -32,15 +34,27 @@ Column {
   }
 
   Separator {}
-  SectionLabel { text: "THEMES" }
-  ImagePickerRow { id: themeRow; pickerMode: "theme" }
-  SectionLabel { text: "WALLPAPERS" }
-  ImagePickerRow { id: wallpaperRow; pickerMode: "wallpaper" }
+  Row {
+    spacing: Commons.Style.space(12)
+    SectionLabel {
+      text: "THEMES"
+      opacity: root.pickerMode === "theme" ? 0.58 : 0.28
+      MouseArea {
+        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+        onClicked: root.pickerMode = "theme"
+      }
+    }
+    SectionLabel {
+      text: "WALLPAPERS"
+      opacity: root.pickerMode === "wallpaper" ? 0.58 : 0.28
+      MouseArea {
+        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+        onClicked: root.pickerMode = "wallpaper"
+      }
+    }
+  }
 
-  component ImagePickerRow: Row {
-    id: imageRow
-    required property string pickerMode
-    readonly property int count: imagePickerRepeater.count
+  Row {
     width: root.width
     spacing: Commons.Style.space(7)
 
@@ -58,13 +72,13 @@ Column {
         controller: root.controller
         label: modelData.label
         styleValue: modelData.value
-        selectedValue: imageRow.pickerMode === "theme"
+        selectedValue: root.pickerMode === "theme"
           ? root.controller.themePickerStyle : root.controller.wallpaperPickerStyle
         foreground: root.foreground
         accent: root.accent
         uiScale: root.uiScale
         onChosen: function(styleValue) {
-          root.controller.setImagePickerStyleFor(imageRow.pickerMode, styleValue)
+          root.controller.setImagePickerStyleFor(root.pickerMode, styleValue)
         }
       }
     }

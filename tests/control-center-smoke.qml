@@ -15,6 +15,8 @@ ShellRoot {
   property var clickTargets: []
   property int barsRouteStep: 0
   property int iconsNoScrollStep: 0
+  property var pickerFitProbe: null
+  property bool pickerSwitchChecked: false
   property var healthFitProbe: null
   property bool healthFitOk: true
   Component { id: healthFitComponent; Control.ControlCenterPanel {} }
@@ -2274,7 +2276,7 @@ ShellRoot {
           return root.fail("Quick Bars tile did not open its existing editor")
         if (!quick.activateAction("pickers") || panel.settingsPage !== "pickers"
             || !panel.settingsPageItem || !panel.settingsPageItem.ready
-            || panel.settingsPageItem.previewCardCount !== 9
+            || panel.settingsPageItem.previewCardCount !== 6
             || !panel.showSettingsPage("quick"))
           return root.fail("Quick Pickers tile did not open its existing page")
         if (!quick.activateAction("reboot") || quick.pendingAction !== "reboot"
@@ -2333,6 +2335,24 @@ ShellRoot {
           return root.fail("V2 Icons selection requires scrolling"
             + " actual=" + panel.compactIconsSelectionPanelHeight
             + " required=" + requiredV2)
+        if (!root.pickerSwitchChecked) {
+          if (!root.pickerFitProbe) { root.pickerFitProbe = healthFitComponent.createObject(root, {anchorItem: widget, bar: fakeBar, ownerWidget: widget, stateService: stateService, healthService: panel.healthService, switchService: panel.switchService, pluginUpdateService: pluginUpdateService, open: true}); root.pickerFitProbe.showSettingsPage("pickers"); root.ticks = 0; return }
+          if (root.ticks < 4) return
+          const p = root.pickerFitProbe, page = p.settingsPageItem
+          let flick = page.parent; while (flick && !("contentHeight" in flick)) flick = flick.parent
+          console.log("464_PICKER_SWITCH", flick.contentHeight, flick.height, p.contentHeight, page.previewCardCount)
+          if (flick.contentHeight !== 335 || flick.contentHeight > flick.height || p.contentHeight !== p.fittedContentHeight(Commons.Style.space(470), Commons.Style.space(680)) || page.pickerMode !== "theme") return root.fail("Pickers 0.2.5 geometry/default drift")
+          p.setImagePickerStyleFor("theme", "hearthstone"); p.setImagePickerStyleFor("wallpaper", "omarchy")
+          const card = label => panel.findTextItem(page, label).parent, select = label => panel.findPointerItem(panel.findTextItem(page, label)).clicked(null)
+          if (!card("Hearthstone").selected) return root.fail("theme selection")
+          select("WALLPAPERS"); if (page.pickerMode !== "wallpaper" || !card("Omarchy · Default").selected) return root.fail("wallpaper switch selection")
+          card("Tanzaku").chosen("tanzaku"); if (p.themePickerStyle !== "hearthstone" || p.wallpaperPickerStyle !== "tanzaku") return root.fail("wallpaper edit isolation")
+          select("THEMES"); if (!card("Hearthstone").selected) return root.fail("theme switch selection")
+          card("Omarchy · Default").chosen("omarchy"); if (p.themePickerStyle !== "omarchy" || p.wallpaperPickerStyle !== "tanzaku") return root.fail("theme edit isolation")
+          select("WALLPAPERS"); p.showSettingsPage("quick"); p.showSettingsPage("pickers"); if (p.settingsPageItem.pickerMode !== "theme") return root.fail("picker view selection persisted")
+          p.settingsPageItem.pickerMode = "wallpaper"; p.open = false; p.open = true; p.showSettingsPage("pickers"); if (p.settingsPageItem.pickerMode !== "theme") return root.fail("picker selection survived panel reopen")
+          p.destroy(); root.pickerSwitchChecked = true
+        }
         if (!root.healthFitProbe) {
           Commons.Style.fontBaseSize = 11
           root.healthFitProbe = healthFitComponent.createObject(root, {

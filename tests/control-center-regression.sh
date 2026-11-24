@@ -1342,7 +1342,7 @@ image_picker_block=$(sed -n '/id: imagePickerRepeater/,/delegate:/p' \
 if rg -Fq 'value: "carousel"' <<<"$image_picker_block"; then
   fail "Carousel remains selectable for themes and wallpapers"
 fi
-rg -Fq 'readonly property bool ready: themeRow.count === 3 && wallpaperRow.count === 3' \
+rg -Fq 'readonly property bool ready: imagePickerRepeater.count === 3' \
   "$control_dir/PickerSettingsPage.qml" \
   || fail "theme/wallpaper picker exposes more than three choices"
 rg -U -q 'id: mediaPickerRepeater[\s\S]*model: \[\n[[:space:]]*\{ value: "carousel", label: "Carousel · Default" \},\n[[:space:]]*\{ value: "tanzaku", label: "Tanzaku" \},\n[[:space:]]*\{ value: "hearthstone", label: "Hearthstone" \}' \
