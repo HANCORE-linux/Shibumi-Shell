@@ -113,6 +113,9 @@ function replacement(entry, before, settings) {
   var originalPicker = entry.shibumi.picker || ({})
   for (var key of Object.keys(settings.picker || ({}))) {
     if (!same((before.picker || ({}))[key], settings.picker[key])) continue
+    // Pin the inherited image choice before changing its legacy media alias.
+    if (key === "imageStyle"
+        && !same((before.picker || ({})).style, settings.picker.style)) continue
     if (Object.prototype.hasOwnProperty.call(originalPicker, key))
       result.shibumi.picker[key] = copy(originalPicker[key])
     else delete result.shibumi.picker[key]

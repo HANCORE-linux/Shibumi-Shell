@@ -26,6 +26,24 @@ TestCase {
     }
   }
 
+  function test_pickerStyleIsolation() {
+    for (const picker of [undefined, {}, {imageStyle: "hearthstone"}, {style: "hearthstone"}]) {
+      for (const key of ["mediaStyle", "themeStyle", "wallpaperStyle"]) {
+        const entry = {shibumi: {version: 1, picker: picker}}
+        const before = Config.normalize(entry.shibumi)
+        const after = JSON.parse(JSON.stringify(before))
+        after.picker[key] = "tanzaku"
+        if (key === "mediaStyle") after.picker.style = "tanzaku"
+        const stored = Storage.replacement(entry, before, Config.normalize(after))
+        const actual = Config.normalize(stored.shibumi).picker
+        compare(actual[key], "tanzaku")
+        compare(actual.imageStyle, before.picker.imageStyle)
+        for (const other of ["themeStyle", "wallpaperStyle", "mediaStyle"])
+          if (other !== key) compare(actual[other] || actual.imageStyle,
+            before.picker[other] || before.picker.imageStyle)
+      }
+    }
+  }
   function test_configContract() {
     const defaults = Config.defaultConfig()
     if (defaults.version !== 1 || defaults.identityVersion !== 3)
