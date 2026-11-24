@@ -1756,11 +1756,11 @@
     },
     {
       "id": "source-0.2.6",
-      "payloadDigest": "4e614278d8d882b98701154b9d1f55ddc068b423115033e21dc8bfa59e5c7457",
+      "payloadDigest": "3885ec42513ebba654e7e3b3d7e1306c74084afd97cc4c1f08ea02a501c65cd2",
       "pluginDigests": {
         "hancore.shibumi.bar": "a2559725af6a9314871fcc7702aa2dfa761686d54aa609ddb5cb21c92beaced6",
         "hancore.shibumi.state": "48bfd3f0da619e7f3cb6fbea4d9fbbd3ef30445989a880df73f55f7680e7c93e",
-        "hancore.shibumi.control-center": "4fee1b335c11c663d0c5480a599188c155ff735a37374aee9f79c261c433e1cb",
+        "hancore.shibumi.control-center": "187b64a7ffb9788ae0859b59bec7b1279e5e497a440327696536dd03e18e8b5f",
         "hancore.shibumi.reactor": "f41d6867a91ead15409665b4bcae0768e063cb45c144f34c20a6b8f839da8b7a",
         "hancore.shibumi.telemetry": "95022eb7b36a36c33d11014ccc1ccd58e2c912edee172edcfd2e2d37a11a8a5d",
         "hancore.shibumi.power-state": "4e7db89e5a9a439055a57b717e1520002be2f3b6679481c010b6fa9d17e0ca45",
@@ -1770,7 +1770,7 @@
         "hancore.shibumi.memory": "f64bc852852ed30dab065b8fdb6d4c9450aae769eb5cb71b5b713bdf8214f6ad",
         "hancore.shibumi.cpu": "799d2025053db4b9ee15b9dd9f65e8e3638560f3c79d1d2d6146b4d71c54b047",
         "hancore.shibumi.audio": "f9381a19ccd9042a811087e9c464557f07c0e4edc742eadff804abc99ee354f2",
-        "hancore.shibumi.ai": "e5e325d6274189364b807e5ce7a4026336661baba1ce33604bc4159f6a7b9187",
+        "hancore.shibumi.ai": "ace7b344f0f2ede97d7bf55c73c9783813e141280e92ae33815aab034e64ae53",
         "hancore.shibumi.center": "de5d82fda3aec020b748e4e8872a2ec72c6bcc74b95e848ec9ec804c385f5631",
         "hancore.shibumi.media": "98c120f16a52355e71624ba619551795585f3a934ce09e092a14158bb07dd785",
         "hancore.shibumi.quick-access": "97400a853997f8d709d944eb71932b0d4011a3ec0ae2e3261d3b3e9a5942c523",
@@ -1811,7 +1811,7 @@
       ],
       "settingsStorageVersion": 1,
       "sourceRevisions": [
-        "ecf4b80303ea2642aedf59913864d590211f1e8f"
+        "2852f2382c486bc9b9dc557e28f5e3d217165441"
       ],
       "suiteVersion": "0.2.5"
     }
