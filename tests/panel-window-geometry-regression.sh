@@ -194,7 +194,7 @@ def platform_stub(path, expected_windows, expected_edges, expected_layer_lines):
             continue
         if stripped.startswith("WlrLayershell.keyboardFocus:"):
             removed += 1
-            if stripped.endswith("open"):
+            if stripped.endswith(("open", "open && !yielding")):
                 focus_indent = indentation
             continue
         filtered.append(line)
