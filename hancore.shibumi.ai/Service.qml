@@ -261,6 +261,51 @@ Item {
     return source.slice(0, slash + 1) + "providers/" + fileName
   }
 
+  property var presentationWidgets: []
+  function registerPresentation(widget) {
+    if (widget && presentationWidgets.indexOf(widget) < 0)
+      presentationWidgets = presentationWidgets.concat([widget])
+  }
+  function releasePresentation(widget) {
+    presentationWidgets = presentationWidgets.filter(item => item !== widget)
+  }
+
+  // The process-wide bar handoff gate drains the stock endpoint first.
+  IpcHandler {
+    enabled: root.presentationWidgets.length > 0 && SuiteRuntime.Runtime.visibilityIpcArmed
+      && SuiteRuntime.Runtime.visibilityBarOwner !== null
+      && suiteShell.serviceFor("hancore.shibumi.ai") === root
+    target: "omarchy.agents"
+    function open(): void { root.routePanel("summon") }
+    function close(): void { root.routePanel("hide") }
+    function show(): void { root.routePanel("summon") }
+    function hide(): void { root.routePanel("hide") }
+    function toggle(): void { root.routePanel("toggle") }
+    function refresh(): string { root.refreshAll(true); return "ok" }
+    function showAgent(id: string, shown: string): string {
+      root.setProviderShown(id, shown === "true"); return "ok"
+    }
+  }
+
+  function routePanel(action) {
+    if (suiteShell.scoped) return action === "hide"
+      ? suiteShell.hide("hancore.shibumi.ai") : suiteShell[action]("hancore.shibumi.ai", "")
+    if (!bar) return false
+    const close = action === "hide" || (action === "toggle"
+      && typeof bar.isBarWidgetOpen === "function" && bar.isBarWidgetOpen("hancore.shibumi.ai"))
+    const method = close ? "hideBarWidget" : "summonBarWidget"
+    return typeof bar[method] === "function" && bar[method]("hancore.shibumi.ai")
+  }
+
+  function setProviderShown(id, shown) {
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(id) || !stateService
+        || typeof stateService.setWidgetSetting !== "function") return false
+    const providers = copyObject(settings.providers)
+    providers[id] = copyObject(providers[id])
+    providers[id].enabled = shown
+    return stateService.setWidgetSetting("G7", "hancore.shibumi.ai", "providers", providers)
+  }
+
   function providerEnabled(id) {
     const providersSettings = settings && settings.providers
       ? settings.providers : ({})

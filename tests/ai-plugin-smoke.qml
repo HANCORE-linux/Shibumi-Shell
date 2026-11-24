@@ -130,6 +130,23 @@ ShellRoot {
   }
   function checkStartup() {
     const s = agentsService
+    const widget = firstLoader.item
+    if (aiService.presentationWidgets.length !== 2) return fail("AI placement registration")
+    widget.aiServiceOverride = agentsService
+    if (aiService.presentationWidgets.length !== 1 || agentsService.presentationWidgets.indexOf(widget) < 0)
+      return fail("AI service replacement registration")
+    widget.aiServiceOverride = null
+    secondLoader.active = false
+    if (aiService.presentationWidgets.length !== 1) return fail("AI placement destruction")
+    secondLoader.active = true
+    if (aiService.presentationWidgets.length !== 2) return fail("AI placement restoration")
+    for (const action of ["summon", "toggle", "toggle", "hide"]) {
+      if (!aiService.routePanel(action) || widget.opened !== (action === "summon" || action === "toggle" && fakeBar.routeCalls === 3))
+        return fail("agents compatibility panel routing")
+    }
+    if (!aiService.setProviderShown("claude", false) || fakeState.providerPatch.claude.enabled !== false
+        || !aiService.setProviderShown("claude", true) || fakeState.providerPatch.claude.enabled !== true
+        || aiService.setProviderShown("../claude", true)) return fail("agents provider visibility mapping")
     if (s.providers.length !== 2) return false
     if (!checkCachedDiscovery()) { fail("cached discovery/startup enablement/periodic boundary"); return false }
     const timer = (service, ms) => Array.from(service.resources).find(o => "interval" in o && o.interval === ms)
@@ -814,10 +831,14 @@ ShellRoot {
     property int revision: 0
     property string selectedTool: "claude"
     property bool g7Enabled: true
+    property var providerPatch: ({})
     function groupEnabled(groupId) {
       return groupId === "G7" ? g7Enabled : true
     }
     function setWidgetSetting(groupId, moduleId, key, value) {
+      if (groupId === "G7" && moduleId === "hancore.shibumi.ai" && key === "providers") {
+        providerPatch = value; return true
+      }
       if (groupId !== "G7" || moduleId !== "hancore.shibumi.ai"
           || key !== "aiTool") return false
       selectedTool = String(value || "")
@@ -952,6 +973,10 @@ ShellRoot {
     visible: false
     width: 0
     height: 0
+    property int routeCalls: 0
+    function summonBarWidget(id) { routeCalls++; firstLoader.item.open(); return id === "hancore.shibumi.ai" }
+    function hideBarWidget(id) { routeCalls++; firstLoader.item.close(); return id === "hancore.shibumi.ai" }
+    function isBarWidgetOpen(id) { return id === "hancore.shibumi.ai" && firstLoader.item.opened }
     property bool vertical: false
     property int barSize: 35
     property string position: "top"
