@@ -266,7 +266,7 @@ cached_mode() {
 }
 
 generate_thumb() {
-  local mode=$1 source=$2 target=$3 tmp lock attempt lock_fd
+  local mode=$1 source=$2 target=$3 tmp lock lock_fd
   [[ -f $source ]] || return 0
   [[ -s $target ]] && { printf '%s\n' "$target"; return 0; }
   # Kernel ownership survives no killed worker; serialize stale-dir takeover too.
@@ -275,12 +275,7 @@ generate_thumb() {
   [[ -s $target ]] && { printf '%s\n' "$target"; return 0; }
   lock=$target.lock
   if ! mkdir "$lock" 2>/dev/null; then
-    for ((attempt = 0; attempt < 300; attempt++)); do
-      [[ -s $target ]] && { printf '%s\n' "$target"; return 0; }
-      [[ -d $lock ]] || break
-      sleep 0.01
-    done
-    [[ ! -d $lock ]] || rmdir "$lock" 2>/dev/null || return 0
+    rmdir "$lock" 2>/dev/null || return 0
     mkdir "$lock" 2>/dev/null || return 0
   fi
   tmp="$target.$$.tmp.jpg"

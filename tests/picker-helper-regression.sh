@@ -110,7 +110,7 @@ cached_rows=$($helper cached wallpaper)
 
 stale_thumb=$(printf '%s\n' "$wallpaper_rows" | head -1 | cut -f2)
 rm -- "$stale_thumb"; mkdir "$stale_thumb.lock"
-$helper warm wallpaper 10 "${wallpaper_sources[0]}" >/dev/null
+timeout 2 "$helper" warm wallpaper 10 "${wallpaper_sources[0]}" >/dev/null || fail "stale thumbnail lock takeover waited"
 [[ -s $stale_thumb && ! -d $stale_thumb.lock ]] || fail "stale thumbnail lock was not reclaimed"
 screenshot_rows=$($helper scan screenshots "$omarchy_path")
 [[ $(printf '%s\n' "$screenshot_rows" | wc -l) -eq 1 ]] \
