@@ -15,21 +15,27 @@ QtObject {
   property var loads: []
   property var widgetIds: []
   property Component manifestReader: Component { FileView { preload: false; blockLoading: true; printErrors: false } }
+  readonly property var lazyRegistry: registry || (bar && "barWidgetRegistry" in bar ? bar.barWidgetRegistry : null)
+  readonly property string lazyIdsKey: JSON.stringify(widgetIds.filter(id => {
+    const entry = lazyRegistry && lazyRegistry.widgets ? lazyRegistry.widgets[id] : null
+    return entry && !componentHandle(entry.component) && entry.metadata
+      && entry.metadata.pluginId === id && String(entry.metadata.sourceDir || "").startsWith("/")
+  }))
   property Instantiator lazySources: Instantiator {
-    model: root.widgetIds
+    model: JSON.parse(root.lazyIdsKey)
     delegate: FolderListModel {
       required property string modelData
       property string source: ""
-      readonly property var view: root.registry || (root.bar && "barWidgetRegistry" in root.bar ? root.bar.barWidgetRegistry : null)
-      readonly property var entry: view && view.widgets ? view.widgets[modelData] : null
+      readonly property var entry: root.lazyRegistry && root.lazyRegistry.widgets ? root.lazyRegistry.widgets[modelData] : null
       readonly property var metadata: entry && !root.componentHandle(entry.component)
         && entry.metadata && entry.metadata.pluginId === modelData ? entry.metadata : null
-      folder: metadata && String(metadata.sourceDir || "").startsWith("/") ? root.fileUrl(metadata.sourceDir) : ""
+      readonly property string sourceDirectory: metadata ? String(metadata.sourceDir || "").replace(/\/+/g, "/").replace(/\/$/, "") : ""
+      folder: sourceDirectory ? root.fileUrl(sourceDirectory) : ""
       nameFilters: ["manifest.json", "*.manifest.json"]
       showDirs: false
       function refresh() {
         if (!metadata || status !== FolderListModel.Ready || !String(folder)) { source = ""; return }
-        const matches = [], directory = String(metadata.sourceDir).replace(/\/$/, "")
+        const matches = [], directory = sourceDirectory
         for (let i = 0; i < count; i++) {
           const path = get(i, "filePath")
           if (path.slice(0, path.lastIndexOf("/")) !== directory) { source = ""; return }
@@ -46,9 +52,9 @@ QtObject {
           console.warn("Shibumi could not resolve embedded widget " + modelData + ": missing, ambiguous or invalid manifest entry point")
           return
         }
-        source = root.fileUrl(String(metadata.sourceDir).replace(/\/$/, "") + "/" + ep)
+        source = root.fileUrl(sourceDirectory + "/" + ep)
       }
-      onMetadataChanged: refresh()
+      onSourceDirectoryChanged: refresh()
       onStatusChanged: refresh()
       onCountChanged: refresh()
     }
