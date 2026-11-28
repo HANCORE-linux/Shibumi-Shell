@@ -68,8 +68,9 @@ Item {
     pickerConfig.mediaStyle || pickerConfig.style || "carousel")
   readonly property string pickerStyle: imageMode
     ? imageStyleFor(mode) : mediaPickerStyle
+  property bool officialStyleRequested: false
   readonly property bool usingOfficialPicker: imageMode
-    && pickerStyle === "omarchy"
+    && (officialStyleRequested || pickerStyle === "omarchy")
   property bool localIdleInhibited: false
   readonly property bool idleInhibited: idleService
     ? idleService.stayAwake === true : localIdleInhibited
@@ -180,7 +181,7 @@ Item {
       const changed = stateService.setImagePickerStyleFor(mode, next)
       if (!changed || !reopenOfficial) return changed
       close()
-      return openMode(reopenMode, reopenScreen)
+      return openMode(reopenMode, reopenScreen, next)
     }
     return typeof stateService.setMediaPickerStyle === "function"
       ? stateService.setMediaPickerStyle(next) : false
@@ -210,18 +211,19 @@ Item {
     }
   }
 
-  function openMode(nextMode, screen) {
+  function openMode(nextMode, screen, requestedStyle) {
     const candidate = String(nextMode || "")
     if (["theme", "wallpaper", "screenshots", "videos"].indexOf(candidate) < 0)
       return false
     if (officialPickerProc.running) return false
     const targetScreen = resolveTargetScreen(screen)
     const officialMode = (candidate === "theme" || candidate === "wallpaper")
-      && imageStyleFor(candidate) === "omarchy"
+      && (requestedStyle || imageStyleFor(candidate)) === "omarchy"
     if (!officialMode && targetScreen === null) return false
     requestSerial++
     stopForegroundWorkers()
     mode = candidate
+    officialStyleRequested = officialMode
     activeScreen = targetScreen
     filterText = ""
     selectedIndex = 0
@@ -296,6 +298,7 @@ Item {
     if (officialPickerProc.running)
       Quickshell.execDetached([SuiteRuntime.HostContract.shellCommand, "image-selector", "cancel"])
     opened = false
+    officialStyleRequested = false
     activeScreen = null
     confirmDelete = false
     filterText = ""

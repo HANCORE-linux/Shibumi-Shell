@@ -46,6 +46,7 @@ ShellRoot {
     id: fakeState
     property bool ready: true
     property int revision: 0
+    property bool deferImageWrite: false
     property color selectedColor: "#d46a7f"
     property var config: ({
       picker: {
@@ -65,6 +66,7 @@ ShellRoot {
       return true
     }
     function setImagePickerStyleFor(mode, value) {
+      if (deferImageWrite) return true
       const picker = JSON.parse(JSON.stringify(config.picker))
       picker[mode + "Style"] = value
       config = ({ picker: picker })
@@ -674,14 +676,17 @@ ShellRoot {
           return root.fail("mixed picker routes")
         quickAccessService.openMode("theme", firstScreen)
         const imageSerial = quickAccessService.requestSerial
+        fakeState.deferImageWrite = true
         if (!quickAccessService.cycleStyle(1)
-            || quickAccessService.themePickerStyle !== "omarchy"
+            || quickAccessService.themePickerStyle !== "hearthstone"
             || !quickAccessService.usingOfficialPicker
             || !quickAccessService.opened
             || quickAccessService.mode !== "theme"
             || quickAccessService.activeScreenName !== firstScreen.name
             || quickAccessService.requestSerial !== imageSerial + 2)
           return root.fail("live switch to official image picker")
+        fakeState.deferImageWrite = false
+        fakeState.setImagePickerStyleFor("theme", "omarchy")
         quickAccessService.close()
         root.phase++
         root.ticks = 0
