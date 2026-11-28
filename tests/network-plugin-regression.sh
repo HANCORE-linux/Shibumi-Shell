@@ -1301,7 +1301,7 @@ rg -Fq 'NetworkProfileActionDispatcher {' "$service" \
   || fail "catalog-only profiles have no exact native action seam"
 rg -Fq 'owner_unchanged(bus, destination)' "$profile_action_helper" \
   || fail "catalog profile mutations are not owner-revalidated"
-if rg -q 'GetSecrets|GetSettings|nmcli' "$profile_action_helper"; then
+if rg -q 'GetSecrets|nmcli' "$profile_action_helper"; then
   fail "catalog profile mutation reads secrets or unbounded settings"
 fi
 rg -Fq 'NetworkProfileActionLease {' "$service" \

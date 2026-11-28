@@ -42,6 +42,7 @@ MAX_DEVICES = 64
 MAX_SAFE_INTEGER = 9007199254740991
 TIMEOUT_SECONDS = 22.0
 PR_SET_PDEATHSIG = 1
+MUTATION_POSSIBLE = False
 
 
 class ActionError(RuntimeError):
@@ -140,9 +141,9 @@ def profile_path(bus: dbus.SystemBus, destination: str, uuid: str) -> str:
     ).GetConnectionByUuid(uuid))
     if not PROFILE_PATH.fullmatch(path):
         raise ActionError("invalid profile path")
-    if str(prop(bus, destination, path, CONNECTION_INTERFACE, "Uuid")).lower() != uuid \
-            or str(prop(bus, destination, path, CONNECTION_INTERFACE, "Type")) \
-                != "802-11-wireless" \
+    connection = interface(bus, destination, path, CONNECTION_INTERFACE).GetSettings().get("connection", {})
+    if str(connection.get("uuid", "")).lower() != uuid \
+            or str(connection.get("type", "")) != "802-11-wireless" \
             or bool(prop(bus, destination, path, CONNECTION_INTERFACE, "Unsaved")):
         raise ActionError("profile identity mismatch")
     return path
@@ -220,6 +221,8 @@ def wait_forgotten(bus: dbus.SystemBus, destination: str, uuid: str,
 
 
 def run(request: dict[str, Any]) -> dict[str, Any]:
+    global MUTATION_POSSIBLE
+    MUTATION_POSSIBLE = False
     parent_pid = os.getppid()
     arm_parent_death(parent_pid)
     bus = dbus.SystemBus()
@@ -228,6 +231,7 @@ def run(request: dict[str, Any]) -> dict[str, Any]:
     path = profile_path(bus, destination, request["uuid"])
     if request["action"] == "connect":
         target_device = device_path(bus, destination, request)
+        MUTATION_POSSIBLE = True
         active = str(interface(
             bus, destination, ROOT_PATH, ROOT_INTERFACE
         ).ActivateConnection(path, target_device, "/"))
@@ -237,6 +241,7 @@ def run(request: dict[str, Any]) -> dict[str, Any]:
             bus, destination, active, request, target_device, deadline
         )
     else:
+        MUTATION_POSSIBLE = True
         interface(bus, destination, path, CONNECTION_INTERFACE).Delete()
         wait_forgotten(bus, destination, request["uuid"], deadline)
     owner_unchanged(bus, destination)
@@ -262,7 +267,7 @@ def main() -> int:
         return 0
     except (ActionError, DuplicateKeyError, dbus.DBusException, OSError) as error:
         print(f"network-profile-action: unavailable ({error})", file=sys.stderr)
-        return 2
+        return 2 if MUTATION_POSSIBLE else 3
 
 
 if __name__ == "__main__":

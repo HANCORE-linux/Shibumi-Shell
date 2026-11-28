@@ -364,6 +364,8 @@ Item {
         evidenceTimeout.restart()
         if (state.kind === "forget") root.savedProfileCatalog.requestRefresh()
         reconcile()
+      } else if (exitCode === 3) {
+        terminal(false, actionError.text.trim() || "Saved profile action failed before mutation.")
       } else if (!mutationPossible) {
         terminal(false, "Could not start saved profile action.")
       } else {
@@ -477,7 +479,7 @@ Item {
       splitMarker: ""
       onRead: data => implementation.ingest(data)
     }
-    stderr: StdioCollector {}
+    stderr: StdioCollector { id: actionError }
     onStarted: implementation.started()
     onExited: (code, _status) => implementation.exited(code)
     onRunningChanged: {
