@@ -349,6 +349,9 @@ ShellRoot {
           || service.enterprisePassword !== "not-published"
           || service.enterpriseDomain !== "radius.example.test")
         return root.fail("Enterprise domain credentials were not typed")
+      const retryRows = service.networks; service.networks = []
+      if (panel.submitPassword(enterprise) || panel.credentialError !== "Network changed or rejected the credentials.") return root.fail("vanished credential row was refused silently")
+      service.networks = retryRows
       panel.clearPassword()
       panel.savedOnly = true
       const saved = panel.filteredNetworks()

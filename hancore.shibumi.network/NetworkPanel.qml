@@ -389,7 +389,8 @@ ShibumiPanel {
 
   function submitPassword(entry) {
     entry = currentCredentialRow()
-    if (!entry || restartRequired() || !passwordText
+    if (!entry) { credentialError = "Network changed or rejected the credentials."; return false }
+    if (restartRequired() || !passwordText
         || networkService.busy) return false
     let result = null
     if (entry.securityKind === "enterprise") {
