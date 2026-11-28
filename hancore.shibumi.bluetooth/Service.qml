@@ -68,16 +68,19 @@ Item {
   }
 
   function openPanel() {
+    if (suiteShell.scoped) return suiteShell.summon("hancore.shibumi.bluetooth", "")
     return bar && typeof bar.summonBarWidget === "function"
       ? bar.summonBarWidget("omarchy.bluetooth") : false
   }
 
   function closePanel() {
+    if (suiteShell.scoped) return suiteShell.hide("hancore.shibumi.bluetooth")
     return bar && typeof bar.hideBarWidget === "function"
       ? bar.hideBarWidget("omarchy.bluetooth") : false
   }
 
   function togglePanel() {
+    if (suiteShell.scoped) return suiteShell.toggle("hancore.shibumi.bluetooth", "")
     return bar && typeof bar.isBarWidgetOpen === "function"
       && bar.isBarWidgetOpen("omarchy.bluetooth")
       ? closePanel() : openPanel()
@@ -103,6 +106,10 @@ Item {
 
   // Preserve Quattro's public contract with one process-wide Shibumi owner.
   IpcHandler {
+    enabled: !suiteShell.scoped || (SuiteRuntime.Runtime.visibilityIpcArmed
+      && SuiteRuntime.Runtime.visibilityBarOwner !== null
+      && suiteShell.serviceFor("hancore.shibumi.bluetooth") === root
+      && SuiteRuntime.Runtime.visibilityBarOwner.panelWidgets("hancore.shibumi.bluetooth").length > 0)
     target: SuiteRuntime.HostContract.ipcTargets.bluetooth
 
     function open(): void { root.openPanel() }
