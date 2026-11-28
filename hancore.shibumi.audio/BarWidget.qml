@@ -13,7 +13,7 @@ Ui.Panel {
   manageIpc: false
   Presentation.HostTokens { id: hostTokens; bar: root.bar; serviceShell: suiteShell }
   property url popupSource: Qt.resolvedUrl("AudioPanel.qml")
-  HostWidgetEmbed { id: embed; bar: root.bar }
+  HostWidgetEmbed { id: embed; bar: root.bar; widgetIds: nativeBackendAccessEnabled ? [] : ["omarchy.audio"] }
   readonly property url backendPanelSource: embed.resolveSource("omarchy.audio")
   property var panelComponent: !audioServiceResolved
     || nativeBackendAccessEnabled ? null

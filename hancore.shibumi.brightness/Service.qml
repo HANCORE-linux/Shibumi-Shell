@@ -39,6 +39,7 @@ Item {
     shell: root.shell
     registry: root.barWidgetRegistry
     registryOnly: root.scopedHost
+    widgetIds: ["omarchy.monitor"]
   }
   readonly property url panelSource: embed.resolveSource("omarchy.monitor")
   property var panelComponent: String(panelSource) ? null
