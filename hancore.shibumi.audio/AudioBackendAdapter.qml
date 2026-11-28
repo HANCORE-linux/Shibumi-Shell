@@ -383,10 +383,11 @@ Item {
       return result
     }
 
-    function snapshotList(nodes, kind, selected) {
+    function snapshotList(nodes, kind, selected, labeler) {
       const result = []
       for (let index = 0; index < nodes.length; index++) {
         const value = Model.snapshot(nodes[index], kind, nodes[index] === selected)
+        if (value && labeler) value.label = labeler(nodes[index])
         if (value && value.id) result.push(value)
       }
       return result

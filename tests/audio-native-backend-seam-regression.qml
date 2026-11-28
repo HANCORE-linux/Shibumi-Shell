@@ -228,6 +228,8 @@ ShellRoot {
             || backend.audioSources.length !== 1
             || backend.audioStreams.length !== 1)
           return root.fail("native backend snapshots")
+        stream.properties = { "application.name": "Friendly Player" }
+        if (backend.audioStreams[0].label !== "Friendly Player") return root.fail("native stream labeler was dropped")
         const incompleteResult =
           incompleteBackendAdapter.setDefaultSink("sink:1")
         const typedFailure = typedFailingAdapter.setDefaultSink("sink:1")

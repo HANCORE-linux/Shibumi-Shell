@@ -9,6 +9,8 @@ ShellRoot {
   property int phase: 0
   property int ticks: 0
   property var savedPanel: null
+  property var draggedSlider: null
+  function slider(item) { if (item.objectName === "audioStreamSlider") return item; for (const child of item.children || []) { const found = slider(child); if (found) return found } return null }
   property real originalRadius: 0
   property var audioManifest: ({id: "hancore.shibumi.audio",
     version: "0.2.5", kinds: ["service", "bar-widget"]})
@@ -128,6 +130,7 @@ ShellRoot {
         root.check(!service.openPanel() && !service.closePanel() && !service.togglePanel(),
           "scoped refusal became success")
         tokenState.config = {presentation: {radius: "normal"}}
+        backend.nodes = backend.nodes.concat([{ id: 8, ready: true, isSink: true, isStream: true, name: "fixture-stream", audio: { volume: 0.5, muted: false }, properties: {} }])
         widgetA.open(); widgetB.open()
         root.phase++
       } else if (root.phase === 3) {
@@ -141,10 +144,17 @@ ShellRoot {
         root.check(result.ok && Math.abs(backend.volume - 0.61) < 0.001,
           "panel action did not reach admitted fake backend")
         root.savedPanel = widgetA.panelItem
+        root.draggedSlider = root.slider(root.savedPanel)
+        root.check(root.draggedSlider !== null, "stream slider absent")
+        root.draggedSlider.dragging = true; root.draggedSlider.moved(0.7)
+        root.ticks = 0
         widgetA.bar = replacementBar
         stateProvider.host = null
         root.phase++
       } else if (root.phase === 4) {
+        if (root.ticks < 3) return
+        root.check(root.draggedSlider !== null && root.slider(root.savedPanel) === root.draggedSlider && root.draggedSlider.dragging, "stream drag was rebuilt")
+        root.draggedSlider.dragging = false
         root.check(widgetA.tokens.stateService === null && widgetB.tokens.stateService === null,
           "revoked State retained token authority")
         stateProvider.host = stateHost
@@ -155,6 +165,8 @@ ShellRoot {
         widgetB.close()
         root.phase++
       } else if (root.phase === 5) {
+        if (root.ticks < 6) return
+        root.check(root.savedPanel.displayStreams[0].volume === 0.7, "stream refresh did not resume after drag")
         root.check(widgetA.tokens.stateService === tokenState
           && widgetB.tokens.stateService === tokenState
           && widgetA.tokens.pillRadius < root.originalRadius
