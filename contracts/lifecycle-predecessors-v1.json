@@ -1756,11 +1756,11 @@
     },
     {
       "id": "source-0.2.6",
-      "payloadDigest": "cc93f606db9d695080b7c4b8c011a90f9a3227979749e959661af7a49af3267b",
+      "payloadDigest": "9aec2d18bb9bed0180a5413064239a76a1f03f3626c638999ef9685767143467",
       "pluginDigests": {
         "hancore.shibumi.bar": "be3245515f957667c4b5a014ad7a4179d5dcc313237bea57304408cbbcbd697a",
         "hancore.shibumi.state": "48bfd3f0da619e7f3cb6fbea4d9fbbd3ef30445989a880df73f55f7680e7c93e",
-        "hancore.shibumi.control-center": "7cabfa9a055298ebd0b6a93f89a90ba26f84529ce78b48770a6c58a212fd0aab",
+        "hancore.shibumi.control-center": "197768e28a47aa460bad858d49c63a3579022bceb444c6dff784eb92e521c03b",
         "hancore.shibumi.reactor": "f41d6867a91ead15409665b4bcae0768e063cb45c144f34c20a6b8f839da8b7a",
         "hancore.shibumi.telemetry": "95022eb7b36a36c33d11014ccc1ccd58e2c912edee172edcfd2e2d37a11a8a5d",
         "hancore.shibumi.power-state": "4e7db89e5a9a439055a57b717e1520002be2f3b6679481c010b6fa9d17e0ca45",
@@ -1769,12 +1769,12 @@
         "hancore.shibumi.status": "7e71b7b35c8109eeb002e08823d3be5140be76bfda94a3a55478babc354b821a",
         "hancore.shibumi.memory": "f64bc852852ed30dab065b8fdb6d4c9450aae769eb5cb71b5b713bdf8214f6ad",
         "hancore.shibumi.cpu": "15e5b129dbcdff75902167072a594d1ccd1ad4bfa38869437b722f5eb93b23b8",
-        "hancore.shibumi.audio": "d329bd7622d4e7e7c2835e15de4cb243c0b8de31d21e55c0b5c93e452ec62688",
+        "hancore.shibumi.audio": "9f9c6b09e3f4a8866d404f319fb02e28deba7b20c117c58611d4dc50f3d7c392",
         "hancore.shibumi.ai": "61a64850d53682a9fa5edb6dc8e9ba4f9685999afb6bbf53af57440a360abe36",
         "hancore.shibumi.center": "de6c3a7743a2c8e338e5d12511c18b43b2c6a39fa340cebdcedfca94455b5a88",
         "hancore.shibumi.media": "98c120f16a52355e71624ba619551795585f3a934ce09e092a14158bb07dd785",
-        "hancore.shibumi.quick-access": "09b4a02c1e9f52a0c09e69ef1027bc6d5b3c757a5b67e412d74106da0aeda184",
-        "hancore.shibumi.network": "c457d54ae8d5df4f4e0c050976883a72bafd25363cb8e551bd9abdf025a96d0c",
+        "hancore.shibumi.quick-access": "e7c8d2a3a89d28d6ec48aa41e9cb2cc34430bddf8c4fd893f13498bbcf7fc539",
+        "hancore.shibumi.network": "2e9497cf6bf6ce443e66f1ab820ec65b459a663a5d382d9fa52cedca0da5551c",
         "hancore.shibumi.battery": "f6a5db13179293146bed9fec456211023afb230d94c0057889bc6d51a791047c",
         "hancore.shibumi.brightness": "efd65c00be9a894d05b1a642a9cbb678eaa0992863172a3d35910144e50f03ff",
         "hancore.shibumi.power-profile": "2a44ac15d2596f825c09e2668f85eb3f90b5f4249b35c7b78da79c752e89a35d",
@@ -1811,7 +1811,7 @@
       ],
       "settingsStorageVersion": 1,
       "sourceRevisions": [
-        "d4fc4f7ab677f49da9e2cf08e3bd95b58fed6c62"
+        "2c98a19653aebdd68331f91f026defef6e357045"
       ],
       "suiteVersion": "0.2.5"
     }
