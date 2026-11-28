@@ -1756,29 +1756,29 @@
     },
     {
       "id": "source-0.2.6",
-      "payloadDigest": "73306f9202ad12255415b8fd535edd5bf679a2a960cc43faebf5132f4e52df64",
+      "payloadDigest": "cc93f606db9d695080b7c4b8c011a90f9a3227979749e959661af7a49af3267b",
       "pluginDigests": {
-        "hancore.shibumi.bar": "a2559725af6a9314871fcc7702aa2dfa761686d54aa609ddb5cb21c92beaced6",
+        "hancore.shibumi.bar": "be3245515f957667c4b5a014ad7a4179d5dcc313237bea57304408cbbcbd697a",
         "hancore.shibumi.state": "48bfd3f0da619e7f3cb6fbea4d9fbbd3ef30445989a880df73f55f7680e7c93e",
-        "hancore.shibumi.control-center": "187b64a7ffb9788ae0859b59bec7b1279e5e497a440327696536dd03e18e8b5f",
+        "hancore.shibumi.control-center": "7cabfa9a055298ebd0b6a93f89a90ba26f84529ce78b48770a6c58a212fd0aab",
         "hancore.shibumi.reactor": "f41d6867a91ead15409665b4bcae0768e063cb45c144f34c20a6b8f839da8b7a",
         "hancore.shibumi.telemetry": "95022eb7b36a36c33d11014ccc1ccd58e2c912edee172edcfd2e2d37a11a8a5d",
         "hancore.shibumi.power-state": "4e7db89e5a9a439055a57b717e1520002be2f3b6679481c010b6fa9d17e0ca45",
         "hancore.shibumi.workspaces": "d58c225301fdad3b2b279a8322331a7b34216970f9a556cd6d6a1b76ae0ea833",
         "hancore.shibumi.update-center": "99f6539d013f9e17e308d081d5c1e2f6f79b591feed460b9a29c05d8bf9b9847",
-        "hancore.shibumi.status": "330598c3ac99de6e213bd7d95deac6ae8fc6e37edb66154a0f7d239bcc2cbc4f",
+        "hancore.shibumi.status": "7e71b7b35c8109eeb002e08823d3be5140be76bfda94a3a55478babc354b821a",
         "hancore.shibumi.memory": "f64bc852852ed30dab065b8fdb6d4c9450aae769eb5cb71b5b713bdf8214f6ad",
         "hancore.shibumi.cpu": "15e5b129dbcdff75902167072a594d1ccd1ad4bfa38869437b722f5eb93b23b8",
-        "hancore.shibumi.audio": "b706fd5c8ead6753167db2b1cc92a2f0e4d93d24aba86a122b99c37818345d95",
-        "hancore.shibumi.ai": "ace7b344f0f2ede97d7bf55c73c9783813e141280e92ae33815aab034e64ae53",
-        "hancore.shibumi.center": "225fce681282639b5d46822fad4e5f58651568d5d80c72cbabe40f908ccbeaab",
+        "hancore.shibumi.audio": "d329bd7622d4e7e7c2835e15de4cb243c0b8de31d21e55c0b5c93e452ec62688",
+        "hancore.shibumi.ai": "61a64850d53682a9fa5edb6dc8e9ba4f9685999afb6bbf53af57440a360abe36",
+        "hancore.shibumi.center": "de6c3a7743a2c8e338e5d12511c18b43b2c6a39fa340cebdcedfca94455b5a88",
         "hancore.shibumi.media": "98c120f16a52355e71624ba619551795585f3a934ce09e092a14158bb07dd785",
-        "hancore.shibumi.quick-access": "97400a853997f8d709d944eb71932b0d4011a3ec0ae2e3261d3b3e9a5942c523",
-        "hancore.shibumi.network": "f6383aab6d22ba637a80d2da663406cab1930f6b82aa77aba50bda202cf8907d",
+        "hancore.shibumi.quick-access": "09b4a02c1e9f52a0c09e69ef1027bc6d5b3c757a5b67e412d74106da0aeda184",
+        "hancore.shibumi.network": "c457d54ae8d5df4f4e0c050976883a72bafd25363cb8e551bd9abdf025a96d0c",
         "hancore.shibumi.battery": "f6a5db13179293146bed9fec456211023afb230d94c0057889bc6d51a791047c",
-        "hancore.shibumi.brightness": "fe1c6adb151bb5a6a264d6308f05a440b47e2a8be14e9c7ab064875c960ebb9e",
+        "hancore.shibumi.brightness": "efd65c00be9a894d05b1a642a9cbb678eaa0992863172a3d35910144e50f03ff",
         "hancore.shibumi.power-profile": "2a44ac15d2596f825c09e2668f85eb3f90b5f4249b35c7b78da79c752e89a35d",
-        "hancore.shibumi.bluetooth": "99133b6471ccd782d003aa1030e00a11a0265d3eb69636cf1450b9ab9452056a",
+        "hancore.shibumi.bluetooth": "3542d2acdba193b5ffd9be0e933d8cd50391e65fc8e440acea200bed80ac5b4e",
         "hancore.shibumi.temperature": "5043e095db42e0e90c637752c6a09159817f2f3eb947efd57accd5152b5d0c78",
         "hancore.shibumi.gpu": "0ae47fc61c695dc65b69607a921af8beea64d78c1793f072e7d0d027c85daa17",
         "hancore.shibumi.storage": "2a0ffc35f7d78c6d2108f71abc6b22833cb27bd85ad52c574d751aab95b36df3"
@@ -1811,7 +1811,7 @@
       ],
       "settingsStorageVersion": 1,
       "sourceRevisions": [
-        "fb80a9bbdb086d62eccbe240f35456fb2c71df73"
+        "d4fc4f7ab677f49da9e2cf08e3bd95b58fed6c62"
       ],
       "suiteVersion": "0.2.5"
     }
