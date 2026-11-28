@@ -163,7 +163,7 @@ ShibumiPanel {
       contentWidth: width
       contentHeight: contentColumn.implicitHeight
       boundsBehavior: Flickable.StopAtBounds
-      interactive: contentHeight > height
+      interactive: contentHeight > height && !panel.streamDragging
 
       Column {
         id: contentColumn
