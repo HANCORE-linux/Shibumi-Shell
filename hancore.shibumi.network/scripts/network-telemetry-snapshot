@@ -676,7 +676,7 @@ def collect_counters(fence: Any) -> dict[str, Any]:
     if read_counter(iface, "ifindex") != fence["ifindex"]:
         return changed
     primary = get_properties(ROOT_PATH, ROOT_INTERFACE, [("PrimaryConnection", "o")], deadline, fence["owner"])
-    if primary["PrimaryConnection"] != fence["primary"] or get_name_owner(deadline) != fence["owner"]:
+    if primary["PrimaryConnection"] != fence["primary"]:
         return changed
     return {"schemaVersion": 1, "event": "counters", "sequence": 1, "counters": counters}
 

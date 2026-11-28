@@ -216,15 +216,16 @@ def main() -> int:
             return (8 if fault == "before" or fault == "after" and len(calls) > 1 else 7) if counter == "ifindex" else fake_counter(iface, counter)
         def fenced_properties(path, interface, properties, deadline, destination):
             assert path == module["ROOT_PATH"] and properties == [("PrimaryConnection", "o")] and destination == ":1.7"
+            if fault == "owner": raise telemetry_error("unique destination disappeared")
             calls.append("primary"); return {"PrimaryConnection": "/" if fault == "primary" else primary}
         collect_globals.update(read_counter=fenced_counter, get_properties=fenced_properties,
                                get_name_owner=lambda deadline: calls.append("owner") or (":1.8" if fault == "owner" else ":1.7"))
         try:
-            if fault == "counter": expect_error(telemetry_error, lambda: light(fence)); continue
+            if fault in ("counter", "owner"): expect_error(telemetry_error, lambda: light(fence)); continue
             result = light(fence)
             assert result["event"] == ("counters" if fault == "none" else "changed")
             if fault == "none":
-                assert calls == ["ifindex", "rx_bytes", "tx_bytes", "ifindex", "primary", "owner"]
+                assert calls == ["ifindex", "rx_bytes", "tx_bytes", "ifindex", "primary"]
                 assert [result["counters"][k] for k in ["rxBytes", "txBytes"]] == [snapshot[k] for k in ["rxBytes", "txBytes"]]
             for key, value in [("interfaceName", "../bad"), ("ifindex", 0), ("ifindex", True), ("primary", "/"), ("owner", "org.freedesktop.NetworkManager")]:
                 expect_error(telemetry_error, lambda: light(fence | {key: value}))
