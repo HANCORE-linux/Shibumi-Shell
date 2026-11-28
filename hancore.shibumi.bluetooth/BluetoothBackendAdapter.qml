@@ -657,7 +657,7 @@ Item {
     }
     // Retry only transient route unavailability. The handoff timeout bounds
     // the wait while allowing slow BlueZ/PipeWire graph creation to settle.
-    if (routeResult.code !== "unavailable") {
+    if (routeResult.code !== "unavailable" && routeResult.code !== "stale-id") {
       pendingAudioOutputDevice = null
       audioSwitchTimer.stop()
       audioIntentTimeout.stop()
