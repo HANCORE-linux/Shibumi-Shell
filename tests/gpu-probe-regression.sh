@@ -42,6 +42,12 @@ if grep -Eq '^(proc|counter)\|' <<<"$nvidia_output"; then
   fail "NVIDIA probe still emits process details"
 fi
 
+decimal_output=$(env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$nvidia_sys" \
+  SHIBUMI_TEST_NVIDIA_DECIMAL=1 "$helper")
+grep -Fxq 'device|pci:0000:01:00.0|nvidia|7|51|3406|12282|NVIDIA GeForce RTX 4070 SUPER|nvidia|620.73.04|' \
+  <<<"$decimal_output" || fail "fractional NVIDIA temperature dropped or misrounded the device"
+[[ $(grep -c '^device|' <<<"$decimal_output") -eq 1 ]] || fail "fractional NVIDIA device duplicated through DRM"
+
 nvidia_fallback_output=$(env \
   PATH="$fixture_bin:/usr/bin" \
   SHIBUMI_GPU_SYS_ROOT="$nvidia_sys" \

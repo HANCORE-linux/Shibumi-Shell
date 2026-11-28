@@ -1,5 +1,6 @@
 import QtQuick
 import "../hancore.shibumi.bar/services" as Services
+import "../shared/runtime" as Embedded
 
 Item {
   id: root
@@ -56,6 +57,33 @@ Item {
   }
 
   Services.HostWidgetResolver { id: resolver; bar: fakeBar }
+  Embedded.HostWidgetEmbed { id: embed; bar: fakeBar; registry: fakeBar.barWidgetRegistry; registryOnly: true }
+  property var lazyRows: [
+    ["omarchy.tray", "/shell/plugins/bar/widgets", "Tray.qml"],
+    ["omarchy.system-update", "/shell/plugins/bar/widgets", "SystemUpdate.qml"],
+    ["omarchy.monitor", "/shell/plugins/panels/monitor", "Panel.qml"],
+    ["omarchy.audio", "/shell/plugins/panels/audio", "Panel.qml"],
+    ["hancore.shibumi.update-center", "", "BarWidget.qml"]
+  ]
+  Timer {
+    id: lazyCheck; interval: 50; repeat: true
+    property int ticks: 0
+    property int phase: 0
+    onTriggered: {
+      if (++ticks > 40) return root.fail("lazy embedded widget source missing on pinned host")
+      for (const row of root.lazyRows)
+        if (!String(embed.resolveSource(row[0])).endsWith("/" + row[2])) return
+      const saved = fakeBar.barWidgetRegistry
+      fakeBar.barWidgetRegistry = { widgets: {} }
+      for (const row of root.lazyRows)
+        if (String(embed.resolveSource(row[0]))) return root.fail("revoked lazy source survived bar switch")
+      fakeBar.barWidgetRegistry = saved
+      embed.registryOnly = !embed.registryOnly
+      if (++phase < 4) return
+      console.log("lazy embedded widget regression passed: five ids, registry/bar paths, four handoffs")
+      Qt.quit()
+    }
+  }
 
   Timer {
     interval: 0
@@ -119,7 +147,12 @@ Item {
       if (!resolver.ensureComponent("omarchy.test"))
         return root.fail("legacy registry without clone API")
       console.log("host widget resolver regression passed")
-      Qt.quit()
+      const widgets = {}, host = Qt.application.arguments[Qt.application.arguments.length - 1]
+      for (const row of root.lazyRows) widgets[row[0]] = { component: null, metadata: { pluginId: row[0],
+        sourceDir: row[1] ? host + row[1] : decodeURIComponent(String(Qt.resolvedUrl("../hancore.shibumi.update-center")).slice(7)) } }
+      fakeBar.barWidgetRegistry = { widgets: widgets }
+      if ("widgetIds" in embed) embed.widgetIds = root.lazyRows.map(row => row[0])
+      lazyCheck.start()
     }
   }
 }

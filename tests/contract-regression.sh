@@ -1337,7 +1337,7 @@ python3 "$repo_root/tests/qml-assertion-exit-regression.py"
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qml \
   "$repo_root/tests/run-geometry-regression.qml"
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qml \
-  "$repo_root/tests/host-widget-resolver-regression.qml"
+  "$repo_root/tests/host-widget-resolver-regression.qml" -- "$OMARCHY_PATH"
 
 "$repo_root/tests/health-diagnostics-regression.sh"
 "$repo_root/tests/plugin-update-selector-regression.sh"
