@@ -416,7 +416,7 @@ watch = '''  FileView {
     onFileChanged: root.requestBarHiddenProbe()
   }'''
 quiet_watch = "  Item {} // fixture: ordinary bar-off directory watcher disabled"
-command = '    command: ["bash", "-lc", "[[ -f " + SuiteRuntime.HostContract.path("$HOME", "barOffMarker") + " || -f " + SuiteRuntime.HostContract.path("$HOME", "barHiddenMarker") + " ]] && echo yes || echo no"]'
+command = '    command: ["bash", "-c", "[[ -f " + SuiteRuntime.HostContract.path("$HOME", "barOffMarker") + " || -f " + SuiteRuntime.HostContract.path("$HOME", "barHiddenMarker") + " ]] && echo yes || echo no"]'
 delayed = command.replace('"[[ -f ', '"rm -f \\\"$HOME/probe-sampled\\\"; if [[ -f ').replace(
     ' ]] && echo yes || echo no"]',
     ' ]]; then result=yes; else result=no; fi; : > \\\"$HOME/probe-sampled\\\"; sleep 0.15; echo \\\"$result\\\""]')
