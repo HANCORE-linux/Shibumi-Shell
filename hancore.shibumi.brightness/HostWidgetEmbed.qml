@@ -28,11 +28,12 @@ QtObject {
       nameFilters: ["manifest.json", "*.manifest.json"]
       showDirs: false
       function refresh() {
-        source = ""
-        if (!metadata || status !== FolderListModel.Ready || !String(folder)) return
-        const matches = []
+        if (!metadata || status !== FolderListModel.Ready || !String(folder)) { source = ""; return }
+        const matches = [], directory = String(metadata.sourceDir).replace(/\/$/, "")
         for (let i = 0; i < count; i++) {
-          const file = root.manifestReader.createObject(null, { path: get(i, "filePath") })
+          const path = get(i, "filePath")
+          if (path.slice(0, path.lastIndexOf("/")) !== directory) { source = ""; return }
+          const file = root.manifestReader.createObject(null, { path: path })
           try {
             const manifest = JSON.parse(file.text())
             if (manifest.id === modelData && Array.isArray(manifest.kinds)
@@ -41,12 +42,13 @@ QtObject {
         }
         const ep = matches.length === 1 ? matches[0] : null
         if (typeof ep !== "string" || !ep || ep.startsWith("/") || ep.indexOf("..") >= 0 || /[\\\x00-\x1f]/.test(ep)) {
+          source = ""
           console.warn("Shibumi could not resolve embedded widget " + modelData + ": missing, ambiguous or invalid manifest entry point")
           return
         }
         source = root.fileUrl(String(metadata.sourceDir).replace(/\/$/, "") + "/" + ep)
       }
-      onEntryChanged: refresh()
+      onMetadataChanged: refresh()
       onStatusChanged: refresh()
       onCountChanged: refresh()
     }

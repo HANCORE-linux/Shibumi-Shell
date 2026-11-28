@@ -78,6 +78,9 @@ Item {
       fakeBar.barWidgetRegistry = { widgets: {} }
       for (const row of root.lazyRows)
         if (String(embed.resolveSource(row[0]))) return root.fail("revoked lazy source survived bar switch")
+      fakeBar.barWidgetRegistry = { widgets: Object.fromEntries(root.lazyRows.map(row => [row[0], { component: resolver.componentFor("omarchy.test"), metadata: saved.widgets[row[0]].metadata }])) }
+      for (const row of root.lazyRows)
+        if (String(embed.resolveSource(row[0])) || !embed.resolveComponent("", row[0])) return root.fail("present host component was replaced")
       fakeBar.barWidgetRegistry = saved
       embed.registryOnly = !embed.registryOnly
       if (++phase < 4) return
