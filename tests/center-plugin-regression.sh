@@ -86,6 +86,8 @@ install -m 0755 "$repo_root/tests/fixtures/weather-curl" "$tmpdir/bin/curl"
 install -m 0644 "$repo_root/tests/weather-service-start-smoke.qml" \
   "$tmpdir/shell.qml"
 
+for location in missing loaded; do
+  if [[ $location == loaded ]]; then mkdir -p "$tmpdir/weather-home/.local/state/omarchy/settings"; printf '{"name":"Berlin"}\n' >"$tmpdir/weather-home/.local/state/omarchy/settings/weather.json"; fi
 set +e
 weather_output=$(timeout 8 env \
   HOME="$tmpdir/weather-home" \
@@ -103,6 +105,7 @@ printf '%s\n' "$weather_output"
 [[ $weather_rc -eq 0 ]] || fail "weather start smoke exited $weather_rc"
 grep -F 'weather service start smoke passed' <<<"$weather_output" >/dev/null \
   || fail "weather service did not load before interaction"
+done
 
 install -m 0644 "$repo_root/tests/weather-service-failure-smoke.qml" \
   "$tmpdir/shell.qml"
