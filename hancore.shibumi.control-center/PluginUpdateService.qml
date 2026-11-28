@@ -40,7 +40,7 @@ Item {
     sourceToken: root.shell
     shellDirectory: root.omarchyPath !== "" ? root.omarchyPath + "/shell" : ""
     demand: catalogDemand.count > 0
-    pollIntervalMs: catalogDemand.count === 1
+    pollIntervalMs: nativeCatalog.ready && catalogDemand.count === 1
       && catalogDemand.tokenFor(SuiteRuntime.Runtime.visibilityBarOwner) ? 60000 : 5000
     backendOverride: root._catalogBackendOverride
     onSettled: (serial, result) => root.catalogSettled(serial, result)

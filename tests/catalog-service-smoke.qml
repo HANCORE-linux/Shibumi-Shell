@@ -242,6 +242,7 @@ Scope {
         if (!service.catalogReady || service.catalogRefreshing) break
         root.assert(service.invalidationEpoch === root.updateEpoch,
           "identical inventory after demand gap invalidated update cache")
+        { const previous = root.other; root.other = service.acquireCatalogConsumer(root.first); service.releaseCatalogConsumer(previous) }
         root.assert(service.requestCatalogRefresh(root.other),
           "failure-gap refresh request was refused")
         root.stage = 34; break
@@ -254,6 +255,7 @@ Scope {
         root.assert(!service.catalogReady
           && service.invalidationEpoch === root.updateEpoch,
           "failed catalog read changed update-cache identity")
+        root.assert(Array.from(service.children).find(o => o.shellDirectory !== undefined).pollIntervalMs === 5000, "failed Bar-only read retries too slowly")
         root.assert(service.requestCatalogRefresh(root.other),
           "catalog recovery request was refused")
         root.stage = 36; break
@@ -265,6 +267,8 @@ Scope {
         if (!service.catalogReady || service.catalogRefreshing) break
         root.assert(service.invalidationEpoch === root.updateEpoch,
           "identical inventory after read failure invalidated update cache")
+        root.assert(Array.from(service.children).find(o => o.shellDirectory !== undefined).pollIntervalMs === 60000, "ready Bar-only read lost slow cadence")
+        { const previous = root.other; root.other = service.acquireCatalogConsumer(root.second); service.releaseCatalogConsumer(previous) }
         root.assert(service.requestCatalogRefresh(root.other),
           "remaining consumer cannot refresh")
         root.stage = 12; break
