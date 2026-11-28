@@ -1336,8 +1336,13 @@ QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qml \
 python3 "$repo_root/tests/qml-assertion-exit-regression.py"
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qml \
   "$repo_root/tests/run-geometry-regression.qml"
-QT_QPA_PLATFORM=offscreen /usr/bin/quickshell -p \
-  "$repo_root/tests/host-widget-resolver-regression.qml" --no-color
+(
+  resolver_root=$(mktemp -d)
+  trap 'rm -rf -- "$resolver_root"' EXIT
+  cp --parents tests/host-widget-resolver-regression.qml tests/fixtures/Resolver*Widget.qml hancore.shibumi.bar/services/HostWidgetResolver.qml hancore.shibumi.bar/core/GroupRegistry.js shared/runtime/HostWidgetEmbed.qml hancore.shibumi.update-center/manifest.json "$resolver_root"
+  printf 'import QtQuick\nLoader { source: "tests/host-widget-resolver-regression.qml" }\n' >"$resolver_root/shell.qml"
+  QT_QPA_PLATFORM=offscreen /usr/bin/quickshell -p "$resolver_root" --no-color
+)
 
 "$repo_root/tests/health-diagnostics-regression.sh"
 "$repo_root/tests/plugin-update-selector-regression.sh"
