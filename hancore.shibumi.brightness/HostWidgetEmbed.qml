@@ -41,7 +41,7 @@ QtObject {
           } catch (error) {} finally { file.destroy() }
         }
         const ep = matches.length === 1 ? matches[0] : null
-        if (typeof ep !== "string" || !ep || ep.startsWith("/") || ep.indexOf("..") >= 0 || /[\\\x00-\x1f]/.test(ep)) {
+        if (typeof ep !== "string" || !ep || ep.startsWith("/") || /\.\./.test(ep) || /[\\\x00-\x1f]/.test(ep)) {
           source = ""
           console.warn("Shibumi could not resolve embedded widget " + modelData + ": missing, ambiguous or invalid manifest entry point")
           return
