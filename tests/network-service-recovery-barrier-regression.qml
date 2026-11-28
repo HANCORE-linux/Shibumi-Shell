@@ -72,6 +72,8 @@ ShellRoot {
           || service.runSpeedTest(root) !== false)
         return root.fail("scan or speed-test escaped the recovery barrier")
 
+      if (service.formatSpeed("") !== "—" || service.formatSpeed(null) !== "—" || service.formatSpeed(0) !== "0.0 Mbps")
+        return root.fail("unmeasured speed was presented as zero")
       console.log("network service recovery barrier regression passed")
       Qt.exit(0)
     }

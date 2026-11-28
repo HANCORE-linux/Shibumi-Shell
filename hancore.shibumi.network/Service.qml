@@ -266,6 +266,7 @@ Item {
   }
 
   function formatSpeed(value) {
+    if (value === "" || value === null || value === undefined) return "—"
     const measured = Number(value)
     if (!isFinite(measured) || measured < 0) return "—"
     return (measured >= 100 ? measured.toFixed(0) : measured.toFixed(1))

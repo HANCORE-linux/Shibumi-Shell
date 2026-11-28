@@ -313,16 +313,16 @@ def upload_worker(
             current.putheader("Content-Length", str(reserved))
             current.endheaders()
             remaining = reserved
-            while remaining > 0 and not STOP.is_set():
+            while remaining > 0 and not STOP.is_set() and time.monotonic() < deadline:
                 amount = min(remaining, len(UPLOAD_CHUNK))
                 current.send(UPLOAD_CHUNK[:amount])
                 remaining -= amount
-            if remaining != 0:
+                if time.monotonic() <= deadline:
+                    budget.commit(amount)
+            if remaining != 0 or time.monotonic() >= deadline:
                 continue
             response = current.getresponse()
-            body = response.read(MAX_RESPONSE_BYTES + 1)
-            if response.status == 200 and len(body) <= MAX_RESPONSE_BYTES:
-                budget.commit(reserved)
+            response.read(MAX_RESPONSE_BYTES + 1)
         except SpeedTestError:
             STOP.set()
         except (OSError, ssl.SSLError, http.client.HTTPException):
@@ -358,6 +358,8 @@ def run_phase(direction: str, duration_ms: int) -> tuple[int, int]:
     if any(worker.is_alive() for worker in workers):
         raise SpeedTestError("worker drain timeout")
     elapsed_ms = max(1, int((time.monotonic() - started) * 1000))
+    if direction == "up":
+        elapsed_ms = min(elapsed_ms, duration_ms)
     transferred = budget.successful()
     if STOP.is_set():
         raise SpeedTestError("cancelled")

@@ -278,6 +278,17 @@ def main() -> int:
     check(upload_connection.requests == [("POST", "/__up")],
           "upload worker used a non-fixed request")
 
+    slow = FakeConnection(FakeResponse(b"ok"))
+    clock = [0.0]
+    def slow_send(value):
+        slow.sent += len(value)
+        clock[0] += 0.25
+    slow.send = slow_send
+    budget = module.TrafficBudget(module.UPLOAD_OBJECT_BYTES)
+    with unittest.mock.patch.object(module, "connection", return_value=slow), unittest.mock.patch.object(module.time, "monotonic", side_effect=lambda: clock[0]):
+        module.upload_worker(budget, 1.0, object())
+    check(clock[0] <= 1.0 and budget.successful() == slow.sent == 4 * module.CHUNK_BYTES,
+          "slow upload exceeded its phase or lost measured bytes")
     encoded = capture_emit(module)
     check(encoded.endswith(b"\n") and encoded.count(b"\n") == 1
           and len(encoded) <= module.MAX_PROTOCOL_BYTES + 1,
