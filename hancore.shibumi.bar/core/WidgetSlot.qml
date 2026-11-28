@@ -567,7 +567,7 @@ Item {
   }
 
   function resolveCompatibilitySurface() {
-    const panel = findCompatibilityPanel(activeItem)
+    const panel = hostedModule ? findCompatibilityPanel(activeItem) : null
     compatibilityPanel = panel
     compatibilityCard = findCompatibilityCard(panel)
     if (panel) {
