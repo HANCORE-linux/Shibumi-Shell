@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ctypes
+import fcntl
 import http.client
 import ipaddress
 import json
@@ -12,7 +13,9 @@ import re
 import signal
 import socket
 import ssl
+import struct
 import sys
+import termios
 import threading
 import time
 from pathlib import Path
@@ -317,12 +320,13 @@ def upload_worker(
                 amount = min(remaining, len(UPLOAD_CHUNK))
                 current.send(UPLOAD_CHUNK[:amount])
                 remaining -= amount
-                if time.monotonic() <= deadline:
-                    budget.commit(amount)
             if remaining != 0 or time.monotonic() >= deadline:
+                queued = struct.unpack("I", fcntl.ioctl(current.sock, termios.TIOCOUTQ, b"\0" * 4))[0]
+                budget.commit(reserved - remaining - queued)
                 continue
             response = current.getresponse()
-            response.read(MAX_RESPONSE_BYTES + 1)
+            if response.status == 200 and len(response.read(MAX_RESPONSE_BYTES + 1)) <= MAX_RESPONSE_BYTES and time.monotonic() <= deadline:
+                budget.commit(reserved)
         except SpeedTestError:
             STOP.set()
         except (OSError, ssl.SSLError, http.client.HTTPException):

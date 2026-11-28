@@ -279,16 +279,24 @@ def main() -> int:
           "upload worker used a non-fixed request")
 
     slow = FakeConnection(FakeResponse(b"ok"))
+    slow.sock = object()
     clock = [0.0]
     def slow_send(value):
         slow.sent += len(value)
         clock[0] += 0.25
     slow.send = slow_send
     budget = module.TrafficBudget(module.UPLOAD_OBJECT_BYTES)
-    with unittest.mock.patch.object(module, "connection", return_value=slow), unittest.mock.patch.object(module.time, "monotonic", side_effect=lambda: clock[0]):
+    with unittest.mock.patch.object(module, "connection", return_value=slow), unittest.mock.patch.object(module.time, "monotonic", side_effect=lambda: clock[0]), unittest.mock.patch("fcntl.ioctl", return_value=(2 * module.CHUNK_BYTES).to_bytes(4, sys.byteorder)) as outq:
         module.upload_worker(budget, 1.0, object())
-    check(clock[0] <= 1.0 and budget.successful() == slow.sent == 4 * module.CHUNK_BYTES,
+    check(clock[0] <= 1.0 and budget.successful() == slow.sent - 2 * module.CHUNK_BYTES == 2 * module.CHUNK_BYTES,
           "slow upload exceeded its phase or lost measured bytes")
+    outq.assert_called_once_with(slow.sock, __import__("termios").TIOCOUTQ, b"\0" * 4)
+    for status in (500, 200):
+        failed = FakeConnection(FakeResponse(b"rejected")); failed.response.status = status
+        budget = module.TrafficBudget(module.UPLOAD_OBJECT_BYTES)
+        with unittest.mock.patch.object(module, "connection", return_value=failed), unittest.mock.patch.object(failed, "getresponse", side_effect=ConnectionResetError() if status == 200 else None, return_value=failed.response):
+            module.upload_worker(budget, time.monotonic() + 1, object())
+        check(budget.successful() == 0, "rejected or reset upload published buffered bytes")
     encoded = capture_emit(module)
     check(encoded.endswith(b"\n") and encoded.count(b"\n") == 1
           and len(encoded) <= module.MAX_PROTOCOL_BYTES + 1,
