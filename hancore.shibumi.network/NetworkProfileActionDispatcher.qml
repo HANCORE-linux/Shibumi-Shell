@@ -365,7 +365,9 @@ Item {
         if (state.kind === "forget") root.savedProfileCatalog.requestRefresh()
         reconcile()
       } else if (exitCode === 3) {
-        terminal(false, actionError.text.trim() || "Saved profile action failed before mutation.")
+        const reason = actionError.text.trim().replace(/^network-profile-action: unavailable \(([\s\S]*)\)$/, "$1")
+          .replace(/[\s\x00-\x1f\x7f]+/g, " ").trim().slice(0, 160)
+        terminal(false, reason || "Saved profile action failed before mutation.")
       } else if (!mutationPossible) {
         terminal(false, "Could not start saved profile action.")
       } else {
