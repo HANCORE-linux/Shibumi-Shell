@@ -12,6 +12,7 @@ Item {
   required property var sourceToken
   required property string shellDirectory
   property bool demand: false
+  property int pollIntervalMs: 5000
   property var backendOverride: null
   readonly property bool active: admitted && Qt.isQtObject(sourceToken)
     && demand && shellDirectory !== ""
@@ -236,12 +237,12 @@ Item {
     }
   }
   // No complete native catalog subscription: async Bar fallback can change its
-  // DTO without registry/config hints. Wait 5s AFTER drain (including failures),
+  // DTO without registry/config hints. Wait the consumer interval AFTER drain,
   // never tick while a read runs. Explicit action refreshes coalesce separately.
   // Final demand/owner loss stops this UI/structural-consumer-owned work.
   Timer {
     id: reconcile
-    interval: 5000
+    interval: root.pollIntervalMs
     repeat: false
     onTriggered: root.requestRefresh()
   }

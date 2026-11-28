@@ -40,6 +40,8 @@ Item {
     sourceToken: root.shell
     shellDirectory: root.omarchyPath !== "" ? root.omarchyPath + "/shell" : ""
     demand: catalogDemand.count > 0
+    pollIntervalMs: catalogDemand.count === 1
+      && catalogDemand.tokenFor(SuiteRuntime.Runtime.visibilityBarOwner) ? 60000 : 5000
     backendOverride: root._catalogBackendOverride
     onSettled: (serial, result) => root.catalogSettled(serial, result)
   }
@@ -70,7 +72,7 @@ Item {
   }
   // Scoped barConfig/widget-registry signals are deliberately not catalog
   // triggers: the host republishes both during ordinary State persistence.
-  // Demand startup, explicit requests and NativeCatalog's five-second
+  // Demand startup, explicit requests and NativeCatalog's consumer-paced
   // post-drain reconcile are the three catalog acquisition paths.
   Connections {
     target: nativeCatalog
