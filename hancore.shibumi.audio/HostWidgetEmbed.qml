@@ -14,7 +14,7 @@ QtObject {
   property bool shuttingDown: false
   property var loads: []
   property var widgetIds: []
-  property Component manifestReader: Component { FileView { printErrors: false } }
+  property Component manifestReader: Component { FileView { preload: false; blockLoading: true; printErrors: false } }
   property Instantiator lazySources: Instantiator {
     model: root.widgetIds
     delegate: FolderListModel {
