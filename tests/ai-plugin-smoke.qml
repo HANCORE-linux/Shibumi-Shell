@@ -24,13 +24,13 @@ ShellRoot {
   property int midnightRaceStage: 0
   property int midnightRaceTicks: 0
   property var iconMatrix: [
-    { providerId: "claude", v2Shell: false, customFill: false, baseOpacity: 0.65 },
+    { providerId: "claude", v2Shell: false, customFill: false, baseOpacity: 0.25 },
     { providerId: "codex", v2Shell: false, customFill: false, baseOpacity: 0.65 },
     { providerId: "opencode", v2Shell: false, customFill: false, baseOpacity: 0.5 },
     { providerId: "claude", v2Shell: false, customFill: true, baseOpacity: 0.65 },
     { providerId: "codex", v2Shell: false, customFill: true, baseOpacity: 0.65 },
     { providerId: "opencode", v2Shell: false, customFill: true, baseOpacity: 0.65 },
-    { providerId: "claude", v2Shell: true, customFill: false, baseOpacity: 0.65 },
+    { providerId: "claude", v2Shell: true, customFill: false, baseOpacity: 0.25 },
     { providerId: "codex", v2Shell: true, customFill: false, baseOpacity: 0.65 },
     { providerId: "opencode", v2Shell: true, customFill: false, baseOpacity: 0.5 },
     { providerId: "claude", v2Shell: true, customFill: true, baseOpacity: 0.65 },
@@ -766,13 +766,16 @@ ShellRoot {
     const customBaseContrast = root.contrastRatio(
       root.composite(expectedBase, fakeBar.customFill, expected.baseOpacity),
       fakeBar.customFill)
-    const glyphWidth = expected.providerId === "opencode" ? 15 : 14
-    const glyphHeight = expected.providerId === "opencode" ? 10 : 14
+    const glyphWidth = expected.providerId === "opencode" ? 15
+      : expected.providerId === "codex" ? 14 : 15
+    const glyphHeight = expected.providerId === "opencode" ? 10
+      : expected.providerId === "codex" ? 14 : 15
     const glyphOffset = 0
-    const contentOffset = expected.providerId !== "opencode" ? -1 : 0
+    const contentOffset = expected.providerId === "codex" ? -1 : 0
     return widget.providerId === expected.providerId
       && widget.providerIconSlotWidth === 20
       && widget.providerIconSlotHeight === 16
+      && widget.claudeGlyphPixelSize === 15
       && widget.providerGlyphWidth === glyphWidth
       && widget.providerGlyphHeight === glyphHeight
       && widget.providerGlyphHorizontalOffset === glyphOffset
@@ -786,7 +789,7 @@ ShellRoot {
       && Qt.colorEqual(widget.usageIconColor, expectedUsage)
       && (!customFillActive || customBaseContrast >= 3)
       && (expected.providerId !== "claude"
-        || widget.markCandidates.indexOf("file://" + aiService.omarchyPath + "/shell/plugins/agents/assets/claude.svg") >= 0)
+        || widget.claudeLayersAligned === true)
   }
 
   QtObject {
@@ -1113,7 +1116,6 @@ ShellRoot {
 
   Ai.Service {
     id: aiService
-    omarchyPath: Quickshell.env("SHIBUMI_TEST_OMARCHY_PATH")
     shell: fakeShell
     runtimeProbesEnabled: false
     providerOverrides: [claudeProvider, codexProvider, openCodeProvider]

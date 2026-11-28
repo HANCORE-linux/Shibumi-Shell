@@ -62,7 +62,6 @@ for collector in claude codex fireworks; do
 done
 
 mkdir -p "$tmpdir/generic" "$tmpdir/omarchy/shell/plugins/agents/assets"
-cp "$omarchy_path/shell/plugins/agents/assets/claude.svg" "$tmpdir/omarchy/shell/plugins/agents/assets/"
 cp "$repo_root/hancore.shibumi.ai/assets/codex.svg" "$tmpdir/omarchy/shell/plugins/agents/assets/agy.svg"
 cp "$tmpdir/omarchy/shell/plugins/agents/assets/agy.svg" "$tmpdir/omarchy/shell/plugins/agents/assets/agy-light.svg"
 for id in claude codex fireworks grok agy; do
@@ -99,7 +98,6 @@ grep -F 'ai plugin smoke passed' <<<"$output" >/dev/null \
 if grep -E ' WARN| ERROR|CRITICAL|TypeError|ReferenceError|Unable to assign' <<<"$output" \
     | host_filter_startup_diagnostics \
       -e 'Unable to find hyprland socket. Cannot connect to hyprland.' \
-      -e "Cannot open: file://$tmpdir/omarchy/shell/plugins/agents/assets/claude-light.svg" \
       -e "Cannot open: file://$tmpdir/omarchy/shell/plugins/agents/assets/grok.svg" >/dev/null; then
   fail "component smoke emitted a QML/runtime warning or error"
 fi
