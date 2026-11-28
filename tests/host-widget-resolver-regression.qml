@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import "../hancore.shibumi.bar/services" as Services
 import "../shared/runtime" as Embedded
 
@@ -147,7 +148,7 @@ Item {
       if (!resolver.ensureComponent("omarchy.test"))
         return root.fail("legacy registry without clone API")
       console.log("host widget resolver regression passed")
-      const widgets = {}, host = Qt.application.arguments[Qt.application.arguments.length - 1]
+      const widgets = {}, host = Quickshell.env("OMARCHY_PATH")
       for (const row of root.lazyRows) widgets[row[0]] = { component: null, metadata: { pluginId: row[0],
         sourceDir: row[1] ? host + row[1] : decodeURIComponent(String(Qt.resolvedUrl("../hancore.shibumi.update-center")).slice(7)) } }
       fakeBar.barWidgetRegistry = { widgets: widgets }
