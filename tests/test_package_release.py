@@ -363,9 +363,9 @@ class PackageReleaseTests(unittest.TestCase):
         }
         expected["source-0.2.6"] = {
             "suiteVersion": "0.2.5",
-            "sourceRevisions": ["34d3cb2e3072a17ad9b633d845408286655d07dd"],
+            "sourceRevisions": ["fb80a9bbdb086d62eccbe240f35456fb2c71df73"],
             "settingsStorageVersion": 1,
-            "payloadDigest": "3312c33615cfded37d364ce1c0d4485dd6fa57421f380efad026a44f0c644d02",
+            "payloadDigest": "73306f9202ad12255415b8fd535edd5bf679a2a960cc43faebf5132f4e52df64",
         }
         self.assertEqual(set(states), set(expected))
         for identity_id, pinned in expected.items():
