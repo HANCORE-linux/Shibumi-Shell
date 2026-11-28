@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import "NetworkActionModel.js" as Model
+import "NetworkModel.js" as NetworkModel
 import "NetworkActionAuthority.js" as Authority
 import "NetworkEnterpriseModel.js" as EnterpriseModel
 
@@ -378,6 +379,9 @@ Item {
         return localResult(false, "invalid",
           "Network action precondition is not satisfied.", "", safeRequest)
 
+      if (kind === "connect-with-psk" && !NetworkModel.validPsk(secret,
+          Model.rowResolution(viewBefore.networks, entityId).row.security))
+        return localResult(false, "invalid", "Passphrase is invalid for this network.", "", safeRequest)
       const id = nextId()
       const action = {
         phase: "pending", actionId: id, kind: kind, entityId: entityId,

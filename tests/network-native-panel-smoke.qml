@@ -178,6 +178,7 @@ ShellRoot {
       return { accepted: true }
     }
     function connectEnterprise(_entry, identity, password, domain) {
+      if (_entry.generation !== networks[1].generation) return { accepted: false, message: "stale row" }
       enterpriseCalls++
       enterpriseIdentity = identity
       enterprisePassword = password
@@ -339,6 +340,10 @@ ShellRoot {
       panel.identityText = "user@example.test"
       panel.passwordText = "not-published"
       panel.serverDomainText = "radius.example.test"
+      service.networks = service.networks.map(row => Object.assign({}, row, { generation: row.generation + 1 }))
+      panel.credentialError = "previous rejection"
+      panel.passwordText = "corrected"; panel.passwordText = "not-published"
+      if (panel.credentialError !== "" || panel.passwordKey === "") return root.fail("credential edit did not clear the error or lost the prompt")
       if (!panel.submitPassword(enterprise)
           || service.enterpriseIdentity !== "user@example.test"
           || service.enterprisePassword !== "not-published"
