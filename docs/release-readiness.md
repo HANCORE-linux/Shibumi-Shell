@@ -20,8 +20,8 @@ Enterprise Wi-Fi and Bluetooth device workflows also need their own hardware
 or credentials. Private fixtures do not replace those checks.
 
 The forward reference is fixed at
-`94a8c3c3321129fae87a329947711355897e69fd` (2026-11-23), recorded in
-`contracts/baselines/omarchy-forward-compat-94a8c3c3.json`. Source parity and Agents
+`8e209b21fef5f3c4a80a8c68850a10172cfa2f2c` (2026-11-28), recorded in
+`contracts/baselines/omarchy-forward-compat-8e209b21.json`. Source parity and Agents
 pin v4.5.0 (`ac2690cd7`); the installed-package gate pins 4.5.0-3.
 Neither pin transfers historical results to 0.2.5 or claims support
 for arbitrary newer hosts. Complete candidate aggregates, clean-commit release
@@ -299,7 +299,7 @@ Pinned configuration is not a physical-acceptance claim.
 | Source parity | `installed-source-parity-v4.5.0`, `ac2690cd7be4f47e4a255f5e2e78d904d436b068` |
 | Native catalog source-only reference | `v4.0.4`, `c668141e9c42b13c80c9ca4ea108e11708c5e8a5` |
 | Agents reference | `v4.5.0`, `ac2690cd7be4f47e4a255f5e2e78d904d436b068` |
-| Forward reference | `94a8c3c3321129fae87a329947711355897e69fd` |
+| Forward reference | `8e209b21fef5f3c4a80a8c68850a10172cfa2f2c` |
 
 The manifests in [`contracts/baselines/`](../contracts/baselines/) bind consumed
 files and subtrees. Historical 4.0.4/4.0.3/4.0.2 package/source and 4.0.5 source

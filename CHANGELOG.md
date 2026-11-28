@@ -4,7 +4,7 @@
 
 ### Changed
 
-- Validation: forward compatibility is pinned to Omarchy quattro 94a8c3c3.
+- Validation: forward compatibility is pinned to Omarchy quattro 8e209b21.
 
 ## [0.2.5] - 2026-11-18
 
