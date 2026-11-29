@@ -46,7 +46,8 @@ Item {
   }
 
   function hideNetworkPresentation() {
-    if (suiteShell.scoped) return suiteShell.hide("hancore.shibumi.network")
+    if (suiteShell.scoped) return suiteShell.isPluginOpen("hancore.shibumi.network")
+      && suiteShell.hide("hancore.shibumi.network")
     const focused = focusedPresentationWidget()
     const owner = presentationOwner
     presentationOwner = null
