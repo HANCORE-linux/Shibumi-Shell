@@ -16,6 +16,7 @@ Item {
   property var nativeLiveness: null
   property var commandOverride: null
   property int pollIntervalMs: 2000
+  property bool _metadataDemand: false
   property int refreshTimeoutMs: 15000
   property int drainTimeoutMs: 1000
   readonly property string helperPath:
@@ -126,7 +127,7 @@ Item {
     id: pollTimer
     interval: Math.max(100, root.pollIntervalMs)
     repeat: false
-    onTriggered: implementation.refresh()
+    onTriggered: implementation.refresh(true)
   }
 
   Timer {
@@ -172,6 +173,13 @@ Item {
     property bool pendingRefresh: false
     property string lastError: ""
     property bool shutdownRequested: false
+    property var currentFence: null
+    property var pendingFence: null
+    property double lastFullAt: 0
+    property bool runLight: false
+    property bool lightChanged: false
+    property bool retryFull: false
+    property bool awaitingExit: false
 
     function bumpGeneration() {
       if (root.generation < TelemetryModel.MaxSafeInteger) root.generation++
@@ -206,6 +214,8 @@ Item {
     }
 
     function clearPublished(nextPhase) {
+      currentFence = null
+      lastFullAt = 0
       publishedSnapshot = null
       previousSample = null
       root.phase = String(nextPhase || "unavailable")
@@ -213,6 +223,8 @@ Item {
     }
 
     function resetPending() {
+      pendingFence = null
+      lightChanged = false
       pendingSnapshot = null
     }
 
@@ -281,19 +293,23 @@ Item {
       }
     }
 
-    function refresh() {
+    function refresh(poll) {
       pollTimer.stop()
       if (!root.active || shutdownRequested || !authorized
           || root.clientCount < 1
           || !root.nativeServiceAvailable)
         return false
-      if (telemetryProcess.running || root.launchRequested
+      if (telemetryProcess.running || awaitingExit || root.launchRequested
           || runState === "cancelled") {
         pendingRefresh = true
         return true
       }
       pendingRefresh = false
       lastError = ""
+      const age = Date.now() - lastFullAt
+      runLight = poll === true && !root._metadataDemand && currentFence !== null
+        && publishedSnapshot !== null && age >= 0 && age < 60000
+      retryFull = false
       resetPending()
       runState = "loading"
       root.phase = publishedSnapshot === null ? "loading" : "refreshing"
@@ -310,6 +326,7 @@ Item {
     }
 
     function cancelRun(nextPhase) {
+      retryFull = false
       const hadWorker = telemetryProcess.running
       restartDelay.stop()
       pollTimer.stop()
@@ -330,6 +347,7 @@ Item {
     }
 
     function failRun(reason) {
+      retryFull = runLight
       refreshTimeout.stop()
       pendingRefresh = false
       lastError = String(reason || "invalid")
@@ -344,8 +362,16 @@ Item {
       runState = "failed"
       resetPending()
       clearPublished(root.nativeServiceAvailable ? "error" : "unavailable")
-      scheduleNext()
+      if (retryFull) { if (!awaitingExit) Qt.callLater(retryAfterDrain) }
+      else scheduleNext()
       return false
+    }
+
+    function retryAfterDrain() {
+      if (!retryFull || awaitingExit || telemetryProcess.running) return
+      retryFull = false
+      runState = "idle"
+      refresh()
     }
 
     function ingestLine(line) {
@@ -354,12 +380,28 @@ Item {
         return failRun("unexpected-output")
       const record = TelemetryModel.parseLine(line)
       if (!record.ok) return failRun(record.code)
-      pendingSnapshot = record.snapshot
+      if (runLight) {
+        if (record.snapshot) return failRun("unexpected-snapshot")
+        lightChanged = record.changed === true
+        if (!lightChanged) {
+          const sample = record.counters, previous = publishedSnapshot
+          if (!sample || !previous || sample.rxBytes < previous.rxBytes || sample.txBytes < previous.txBytes
+              || sample.sampleMonotonicMs <= previous.sampleMonotonicMs) return failRun("invalid-counters")
+          pendingSnapshot = TelemetryModel.cloneSnapshot(previous)
+          for (const key of Object.keys(sample)) pendingSnapshot[key] = sample[key]
+          pendingFence = currentFence
+        }
+      } else {
+        if (!record.snapshot) return failRun("unexpected-counters")
+        pendingSnapshot = record.snapshot
+        pendingFence = record.fence
+      }
       runState = "complete"
       return true
     }
 
     function processStarted() {
+      awaitingExit = true
       if (runState !== "loading") {
         if (telemetryProcess.running) {
           telemetryProcess.signal(15)
@@ -414,6 +456,7 @@ Item {
     }
 
     function processExited(exitCode) {
+      awaitingExit = false
       drainWatchdog.stop()
       refreshTimeout.stop()
       telemetryProcess.running = false
@@ -432,15 +475,20 @@ Item {
       if (runState === "failed") {
         pendingRefresh = false
         runState = "idle"
-        scheduleNext()
+        if (retryFull) Qt.callLater(retryAfterDrain)
+        else scheduleNext()
         return
       }
+      if (runLight && lightChanged) { failRun("changed"); return }
       if (exitCode !== 0 || runState !== "complete"
           || pendingSnapshot === null) {
         failRun("process-exited")
         return
       }
+      if (JSON.stringify(currentFence) !== JSON.stringify(pendingFence)) previousSample = null
       const next = decoratedSnapshot(pendingSnapshot)
+      currentFence = pendingFence
+      if (!runLight) lastFullAt = Date.now()
       const retry = pendingRefresh
       pendingRefresh = false
       resetPending()
@@ -518,9 +566,10 @@ Item {
 
   Process {
     id: telemetryProcess
-    command: Array.isArray(root.commandOverride)
+    command: (Array.isArray(root.commandOverride)
       ? root.commandOverride
-      : ["/usr/bin/python3", "-I", root.helperPath]
+      : ["/usr/bin/python3", "-I", root.helperPath]).concat(implementation.runLight
+        ? ["--counters", JSON.stringify(implementation.currentFence)] : [])
     stdout: SplitParser {
       onRead: data => implementation.ingestLine(data)
     }
@@ -534,7 +583,7 @@ Item {
         implementation.finishShutdown()
       else if (implementation.runState === "cancelled")
         implementation.settleCancelledRun()
-      else if (root.launchRequested)
+      else if (root.launchRequested && !implementation.awaitingExit)
         implementation.failRun("start-failed")
     }
   }

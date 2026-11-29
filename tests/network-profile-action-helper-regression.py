@@ -95,6 +95,16 @@ def main() -> int:
         globals_.update(originals)
     if result["status"] != "completed" or set(destinations) != {":1.77"}:
         raise AssertionError("profile action crossed NetworkManager owner")
+    class Settings:
+        def GetConnectionByUuid(self, uuid): return "/org/freedesktop/NetworkManager/Settings/1"
+        def GetSettings(self): return {"connection": {"uuid": parse(canonical())["uuid"], "type": "802-11-wireless"}}
+    saved = {name: globals_[name] for name in ("interface", "prop")}
+    globals_["interface"] = lambda *args: Settings()
+    globals_["prop"] = lambda *args: {"Unsaved": False}[args[-1]]
+    try:
+        assert module["profile_path"](None, ":1.77", parse(canonical())["uuid"]).endswith("/1")
+    finally:
+        globals_.update(saved)
     print("network profile action helper regression passed")
     return 0
 

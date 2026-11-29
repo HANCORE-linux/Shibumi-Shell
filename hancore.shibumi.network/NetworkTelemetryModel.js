@@ -293,6 +293,13 @@ function invalid(code) {
   return { ok: false, code: String(code || "invalid") }
 }
 
+function validFence(fence) {
+  return exactKeys(fence, ["interfaceName", "ifindex", "primary", "owner"])
+    && validInterface(fence.interfaceName) && validInteger(fence.ifindex, MaxSafeInteger) && fence.ifindex > 0
+    && typeof fence.primary === "string" && /^\/org\/freedesktop\/NetworkManager\/ActiveConnection\/[0-9]+$/.test(fence.primary)
+    && typeof fence.owner === "string" && /^:[0-9]+\.[0-9]+$/.test(fence.owner)
+}
+
 function parseLine(value) {
   const bytes = utf8Bytes(value)
   if (bytes === null || bytes.length < 2 || bytes.length > MaxProtocolLine
@@ -302,13 +309,26 @@ function parseLine(value) {
   try { parsed = JSON.parse(value) }
   catch (error) { return invalid("invalid-json") }
   if (JSON.stringify(parsed) !== value) return invalid("noncanonical-json")
+  if (parsed && parsed.schemaVersion === SchemaVersion && parsed.sequence === 1) {
+    if (parsed.event === "changed" && exactKeys(parsed, ["schemaVersion", "event", "sequence"]))
+      return {ok: true, changed: true}
+    if (parsed.event === "counters" && exactKeys(parsed, ["schemaVersion", "event", "sequence", "counters"])
+        && exactKeys(parsed.counters, ["rxBytes", "txBytes", "sampleMonotonicMs"])
+        && Object.keys(parsed.counters).every(key => validInteger(parsed.counters[key], MaxSafeInteger)))
+      return {ok: true, counters: parsed.counters}
+  }
+  const fenced = own(parsed, "fence")
   if (!exactKeys(parsed,
-      ["schemaVersion", "event", "sequence", "snapshot"])
+      fenced ? ["schemaVersion", "event", "sequence", "snapshot", "fence"]
+        : ["schemaVersion", "event", "sequence", "snapshot"])
       || parsed.schemaVersion !== SchemaVersion
       || parsed.event !== "snapshot" || parsed.sequence !== 1
       || !validSnapshot(parsed.snapshot))
     return invalid("invalid-snapshot")
-  return { ok: true, snapshot: parsed.snapshot }
+  if (fenced && (parsed.snapshot.connected
+      ? !validFence(parsed.fence) || parsed.fence.interfaceName !== parsed.snapshot.interfaceName
+      : parsed.fence !== null)) return invalid("invalid-fence")
+  return { ok: true, snapshot: parsed.snapshot, fence: fenced ? parsed.fence : null }
 }
 
 function cloneRows(rows) {

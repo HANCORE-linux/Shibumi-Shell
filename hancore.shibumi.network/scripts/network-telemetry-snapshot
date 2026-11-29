@@ -359,7 +359,8 @@ def ssid_fields(value: Any) -> tuple[str, str]:
 
 
 def read_counter(name: str, counter: str) -> int:
-    path = f"/sys/class/net/{name}/statistics/{counter}"
+    path = f"/sys/class/net/{interface_name(name)}/" + (
+        "ifindex" if counter == "ifindex" else f"statistics/{counter}")
     try:
         descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
         try:
@@ -475,7 +476,7 @@ def disconnected_snapshot(
     }
 
 
-def collect_snapshot() -> dict[str, Any]:
+def collect_snapshot(fence: dict | None = None) -> dict[str, Any]:
     deadline = time.monotonic() + MAX_RUNTIME_SECONDS
     owner_before = get_name_owner(deadline)
     root_properties = [
@@ -601,10 +602,13 @@ def collect_snapshot() -> dict[str, Any]:
             "carrier": wired_state["Carrier"],
         }
 
+    ifindex = read_counter(iface, "ifindex")
     rx_bytes = read_counter(iface, "rx_bytes")
     tx_bytes = read_counter(iface, "tx_bytes")
     sample_ms = safe_integer(time.monotonic_ns() // 1_000_000)
 
+    if ifindex < 1 or read_counter(iface, "ifindex") != ifindex:
+        raise TelemetryError("interface changed during snapshot")
     if ip_snapshot(active["Ip6Config"], 6, deadline, owner_before) \
                 != (ip6_addresses, ip6_dns, ip6_domains, ip6_gateway) \
             or ip_snapshot(active["Ip4Config"], 4, deadline, owner_before) \
@@ -628,6 +632,8 @@ def collect_snapshot() -> dict[str, Any]:
     if get_name_owner(deadline) != owner_before:
         raise TelemetryError("NetworkManager owner changed during snapshot")
 
+    if fence is not None:
+        fence.update(interfaceName=iface, ifindex=ifindex, primary=primary_before, owner=owner_before)
     metered = {
         0: "unknown", 1: "yes", 2: "no", 3: "guess-yes", 4: "guess-no"
     }.get(safe_integer(device["Metered"], 4), "unknown")
@@ -653,13 +659,41 @@ def collect_snapshot() -> dict[str, Any]:
     }
 
 
-def emit_snapshot(snapshot: dict[str, Any]) -> None:
+def collect_counters(fence: Any) -> dict[str, Any]:
+    if not exact_object(fence, {"interfaceName", "ifindex", "primary", "owner"}):
+        raise TelemetryError("invalid counter fence")
+    iface = interface_name(fence["interfaceName"])
+    if safe_integer(fence["ifindex"]) < 1 or not isinstance(fence["primary"], str) \
+            or not ACTIVE_PATH.fullmatch(fence["primary"]) \
+            or not isinstance(fence["owner"], str) or not UNIQUE_OWNER.fullmatch(fence["owner"]):
+        raise TelemetryError("invalid counter fence")
+    deadline = time.monotonic() + MAX_RUNTIME_SECONDS
+    changed = {"schemaVersion": 1, "event": "changed", "sequence": 1}
+    if read_counter(iface, "ifindex") != fence["ifindex"]:
+        return changed
+    counters = {"rxBytes": read_counter(iface, "rx_bytes"), "txBytes": read_counter(iface, "tx_bytes"),
+                "sampleMonotonicMs": safe_integer(time.monotonic_ns() // 1_000_000)}
+    if read_counter(iface, "ifindex") != fence["ifindex"]:
+        return changed
+    primary = get_properties(ROOT_PATH, ROOT_INTERFACE, [("PrimaryConnection", "o")], deadline, fence["owner"])
+    if primary["PrimaryConnection"] != fence["primary"]:
+        return changed
+    return {"schemaVersion": 1, "event": "counters", "sequence": 1, "counters": counters}
+
+
+def emit_snapshot(snapshot: dict[str, Any], fence: dict | None = None) -> None:
     record = {
         "schemaVersion": 1,
         "event": "snapshot",
         "sequence": 1,
         "snapshot": snapshot,
     }
+    if fence is not None:
+        record["fence"] = fence or None
+    emit_record(record)
+
+
+def emit_record(record: dict[str, Any]) -> None:
     encoded = json.dumps(
         record, ensure_ascii=False, separators=(",", ":")
     ).encode("utf-8")
@@ -671,7 +705,13 @@ def emit_snapshot(snapshot: dict[str, Any]) -> None:
 
 def main() -> int:
     try:
-        emit_snapshot(collect_snapshot())
+        if len(sys.argv) == 3 and sys.argv[1] == "--counters":
+            emit_record(collect_counters(parse_json(sys.argv[2].encode())))
+        elif len(sys.argv) == 1:
+            fence: dict[str, Any] = {}
+            emit_snapshot(collect_snapshot(fence), fence)
+        else:
+            raise TelemetryError("invalid arguments")
         return 0
     except TelemetryError as error:
         print(f"network-telemetry-snapshot: unavailable ({error})", file=sys.stderr)

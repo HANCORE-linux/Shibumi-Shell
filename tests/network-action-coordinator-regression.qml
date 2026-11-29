@@ -223,6 +223,9 @@ ShellRoot {
           return root.fail("action authority guard escaped publicly")
         root.openId = open.id
         root.pskId = psk.id
+        const invalid = coordinator.connectNetworkWithPsk(root.request(root.pskId), "short")
+        if (invalid.accepted || invalid.code !== "invalid" || coordinator.busy || fakeBackend.pskCalls !== 0
+            || invalid.message !== "Passphrase is invalid for this network.") return root.fail("invalid PSK retained pending state or lost its error")
         root.profileNetworkId = saved.id
         root.profileId = profile.id
         const stale = coordinator.connectNetwork({

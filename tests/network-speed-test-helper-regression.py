@@ -84,6 +84,7 @@ class FakeConnection:
     def __init__(self, response: FakeResponse) -> None:
         self.response = response
         self.sent = 0
+        self.sock = unittest.mock.Mock()
         self.requests: list[tuple[str, str]] = []
         self.headers: list[tuple[str, str]] = []
 
@@ -278,6 +279,34 @@ def main() -> int:
     check(upload_connection.requests == [("POST", "/__up")],
           "upload worker used a non-fixed request")
 
+    slow = FakeConnection(FakeResponse(b"ok"))
+    clock = [0.0]
+    def slow_send(value):
+        slow.sent += len(value)
+        clock[0] += 0.3
+    slow.send = slow_send
+    budget = module.TrafficBudget(module.UPLOAD_OBJECT_BYTES)
+    with unittest.mock.patch.object(module, "connection", return_value=slow), unittest.mock.patch.object(module.time, "monotonic", side_effect=lambda: clock[0]), unittest.mock.patch("fcntl.ioctl", return_value=(2 * module.CHUNK_BYTES).to_bytes(4, sys.byteorder)) as outq:
+        module.upload_worker(budget, 1.0, object())
+    check(clock[0] == 1.2 and budget.successful() == slow.sent - 3 * module.CHUNK_BYTES == module.CHUNK_BYTES,
+          "slow upload exceeded its phase or lost measured bytes")
+    outq.assert_called_once_with(slow.sock, __import__("termios").TIOCOUTQ, b"\0" * 4)
+    slow.send = lambda value: setattr(slow, "sent", slow.sent + len(value))
+    def late_response():
+        clock[0] = 1.0
+        raise TimeoutError()
+    slow.getresponse = late_response
+    slow.sent = 0; clock[0] = 0.0
+    budget = module.TrafficBudget(module.UPLOAD_OBJECT_BYTES)
+    with unittest.mock.patch.object(module, "connection", return_value=slow), unittest.mock.patch.object(module.time, "monotonic", side_effect=lambda: clock[0]), unittest.mock.patch("fcntl.ioctl", return_value=(2 * module.CHUNK_BYTES).to_bytes(4, sys.byteorder)):
+        module.upload_worker(budget, 1.0, object())
+    check(budget.successful() == slow.sent - 2 * module.CHUNK_BYTES == module.UPLOAD_OBJECT_BYTES - 2 * module.CHUNK_BYTES and slow.sock.settimeout.call_args == unittest.mock.call(1.0), "late upload response lost phase bytes or exceeded the response deadline")
+    for status in (500, 200):
+        failed = FakeConnection(FakeResponse(b"rejected")); failed.response.status = status
+        budget = module.TrafficBudget(module.UPLOAD_OBJECT_BYTES)
+        with unittest.mock.patch.object(module, "connection", return_value=failed), unittest.mock.patch.object(failed, "getresponse", side_effect=ConnectionResetError() if status == 200 else None, return_value=failed.response):
+            module.upload_worker(budget, time.monotonic() + 1, object())
+        check(budget.successful() == 0, "rejected or reset upload published buffered bytes")
     encoded = capture_emit(module)
     check(encoded.endswith(b"\n") and encoded.count(b"\n") == 1
           and len(encoded) <= module.MAX_PROTOCOL_BYTES + 1,

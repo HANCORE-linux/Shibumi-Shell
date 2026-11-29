@@ -399,6 +399,59 @@ ShibumiPanel {
           label: "Limits"
           value: "Unavailable"
         }
+        Column {
+          id: otherAccounts
+          width: parent.width; spacing: Commons.Style.space(7)
+          visible: accountRepeater.count > 0
+          DetailRow { label: "OTHER ACCOUNTS"; value: ""; textSize: Commons.Style.font.caption }
+          Repeater {
+            id: accountRepeater
+            model: panel.provider ? panel.provider.otherAccounts || [] : []
+            Column {
+              id: accountRow
+              required property var modelData
+              width: otherAccounts.width; spacing: Commons.Style.space(4)
+              Row {
+                width: parent.width; spacing: Commons.Style.space(6)
+                Text {
+                  width: Math.min(implicitWidth, Math.max(0, parent.width - accountPlan.width - parent.spacing))
+                  text: accountRow.modelData.label; textFormat: Text.PlainText; elide: Text.ElideRight
+                  color: panel.controlForeground
+                  font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+                  font.pixelSize: Commons.Style.font.bodySmall; font.weight: Font.DemiBold
+                  renderType: Text.NativeRendering
+                }
+                Text {
+                  id: accountPlan
+                  width: Math.min(implicitWidth, parent.width / 2)
+                  text: accountRow.modelData.plan ? "· " + accountRow.modelData.plan : ""; textFormat: Text.PlainText; elide: Text.ElideRight
+                  color: panel.controlMutedHigh
+                  font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+                  font.pixelSize: Commons.Style.font.bodySmall; renderType: Text.NativeRendering
+                }
+              }
+              Grid {
+                id: accountLimits
+                width: accountRow.width; columns: 2
+                columnSpacing: Commons.Style.space(12); rowSpacing: Commons.Style.space(4)
+                Repeater {
+                  model: panel.aiService.limitWindows({limits: accountRow.modelData.limits, backend: panel.provider.backend})
+                  UsageRow {
+                    required property var modelData
+                    width: (accountLimits.width - accountLimits.columnSpacing) / 2
+                    label: modelData.title; value: modelData.percent; dimmed: accountRow.modelData.stale
+                  }
+                }
+              }
+              Text {
+                visible: accountRow.modelData.limits.length === 0; text: "Unavailable"
+                color: panel.controlMutedHigh
+                font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+                font.pixelSize: Commons.Style.font.bodySmall; renderType: Text.NativeRendering
+              }
+            }
+          }
+        }
         DetailRow {
           visible: panel.provider && Number(panel.provider.windowTokens) > 0
           label: panel.provider && String(panel.provider.providerId || "")

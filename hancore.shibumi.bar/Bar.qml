@@ -28,7 +28,7 @@ Item {
   SuiteRuntime.Provider {
     id: barRuntimeProvider
     pluginId: "hancore.shibumi.bar"
-    implementationVersion: "0.2.5"
+    implementationVersion: "0.2.6"
     owner: root
     host: suiteHostShell.host
     manifest: root.manifest
@@ -3700,7 +3700,7 @@ Item {
   Process {
     id: barHiddenProbe
     running: root.hostReady
-    command: ["bash", "-lc", "[[ -f " + SuiteRuntime.HostContract.path("$HOME", "barOffMarker") + " || -f " + SuiteRuntime.HostContract.path("$HOME", "barHiddenMarker") + " ]] && echo yes || echo no"]
+    command: ["bash", "-c", "[[ -f " + SuiteRuntime.HostContract.path("$HOME", "barOffMarker") + " || -f " + SuiteRuntime.HostContract.path("$HOME", "barHiddenMarker") + " ]] && echo yes || echo no"]
     stdout: SplitParser {
       onRead: line => {
         root.barToggledOff = String(line).trim() === "yes"

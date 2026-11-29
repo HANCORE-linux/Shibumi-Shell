@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ctypes
+import fcntl
 import http.client
 import ipaddress
 import json
@@ -12,7 +13,9 @@ import re
 import signal
 import socket
 import ssl
+import struct
 import sys
+import termios
 import threading
 import time
 from pathlib import Path
@@ -313,16 +316,26 @@ def upload_worker(
             current.putheader("Content-Length", str(reserved))
             current.endheaders()
             remaining = reserved
-            while remaining > 0 and not STOP.is_set():
+            while remaining > 0 and not STOP.is_set() and time.monotonic() < deadline:
                 amount = min(remaining, len(UPLOAD_CHUNK))
                 current.send(UPLOAD_CHUNK[:amount])
+                if time.monotonic() > deadline: break
                 remaining -= amount
-            if remaining != 0:
+            sock = current.sock
+            if remaining == 0 and time.monotonic() < deadline:
+                try:
+                    sock.settimeout(max(0.001, deadline - time.monotonic()))
+                    response = current.getresponse()
+                    if response.status != 200: continue
+                    if time.monotonic() <= deadline:
+                        sock.settimeout(max(0.001, deadline - time.monotonic()))
+                        if len(response.read(MAX_RESPONSE_BYTES + 1)) <= MAX_RESPONSE_BYTES: budget.commit(reserved)
+                        continue
+                except TimeoutError: pass
+            if remaining != 0 or time.monotonic() >= deadline:
+                queued = struct.unpack("I", fcntl.ioctl(sock, termios.TIOCOUTQ, b"\0" * 4))[0]
+                budget.commit(reserved - remaining - queued)
                 continue
-            response = current.getresponse()
-            body = response.read(MAX_RESPONSE_BYTES + 1)
-            if response.status == 200 and len(body) <= MAX_RESPONSE_BYTES:
-                budget.commit(reserved)
         except SpeedTestError:
             STOP.set()
         except (OSError, ssl.SSLError, http.client.HTTPException):
@@ -358,6 +371,8 @@ def run_phase(direction: str, duration_ms: int) -> tuple[int, int]:
     if any(worker.is_alive() for worker in workers):
         raise SpeedTestError("worker drain timeout")
     elapsed_ms = max(1, int((time.monotonic() - started) * 1000))
+    if direction == "up":
+        elapsed_ms = min(elapsed_ms, duration_ms)
     transferred = budget.successful()
     if STOP.is_set():
         raise SpeedTestError("cancelled")

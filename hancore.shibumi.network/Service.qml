@@ -15,7 +15,7 @@ Item {
   property var manifest: null
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.network"
-    implementationVersion: "0.2.5"
+    implementationVersion: "0.2.6"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -266,6 +266,7 @@ Item {
   }
 
   function formatSpeed(value) {
+    if (value === "" || value === null || value === undefined) return "—"
     const measured = Number(value)
     if (!isFinite(measured) || measured < 0) return "—"
     return (measured >= 100 ? measured.toFixed(0) : measured.toFixed(1))
@@ -297,6 +298,7 @@ Item {
     id: telemetry
     active: root.active
     nativeLiveness: liveness
+    _metadataDemand: root.sessionCount > 0
   }
 
   NetworkReachability {

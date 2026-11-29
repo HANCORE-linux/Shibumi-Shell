@@ -18,7 +18,7 @@ Item {
   SuiteRuntime.HostShell { id: suiteShell; host: root.shell }
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.quick-access"
-    implementationVersion: "0.2.5"
+    implementationVersion: "0.2.6"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -60,12 +60,17 @@ Item {
     && stateService.config.picker ? stateService.config.picker : ({})
   readonly property string imagePickerStyle: normalizeImageStyle(
     pickerConfig.imageStyle || pickerConfig.style || "omarchy")
+  readonly property string themePickerStyle: imageStyleFor("theme")
+  readonly property string wallpaperPickerStyle: imageStyleFor("wallpaper")
+  readonly property bool needsImagePicker: themePickerStyle !== "omarchy"
+    || wallpaperPickerStyle !== "omarchy"
   readonly property string mediaPickerStyle: normalizeMediaStyle(
     pickerConfig.mediaStyle || pickerConfig.style || "carousel")
   readonly property string pickerStyle: imageMode
-    ? imagePickerStyle : mediaPickerStyle
+    ? imageStyleFor(mode) : mediaPickerStyle
+  property bool officialStyleRequested: false
   readonly property bool usingOfficialPicker: imageMode
-    && imagePickerStyle === "omarchy"
+    && (officialStyleRequested || pickerStyle === "omarchy")
   property bool localIdleInhibited: false
   readonly property bool idleInhibited: idleService
     ? idleService.stayAwake === true : localIdleInhibited
@@ -110,6 +115,10 @@ Item {
     || cacheProc.running || scanProc.running || priorityWarmProc.running
     || warmProc.running || cleanupProc.running || themeMetaProc.running
   readonly property bool refreshScanPending: scanDelay.running
+
+  function imageStyleFor(candidate) {
+    return normalizeImageStyle(pickerConfig[candidate + "Style"] || imagePickerStyle)
+  }
 
   function normalizeImageStyle(value) {
     const candidate = String(value || "")
@@ -165,14 +174,14 @@ Item {
     const step = Number(direction) < 0 ? -1 : 1
     const next = styles[(current + step + styles.length) % styles.length]
     if (!stateService) return false
-    if (imageMode && typeof stateService.setImagePickerStyle === "function") {
+    if (imageMode && typeof stateService.setImagePickerStyleFor === "function") {
       const reopenOfficial = opened && next === "omarchy"
       const reopenMode = mode
       const reopenScreen = activeScreen
-      const changed = stateService.setImagePickerStyle(next)
+      const changed = stateService.setImagePickerStyleFor(mode, next)
       if (!changed || !reopenOfficial) return changed
       close()
-      return openMode(reopenMode, reopenScreen)
+      return openMode(reopenMode, reopenScreen, next)
     }
     return typeof stateService.setMediaPickerStyle === "function"
       ? stateService.setMediaPickerStyle(next) : false
@@ -202,18 +211,19 @@ Item {
     }
   }
 
-  function openMode(nextMode, screen) {
+  function openMode(nextMode, screen, requestedStyle) {
     const candidate = String(nextMode || "")
     if (["theme", "wallpaper", "screenshots", "videos"].indexOf(candidate) < 0)
       return false
     if (officialPickerProc.running) return false
     const targetScreen = resolveTargetScreen(screen)
     const officialMode = (candidate === "theme" || candidate === "wallpaper")
-      && imagePickerStyle === "omarchy"
+      && (requestedStyle || imageStyleFor(candidate)) === "omarchy"
     if (!officialMode && targetScreen === null) return false
     requestSerial++
     stopForegroundWorkers()
     mode = candidate
+    officialStyleRequested = officialMode
     activeScreen = targetScreen
     filterText = ""
     selectedIndex = 0
@@ -271,7 +281,7 @@ Item {
     const candidate = String(nextMode || "")
     if (candidate !== "theme" && candidate !== "wallpaper")
       return "unavailable"
-    if (!available || imagePickerStyle === "omarchy") return "native"
+    if (!available || imageStyleFor(candidate) === "omarchy") return "native"
     const targetScreen = resolveTargetScreen(screen)
     if (!presentationEnabled || targetScreen === null) return "native"
     if (!openMode(candidate, targetScreen)) return "native"
@@ -288,6 +298,7 @@ Item {
     if (officialPickerProc.running)
       Quickshell.execDetached([SuiteRuntime.HostContract.shellCommand, "image-selector", "cancel"])
     opened = false
+    officialStyleRequested = false
     activeScreen = null
     confirmDelete = false
     filterText = ""
@@ -793,7 +804,7 @@ Item {
     id: wallpaperPrewarmDelay
     interval: 120
     onTriggered: {
-      if (!root.available || root.imagePickerStyle === "omarchy") return
+      if (!root.available || !root.needsImagePicker) return
       wallpaperPrewarmProc.running = false
       wallpaperPrewarmProc.command = [root.scriptPath, "prewarm", "wallpaper",
         root.omarchyPath]
@@ -805,7 +816,7 @@ Item {
     id: initialPrewarmDelay
     interval: 900
     onTriggered: {
-      if (!root.available || root.imagePickerStyle === "omarchy") return
+      if (!root.available || !root.needsImagePicker) return
       themePrewarmProc.command = [root.scriptPath, "prewarm", "theme",
         root.omarchyPath]
       themePrewarmProc.running = true
@@ -814,16 +825,16 @@ Item {
   }
 
   FileView {
-    path: root.available && root.runtimeWorkersEnabled
+    path: root.available && root.runtimeWorkersEnabled && root.needsImagePicker
       ? root.currentThemeNamePath : ""
     watchChanges: true
     printErrors: false
-    onFileChanged: if (root.imagePickerStyle !== "omarchy")
+    onFileChanged: if (root.needsImagePicker)
       wallpaperPrewarmDelay.restart()
   }
 
-  onImagePickerStyleChanged: if (available && runtimeWorkersEnabled
-      && imagePickerStyle !== "omarchy") initialPrewarmDelay.restart()
+  onNeedsImagePickerChanged: if (available && runtimeWorkersEnabled
+      && needsImagePicker) initialPrewarmDelay.restart()
 
   Loader {
     id: overlayLoader

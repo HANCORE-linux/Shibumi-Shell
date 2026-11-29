@@ -225,7 +225,12 @@ ShellRoot {
         sharedBluetoothService.restartDiscovery()
         sharedBluetoothService.endSession(root)
 
-        sharedBluetoothService.openPanel()
+        sharedBluetoothService.shell = { pluginId: "hancore.shibumi.bluetooth",
+          summon: function(id) { return id === this.pluginId && fakeBar.summonBarWidget("omarchy.bluetooth") },
+          hide: function(id) { return id === this.pluginId }, toggle: function(id) { return id === this.pluginId } }
+        if (!sharedBluetoothService.openPanel() || !sharedBluetoothService.closePanel() || !sharedBluetoothService.togglePanel())
+          return root.fail("scoped Bluetooth routing failed")
+        sharedBluetoothService.shell = null
         root.phase++
         root.phaseTicks = 0
       } else if (root.phase === 3) {

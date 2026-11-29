@@ -25,6 +25,9 @@ Item {
     latitude: null,
     longitude: null
   })
+  property bool locationReady: false
+  onLocationReadyChanged: refresh(false)
+  onEnabledChanged: if (enabled) refresh(false)
   property bool loaded: false
   property bool unavailable: false
   property bool refreshPending: false
@@ -59,6 +62,7 @@ Item {
     } catch (_error) {
       configuredLocation = { name: "", latitude: null, longitude: null }
     }
+    locationReady = true
   }
 
   function minutesForClock(value) {
@@ -100,7 +104,7 @@ Item {
   }
 
   function refresh(force) {
-    if (!enabled) return
+    if (!enabled || !locationReady) return
     if (refreshing) {
       if (force === true) refreshPending = true
       return
@@ -206,7 +210,7 @@ Item {
     interval: 15 * 60 * 1000
     running: root.enabled
     repeat: true
-    triggeredOnStart: true
+    triggeredOnStart: false
     onTriggered: root.refresh(false)
   }
 }

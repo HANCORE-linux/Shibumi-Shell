@@ -95,7 +95,7 @@ image_hash() {
     cached_hashes["$key"]=$hash
     hashes_dirty=true
   fi
-  printf '%s' "$hash"
+  image_hash_result=$hash
 }
 
 video_hash() {
@@ -110,9 +110,10 @@ thumb_for() {
   if [[ $mode == videos ]]; then
     hash=$(video_hash "$source") || return 1
   else
-    hash=$(image_hash "$source") || return 1
+    image_hash "$source" || return 1
+    hash=$image_hash_result
   fi
-  printf '%s/%s-512.jpg' "$thumb_root" "$hash"
+  thumbnail_path=$thumb_root/$hash-512.jpg
 }
 
 emit_row() {
@@ -123,7 +124,8 @@ emit_row() {
     return 0
   fi
   [[ -f $source ]] || return 0
-  thumb=$(thumb_for "$mode" "$source") || return 0
+  thumb_for "$mode" "$source" || return 0
+  thumb=$thumbnail_path
   [[ -s $thumb ]] && ready=1
   printf '%s\t%s\t%s\t%s\t%s\n' "$source" "$thumb" "$label" "$directory" "$ready"
 }
@@ -264,17 +266,17 @@ cached_mode() {
 }
 
 generate_thumb() {
-  local mode=$1 source=$2 target=$3 tmp lock attempt
+  local mode=$1 source=$2 target=$3 tmp lock lock_fd
   [[ -f $source ]] || return 0
+  [[ -s $target ]] && { printf '%s\n' "$target"; return 0; }
+  # Kernel ownership survives no killed worker; serialize stale-dir takeover too.
+  exec {lock_fd}>"$target.guard"
+  flock -w 4 "$lock_fd" || return 0
   [[ -s $target ]] && { printf '%s\n' "$target"; return 0; }
   lock=$target.lock
   if ! mkdir "$lock" 2>/dev/null; then
-    for ((attempt = 0; attempt < 300; attempt++)); do
-      [[ -s $target ]] && { printf '%s\n' "$target"; return 0; }
-      [[ -d $lock ]] || break
-      sleep 0.01
-    done
-    return 0
+    rmdir "$lock" 2>/dev/null || return 0
+    mkdir "$lock" 2>/dev/null || return 0
   fi
   tmp="$target.$$.tmp.jpg"
   trap 'rm -f "$tmp"; rmdir "$lock" 2>/dev/null || true' RETURN
@@ -327,7 +329,8 @@ warm_mode() {
   load_hashes
   for source in "$@"; do
     [[ -f $source ]] || continue
-    target=$(thumb_for "$mode" "$source") || continue
+    thumb_for "$mode" "$source" || continue
+    target=$thumbnail_path
     [[ -s $target ]] && continue
     # The single-quoted worker body is intentionally expanded by the child shell.
     # shellcheck disable=SC2016

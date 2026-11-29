@@ -55,6 +55,7 @@ printf 'poster' >"$output"
 EOF
 cat >"$tmp/bin/sha256sum" <<'EOF'
 #!/usr/bin/env bash
+printf 'hash\n' >>"$XDG_CACHE_HOME/hash-calls"
 if [[ ${SHIBUMI_TEST_SLOW_HASH:-0} == 1 ]]; then
   printf '%s\n' "$$" >"$SHIBUMI_TEST_HASH_PID_FILE"
   trap 'exit 143' TERM INT
@@ -89,6 +90,10 @@ if printf '%s\n' "$theme_rows" | grep -Fq 'invalid theme'; then
   fail "invalid theme name leaked into action rows"
 fi
 
+[[ -s $XDG_CACHE_HOME/shibumi/picker/image-hashes.tsv ]] || fail "image hashes were not saved"
+hash_calls=$(wc -l <"$XDG_CACHE_HOME/hash-calls")
+$helper scan theme "$omarchy_path" >/dev/null
+[[ $(wc -l <"$XDG_CACHE_HOME/hash-calls") == "$hash_calls" ]] || fail "image hashes were not reused"
 wallpaper_rows=$($helper scan wallpaper "$omarchy_path")
 [[ $(printf '%s\n' "$wallpaper_rows" | wc -l) -eq 2 ]] \
   || fail "wallpaper scan did not combine stock and user roots"
@@ -103,6 +108,10 @@ cached_rows=$($helper cached wallpaper)
 [[ $(printf '%s\n' "$cached_rows" | awk -F '\t' '$5 == 1 { count++ } END { print count + 0 }') -eq 2 ]] \
   || fail "warm thumbnails were not reflected in cached rows"
 
+stale_thumb=$(printf '%s\n' "$wallpaper_rows" | head -1 | cut -f2)
+rm -- "$stale_thumb"; mkdir "$stale_thumb.lock"
+timeout 2 "$helper" warm wallpaper 10 "${wallpaper_sources[0]}" >/dev/null || fail "stale thumbnail lock takeover waited"
+[[ -s $stale_thumb && ! -d $stale_thumb.lock ]] || fail "stale thumbnail lock was not reclaimed"
 screenshot_rows=$($helper scan screenshots "$omarchy_path")
 [[ $(printf '%s\n' "$screenshot_rows" | wc -l) -eq 1 ]] \
   || fail "screenshot scan contract"

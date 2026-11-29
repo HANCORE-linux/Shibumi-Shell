@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.2.6] - 2026-11-29
+
+Validated on Omarchy 4.5.0 (package 4.5.0-3, source v4.5.0 at ac2690cd7; source contracts and isolated fixtures); forward reference 8e209b21.
+
+### Added
+
+- AI: the usage panel lists the other accounts of a provider below the active one, with label, plan and limits; Shibumi does not switch accounts.
+- Pickers: the theme picker and the wallpaper picker can each have their own style; Configure → Pickers has a Themes | Wallpapers switch.
+
+### Fixed
+
+- AI: the host's Agents commands (`omarchy-shell omarchy.agents …`, `omarchy-agent`) open the Shibumi AI panel while the Shibumi bar is active.
+- Bar: tray, Update Center and system update entry show up again on newer Omarchy builds that no longer create components for unplaced bar widgets.
+- GPU: readings from NVIDIA drivers that report decimal values are accepted and rounded.
+- Network: Connect and Forget for saved Wi-Fi networks work again; a refused action shows a short reason.
+- Network and Bluetooth: `omarchy-shell omarchy.network …` and `omarchy.bluetooth …` open and close the Shibumi panels.
+- Network: a wrong-length Wi-Fi passphrase is rejected at once, a retry uses the current network, and a network that vanished while typing is reported.
+- Network: the speed test reports an upload result on slow links and counts only bytes that actually left the machine.
+- Audio: streams keep their friendly names, and a volume slider is no longer pulled away while you drag it.
+- Bluetooth: switching a device to audio output waits until the audio sink exists.
+- Pickers: switching to the Omarchy picker style while a picker is open works on the first try; thumbnail hashes are cached and a stale thumbnail lock no longer blocks a preview.
+
+### Changed
+
+- Catalog: the plugin catalog is polled once a minute instead of every five seconds while only the bar needs it.
+- Network: traffic counters are read by a lighter helper with one D-Bus call less per tick.
+- Weather: the widget waits for the stored location instead of requesting twice at start.
+- Bar and notifications: smaller savings in the bar and the notification history.
+- Validation: forward compatibility is pinned to Omarchy quattro 8e209b21.
+
 ## [0.2.5] - 2026-11-18
 
 Validated on Omarchy 4.5.0 (package 4.5.0-3, source v4.5.0 at ac2690cd7; source contracts and isolated fixtures); forward reference 551dc629.

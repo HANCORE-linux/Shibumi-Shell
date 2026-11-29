@@ -1,5 +1,8 @@
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import "../hancore.shibumi.bar/services" as Services
+import "../shared/runtime" as Embedded
 
 Item {
   id: root
@@ -56,6 +59,30 @@ Item {
   }
 
   Services.HostWidgetResolver { id: resolver; bar: fakeBar }
+  property int manifestReads: 0
+  Embedded.HostWidgetEmbed { id: embed; bar: fakeBar; registry: fakeBar.barWidgetRegistry; registryOnly: true; manifestReader: Component { FileView { preload: false; blockLoading: true; printErrors: false; Component.onCompleted: root.manifestReads++ } } }
+  property var lazyRows: [
+    ["omarchy.tray", "/shell/plugins/bar/widgets", "Tray.qml"],
+    ["omarchy.system-update", "/shell/plugins/bar/widgets", "SystemUpdate.qml"],
+    ["omarchy.monitor", "/shell/plugins/panels/monitor", "Panel.qml"],
+    ["omarchy.audio", "/shell/plugins/panels/audio", "Panel.qml"],
+    ["hancore.shibumi.update-center", "", "BarWidget.qml"]
+  ]
+  Timer {
+    id: lazyCheck; interval: 50; repeat: true
+    property int ticks: 0
+    property int readCount: -1
+    onTriggered: {
+      if (++ticks > 40) return root.fail("lazy embedded widget source missing on pinned host")
+      for (const row of root.lazyRows) if (!String(embed.resolveSource(row[0])).endsWith("/" + row[2])) return
+      if (readCount < 0) { readCount = root.manifestReads; fakeBar.barWidgetRegistry = JSON.parse(JSON.stringify(fakeBar.barWidgetRegistry)); return }
+      if (root.manifestReads !== readCount) return root.fail("equal snapshot reread manifests")
+      fakeBar.barWidgetRegistry = { widgets: {} }
+      for (const row of root.lazyRows) if (String(embed.resolveSource(row[0]))) return root.fail("revoked lazy source survived bar switch")
+      console.log("lazy embedded widget regression passed: five ids and registry revocation")
+      Qt.quit()
+    }
+  }
 
   Timer {
     interval: 0
@@ -65,6 +92,8 @@ Item {
       if (!first || first.status !== Component.Ready
           || first !== resolver.componentFor("omarchy.test"))
         return root.fail("original manifest/component resolution")
+      embed.widgetIds = ["omarchy.test"]; fakeBar.barWidgetRegistry = { widgets: { "omarchy.test": { component: first } } }
+      if (embed.lazySources.count !== 0) return root.fail("component host created lazy delegates")
       const item = first.createObject(null)
       if (!item || item.marker !== "resolver-owned")
         return root.fail("original fixture creation")
@@ -119,7 +148,12 @@ Item {
       if (!resolver.ensureComponent("omarchy.test"))
         return root.fail("legacy registry without clone API")
       console.log("host widget resolver regression passed")
-      Qt.quit()
+      const widgets = {}, host = Quickshell.env("OMARCHY_PATH")
+      for (const row of root.lazyRows) widgets[row[0]] = { component: null, metadata: { pluginId: row[0],
+        sourceDir: row[1] ? host + row[1].replace(/\/shell\//, "//shell///") : decodeURIComponent(String(Qt.resolvedUrl("../hancore.shibumi.update-center")).slice(7)) } }
+      fakeBar.barWidgetRegistry = { widgets: widgets }
+      if ("widgetIds" in embed) embed.widgetIds = root.lazyRows.map(row => row[0])
+      lazyCheck.start()
     }
   }
 }

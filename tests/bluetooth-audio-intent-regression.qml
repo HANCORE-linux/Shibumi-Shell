@@ -334,10 +334,15 @@ ShellRoot {
         if (root.ticks < 3) return
         if (audioOutput.count !== 0)
           return root.fail("superseded intent A changed the default sink")
+        backend.pipewireNodesOverride = []
         deviceB.connected = true
         root.phase++
         root.ticks = 0
       } else if (root.phase === 2) {
+        if (root.ticks === 2) {
+          if (!backend.pendingAudioOutputDevice || backend.pendingAudioOutputAttempts < 1) return root.fail("missing sink ended the handoff early")
+          backend.pipewireNodesOverride = [sinkA, sinkB, malformedSinkId]
+        }
         if (root.ticks < 4) return
         if (audioOutput.count !== 1
             || audioOutput.lastEntityId !== "sink:802")

@@ -471,6 +471,11 @@ function normalizePicker(value) {
     result.imageStyle = imageStyle
   if (["tanzaku", "hearthstone", "carousel"].indexOf(mediaStyle) >= 0)
     result.mediaStyle = mediaStyle
+  // Keep absent overrides absent: inheritance must not become a stored choice.
+  for (var key of ["themeStyle", "wallpaperStyle"]) {
+    if (["omarchy", "tanzaku", "hearthstone"].indexOf(value[key]) >= 0)
+      result[key] = value[key]
+  }
   result.style = result.mediaStyle
   return result
 }

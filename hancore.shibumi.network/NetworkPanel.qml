@@ -24,6 +24,9 @@ ShibumiPanel {
   property string credentialSsid: ""
   property var credentialSecurity: null
   property string credentialError: ""
+  onPasswordTextChanged: credentialError = ""
+  onIdentityTextChanged: credentialError = ""
+  onServerDomainTextChanged: credentialError = ""
   property Item credentialEditor: null
   property Item actionFocusItem: null
   property string pendingForgetKey: ""
@@ -182,7 +185,7 @@ ShibumiPanel {
     const rows = displayNetworks
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i]
-      if (!row || row.visible === false
+      if (!row || row.visible === false || entryKey(row) !== passwordKey
           || String(row.ssid || "") !== credentialSsid
           || row.security !== credentialSecurity) continue
       result = row
@@ -385,20 +388,21 @@ ShibumiPanel {
   }
 
   function submitPassword(entry) {
-    if (!entry || restartRequired() || !passwordText
+    entry = currentCredentialRow()
+    if (!entry) { credentialError = "Network changed or rejected the credentials."; return false }
+    if (restartRequired() || !passwordText
         || networkService.busy) return false
-    let accepted = false
+    let result = null
     if (entry.securityKind === "enterprise") {
       if (!identityText || !serverDomainText) return false
-      accepted = actionAccepted(networkService.connectEnterprise(
-        entry, identityText, passwordText, serverDomainText))
+      result = networkService.connectEnterprise(
+        entry, identityText, passwordText, serverDomainText)
     } else {
-      accepted = actionAccepted(
-        networkService.connectWithPassphrase(entry, passwordText))
+      result = networkService.connectWithPassphrase(entry, passwordText)
     }
-    if (!accepted)
-      credentialError = "Network changed or rejected the credentials."
-    return accepted
+    if (!actionAccepted(result))
+      credentialError = String(result && result.message || "Network changed or rejected the credentials.")
+    return actionAccepted(result)
   }
 
   function requestForget(entry) {

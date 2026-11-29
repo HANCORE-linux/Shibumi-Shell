@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import "catalog" as Catalog
+import "hancore.shibumi.state/runtime" as SuiteRuntime
 
 Scope {
   id: root
@@ -29,6 +30,8 @@ Scope {
     property string pluginId: "hancore.shibumi.control-center"
     property var barConfig: ({})
   }
+  QtObject { id: barOwner; property string pluginId: "hancore.shibumi.bar"; property bool visibilityIpcReady: true; property var barConfig: ({id: pluginId}) }
+  SuiteRuntime.Provider { pluginId: barOwner.pluginId; implementationVersion: "0.2.6"; owner: barOwner; host: barOwner; manifest: ({id: barOwner.pluginId, version: "0.2.6", kinds: ["bar"]}) }
   QtObject { id: widgetRegistry; property int revision: 0 }
   QtObject { id: incomplete }
   QtObject {
@@ -62,7 +65,7 @@ Scope {
     }
   }
   function manifest(valid) {
-    return {id: "hancore.shibumi.control-center", version: valid ? "0.2.5" : "invalid",
+    return {id: "hancore.shibumi.control-center", version: valid ? "0.2.6" : "invalid",
       kinds: ["service", "bar-widget"]}
   }
   function changedCatalogOutput() {
@@ -92,7 +95,7 @@ Scope {
         root.quiet()
         root.assert(!service.available && service.catalogConsumerCount === 0 && backend.calls === 0,
           "unadmitted catalog started")
-        root.first = holderFactory.createObject(root); root.second = holderFactory.createObject(root)
+        root.first = barOwner; root.second = holderFactory.createObject(root)
         root.token = service.acquireCatalogConsumer(root.first)
         root.other = service.acquireCatalogConsumer(root.second)
         root.assert(root.token && root.other && root.token !== root.other
@@ -217,6 +220,8 @@ Scope {
         if (service.catalogRefreshing) break
         root.assert(service.invalidationEpoch === root.updateEpoch,
           "repeated changed catalog content re-invalidated update cache")
+        service.releaseCatalogConsumer(root.other); root.assert(Array.from(service.children).find(o => o.shellDirectory !== undefined).pollIntervalMs === 60000, "Bar-only catalog cadence")
+        root.other = service.acquireCatalogConsumer(root.second); root.assert(Array.from(service.children).find(o => o.shellDirectory !== undefined).pollIntervalMs === 5000, "page catalog cadence")
         root.assert(service.releaseCatalogConsumer(root.token) && service.catalogConsumerCount === 1
           && !service.catalogObservation(root.token) && service.catalogObservation(root.other),
           "selective release lost remaining reader")
@@ -237,6 +242,7 @@ Scope {
         if (!service.catalogReady || service.catalogRefreshing) break
         root.assert(service.invalidationEpoch === root.updateEpoch,
           "identical inventory after demand gap invalidated update cache")
+        { const previous = root.other; root.other = service.acquireCatalogConsumer(root.first); service.releaseCatalogConsumer(previous) }
         root.assert(service.requestCatalogRefresh(root.other),
           "failure-gap refresh request was refused")
         root.stage = 34; break
@@ -249,6 +255,7 @@ Scope {
         root.assert(!service.catalogReady
           && service.invalidationEpoch === root.updateEpoch,
           "failed catalog read changed update-cache identity")
+        root.assert(Array.from(service.children).find(o => o.shellDirectory !== undefined).pollIntervalMs === 5000, "failed Bar-only read retries too slowly")
         root.assert(service.requestCatalogRefresh(root.other),
           "catalog recovery request was refused")
         root.stage = 36; break
@@ -260,6 +267,8 @@ Scope {
         if (!service.catalogReady || service.catalogRefreshing) break
         root.assert(service.invalidationEpoch === root.updateEpoch,
           "identical inventory after read failure invalidated update cache")
+        root.assert(Array.from(service.children).find(o => o.shellDirectory !== undefined).pollIntervalMs === 60000, "ready Bar-only read lost slow cadence")
+        { const previous = root.other; root.other = service.acquireCatalogConsumer(root.second); service.releaseCatalogConsumer(previous) }
         root.assert(service.requestCatalogRefresh(root.other),
           "remaining consumer cannot refresh")
         root.stage = 12; break
@@ -344,7 +353,6 @@ Scope {
         root.assert(service.checked && service.error === "" && service.catalogConsumerCount === 0,
           "separate update scan did not finish")
         service.releaseConsumer()
-        root.first.destroy()
         console.log("production catalog service leases/admission/reconcile passed; inert backend")
         Qt.quit()
       }

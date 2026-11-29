@@ -18,7 +18,8 @@ def main() -> int:
     except (UnicodeDecodeError, json.JSONDecodeError):
         return 2
     if mode == "fail":
-        return 7
+        print("network-profile-action: unavailable (profile preflight failed\n\t" + "x" * 300 + ")", file=sys.stderr)
+        return 3
     if mode == "slow":
         if len(sys.argv) > 2:
             Path(sys.argv[2]).write_text(f"{os.getpid()}\n", encoding="ascii")

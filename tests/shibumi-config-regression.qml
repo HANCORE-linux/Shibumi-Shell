@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../hancore.shibumi.state/ShibumiConfig.js" as Config
+import "../hancore.shibumi.state/StateStorageModel.js" as Storage
 import "../hancore.shibumi.bar/core/V2LayoutModel.js" as V2Layout
 
 TestCase {
@@ -10,6 +11,39 @@ TestCase {
     return JSON.stringify(a) === JSON.stringify(b)
   }
 
+  function test_pickerOverrideWrites() {
+    for (const picker of [{}, {imageStyle: "tanzaku"}, {style: "hearthstone"}]) {
+      const entry = {shibumi: {version: 1, picker: picker}}
+      const raw = JSON.stringify(entry)
+      const before = Config.normalize(entry.shibumi)
+      compare(JSON.stringify(entry), raw)
+      const after = JSON.parse(JSON.stringify(before))
+      after.picker.themeStyle = "hearthstone"
+      const stored = Storage.replacement(entry, before, Config.normalize(after))
+      compare(JSON.stringify(stored.shibumi.picker),
+        JSON.stringify(Object.assign({}, picker, {themeStyle: "hearthstone"})))
+      compare(stored.shibumi.picker.wallpaperStyle, undefined)
+    }
+  }
+
+  function test_pickerStyleIsolation() {
+    for (const picker of [undefined, {}, {imageStyle: "hearthstone"}, {style: "hearthstone"}]) {
+      for (const key of ["mediaStyle", "themeStyle", "wallpaperStyle"]) {
+        const entry = {shibumi: {version: 1, picker: picker}}
+        const before = Config.normalize(entry.shibumi)
+        const after = JSON.parse(JSON.stringify(before))
+        after.picker[key] = "tanzaku"
+        if (key === "mediaStyle") after.picker.style = "tanzaku"
+        const stored = Storage.replacement(entry, before, Config.normalize(after))
+        const actual = Config.normalize(stored.shibumi).picker
+        compare(actual[key], "tanzaku")
+        compare(actual.imageStyle, before.picker.imageStyle)
+        for (const other of ["themeStyle", "wallpaperStyle", "mediaStyle"])
+          if (other !== key) compare(actual[other] || actual.imageStyle,
+            before.picker[other] || before.picker.imageStyle)
+      }
+    }
+  }
   function test_configContract() {
     const defaults = Config.defaultConfig()
     if (defaults.version !== 1 || defaults.identityVersion !== 3)

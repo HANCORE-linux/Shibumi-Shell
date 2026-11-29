@@ -13,7 +13,7 @@ Item {
   property var manifest: null
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.brightness"
-    implementationVersion: "0.2.5"
+    implementationVersion: "0.2.6"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -39,6 +39,7 @@ Item {
     shell: root.shell
     registry: root.barWidgetRegistry
     registryOnly: root.scopedHost
+    widgetIds: ["omarchy.monitor"]
   }
   readonly property url panelSource: embed.resolveSource("omarchy.monitor")
   property var panelComponent: String(panelSource) ? null

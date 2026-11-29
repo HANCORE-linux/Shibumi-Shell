@@ -179,6 +179,8 @@ ShellRoot {
         return
       }
       if (root.phase === 40) {
+        if (root.ticks > 20 || dispatcher.phase === "failed" && dispatcher.failureMessage !== ("profile preflight failed " + "x".repeat(300)).slice(0, 160))
+          return root.fail("pre-mutation failure was delayed or lost its error")
         if (dispatcher.phase === "pending") return
         if (dispatcher.phase !== "failed"
             || telemetry.owners.length !== 0 || catalog.owners.length !== 0)

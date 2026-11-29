@@ -200,7 +200,8 @@ for contract in \
   'BarSurfaceSettings.qml:BAR ACCENT' \
   'WorkspaceSettingsPage.qml:VISIBLE WORKSPACES' \
   'WorkspaceSettingsPage.qml:MARKER STYLE' \
-  'PickerSettingsPage.qml:THEMES & WALLPAPERS' \
+  'PickerSettingsPage.qml:THEMES' \
+  'PickerSettingsPage.qml:WALLPAPERS' \
   'PickerSettingsPage.qml:SCREENSHOTS & VIDEOS'; do
   file=${contract%%:*}
   section=${contract#*:}
@@ -1331,7 +1332,7 @@ if rg -Fq '{ value: "red"' "$control_dir/BarSurfaceSettings.qml" \
   fail "retired pre-V1 palette choices remain"
 fi
 
-for contract in 'THEMES & WALLPAPERS' 'SCREENSHOTS & VIDEOS' \
+for contract in 'text: "THEMES"' 'text: "WALLPAPERS"' 'SCREENSHOTS & VIDEOS' \
     'value: "omarchy", label: "Omarchy · Default"'; do
   rg -Fq "$contract" "$control_dir/PickerSettingsPage.qml" \
     || fail "missing split picker setting: $contract"

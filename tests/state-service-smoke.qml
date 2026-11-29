@@ -55,7 +55,7 @@ ShellRoot {
     id: state
     omarchyPath: Quickshell.env("OMARCHY_PATH")
     shell: fakeShell
-    manifest: ({id: "hancore.shibumi.state", version: "0.2.5", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.state", version: "0.2.6", kinds: ["service"]})
   }
   Component.onCompleted: steps = [
     function() {
@@ -156,6 +156,18 @@ ShellRoot {
       check(state.setImagePickerStyle("tanzaku") && state.setMediaPickerStyle("hearthstone"), "separate picker queue")
     }, function() {
       check(state.config.picker.imageStyle === "tanzaku" && state.config.picker.mediaStyle === "hearthstone", "picker isolation")
+      check(state.setImagePickerStyleFor("theme", "hearthstone")
+        && !state.setImagePickerStyleFor("theme", "carousel")
+        && !state.setImagePickerStyleFor("videos", "tanzaku"), "per-mode validation")
+    }, function() {
+      check(state.config.picker.themeStyle === "hearthstone"
+        && state.config.picker.wallpaperStyle === undefined
+        && state.config.picker.imageStyle === "tanzaku", "theme write isolation")
+      check(state.setImagePickerStyleFor("wallpaper", "omarchy"), "wallpaper queue")
+    }, function() {
+      check(state.config.picker.themeStyle === "hearthstone"
+        && state.config.picker.wallpaperStyle === "omarchy"
+        && state.config.picker.imageStyle === "tanzaku", "mixed publication")
       check(state.setImagePickerStyle("default") && state.setMediaPickerStyle("default")
         && !state.setImagePickerStyle("carousel") && !state.setImagePickerStyle("unknown")
         && !state.setMediaPickerStyle("omarchy") && !state.setPickerStyle("unknown"), "picker validation/default aliases")

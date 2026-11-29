@@ -20,6 +20,10 @@ clean_field() {
 
 integer_field() {
   local value=${1:-}
+  if [[ ${2:-} == round && $value =~ ^[[:space:]]*([0-9]+)\.([0-9]+)[[:space:]]*$ ]]; then
+    printf '%s' "$((10#${BASH_REMATCH[1]} + (${BASH_REMATCH[2]:0:1} >= 5)))"
+    return 0
+  fi
   if [[ $value =~ ^[[:space:]]*([0-9]+)[[:space:]]*$ ]]; then
     printf '%s' "${BASH_REMATCH[1]}"
     return 0
@@ -86,10 +90,10 @@ probe_nvidia() {
     [[ -n $slot ]] || continue
     id="pci:$slot"
     [[ -z ${seen_devices[$id]+x} ]] || continue
-    util=$(integer_field "$util") || continue
-    temp=$(integer_field "$temp") || continue
-    used=$(integer_field "$used") || continue
-    total=$(integer_field "$total") || continue
+    util=$(integer_field "$util" round) || continue
+    temp=$(integer_field "$temp" round) || continue
+    used=$(integer_field "$used" round) || continue
+    total=$(integer_field "$total" round) || continue
     emit_device "$id" nvidia "$util" "$temp" "$used" "$total" \
       "$name" nvidia "$version" ""
   done <<<"$output"

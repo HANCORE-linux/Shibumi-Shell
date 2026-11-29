@@ -86,6 +86,10 @@ ShibumiPanel {
   readonly property string imagePickerStyle: stateConfig.picker
     ? String(stateConfig.picker.imageStyle || stateConfig.picker.style
       || "omarchy") : "omarchy"
+  readonly property string themePickerStyle: stateConfig.picker
+    ? String(stateConfig.picker.themeStyle || imagePickerStyle) : imagePickerStyle
+  readonly property string wallpaperPickerStyle: stateConfig.picker
+    ? String(stateConfig.picker.wallpaperStyle || imagePickerStyle) : imagePickerStyle
   readonly property string mediaPickerStyle: stateConfig.picker
     ? String(stateConfig.picker.mediaStyle || stateConfig.picker.style
       || "carousel") : "carousel"
@@ -1254,6 +1258,11 @@ ShibumiPanel {
   function setPickerStyle(value) {
     return stateService && typeof stateService.setPickerStyle === "function"
       ? stateService.setPickerStyle(value) : false
+  }
+
+  function setImagePickerStyleFor(mode, value) {
+    return stateService && typeof stateService.setImagePickerStyleFor === "function"
+      ? stateService.setImagePickerStyleFor(mode, value) : false
   }
 
   function setImagePickerStyle(value) {

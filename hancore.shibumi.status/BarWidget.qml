@@ -10,7 +10,7 @@ Item {
   property var bar: null
   property string moduleName: "hancore.shibumi.status"
   property var settings: ({})
-  HostWidgetEmbed { id: embed; bar: root.bar }
+  HostWidgetEmbed { id: embed; bar: root.bar; widgetIds: ["hancore.shibumi.update-center", "omarchy.tray"] }
   readonly property url updateSource: embed.resolveSource(
     "hancore.shibumi.update-center")
   readonly property url traySource: embed.resolveSource("omarchy.tray")

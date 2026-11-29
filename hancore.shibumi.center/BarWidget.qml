@@ -13,7 +13,7 @@ Ui.Panel {
   moduleName: "hancore.shibumi.center"
   manageIpc: false
   Presentation.HostTokens { id: hostTokens; bar: root.bar }
-  HostWidgetEmbed { id: embed; bar: root.bar }
+  HostWidgetEmbed { id: embed; bar: root.bar; widgetIds: ["omarchy.system-update"] }
   property url calendarSource: Qt.resolvedUrl("CalendarPanel.qml")
   property real availableWidth: 0
   property var responsiveWidthProvider: null

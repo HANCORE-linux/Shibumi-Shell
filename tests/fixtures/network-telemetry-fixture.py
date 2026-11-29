@@ -96,10 +96,33 @@ def next_invocation(path: Path) -> int:
 
 
 def main() -> int:
-    if len(sys.argv) not in {2, 3}:
+    if len(sys.argv) not in {2, 3, 5}:
         return 3
     invocation = next_invocation(Path(sys.argv[1]))
-    mode = sys.argv[2] if len(sys.argv) == 3 else "sequence"
+    mode = sys.argv[2] if len(sys.argv) >= 3 else "sequence"
+    if mode == "light":
+        lock = Path(sys.argv[1] + ".draining")
+        assert not lock.exists(), "full retry overlapped failed light helper"
+        light = len(sys.argv) == 5
+        assert light == (invocation in {2, 6, 8, 10, 12}), (invocation, sys.argv)
+        value = snapshot(invocation)
+        value.update(rxBytes=invocation * 1000, txBytes=invocation * 2000, sampleMonotonicMs=invocation * 1000)
+        record = {"schemaVersion": 1, "event": "snapshot", "sequence": 1, "snapshot": value,
+                  "fence": {"interfaceName": "eth0", "ifindex": 7, "primary": "/org/freedesktop/NetworkManager/ActiveConnection/7", "owner": ":1.7"}}
+        if invocation >= 3: record["fence"]["primary"] = record["fence"]["primary"].replace("/7", "/8")
+        if light:
+            record = {"schemaVersion": 1, "event": "counters", "sequence": 1,
+                      "counters": {k: value[k] for k in ("rxBytes", "txBytes", "sampleMonotonicMs")}}
+        if invocation == 6: record = {"schemaVersion": 1, "event": "changed", "sequence": 1}
+        if invocation == 10: record["counters"]["rxBytes"] = 0
+        if invocation in {8, 12}:
+            def drain(_signal, _frame):
+                time.sleep(0.2); lock.unlink(); raise SystemExit(2)
+            signal.signal(signal.SIGTERM, drain); lock.touch()
+            if invocation == 8: print("invalid", flush=True)
+            time.sleep(30)
+        emit(record)
+        return 0
     if mode == "delayed-exit":
         def delayed_exit(_signum: int, _frame: object) -> None:
             time.sleep(0.35)

@@ -17,6 +17,19 @@ Ui.Panel {
   readonly property var aiService: aiServiceOverride
     || (bar && bar.shell && typeof bar.shell.serviceFor === "function"
       ? bar.shell.serviceFor("hancore.shibumi.ai") : null)
+  property var registeredPresentationService: null
+  function syncPresentationService() {
+    if (registeredPresentationService === aiService) return
+    if (registeredPresentationService)
+      registeredPresentationService.releasePresentation(root)
+    registeredPresentationService = aiService
+      && typeof aiService.registerPresentation === "function" ? aiService : null
+    if (registeredPresentationService) registeredPresentationService.registerPresentation(root)
+  }
+  onAiServiceChanged: syncPresentationService()
+  Component.onCompleted: syncPresentationService()
+  Component.onDestruction: if (registeredPresentationService)
+    registeredPresentationService.releasePresentation(root)
   readonly property var provider: aiService ? aiService.selectedProvider : null
   readonly property string providerId: provider
     ? String(provider.providerId || "") : ""

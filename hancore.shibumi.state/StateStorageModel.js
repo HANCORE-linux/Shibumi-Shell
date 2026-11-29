@@ -108,5 +108,17 @@ function replacement(entry, before, settings) {
   result.id = pluginId
   result[schemaKey] = 1
   result.shibumi = mergeSettings(entry.shibumi, before, settings)
+  // Picker inheritance is read-only. Do not materialize unchanged defaults or
+  // rewrite the legacy 0.2.5 choice when editing a per-mode override.
+  var originalPicker = entry.shibumi.picker || ({})
+  for (var key of Object.keys(settings.picker || ({}))) {
+    if (!same((before.picker || ({}))[key], settings.picker[key])) continue
+    // Pin the inherited image choice before changing its legacy media alias.
+    if (key === "imageStyle"
+        && !same((before.picker || ({})).style, settings.picker.style)) continue
+    if (Object.prototype.hasOwnProperty.call(originalPicker, key))
+      result.shibumi.picker[key] = copy(originalPicker[key])
+    else delete result.shibumi.picker[key]
+  }
   return result
 }

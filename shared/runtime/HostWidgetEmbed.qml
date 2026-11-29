@@ -1,7 +1,10 @@
 import QtQuick
+import QtQml.Models
+import Qt.labs.folderlistmodel
+import Quickshell.Io
 
-// Local host handles stay untyped until Loader's setter. Scheduling remains
-// with the consumer: no new timer, polling, or callLater feedback path.
+// Local host handles stay untyped until Loader's setter. Metadata-only host
+// registrations resolve their manifest entry point without placing a widget.
 QtObject {
   id: root
   property var bar: null
@@ -10,6 +13,60 @@ QtObject {
   property bool registryOnly: false
   property bool shuttingDown: false
   property var loads: []
+  property var widgetIds: []
+  property Component manifestReader: Component { FileView { preload: false; blockLoading: true; printErrors: false } }
+  readonly property var lazyRegistry: registry || (bar && "barWidgetRegistry" in bar ? bar.barWidgetRegistry : null)
+  readonly property string lazyIdsKey: JSON.stringify(widgetIds.filter(id => {
+    const entry = lazyRegistry && lazyRegistry.widgets ? lazyRegistry.widgets[id] : null
+    return entry && !componentHandle(entry.component) && entry.metadata
+      && entry.metadata.pluginId === id && String(entry.metadata.sourceDir || "").startsWith("/")
+  }))
+  property Instantiator lazySources: Instantiator {
+    model: JSON.parse(root.lazyIdsKey)
+    delegate: FolderListModel {
+      required property string modelData
+      property string source: ""
+      readonly property var entry: root.lazyRegistry && root.lazyRegistry.widgets ? root.lazyRegistry.widgets[modelData] : null
+      readonly property var metadata: entry && !root.componentHandle(entry.component)
+        && entry.metadata && entry.metadata.pluginId === modelData ? entry.metadata : null
+      readonly property string sourceDirectory: metadata ? String(metadata.sourceDir || "").replace(/\/+/g, "/").replace(/\/$/, "") : ""
+      folder: sourceDirectory ? root.fileUrl(sourceDirectory) : ""
+      nameFilters: ["manifest.json", "*.manifest.json"]
+      showDirs: false
+      function refresh() {
+        if (!metadata || status !== FolderListModel.Ready || !String(folder)) { source = ""; return }
+        const matches = [], directory = sourceDirectory
+        for (let i = 0; i < count; i++) {
+          const path = get(i, "filePath")
+          if (path.slice(0, path.lastIndexOf("/")) !== directory) { source = ""; return }
+          const file = root.manifestReader.createObject(null, { path: path })
+          try {
+            const manifest = JSON.parse(file.text())
+            if (manifest.id === modelData && Array.isArray(manifest.kinds)
+                && manifest.kinds.indexOf("bar-widget") >= 0) matches.push(manifest.entryPoints.barWidget)
+          } catch (error) {} finally { file.destroy() }
+        }
+        const ep = matches.length === 1 ? matches[0] : null
+        if (typeof ep !== "string" || !ep || ep.startsWith("/") || /\.\./.test(ep) || /[\\\x00-\x1f]/.test(ep)) {
+          source = ""
+          console.warn("Shibumi could not resolve embedded widget " + modelData + ": missing, ambiguous or invalid manifest entry point")
+          return
+        }
+        source = root.fileUrl(sourceDirectory + "/" + ep)
+      }
+      onSourceDirectoryChanged: refresh()
+      onStatusChanged: refresh()
+      onCountChanged: refresh()
+    }
+  }
+  function fileUrl(path) { return "file://" + String(path).split("/").map(encodeURIComponent).join("/") }
+  function lazySource(id) {
+    for (let i = 0; i < lazySources.count; i++) {
+      const item = lazySources.objectAt(i)
+      if (item && item.modelData === id && item.metadata) return item.source
+    }
+    return ""
+  }
 
   function componentHandle(value) {
     try { return value && value instanceof Component ? value : null }
@@ -36,13 +93,13 @@ QtObject {
   }
 
   function resolveSource(id) {
-    if (registryOnly) return ""
+    if (registryOnly) return lazySource(id)
     if (bar && typeof bar.registeredWidgetSource === "function")
-      return bar.registeredWidgetSource(id)
+      return bar.registeredWidgetSource(id) || lazySource(id)
     const host = shell || (bar && "shell" in bar ? bar.shell : null)
     const view = host && "pluginRegistry" in host ? host.pluginRegistry : null
     const manifest = view && view.installedPlugins ? view.installedPlugins[String(id || "")] : null
-    return view && typeof view.entryPointUrl === "function" ? view.entryPointUrl(manifest, "barWidget") : ""
+    return (view && typeof view.entryPointUrl === "function" ? view.entryPointUrl(manifest, "barWidget") : "") || lazySource(id)
   }
 
   function clearLoader(loader) {

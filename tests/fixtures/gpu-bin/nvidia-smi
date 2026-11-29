@@ -10,6 +10,8 @@ case ${1:-} in
     elif [[ ${SHIBUMI_TEST_NVIDIA_NA:-0} == 1 ]]; then
       printf '%s\n' \
         '00000000:01:00.0, NVIDIA GeForce RTX 2080 SUPER, 610.43.03, N/A, 39, 1908, 8192'
+    elif [[ ${SHIBUMI_TEST_NVIDIA_DECIMAL:-0} == 1 ]]; then
+      printf '%s\n' '00000000:01:00.0, NVIDIA GeForce RTX 4070 SUPER, 620.73.04, 7, 50.57, 3406, 12282'
     else
       printf '%s\n' \
         '00000000:01:00.0, NVIDIA GeForce RTX 2080 SUPER, 610.43.03, 28, 39, 1908, 8192' \

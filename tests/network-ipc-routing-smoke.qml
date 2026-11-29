@@ -34,6 +34,7 @@ ShellRoot {
 
   QtObject {
     id: nativeService
+    property var shell: null
     property int toggleCount: 0
     function toggleWifi() {
       toggleCount++
@@ -56,6 +57,22 @@ ShellRoot {
     bar: fakeBar
     networkService: nativeService
   }
+
+  QtObject {
+    id: scopedShell
+    property string pluginId: "hancore.shibumi.network"
+    property int calls: 0
+    function summon(id, payload) { calls++; return id === pluginId }
+    function hide(id) { calls++; return id === pluginId }
+    function isPluginOpen(id) { return id === pluginId && calls % 2 === 1 }
+  }
+  Component.onCompleted: Qt.callLater(function() {
+    nativeService.shell = scopedShell
+    if (bridge.hideNetworkPresentation() || scopedShell.calls !== 0) { console.error("closed Network presentation called host hide"); Qt.exit(1) }
+    if (!bridge.summonNetworkPresentation("panel") || !bridge.hideNetworkPresentation() || scopedShell.calls !== 2) { console.error("scoped Network routing failed"); Qt.exit(1) }
+    if (bridge.hideNetworkPresentation() || scopedShell.calls !== 2) { console.error("closed Network presentation repeated host hide"); Qt.exit(1) }
+    nativeService.shell = null
+  })
 
   IpcHandler {
     target: "network-ipc-routing-test"

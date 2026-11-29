@@ -95,6 +95,7 @@ Item {
     const paths = []
     if (!available || historySourceModel()) return paths
     paths.push(historyDir, historyDir + ".json", historyDir.slice(0, historyDir.lastIndexOf("/") + 1))
+    if (historyLayout === "json") return paths
     for (let index = 0; index < Math.min(10, pastRows.count); index++) {
       const name = pastRows.get(index).fileName
       if (validHistoryFileName(name)) paths.push(historyDir + "/" + name)

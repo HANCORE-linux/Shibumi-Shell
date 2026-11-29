@@ -51,11 +51,11 @@ SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH=/tmp/omarchy-v4.5.0 \
   ./tests/omarchy-installed-source-parity-contract-regression.sh
 SHIBUMI_AGENTS_OMARCHY_PATH=/tmp/omarchy-v4.5.0 \
   ./tests/omarchy-agents-contract-regression.sh
-SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH=/tmp/omarchy-forward-compat-551dc629 \
+SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH=/tmp/omarchy-forward-compat-8e209b21 \
   ./tests/omarchy-forward-compat-contract-regression.sh
 ```
 
-The forward reference is exactly `551dc62969046709e7c6176dbdbccacce580a487`;
+The forward reference is exactly `8e209b21fef5f3c4a80a8c68850a10172cfa2f2c`;
 its admission does not transfer fixture evidence to a live or differently packaged host.
 Native catalog resource validation separately retains v4.0.4 (`c668141e`), supplied
 through `SHIBUMI_NATIVE_CATALOG_OMARCHY_PATH`; do not substitute the stable 4.5.0 checkout.

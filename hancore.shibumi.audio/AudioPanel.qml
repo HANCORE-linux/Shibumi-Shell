@@ -14,6 +14,7 @@ ShibumiPanel {
   property var displaySinks: []
   property var displaySources: []
   property var displayStreams: []
+  property bool streamDragging: false
   property var leasedPeakBackend: null
   readonly property bool peakLeaseHeld: leasedPeakBackend !== null
   readonly property real outputVolume: audioBackend
@@ -51,7 +52,7 @@ ShibumiPanel {
     if (!open || !audioBackend) return
     displaySinks = listSnapshot(audioBackend.audioSinks)
     displaySources = listSnapshot(audioBackend.audioSources)
-    displayStreams = listSnapshot(audioBackend.audioStreams)
+    if (!streamDragging) displayStreams = listSnapshot(audioBackend.audioStreams)
   }
 
   function scheduleRefresh() {
@@ -60,6 +61,7 @@ ShibumiPanel {
 
   function clearModels() {
     modelRefresh.stop()
+    streamDragging = false
     displaySinks = []
     displaySources = []
     displayStreams = []
@@ -161,7 +163,7 @@ ShibumiPanel {
       contentWidth: width
       contentHeight: contentColumn.implicitHeight
       boundsBehavior: Flickable.StopAtBounds
-      interactive: contentHeight > height
+      interactive: contentHeight > height && !panel.streamDragging
 
       Column {
         id: contentColumn
@@ -640,6 +642,11 @@ ShibumiPanel {
     }
 
     Ui.PanelSlider {
+      objectName: "audioStreamSlider"
+      onDraggingChanged: {
+        panel.streamDragging = dragging
+        if (!dragging) panel.scheduleRefresh()
+      }
       anchors.left: parent.left
       anchors.right: parent.right
       anchors.bottom: parent.bottom

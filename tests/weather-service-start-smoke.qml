@@ -6,6 +6,7 @@ ShellRoot {
   id: root
 
   property int attempts: 0
+  property int starts: 0; Component.onCompleted: Array.from(weather.data).find(o => o.command && o.command[0] === "curl").started.connect(function() { root.starts += weather.locationReady ? 1 : 100 })
 
   Center.WeatherService {
     id: weather
@@ -20,7 +21,7 @@ ShellRoot {
       root.attempts++
       if (weather.loaded) {
         if (weather.icon === "·" || weather.tempC !== "21"
-            || weather.place !== "Testville") {
+            || weather.place !== "Testville" || root.starts !== 1) {
           console.error("weather start smoke: invalid initial report")
           Qt.exit(1)
           throw new Error("weather start smoke: invalid initial report")

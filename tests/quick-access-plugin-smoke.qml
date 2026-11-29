@@ -46,6 +46,7 @@ ShellRoot {
     id: fakeState
     property bool ready: true
     property int revision: 0
+    property bool deferImageWrite: false
     property color selectedColor: "#d46a7f"
     property var config: ({
       picker: {
@@ -64,23 +65,19 @@ ShellRoot {
       revision++
       return true
     }
-    function setImagePickerStyle(value) {
-      const style = String(value || "")
-      config = ({ picker: {
-        style: config.picker.mediaStyle,
-        imageStyle: style,
-        mediaStyle: config.picker.mediaStyle
-      } })
+    function setImagePickerStyleFor(mode, value) {
+      if (deferImageWrite) return true
+      const picker = JSON.parse(JSON.stringify(config.picker))
+      picker[mode + "Style"] = value
+      config = ({ picker: picker })
       revision++
       return true
     }
     function setMediaPickerStyle(value) {
       const style = String(value || "")
-      config = ({ picker: {
-        style: style,
-        imageStyle: config.picker.imageStyle,
-        mediaStyle: style
-      } })
+      const picker = JSON.parse(JSON.stringify(config.picker))
+      picker.style = style; picker.mediaStyle = style
+      config = ({ picker: picker })
       revision++
       return true
     }
@@ -663,7 +660,7 @@ ShellRoot {
         root.ticks = 0
       } else if (root.phase === 3) {
         if (quickAccessService.pickerStyle !== "tanzaku"
-            || quickAccessService.imagePickerStyle !== "hearthstone"
+            || quickAccessService.wallpaperPickerStyle !== "hearthstone"
             || quickAccessService.mediaPickerStyle !== "tanzaku"
             || fakeState.revision !== 2 || first.opened || !second.opened
             || quickAccessService.activeScreenName !== secondScreen.name
@@ -671,16 +668,25 @@ ShellRoot {
             || fakeBar.activePopout !== second)
           return root.fail("style persistence or second-screen routing")
         second.close()
+        fakeState.setImagePickerStyleFor("theme", "hearthstone")
+        fakeState.setImagePickerStyleFor("wallpaper", "omarchy")
+        if (quickAccessService.routeOmarchyAction("theme", firstScreen) !== "handled"
+            || quickAccessService.routeOmarchyAction("wallpaper", firstScreen) !== "native"
+            || !quickAccessService.needsImagePicker)
+          return root.fail("mixed picker routes")
         quickAccessService.openMode("theme", firstScreen)
         const imageSerial = quickAccessService.requestSerial
+        fakeState.deferImageWrite = true
         if (!quickAccessService.cycleStyle(1)
-            || quickAccessService.imagePickerStyle !== "omarchy"
+            || quickAccessService.themePickerStyle !== "hearthstone"
             || !quickAccessService.usingOfficialPicker
             || !quickAccessService.opened
             || quickAccessService.mode !== "theme"
             || quickAccessService.activeScreenName !== firstScreen.name
             || quickAccessService.requestSerial !== imageSerial + 2)
           return root.fail("live switch to official image picker")
+        fakeState.deferImageWrite = false
+        fakeState.setImagePickerStyleFor("theme", "omarchy")
         quickAccessService.close()
         root.phase++
         root.ticks = 0
@@ -688,6 +694,7 @@ ShellRoot {
         if (quickAccessService.opened || fakeBar.activePopout !== null
             || quickAccessService.loading)
           return root.fail("picker close lifecycle")
+        fakeState.setImagePickerStyleFor("wallpaper", "tanzaku")
         const missingWidget = missingPopoutLoader.item
         if (!missingWidget || !missingWidget.openMode("wallpaper"))
           return root.fail("missing-popout widget did not open")
