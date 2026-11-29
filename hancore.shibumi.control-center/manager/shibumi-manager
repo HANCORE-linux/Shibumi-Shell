@@ -498,6 +498,22 @@ def activate_config(
     if legacy_center_anchor(result["bar"]):
         result["bar"]["centerAnchor"] = "hancore.shibumi.center"
     result["bar"]["style"] = "shibumi"
+    entry = next(entry for entry in result["plugins"] if entry_id(entry) == "hancore.shibumi.state")
+    position = entry.pop("shibumiRetainedPosition", None)
+    if config["bar"].get("id") != activation["activeBar"] and position in ("top", "bottom"):
+        result["bar"]["position"] = position
+    picker = entry.get("shibumi", {}).get("picker")
+    provider = entry.pop("shibumiRetainedImageStyle", None)
+    if isinstance(picker, dict) and provider in ("tanzaku", "hearthstone") and picker.get("imageStyle") == "omarchy":
+        picker["imageStyle"] = provider
+    retained = entry.pop("shibumiRetainedPickerStyles", {})
+    if isinstance(picker, dict) and isinstance(retained, dict):
+        for key in ("themeStyle", "wallpaperStyle"):
+            if key in retained and picker.get(key) == "omarchy":
+                if retained[key] is None:
+                    picker.pop(key, None)
+                elif retained[key] in ("omarchy", "tanzaku", "hearthstone"):
+                    picker[key] = retained[key]
     return result
 
 
@@ -1416,13 +1432,13 @@ def main() -> int:
         if args.command == "_worker":
             try:
                 return perform(args.target)
-            except ManagerError as error:
+            except (ManagerError, OSError) as error:
                 write_status(paths(), args.target, "error", str(error))
                 return 1
         if args.command == "recover":
             return recover()
         return show_status()
-    except ManagerError as error:
+    except (ManagerError, OSError) as error:
         print(f"shibumi-manager: {error}", file=sys.stderr)
         return 1
 

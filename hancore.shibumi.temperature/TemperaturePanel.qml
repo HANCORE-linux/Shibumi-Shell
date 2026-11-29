@@ -97,7 +97,7 @@ ShibumiPanel {
       Rectangle {
         width: parent.width
         height: 1
-        color: panel.shibumiTokens.separator
+        color: panel.controlBorderColor
       }
 
       Row {
@@ -188,7 +188,7 @@ ShibumiPanel {
       Rectangle {
         width: parent.width
         height: 1
-        color: panel.shibumiTokens.separator
+        color: panel.controlBorderColor
       }
 
       Repeater {

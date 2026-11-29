@@ -152,7 +152,7 @@ ShibumiPanel {
       Rectangle {
         width: parent.width
         height: 1
-        color: panel.shibumiTokens.separator
+        color: panel.controlBorderColor
       }
 
       Rectangle {
@@ -432,7 +432,7 @@ ShibumiPanel {
               ? panel.storage.drives.length - 1 : 0)
             width: parent.width
             height: 1
-            color: panel.shibumiTokens.separator
+            color: panel.controlBorderColor
           }
         }
       }
@@ -492,7 +492,7 @@ ShibumiPanel {
         Rectangle {
           width: parent.width
           height: 1
-          color: panel.shibumiTokens.separator
+          color: panel.controlBorderColor
         }
 
         Repeater {

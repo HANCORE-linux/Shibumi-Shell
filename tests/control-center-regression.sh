@@ -84,6 +84,7 @@ timeout 5 "$quickshell_bin" -p "$tmpdir/v1-layout-noop.qml"
 set +e
 output=$(timeout 8 env \
   HOME="$tmpdir/home" \
+  XDG_STATE_HOME="$tmpdir/custom-state" \
   QT_QPA_PLATFORM=offscreen \
   WAYLAND_DISPLAY= \
   XDG_RUNTIME_DIR="$tmpdir/runtime" \
