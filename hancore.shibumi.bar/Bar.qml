@@ -103,8 +103,11 @@ Item {
   })
   property var layoutConfig: fallbackBarConfig.layout
   readonly property string trayDrawerDiagnostic: SuiteRuntime.HostContract.trayDrawerDiagnostic
-  readonly property bool trayDrawerDeferred: !!layoutConfig
-    && Array.isArray(layoutConfig.tray) && layoutConfig.tray.length > 0
+    + " " + deferredTrayEntries.map(entry => entry.id).join(", ")
+  readonly property var deferredTrayEntries: SuiteRuntime.HostContract.trayWidgetEntries(layoutConfig)
+    .filter(entry => !moduleSlots.some(slot => slot && slot.activeItem
+      && "shownTrayIds" in slot.activeItem && slot.activeItem.shownTrayIds.indexOf(entry.id) >= 0))
+  readonly property bool trayDrawerDeferred: deferredTrayEntries.length > 0
   readonly property bool trayDrawerNoticeReady: mutationAdmissionReady && trayDrawerDeferred
   property bool trayDrawerNoticeLogged: false
   onTrayDrawerNoticeReadyChanged: {
@@ -943,8 +946,7 @@ Item {
   }
 
   function isDeferredTrayWidget(widgetId) {
-    return GroupRegistry.validNativeLayout(layoutConfig)
-      && (layoutConfig.tray || []).some(entry => entryId(entry) === String(widgetId || ""))
+    return deferredTrayEntries.some(entry => entry.id === String(widgetId || ""))
   }
 
   function isTrayOnlyWidget(widgetId) {
@@ -3559,6 +3561,10 @@ Item {
 
     function debugWidgetPipeline(): string {
       return JSON.stringify(root.debugWidgetPipeline())
+    }
+
+    function deferredTrayWidgets(): string {
+      return JSON.stringify(root.deferredTrayEntries.map(entry => entry.id))
     }
 
     function connectedPanelState(): string {

@@ -668,15 +668,6 @@ class Probe:
                 f"Shell form read from {self.shell_style_source} configuration.",
                 source,
             )
-            bar = self.config["bar"]
-            layout = bar.get("layout", {})
-            if (bar.get("id") == "hancore.shibumi.bar" and isinstance(layout, dict)
-                    and isinstance(layout.get("tray"), list) and layout["tray"]):
-                self.add("tray-drawer", "Runtime", "Tray-drawer bar widgets", "warning",
-                         "Deferred by Shibumi",
-                         "Tray-drawer bar widgets are preserved but not shown by Shibumi.",
-                         source, "Open Control Center > Bars and switch to Omarchy (stock bar) to use them.",
-                         owner=OWNER_SHIBUMI)
         except (OSError, ValueError, json.JSONDecodeError) as error:
             self.add(
                 "configuration",
@@ -737,6 +728,37 @@ class Probe:
             self.add("plugin-catalog", "Plugins", "Plugin catalog", "warning",
                      "Unavailable", code or "ipc-failed")
             self.registry = []
+
+    def check_tray_widgets(self) -> None:
+        bar = self.config.get("bar", {})
+        layout = bar.get("layout", {})
+        if bar.get("id") != "hancore.shibumi.bar" or not isinstance(layout, dict) or not isinstance(layout.get("tray"), list):
+            return
+        def widget_id(entry: Any) -> str:
+            return entry if isinstance(entry, str) else str(entry.get("id", "")) if isinstance(entry, dict) else ""
+        placed = {widget_id(entry) for section in ("left", "centerBegin", "center", "centerEnd", "right")
+                  for entry in (layout.get(section) if isinstance(layout.get(section), list) else [])}
+        available = {row.get("id") for row in self.registry if "bar-widget" in row.get("kinds", [])} if os.environ.get("SHIBUMI_HEALTH_REGISTRY_FILE") else set()
+        deferred = sorted({widget_id(entry) for entry in layout.get("tray", [])
+                           if widget_id(entry) and not widget_id(entry).startswith("hancore.shibumi.")
+                           and widget_id(entry) not in placed | {"omarchy.clock", "omarchy.weather", "omarchy.system-update"}
+                           and (widget_id(entry) not in available or "hancore.shibumi.center" not in placed)})
+        if layout.get("tray") and not os.environ.get("SHIBUMI_HEALTH_REGISTRY_FILE"):
+            try:
+                if len(self.production_pids) != 1:
+                    raise ValueError("shell identity unavailable")
+                result = run(["qs", "ipc", "--pid", str(self.production_pids[0]), "call",
+                              "shibumi-suite", "deferredTrayWidgets"], timeout=3)
+                observed = json.loads(result.stdout)
+                if result.returncode or not isinstance(observed, list) or any(not isinstance(value, str) for value in observed):
+                    raise ValueError("tray observation unavailable")
+                deferred = observed
+            except (OSError, ValueError, subprocess.TimeoutExpired):
+                pass  # The catalog-based diagnostic remains conservative without an observation.
+        if deferred:
+            self.add("tray-drawer", "Runtime", "Tray-drawer bar widgets", "warning",
+                     "Deferred by Shibumi", ", ".join(deferred), self.config_path,
+                     "Open Control Center > Bars and switch to Omarchy (stock bar) to use them.", owner=OWNER_SHIBUMI)
 
     def load_processes(self) -> None:
         fixture = os.environ.get("SHIBUMI_HEALTH_PROCESS_FILE")
@@ -1804,6 +1826,7 @@ class Probe:
         self.load_state_and_config()
         self.load_processes()
         self.load_registry()
+        self.check_tray_widgets()
         outputs = self.load_outputs()
         self.check_bar_and_outputs(outputs)
         self.check_processes()

@@ -50,7 +50,8 @@ ShellRoot {
       "omarchy.tray": ({
         component: updateComponent,
         metadata: { pluginId: "omarchy.tray" }
-      })
+      }),
+      "fixture.drawer": ({component: updateComponent, metadata: {pluginId: "fixture.drawer"}})
     })
   }
 
@@ -451,6 +452,10 @@ ShellRoot {
         v2Tokens.v2Shell = true
         fakeBar.visualTokens = v2Tokens
         fakeBar.barSize = 33
+        fakeBar.layoutConfig = Object.assign({}, fakeBar.layoutConfig, {tray: [
+          {id: "fixture.drawer", marker: "drawer"}, {id: "fixture.unknown"},
+          {id: "fixture.drawer"}, {id: "hancore.shibumi.center"}, {id: "omarchy.system-update"}
+        ]})
       } else {
         const surface = root.pillSurface(center)
         if (center.implicitHeight !== 33
@@ -479,8 +484,30 @@ ShellRoot {
         const clock = Array.from(center.children).reduce((all, c) => all.concat(Array.from(c.children || [])), []).find(c => "clockService" in c)
         if (!center.iconOnly || center.showDate || center.showWeather || !clock || !clock.visible)
           return root.fail("Icon-only keeps clock, hides date/weather")
-        console.log("center plugin smoke passed")
-        Qt.quit()
+        const drawer = center.trayWidgets.itemAt(0)
+        if (center.trayWidgets.count !== 2 || !drawer || !drawer.item
+            || drawer.item.moduleName !== "fixture.drawer" || drawer.item.bar !== fakeBar
+            || drawer.item.settings.marker !== "drawer" || !drawer.visible
+            || !center.showIndicators || drawer.width !== 24
+            || center.trayWidgets.itemAt(1).width !== 0
+            || center.trayWidgets.itemAt(1).item !== null)
+          return root.fail("tray placement/unknown skip/icon-only contract " + JSON.stringify({
+            count: center.trayWidgets.count, item: !!(drawer && drawer.item),
+            id: drawer && drawer.item ? drawer.item.moduleName : "", width: drawer ? drawer.width : -1,
+            visible: drawer ? drawer.visible : false, indicators: center.showIndicators,
+            rowWidth: drawer.parent.implicitWidth, rowVisible: drawer.parent.visible,
+            holderWidth: drawer.parent.parent.parent.width, holderVisible: drawer.parent.parent.parent.visible,
+            settings: drawer && drawer.item ? drawer.item.settings : null,
+            unknownWidth: center.trayWidgets.itemAt(1).width}))
+        drawer.item.runUpdate()
+        if (drawer.item.runCount !== 1) return root.fail("tray own action")
+        fakeBar.layoutConfig = Object.assign({}, fakeBar.layoutConfig, {tray: []})
+        Qt.callLater(() => {
+          if (center.trayNaturalWidth !== 0 || center.showIndicators)
+            return root.fail("empty tray must reserve no width or spacing")
+          console.log("center plugin smoke passed")
+          Qt.quit()
+        })
       }
       root.phase++
     }

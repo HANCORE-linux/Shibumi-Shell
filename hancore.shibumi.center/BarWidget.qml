@@ -6,6 +6,7 @@ import qs.Ui as Ui
 import "CenterLayout.js" as CenterLayout
 import "CalendarModel.js" as CalendarModel
 import "../hancore.shibumi.state/lib/presentation" as Presentation
+import "../hancore.shibumi.state/runtime" as SuiteRuntime
 
 Ui.Panel {
   id: root
@@ -13,7 +14,19 @@ Ui.Panel {
   moduleName: "hancore.shibumi.center"
   manageIpc: false
   Presentation.HostTokens { id: hostTokens; bar: root.bar }
-  HostWidgetEmbed { id: embed; bar: root.bar; widgetIds: ["omarchy.system-update"] }
+  HostWidgetEmbed { id: embed; bar: root.bar; widgetIds: ["omarchy.system-update"].concat(root.trayEntries.map(entry => entry.id)) }
+  readonly property var trayEntries: SuiteRuntime.HostContract.trayWidgetEntries(
+    bar && "layoutConfig" in bar ? bar.layoutConfig : bar && bar.config ? bar.config.layout : null)
+  readonly property var trayWidgets: trayRepeater
+  readonly property var shownTrayIds: {
+    void(trayNaturalWidth)
+    const ids = []
+    for (let i = 0; i < trayRepeater.count; i++) {
+      const loader = trayRepeater.itemAt(i)
+      if (loader && loader.item && loader.width > 0.5) ids.push(loader.modelData.id)
+    }
+    return ids
+  }
   property url calendarSource: Qt.resolvedUrl("CalendarPanel.qml")
   property real availableWidth: 0
   property var responsiveWidthProvider: null
@@ -56,11 +69,13 @@ Ui.Panel {
   readonly property real weatherNaturalWidth: weatherView.implicitWidth
   readonly property real indicatorNaturalWidth: statusIndicators.implicitWidth
   readonly property real updateNaturalWidth: updateView.implicitWidth
-  readonly property bool showIndicators: displayMode === "full"
-    && (indicatorNaturalWidth > 0.5 || updateNaturalWidth > 0.5)
-  readonly property real statusNaturalWidth: indicatorNaturalWidth
-    + updateNaturalWidth
-    + (indicatorNaturalWidth > 0.5 && updateNaturalWidth > 0.5 ? Commons.Style.space(8) : 0)
+  readonly property real trayNaturalWidth: Math.max(0, Array.from(trayRow.children)
+    .reduce((sum, child) => sum + (child.width > 0.5 ? child.width + centerSpacing : 0), 0) - centerSpacing)
+  readonly property var statusWidths: [displayMode === "full" ? indicatorNaturalWidth : 0,
+    trayNaturalWidth, displayMode === "full" ? updateNaturalWidth : 0].filter(width => width > 0.5)
+  readonly property bool showIndicators: statusWidths.length > 0
+  readonly property real statusNaturalWidth: statusWidths.reduce((sum, width) => sum + width, 0)
+    + Math.max(0, statusWidths.length - 1) * centerSpacing
   readonly property real centerPadding: tokens ? tokens.pillPaddingX : 9
   readonly property real centerSpacing: Commons.Style.space(8)
   readonly property real needMinimal: 2 * centerPadding + clockWidget.implicitWidth
@@ -322,11 +337,13 @@ Ui.Panel {
       }
 
       Row {
+        id: statusRow
         anchors.centerIn: parent
         spacing: Commons.Style.space(8)
 
         StatusIndicators {
           id: statusIndicators
+          visible: root.displayMode === "full" && implicitWidth > 0.5
           width: implicitWidth
           height: root.implicitHeight
           bar: root.bar
@@ -335,8 +352,43 @@ Ui.Panel {
           customToneActive: root.v1CustomToneActive
         }
 
+        Row {
+          id: trayRow
+          width: root.trayNaturalWidth
+          height: root.implicitHeight
+          visible: width > 0.5
+          spacing: root.centerSpacing
+          Repeater {
+            id: trayRepeater
+            model: root.trayEntries
+            delegate: Loader {
+              id: trayLoader
+              required property var modelData
+              readonly property url widgetSource: embed.resolveSource(modelData.id)
+              readonly property var widgetComponent: String(widgetSource) ? null
+                : embed.resolveComponent("hancore.shibumi.center", modelData.id)
+              width: item ? item.implicitWidth : 0
+              height: root.implicitHeight
+              visible: width > 0.5
+              function sync() {
+                embed.syncLoader(trayLoader, widgetComponent, widgetSource,
+                  {bar: root.bar, moduleName: modelData.id, settings: modelData}, root.bar)
+                root.injectChild(item, modelData.id, modelData)
+              }
+              onWidgetSourceChanged: sync()
+              onWidgetComponentChanged: sync()
+              onModelDataChanged: sync()
+              onLoaded: root.injectChild(item, modelData.id, modelData)
+              Component.onCompleted: sync()
+              Component.onDestruction: embed.releaseLoader(trayLoader)
+              Connections { target: root; function onBarChanged() { trayLoader.sync() } }
+            }
+          }
+        }
+
         SystemUpdateWidget {
           id: updateView
+          visible: root.displayMode === "full" && implicitWidth > 0.5
           bar: root.bar
           settings: root.updateSettings
           backendWidget: updateLoader.item

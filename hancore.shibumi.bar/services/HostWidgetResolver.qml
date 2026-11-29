@@ -108,7 +108,10 @@ QtObject {
     const id = String(widgetId || "")
     if (!scoped) return componentFor(id)
     const allowed = embeddedComponentOwners[owner]
-    return configured(owner) && allowed && allowed[id] === true
+    const tray = owner === "hancore.shibumi.center"
+      && !id.startsWith("hancore.shibumi.")
+      && (configuredLayout.tray || []).some(entry => entry === id || entry.id === id)
+    return configured(owner) && (tray || allowed && allowed[id] === true)
       ? scopedComponentFor(id) : null
   }
 

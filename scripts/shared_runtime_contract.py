@@ -22,6 +22,7 @@ IMPORTERS = frozenset({
     "hancore.shibumi.battery/BarWidget.qml",
     "hancore.shibumi.bluetooth/Service.qml",
     "hancore.shibumi.brightness/Service.qml",
+    "hancore.shibumi.center/BarWidget.qml",
     "hancore.shibumi.center/Service.qml",
     "hancore.shibumi.control-center/BarWidget.qml",
     "hancore.shibumi.control-center/PluginUpdateService.qml",
