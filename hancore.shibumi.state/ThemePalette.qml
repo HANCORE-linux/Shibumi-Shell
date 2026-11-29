@@ -22,6 +22,7 @@ Item {
     SuiteRuntime.HostContract.path(home, "themeNameFile")
   readonly property string selectedId: ThemePaletteModel.selection(
     config && config.presentation ? config.presentation.accent : "color01")
+  property bool hasThemeAccent: false
   property color color01: Commons.Color.urgent
   property color color02: Commons.Color.accent
   property color color03: Commons.Color.accent
@@ -43,6 +44,7 @@ Item {
 
   function apply(raw) {
     const palette = ThemePaletteModel.parse(raw)
+    hasThemeAccent = !!palette.accent
     color01 = palette.color01 || Commons.Color.urgent
     color02 = palette.color02 || Commons.Color.accent
     color03 = palette.color03 || Commons.Color.accent
@@ -55,6 +57,7 @@ Item {
 
   function colorFor(value) {
     const id = ThemePaletteModel.selection(value)
+    if (id === "accent") return hasThemeAccent ? Commons.Color.accent : color01
     if (id === "color02") return color02
     if (id === "color03") return color03
     if (id === "color04") return color04

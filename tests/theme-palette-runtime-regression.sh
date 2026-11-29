@@ -34,7 +34,7 @@ set -euo pipefail
 current="$HOME/.local/state/omarchy/current"
 rm -rf -- "$current/next-theme"
 mkdir -p "$current/next-theme"
-printf '%s\n' 'color1 = "#8899aa"' 'color2 = "#99aabb"' \
+printf '%s\n' 'accent = "#123456"' 'color1 = "#8899aa"' 'color2 = "#99aabb"' \
   'color3 = "#aabbcc"' 'color4 = "#bbccdd"' 'color5 = "#ccddee"' \
   'color6 = "#ddeeff"' 'color7 = "#eeffcc"' 'color8 = "#223344"' \
   >"$current/next-theme/colors.toml"

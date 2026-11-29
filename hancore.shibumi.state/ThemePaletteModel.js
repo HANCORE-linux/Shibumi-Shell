@@ -13,6 +13,7 @@ function parse(raw) {
     values[String(match[1]).toLowerCase()] = match[2]
   }
   return {
+    accent: values.accent || "",
     color01: values.color1 || values.red || "",
     color02: values.color2 || values.green || "",
     color03: values.color3 || values.yellow || "",
@@ -26,13 +27,12 @@ function parse(raw) {
 
 function selection(value) {
   var candidate = String(value || "").toLowerCase()
-  if (candidate === "red" || candidate === "accent"
-      || candidate === "0" || candidate === "1"
+  if (candidate === "red" || candidate === "0" || candidate === "1"
       || candidate === "color1") return "color01"
   if (candidate === "green" || candidate === "color2") return "color02"
   if (candidate === "yellow" || candidate === "color3") return "color03"
   return [
     "color01", "color02", "color03", "color04",
-    "color05", "color06", "color07", "color08", "foreground"
+    "color05", "color06", "color07", "color08", "foreground", "accent"
   ].indexOf(candidate) >= 0 ? candidate : "color01"
 }

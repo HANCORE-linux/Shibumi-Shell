@@ -57,6 +57,7 @@ Column {
         { value: "small", label: "Radius 6" }
       ]
   readonly property var colorOptions: [
+    { value: "accent", label: "A" },
     { value: "color01", label: "01" },
     { value: "color02", label: "02" },
     { value: "color03", label: "03" },
@@ -178,7 +179,7 @@ Column {
 
   Grid {
     width: parent.width
-    columns: 8
+    columns: 9
     columnSpacing: Commons.Style.space(6)
     visible: root.showAccent
 
@@ -193,7 +194,7 @@ Column {
           String(root.controller.barPresentation.accent || "color01")
           === modelData.value
         readonly property bool hovered: swatchMouse.containsMouse
-        width: (parent.width - parent.columnSpacing * 7) / 8
+        width: (parent.width - parent.columnSpacing * 8) / 9
         height: Commons.Style.space(26)
         activeFocusOnTab: true
         Accessible.role: Accessible.Button

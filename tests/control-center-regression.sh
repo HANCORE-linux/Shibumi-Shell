@@ -1299,6 +1299,7 @@ if (( surface_line <= position_line || surface_line >= form_line )); then
 fi
 
 for color_contract in \
+  '{ value: "accent", label: "A" }' \
   '{ value: "color01", label: "01" }' \
   '{ value: "color02", label: "02" }' \
   '{ value: "color03", label: "03" }' \
@@ -1310,8 +1311,8 @@ for color_contract in \
   rg -Fq "$color_contract" "$control_dir/BarSurfaceSettings.qml" \
     || fail "missing V1 palette choice: $color_contract"
 done
-rg -Fq 'columns: 8' "$control_dir/BarSurfaceSettings.qml" \
-  || fail "Bars palette picker is not a compact eight-column strip"
+rg -Fq 'columns: 9' "$control_dir/BarSurfaceSettings.qml" \
+  || fail "Bars palette picker is not a compact nine-column strip"
 rg -Fq 'activeFocusOnTab: true' "$control_dir/BarSurfaceSettings.qml" \
   || fail "Bars palette choices are not keyboard-focusable"
 if rg -Fq '{ value: "color08", label: "08" }' \
@@ -1327,8 +1328,7 @@ rg -Fq 'controlHeight: radiusRow.height' \
 rg -Fq 'root.controller.contrastColor(swatch.modelData.value)' \
   "$control_dir/BarSurfaceSettings.qml" \
   || fail "V1 palette swatches lack contrast-aware labels"
-if rg -Fq '{ value: "red"' "$control_dir/BarSurfaceSettings.qml" \
-    || rg -Fq '{ value: "accent"' "$control_dir/BarSurfaceSettings.qml"; then
+if rg -Fq '{ value: "red"' "$control_dir/BarSurfaceSettings.qml"; then
   fail "retired pre-V1 palette choices remain"
 fi
 
