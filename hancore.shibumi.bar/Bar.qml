@@ -109,8 +109,11 @@ Item {
       && "shownTrayIds" in slot.activeItem && slot.activeItem.shownTrayIds.indexOf(entry.id) >= 0))
   readonly property bool trayDrawerDeferred: deferredTrayEntries.length > 0
   readonly property bool trayDrawerNoticeReady: mutationAdmissionReady && trayDrawerDeferred
+    && moduleSlots.some(slot => slot && slot.activeItem && slot.activeItem.bar === root
+      && "trayEmbedsSettled" in slot.activeItem && slot.activeItem.trayEmbedsSettled)
   property bool trayDrawerNoticeLogged: false
-  onTrayDrawerNoticeReadyChanged: {
+  onTrayDrawerNoticeReadyChanged: Qt.callLater(warnDeferredTrayWidgets)
+  function warnDeferredTrayWidgets() {
     if (trayDrawerNoticeReady && !trayDrawerNoticeLogged) {
       trayDrawerNoticeLogged = true
       console.warn(trayDrawerDiagnostic)

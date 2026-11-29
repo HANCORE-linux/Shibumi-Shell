@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Qt.labs.folderlistmodel
 import qs.Commons as Commons
 import qs.Ui as Ui
 import "CenterLayout.js" as CenterLayout
@@ -18,6 +19,15 @@ Ui.Panel {
   readonly property var trayEntries: SuiteRuntime.HostContract.trayWidgetEntries(
     bar && "layoutConfig" in bar ? bar.layoutConfig : bar && bar.config ? bar.config.layout : null)
   readonly property var trayWidgets: trayRepeater
+  readonly property bool trayEmbedsSettled: {
+    for (let i = 0; i < embed.lazySources.count; i++) {
+      const source = embed.lazySources.objectAt(i)
+      if (!source || source.status !== FolderListModel.Ready) return false
+    }
+    for (const loader of trayRow.children)
+      if ("status" in loader && loader.status === Loader.Loading) return false
+    return true
+  }
   readonly property var shownTrayIds: shownTrayWidgets.map(loader => loader.modelData.id)
   readonly property var shownTrayWidgets: Array.from(trayRow.children).filter(loader =>
     "item" in loader && loader.item && (typeof loader.item.open === "function"

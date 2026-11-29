@@ -27,7 +27,8 @@ from shibumi_suite.admission import (  # noqa: E402
     preflight_lifecycle_state,
     supported_install_identities,
 )
-from shibumi_suite.cli import command_status_with_admission  # noqa: E402
+from shibumi_suite.cli import command_status_with_admission, command_update  # noqa: E402
+import test_shibumi_suite as suite_fixture  # noqa: E402
 from shibumi_suite.config import apply_identity_contract, apply_profile  # noqa: E402
 from shibumi_suite.model import Suite, suite_payload_digest  # noqa: E402
 from shibumi_suite.runtime import OmarchyRuntime, RuntimePaths  # noqa: E402
@@ -1262,6 +1263,17 @@ class LifecycleAdmissionTests(unittest.TestCase):
         self.assertTrue(backup.is_dir())
         self.assertFalse((self.paths.state_dir / "backups" / transaction.token / plugin_id).exists())
         self.assertFalse(transaction.transaction_dir.exists())
+        self.paths.defaults_file.parent.mkdir(parents=True)
+        self.paths.defaults_file.write_text("{}\n")
+        self.paths.config_file.write_text(json.dumps(apply_identity_contract(apply_profile(
+            {}, self.suite.profile("default"), self.suite.plugins, self.paths.plugin_dir))))
+        with redirect_stdout(io.StringIO()), patch("shibumi_suite.cli.catalog_status_warning", return_value=""):
+            self.assertEqual(command_status_with_admission(self.suite, self.paths), 0)
+            preflight_lifecycle_state(self.paths, self.suite, allow_pending_recovery=True)
+            self.assertEqual(command_update(suite_fixture.SuiteLifecycleTests.args(), self.suite, self.paths,
+                                            suite_fixture.FakeOmarchyRuntime(self.paths)), 0)
+        self.assertTrue(backup.is_dir())
+        self.assertTrue(payload.read_bytes().endswith(b" "))
 
     def test_committed_archive_reports_missing_backup_as_not_retained(self) -> None:
         identity = next(
