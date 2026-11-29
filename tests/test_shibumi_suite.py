@@ -1559,7 +1559,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual(self.runtime.events, [])
 
     def test_unbumped_candidate_is_not_a_published_package(self) -> None:
-        packaged_suite = self.packaged_suite(source_revision="1307e141e297845cc3b32379c69fc83d851b2667")
+        packaged_suite = self.packaged_suite(source_revision="07856df4910ffe49f78ea251b8af9e7d977b02e9")
         with self.assertRaisesRegex(AdmissionError, "exact declared revision identity"):
             require_current_payload_identity(packaged_suite)
 

@@ -1941,15 +1941,15 @@
     },
     {
       "id": "source-0.2.7",
-      "payloadDigest": "b22dc56c9b5905ea685fcc25ab6118f32a3698433c9cdd29aedf0ef7a9394728",
+      "payloadDigest": "2a7e5b2d893ae870f36c1348e77bb3abd2740db5dc84aa87ee6f439559ae0310",
       "pluginDigests": {
         "hancore.shibumi.ai": "350f8acbcd1475671d1e7e02a68f71f77f51716d2944e4ce029574e795809069",
         "hancore.shibumi.audio": "a1119f33710239cf1bf9b3ca4f3baf58dc755a05c0dbb0e0f979abe5a69dad33",
-        "hancore.shibumi.bar": "6d799aa55e660df14c1d917e3f2c16ad153773024e6a631fafb62af28a46d70d",
+        "hancore.shibumi.bar": "65d6859d9ee8f72661bb0acc7b9af765a15e3e9e67f3a61da7f1f63b1c28cf0a",
         "hancore.shibumi.battery": "284f242e519b6079fb3e7b5ce242c984a47839fa227b64e0874b8b9df1c53015",
         "hancore.shibumi.bluetooth": "1575be741c41c4bf58f4380be92a58b337fb0072495b074e4e95b3cd30773c4b",
         "hancore.shibumi.brightness": "e18cecc421c9974f567015cf1a0985c8102f52fd689bfa9bd6a902ab1880a4ad",
-        "hancore.shibumi.center": "68b92cdd8e5982d03098284c489fd32a14f3039450cf4eaad21247dda96a0264",
+        "hancore.shibumi.center": "4a8beaff276b6a14340dadbcc106efda6f837fb91195c86724ce698a07e6b865",
         "hancore.shibumi.control-center": "043965c7a0f2b2f67ea660474755708b95f93391e267b44b365e5db4539eff6d",
         "hancore.shibumi.cpu": "0397c4fd4adb59cade43274d8cd45ba0653c2f488f52b77c7e692509a2eb5774",
         "hancore.shibumi.gpu": "b41b2c9415486f9d52300a82e9294c76b3c6efcaae89cf3bf840ffbde7680563",
@@ -1961,7 +1961,7 @@
         "hancore.shibumi.quick-access": "9d39989f591dbda67dd7bdba8695bc20df2f728d3aa23f861632b81fc20ea555",
         "hancore.shibumi.reactor": "35397a8c486fea94ec5e24431429f5719295a60d813909e6fe36c8ab49d385c1",
         "hancore.shibumi.state": "7929b7a3e6b55144f12e745d4d022a674171f465fff5cd87e1d1cbf056e82ee5",
-        "hancore.shibumi.status": "47f6b8acb77cc51014e5c9d4efbd5f07ff110585240a33ac1ea5cfe1bcc1e397",
+        "hancore.shibumi.status": "f2bcef1500eb7cc9193ded409a97b404fbd9c3ece02a1fb2de2d7fefd7c96838",
         "hancore.shibumi.storage": "550508b022c405757d66472ccd7381730e5cb6da67e6931e80a24098d3647614",
         "hancore.shibumi.telemetry": "399282cd5bab8e80d10c68fd6c92fc88754c7fdfabfda3d462e1ef505484007f",
         "hancore.shibumi.temperature": "c7976c9aa9e510b57fbc6f3adfc80bd57591f94f8dd6a76081ef1c8941ccecea",
@@ -1996,7 +1996,7 @@
       ],
       "settingsStorageVersion": 1,
       "sourceRevisions": [
-        "1307e141e297845cc3b32379c69fc83d851b2667"
+        "07856df4910ffe49f78ea251b8af9e7d977b02e9"
       ],
       "suiteVersion": "0.2.6"
     }
