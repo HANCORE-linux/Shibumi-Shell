@@ -382,7 +382,7 @@ class PackageReleaseTests(unittest.TestCase):
         }
         expected["source-0.2.7"] = {
             "suiteVersion": "0.2.6",
-            "sourceRevisions": ["8ef2a7a3dad9575e239bf66c03178b7efb79677c"],
+            "sourceRevisions": ["9598c3d8f1d93f1bad733aa8bc3657fa08e25f8c"],
             "settingsStorageVersion": 1,
             "payloadDigest": "e440bc2c4c43f9af6622015d240143219a6e938276125c497c2d23b807ccb6e0",
         }
