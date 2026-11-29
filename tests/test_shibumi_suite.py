@@ -1558,6 +1558,11 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertFalse(self.paths.config_file.exists())
         self.assertEqual(self.runtime.events, [])
 
+    def test_unbumped_candidate_is_not_a_published_package(self) -> None:
+        packaged_suite = self.packaged_suite(source_revision="1307e141e297845cc3b32379c69fc83d851b2667")
+        with self.assertRaisesRegex(AdmissionError, "exact declared revision identity"):
+            require_current_payload_identity(packaged_suite)
+
     def test_current_package_rejects_byte_and_mode_drift(self) -> None:
         packaged_suite = self.packaged_suite()
         drift_path = self.source / "hancore.shibumi.bar/Bar.qml"
@@ -1900,6 +1905,8 @@ class SuiteLifecycleTests(unittest.TestCase):
             source_revision = "12763c6874a9af02fa8e038ab520a409c60f8dc2"
         if source_revision is None and version == "0.2.5":
             source_revision = "f944f9ab60b93d01ea1dce32ab14516a7c577f69"
+        if source_revision is None and version == "0.2.6":
+            source_revision = "67071fb557258d02a8dee4680790be20a238e8c7"
         suite_contract_path = self.source / "contracts/plugin-suite-v1.json"
         suite_contract = json.loads(suite_contract_path.read_text(encoding="utf-8"))
         plugin_ids = [item["id"] for item in suite_contract["plugins"]]
