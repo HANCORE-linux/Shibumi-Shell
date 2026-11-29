@@ -1941,9 +1941,9 @@
     },
     {
       "id": "source-0.2.7",
-      "payloadDigest": "2a7e5b2d893ae870f36c1348e77bb3abd2740db5dc84aa87ee6f439559ae0310",
+      "payloadDigest": "e440bc2c4c43f9af6622015d240143219a6e938276125c497c2d23b807ccb6e0",
       "pluginDigests": {
-        "hancore.shibumi.ai": "350f8acbcd1475671d1e7e02a68f71f77f51716d2944e4ce029574e795809069",
+        "hancore.shibumi.ai": "916364efb7ccf36d0807a8ad44ad6c8d560d01e56f97e535d12f22273a2234d7",
         "hancore.shibumi.audio": "a1119f33710239cf1bf9b3ca4f3baf58dc755a05c0dbb0e0f979abe5a69dad33",
         "hancore.shibumi.bar": "65d6859d9ee8f72661bb0acc7b9af765a15e3e9e67f3a61da7f1f63b1c28cf0a",
         "hancore.shibumi.battery": "284f242e519b6079fb3e7b5ce242c984a47839fa227b64e0874b8b9df1c53015",
@@ -1996,7 +1996,7 @@
       ],
       "settingsStorageVersion": 1,
       "sourceRevisions": [
-        "07856df4910ffe49f78ea251b8af9e7d977b02e9"
+        "8ef2a7a3dad9575e239bf66c03178b7efb79677c"
       ],
       "suiteVersion": "0.2.6"
     }
