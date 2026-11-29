@@ -13,7 +13,7 @@ ShellRoot {
   function slider(item) { if (item.objectName === "audioStreamSlider") return item; for (const child of item.children || []) { const found = slider(child); if (found) return found } return null }
   property real originalRadius: 0
   property var audioManifest: ({id: "hancore.shibumi.audio",
-    version: "0.2.5", kinds: ["service", "bar-widget"]})
+    version: "0.2.6", kinds: ["service", "bar-widget"]})
   function check(value, message) {
     if (value) return
     console.error("audio-runtime-smoke:", message)
@@ -50,9 +50,9 @@ ShellRoot {
   SuiteRuntime.Provider {
     id: stateProvider
     pluginId: "hancore.shibumi.state"
-    implementationVersion: "0.2.5"
+    implementationVersion: "0.2.6"
     owner: tokenState
-    manifest: ({id: "hancore.shibumi.state", version: "0.2.5", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.state", version: "0.2.6", kinds: ["service"]})
   }
   Fixtures.AudioRuntimeBackend { id: backend }
   Audio.Service { id: service; nativeBackendOverride: backend }
