@@ -319,14 +319,23 @@ def upload_worker(
             while remaining > 0 and not STOP.is_set() and time.monotonic() < deadline:
                 amount = min(remaining, len(UPLOAD_CHUNK))
                 current.send(UPLOAD_CHUNK[:amount])
+                if time.monotonic() > deadline: break
                 remaining -= amount
+            sock = current.sock
+            if remaining == 0 and time.monotonic() < deadline:
+                try:
+                    sock.settimeout(max(0.001, deadline - time.monotonic()))
+                    response = current.getresponse()
+                    if response.status != 200: continue
+                    if time.monotonic() <= deadline:
+                        sock.settimeout(max(0.001, deadline - time.monotonic()))
+                        if len(response.read(MAX_RESPONSE_BYTES + 1)) <= MAX_RESPONSE_BYTES: budget.commit(reserved)
+                        continue
+                except TimeoutError: pass
             if remaining != 0 or time.monotonic() >= deadline:
-                queued = struct.unpack("I", fcntl.ioctl(current.sock, termios.TIOCOUTQ, b"\0" * 4))[0]
+                queued = struct.unpack("I", fcntl.ioctl(sock, termios.TIOCOUTQ, b"\0" * 4))[0]
                 budget.commit(reserved - remaining - queued)
                 continue
-            response = current.getresponse()
-            if response.status == 200 and len(response.read(MAX_RESPONSE_BYTES + 1)) <= MAX_RESPONSE_BYTES and time.monotonic() <= deadline:
-                budget.commit(reserved)
         except SpeedTestError:
             STOP.set()
         except (OSError, ssl.SSLError, http.client.HTTPException):
