@@ -11,6 +11,8 @@ ShibumiPanel {
 
   required property var ownerWidget
   required property var trayBackend
+  readonly property var barWidgets: ownerWidget.trayBarWidgets || []
+  readonly property var barWidgetRows: widgetRows
   readonly property var drawerItems: trayBackend
     && Array.isArray(trayBackend.drawerItems) ? trayBackend.drawerItems : []
   readonly property int attentionCount: {
@@ -91,7 +93,8 @@ ShibumiPanel {
     return true
   }
 
-  onDrawerItemsChanged: if (open && drawerItems.length === 0) closePanel()
+  onDrawerItemsChanged: if (open && drawerItems.length === 0 && barWidgets.length === 0) closePanel()
+  onBarWidgetsChanged: if (open && drawerItems.length === 0 && barWidgets.length === 0) closePanel()
 
   Ui.PanelKeyCatcher {
     id: keyCatcher
@@ -355,6 +358,44 @@ ShibumiPanel {
                       panel.openAppMenu(appRow.modelData, menuButton, mouse)
                     }
                   }
+                }
+              }
+            }
+
+            Presentation.PanelHeading {
+              visible: panel.barWidgets.length > 0
+              text: "Bar Widgets"
+              color: panel.controlMutedHigh
+              font.pixelSize: 10
+            }
+            Repeater {
+              id: widgetRows
+              model: panel.barWidgets
+              delegate: Ui.Button {
+                required property var modelData
+                width: trayRows.width
+                height: 28
+                text: modelData.displayName
+                iconText: modelData.widgetMetadata && modelData.widgetMetadata.iconText || "\uf12e"
+                leftAlign: true
+                horizontalPadding: 8
+                rightPadding: 24
+                fontSize: 11
+                radius: panel.controlRadius
+                foreground: panel.controlForeground
+                background: panel.controlFillColor
+                bordered: true
+                Text {
+                  anchors.right: parent.right
+                  anchors.rightMargin: 8
+                  anchors.verticalCenter: parent.verticalCenter
+                  text: "\u203a"
+                  color: panel.controlMutedHigh
+                }
+                onClicked: {
+                  const widget = modelData
+                  panel.closePanel()
+                  Qt.callLater(widget.openPanel)
                 }
               }
             }

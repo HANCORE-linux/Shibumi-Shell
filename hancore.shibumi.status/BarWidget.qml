@@ -61,6 +61,10 @@ Item {
     : bar ? bar.background : Commons.Color.background
   readonly property var updateWidget: updateLoader.item
   readonly property var trayWidget: trayLoader.item
+  readonly property var trayCenter: bar && "moduleSlots" in bar
+    ? bar.moduleSlots.map(slot => slot.activeItem).find(item => item && "shownTrayWidgets" in item
+      && bar.targetWindow(item) === bar.targetWindow(root)) || null : null
+  readonly property var trayBarWidgets: trayCenter ? trayCenter.shownTrayWidgets : []
   readonly property var statusService: bar && bar.shell
     && typeof bar.shell.serviceFor === "function"
     ? bar.shell.serviceFor("hancore.shibumi.status") : null
@@ -80,7 +84,7 @@ Item {
   readonly property int notificationCount: notificationView.notificationCount
   readonly property string textLabel: notificationView.tooltipText
   readonly property bool ready: updateWidget !== null || trayWidget !== null
-    || notificationService !== null
+    || notificationService !== null || trayBarWidgets.length > 0
   readonly property bool opened: trayDrawerOpen || trayAppMenuOpen
     || notificationPanelOpen
     || childOpened(updateWidget)
@@ -244,7 +248,7 @@ Item {
 
   function syncTrayDrawerLoader() {
     trayDrawerLoader.source = ""
-    if (!trayDrawerOpen || !trayWidget || !String(trayDrawerSource)) return
+    if (!trayDrawerOpen || !String(trayDrawerSource)) return
     trayDrawerLoader.setSource(trayDrawerSource, {
       ownerWidget: root,
       trayBackend: trayWidget,
@@ -365,7 +369,7 @@ Item {
   }
 
   function toggleTrayDrawer() {
-    if (!trayWidget || Number(trayWidget.drawerCount || 0) <= 0) return false
+    if (trayView.drawerCount <= 0 && trayBarWidgets.length === 0) return false
     if (trayDrawerOpen) {
       closeTrayDrawer()
       return true
@@ -374,7 +378,7 @@ Item {
   }
 
   function openTrayDrawer() {
-    if (!trayWidget || Number(trayWidget.drawerCount || 0) <= 0) return false
+    if (trayView.drawerCount <= 0 && trayBarWidgets.length === 0) return false
     closeChild(updateWidget)
     closeNotificationPanel()
     closeChild(trayWidget)
@@ -621,6 +625,7 @@ Item {
       contentColor: root.v1CustomToneActive
         ? root.widgetInk : root.bar ? root.bar.foreground : root.widgetInk
       z: 2
+      barWidgetCount: root.trayBarWidgets.length
       onDrawerRequested: root.toggleTrayDrawer()
     }
 

@@ -18,15 +18,10 @@ Ui.Panel {
   readonly property var trayEntries: SuiteRuntime.HostContract.trayWidgetEntries(
     bar && "layoutConfig" in bar ? bar.layoutConfig : bar && bar.config ? bar.config.layout : null)
   readonly property var trayWidgets: trayRepeater
-  readonly property var shownTrayIds: {
-    void(trayNaturalWidth)
-    const ids = []
-    for (let i = 0; i < trayRepeater.count; i++) {
-      const loader = trayRepeater.itemAt(i)
-      if (loader && loader.item && loader.width > 0.5) ids.push(loader.modelData.id)
-    }
-    return ids
-  }
+  readonly property var shownTrayIds: shownTrayWidgets.map(loader => loader.modelData.id)
+  readonly property var shownTrayWidgets: Array.from(trayRow.children).filter(loader =>
+    "item" in loader && loader.item && (typeof loader.item.open === "function"
+      || typeof loader.item.openPanel === "function"))
   property url calendarSource: Qt.resolvedUrl("CalendarPanel.qml")
   property real availableWidth: 0
   property var responsiveWidthProvider: null
@@ -367,7 +362,18 @@ Ui.Panel {
               readonly property url widgetSource: embed.resolveSource(modelData.id)
               readonly property var widgetComponent: String(widgetSource) ? null
                 : embed.resolveComponent("hancore.shibumi.center", modelData.id)
-              width: item ? item.implicitWidth : 0
+              readonly property bool trayActive: !!item && typeof item.liveState === "string" && item.liveState.length > 0
+              readonly property var widgetMetadata: {
+                const widgets = root.bar && root.bar.barWidgetRegistry ? root.bar.barWidgetRegistry.widgets : null
+                return widgets && widgets[modelData.id] ? widgets[modelData.id].metadata : null
+              }
+              readonly property string displayName: String(widgetMetadata && widgetMetadata.displayName || modelData.id)
+              function openPanel() {
+                if (!item) return
+                if (typeof item.openPanel === "function") item.openPanel()
+                else if (typeof item.open === "function") item.open()
+              }
+              width: trayActive ? item.implicitWidth : 0
               height: root.implicitHeight
               visible: width > 0.5
               function sync() {

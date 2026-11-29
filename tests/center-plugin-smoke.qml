@@ -34,10 +34,12 @@ ShellRoot {
     implicitWidth: 24
     implicitHeight: 35
     function runUpdate() { runCount++ }
+    function open() { runCount++ }
     function refresh() { refreshCount++ }
   }
 
   Component { id: updateComponent; FakeUpdate {} }
+  Component { id: drawerComponent; FakeUpdate { property string liveState: "" } }
 
   QtObject {
     id: registry
@@ -51,7 +53,8 @@ ShellRoot {
         component: updateComponent,
         metadata: { pluginId: "omarchy.tray" }
       }),
-      "fixture.drawer": ({component: updateComponent, metadata: {pluginId: "fixture.drawer"}})
+      "fixture.drawer": ({component: drawerComponent, metadata: {pluginId: "fixture.drawer", displayName: "Drawer Widget"}}),
+      "fixture.passive": ({component: updateComponent, metadata: {pluginId: "fixture.passive"}})
     })
   }
 
@@ -453,7 +456,7 @@ ShellRoot {
         fakeBar.visualTokens = v2Tokens
         fakeBar.barSize = 33
         fakeBar.layoutConfig = Object.assign({}, fakeBar.layoutConfig, {tray: [
-          {id: "fixture.drawer", marker: "drawer"}, {id: "fixture.unknown"},
+          {id: "fixture.drawer", marker: "drawer"}, {id: "fixture.unknown"}, {id: "fixture.passive"},
           {id: "fixture.drawer"}, {id: "hancore.shibumi.center"}, {id: "omarchy.system-update"}
         ]})
       } else {
@@ -485,10 +488,12 @@ ShellRoot {
         if (!center.iconOnly || center.showDate || center.showWeather || !clock || !clock.visible)
           return root.fail("Icon-only keeps clock, hides date/weather")
         const drawer = center.trayWidgets.itemAt(0)
-        if (center.trayWidgets.count !== 2 || !drawer || !drawer.item
+        if (center.trayWidgets.count !== 3 || !drawer || !drawer.item
             || drawer.item.moduleName !== "fixture.drawer" || drawer.item.bar !== fakeBar
-            || drawer.item.settings.marker !== "drawer" || !drawer.visible
-            || !center.showIndicators || drawer.width !== 24
+            || drawer.displayName !== "Drawer Widget"
+            || drawer.item.settings.marker !== "drawer" || drawer.visible
+            || center.showIndicators || drawer.width !== 0 || center.shownTrayIds.length !== 2
+            || center.trayWidgets.itemAt(2).width !== 0
             || center.trayWidgets.itemAt(1).width !== 0
             || center.trayWidgets.itemAt(1).item !== null)
           return root.fail("tray placement/unknown skip/icon-only contract " + JSON.stringify({
@@ -499,11 +504,16 @@ ShellRoot {
             holderWidth: drawer.parent.parent.parent.width, holderVisible: drawer.parent.parent.parent.visible,
             settings: drawer && drawer.item ? drawer.item.settings : null,
             unknownWidth: center.trayWidgets.itemAt(1).width}))
-        drawer.item.runUpdate()
-        if (drawer.item.runCount !== 1) return root.fail("tray own action")
+        drawer.openPanel()
+        if (drawer.item.runCount !== 1) return root.fail("hidden tray own action")
+        const resident = drawer.item, idleWidth = center.needMinimal
+        resident.liveState = "Recording"
+        if (drawer.width !== 24 || !drawer.visible || center.trayNaturalWidth !== 24) return root.fail("active tray reveal")
+        resident.liveState = ""
+        if (drawer.item !== resident || drawer.width !== 0 || center.needMinimal !== idleWidth) return root.fail("tray rest unload or width drift")
         fakeBar.layoutConfig = Object.assign({}, fakeBar.layoutConfig, {tray: []})
         Qt.callLater(() => {
-          if (center.trayNaturalWidth !== 0 || center.showIndicators)
+          if (center.trayNaturalWidth !== 0 || center.showIndicators || center.needMinimal !== idleWidth)
             return root.fail("empty tray must reserve no width or spacing")
           console.log("center plugin smoke passed")
           Qt.quit()

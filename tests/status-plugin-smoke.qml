@@ -307,6 +307,8 @@ ShellRoot {
     property var layoutConfig: ({ left: [], center: [], right: [] })
     property var clickTargets: root.clickTargets
     property var barWidgetRegistry: null
+    property var moduleSlots: []
+    function targetWindow(item) { return item.objectName === "other" ? 1 : 2 }
     property var visualTokens: ({
       shellStyle: "full",
       v2Shell: true,
@@ -458,8 +460,7 @@ ShellRoot {
         settings: root.statusSettings
         updateComponent: childComponent
         trayComponent: childComponent
-        trayDrawerSource: Qt.resolvedUrl(
-          "fixtures/TrayDrawerTestPanel.qml")
+        trayDrawerSource: Qt.resolvedUrl("status/TrayDrawerPanel.qml")
         notificationPanelSource: Qt.resolvedUrl("status/NotificationPanel.qml")
       }
     }
@@ -739,7 +740,7 @@ ShellRoot {
         if (drawer.ownerWidget !== status
             || drawer.trayBackend !== status.trayWidget
             || drawer.anchorItem === null
-            || drawer.bar !== fakeBar)
+            || drawer.bar !== fakeBar || drawer.barWidgetRows.count !== 0)
           return root.fail("tray drawer injection contract")
         status.trayWidget.togglePin("fixture-drawer")
         if (status.trayWidget.pinToggleCount !== 1
@@ -884,11 +885,22 @@ ShellRoot {
             + " custom=" + status.v1CustomToneActive
             + " icon=" + status.trayDrawerIconColor
             + " background=" + fakeBar.background)
+        const link = {displayName: "Fixture Widget", widgetMetadata: {}, openPanel: () => actionRecorder.run(["drawer-row"])}
+        fakeBar.moduleSlots = [{activeItem: {objectName: "other", shownTrayWidgets: []}},
+          {activeItem: {objectName: "this", shownTrayWidgets: [link]}}]
+        if (!status.trayPresented || !status.openTrayDrawer()) return root.fail("widget-only tray unavailable")
+        const panel = status.trayDrawerItem, row = panel.barWidgetRows.itemAt(0)
+        if (panel.drawerItems.length || panel.barWidgetRows.count !== 1 || !row
+            || row.text !== "Fixture Widget" || row.width !== row.parent.width)
+          return root.fail("widget row count/name/full width/output isolation")
+        row.clicked()
+        fakeBar.moduleSlots = []
         statusLoader.active = false
         root.phase++
         root.phaseTicks = 0
       } else {
         if (root.phaseTicks < 3) return
+        if (JSON.stringify(actionRecorder.commands.slice(-1)) !== '[["drawer-row"]]') return root.fail("widget own panel action")
         if (root.clickTargets.length !== 0 || fakeBar.activePopout !== null)
           return root.fail("destruction cleanup")
         if (!root.recordingChecked) return
