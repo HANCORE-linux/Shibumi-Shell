@@ -387,6 +387,13 @@ class LifecycleAdmissionTests(unittest.TestCase):
         fixture_suite.root = contract_root
         fixture_suite.revision = Mock(return_value="f" * 40)  # type: ignore[method-assign]
 
+        self.assertEqual(MAX_PREDECESSOR_STATES, 64)
+        for count in (33, 64):
+            expanded = copy.deepcopy(contract)
+            expanded["states"] = [dict(copy.deepcopy(contract["states"][0]), id=f"fixture-{i}", sourceRevisions=[f"{i:040x}"]) for i in range(count)]
+            (contract_dir / "lifecycle-predecessors-v1.json").write_text(json.dumps(expanded))
+            self.assertEqual(len(supported_install_identities(fixture_suite)), count + 1)
+
         cases: dict[str, dict[str, object]] = {}
         unknown_field = copy.deepcopy(contract)
         unknown_field["states"][0]["futureIdentity"] = True
@@ -407,8 +414,8 @@ class LifecycleAdmissionTests(unittest.TestCase):
         cases["empty"] = no_states
         too_many = copy.deepcopy(contract)
         too_many["states"] = [
-            copy.deepcopy(contract["states"][0])
-            for _ in range(MAX_PREDECESSOR_STATES + 1)
+            dict(copy.deepcopy(contract["states"][0]), id=f"fixture-{i}", sourceRevisions=[f"{i:040x}"])
+            for i in range(MAX_PREDECESSOR_STATES + 1)
         ]
         cases["too-many"] = too_many
 
