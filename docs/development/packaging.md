@@ -40,7 +40,8 @@ rather than `omarchy>=4`: the Quattro development package currently declares
 an unversioned `provides=omarchy`, so Pacman cannot satisfy a versioned virtual
 dependency even though the installed host is Quattro. The lifecycle closes
 that packaging gap by verifying the exact Shibumi-required Quattro APIs before
-any mutation.
+install, migrate, update, repair, or activate. Status reports incompatibility;
+deactivate and uninstall remain available with path safety checks intact.
 
 Required commands, services, and fonts are declared in
 [`../../contracts/package-runtime-v1.json`](../../contracts/package-runtime-v1.json).

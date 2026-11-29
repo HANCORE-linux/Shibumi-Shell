@@ -1676,9 +1676,18 @@ def main(argv: list[str] | None = None) -> int:
     try:
         suite = Suite.load(repository_root())
         paths = RuntimePaths.from_environment()
-        paths.validate()
+        paths.validate(
+            check_host=args.command not in {"status", "deactivate", "uninstall"}
+        )
         runtime = OmarchyRuntime(paths.omarchy_root)
         if args.command == "status":
+            try:
+                paths.validate_host_contract()
+            except RuntimeFailure:
+                print(
+                    "Host contract not satisfied; install, migrate, update, repair "
+                    "and activate are refused until Shibumi is updated."
+                )
             return command_status_with_admission(suite, paths)
 
         allow_payload_repair = args.command == "repair"
