@@ -14,7 +14,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "hancore.shibumi.audio"
-    implementationVersion: "0.2.6"
+    implementationVersion: "0.2.7"
     owner: root
     host: root.shell
     manifest: root.manifest
