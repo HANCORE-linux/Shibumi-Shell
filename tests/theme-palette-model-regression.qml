@@ -60,7 +60,7 @@ QtObject {
         || ThemePaletteModel.selection("color08") !== "color08"
         || ThemePaletteModel.selection("foreground") !== "foreground"
         || ThemePaletteModel.selection("red") !== "color01"
-        || ThemePaletteModel.selection("accent") !== "color01"
+        || ThemePaletteModel.selection("accent") !== "accent"
         || ThemePaletteModel.selection("green") !== "color02"
         || ThemePaletteModel.selection("yellow") !== "color03"
         || ThemePaletteModel.selection("unsafe") !== "color01")

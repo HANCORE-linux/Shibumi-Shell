@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.2.7] - 2026-11-30
+
+Validated on Omarchy 4.5.0 (package 4.5.0-3, source v4.5.0 at ac2690cd7; source contracts and isolated fixtures); forward reference 8e209b21.
+
+### Added
+
+- Tray: bar widgets that Omarchy keeps in the tray drawer (for example Superwhisper) are listed under "Bar Widgets" in the Tray Apps panel and appear in the centre group while they are active.
+- Bar Accent: a ninth choice "A" follows the theme accent.
+- AI: the widget shows Antigravity with a heavier mark that fills like the Claude and Codex marks.
+
+### Fixed
+
+- Lifecycle: an update or uninstall that was interrupted after its commit no longer blocks every later command; the next mutating command finishes the cleanup, and `status` says so.
+- Lifecycle: `status`, `deactivate` and `uninstall` keep working on an Omarchy build Shibumi does not support yet; install, update, repair and activate are still refused there.
+- Control Center: activating Shibumi after a command-line deactivate restores the retained picker styles and bar position.
+- Control Center: a failed bar switch reports at once instead of showing "queued" for two minutes.
+- Network: the helper no longer fails on every poll while a bridge, bond, VLAN or modem is the primary connection.
+- Panels: GPU, Temperature and Storage open cleanly on the Omarchy bar.
+- Bar and radio commands: the bar switch honours `XDG_STATE_HOME`; the network and Bluetooth radio commands answer when their widget is not on the bar.
+
+### Changed
+
+- Installer: accepts up to 64 known predecessor states.
+
 ## [0.2.6] - 2026-11-29
 
 Validated on Omarchy 4.5.0 (package 4.5.0-3, source v4.5.0 at ac2690cd7; source contracts and isolated fixtures); forward reference 8e209b21.

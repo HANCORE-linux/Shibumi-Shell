@@ -140,7 +140,7 @@ TestCase {
         || Config.paletteIdValid("unsafe"))
       fail("canonical V1 palette state")
 
-    const legacyPaletteState = Config.normalize({
+    const themeAccentState = Config.normalize({
       version: 1,
       presentation: { accent: "accent" }
     })
@@ -148,9 +148,9 @@ TestCase {
       version: 1,
       presentation: { accent: "color2" }
     })
-    if (legacyPaletteState.presentation.accent !== "color01"
+    if (themeAccentState.presentation.accent !== "accent"
         || legacyGreenState.presentation.accent !== "color02")
-      fail("legacy palette migration")
+      fail("theme accent and legacy palette normalization")
 
     const inheritedBrand = Config.normalize({
       version: 1,

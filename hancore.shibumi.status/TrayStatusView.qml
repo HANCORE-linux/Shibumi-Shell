@@ -9,6 +9,8 @@ Item {
 
   required property var bar
   property var trayBackend: null
+  property int barWidgetCount: 0
+  readonly property bool hasDrawer: drawerCount > 0 || barWidgetCount > 0
   property color contentColor: bar
     ? bar.foreground : Commons.Color.foreground
   readonly property color drawerIconColor: moreIcon.color
@@ -23,8 +25,8 @@ Item {
   readonly property string drawerTooltipText: totalCount
     + (totalCount === 1 ? " app" : " apps")
     + (drawerCount > 0 ? " \u00b7 " + drawerCount + " hidden" : "")
-  readonly property bool presented: pinnedItems.length > 0 || drawerCount > 0
-  readonly property int visibleItemCount: pinnedCount + (drawerCount > 0 ? 1 : 0)
+  readonly property bool presented: pinnedItems.length > 0 || hasDrawer
+  readonly property int visibleItemCount: pinnedCount + (hasDrawer ? 1 : 0)
   readonly property real itemGap: Commons.Style.space(2)
   readonly property real pinnedIconHorizontalOffset: Commons.Style.space(1)
   signal drawerRequested()
@@ -32,7 +34,7 @@ Item {
   visible: presented
   implicitWidth: presented
     ? pinnedCount * Commons.Style.space(18)
-      + (drawerCount > 0 ? Commons.Style.space(22) : 0)
+      + (hasDrawer ? Commons.Style.space(22) : 0)
       + Math.max(0, visibleItemCount - 1) * itemGap
     : 0
   implicitHeight: bar ? bar.barSize : Commons.Style.space(35)
@@ -150,7 +152,7 @@ Item {
     Item {
       id: drawerToggle
       property bool registered: false
-      visible: root.drawerCount > 0
+      visible: root.hasDrawer
       implicitWidth: visible ? Commons.Style.space(22) : 0
       implicitHeight: root.implicitHeight
       width: implicitWidth

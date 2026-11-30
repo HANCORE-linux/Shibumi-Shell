@@ -20,7 +20,20 @@ QtObject {
   })
   readonly property string shellCommand: "omarchy-shell"
   readonly property var nativeSections: ["left", "centerBegin", "center", "centerEnd", "right", "tray"]
-  readonly property string trayDrawerDiagnostic: "Tray-drawer bar widgets are preserved but not shown by Shibumi. Open Control Center > Bars and switch to Omarchy (stock bar) to use them."
+  readonly property string trayDrawerDiagnostic: "Some tray-drawer bar widgets cannot be shown by Shibumi. Open Control Center > Bars and switch to Omarchy (stock bar) to use them."
+
+  function trayWidgetEntries(layout) {
+    if (!layout || !Array.isArray(layout.tray)) return []
+    const placed = ["omarchy.clock", "omarchy.weather", "omarchy.system-update"]
+    for (const section of nativeSections.filter(value => value !== "tray"))
+      for (const entry of layout[section] || []) placed.push(typeof entry === "string" ? entry : entry.id)
+    return layout.tray.filter(entry => {
+      const id = typeof entry === "string" ? entry : entry && entry.id
+      if (!id || id.startsWith("hancore.shibumi.") || placed.indexOf(id) >= 0) return false
+      placed.push(id)
+      return true
+    }).map(entry => typeof entry === "string" ? {id: entry} : entry)
+  }
 
   // The public Util.barSections capability, not layout contents or a version
   // guess, selects native default-placement semantics. Its absence is the

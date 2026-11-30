@@ -70,7 +70,7 @@ class RuntimeImports(unittest.TestCase):
         expected = {"hancore.shibumi." + name for name in (
             "ai/Service.qml", "audio/BarWidget.qml", "audio/Service.qml",
             "bar/Bar.qml", "battery/BarWidget.qml", "bluetooth/Service.qml",
-            "brightness/Service.qml", "center/Service.qml",
+            "brightness/Service.qml", "center/BarWidget.qml", "center/Service.qml",
             "control-center/BarWidget.qml", "control-center/PluginUpdateService.qml",
             "cpu/BarWidget.qml", "cpu/Service.qml", "gpu/BarWidget.qml",
             "media/BarWidget.qml", "media/Service.qml", "memory/BarWidget.qml",

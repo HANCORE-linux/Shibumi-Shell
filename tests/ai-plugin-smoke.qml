@@ -295,8 +295,8 @@ ShellRoot {
         root.genericPhase = 1; root.genericTool = "agy"; fakeBar.background = "#ffffff"
       } else if (root.genericPhase === 1) {
         const marks = root.descendants(genericMark.item).filter(item => "resolvedSource" in item)
-        if (marks.length !== 2 || !marks.every(mark => String(mark.resolvedSource).endsWith("/agy-light.svg")))
-          return root.fail("generic Omarchy light SVG priority")
+        if (marks.length !== 2 || !marks.every(mark => String(mark.resolvedSource).endsWith("/ai/assets/agy.svg")))
+          return root.fail("Shibumi Antigravity SVG priority")
         root.genericPhase = 2; emptyAgentsPanel.aiService = discoveryService; root.genericTool = "fireworks"
         root.genericDisabled = true; mutateRecords.running = true
       } else if (root.genericPhase === 2 && ids === "agy,claude,fireworks,kimi") {

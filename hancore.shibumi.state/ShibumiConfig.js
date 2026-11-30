@@ -8,10 +8,10 @@ var MaxWidgetObjectKeys = 128
 var MaxWidgetStringLength = 4096
 var PaletteIds = [
   "color01", "color02", "color03", "color04",
-  "color05", "color06", "color07", "color08", "foreground"
+  "color05", "color06", "color07", "color08", "foreground", "accent"
 ]
 var LegacyPaletteIds = [
-  "red", "accent", "0", "1", "color1",
+  "red", "0", "1", "color1",
   "green", "color2", "yellow", "color3", "color8"
 ]
 var GroupIds = [
@@ -360,8 +360,7 @@ function paletteIdValid(value) {
 
 function normalizedPaletteId(value) {
   var candidate = String(value || "").toLowerCase()
-  if (candidate === "red" || candidate === "accent"
-      || candidate === "0" || candidate === "1"
+  if (candidate === "red" || candidate === "0" || candidate === "1"
       || candidate === "color1") return "color01"
   if (candidate === "green" || candidate === "color2") return "color02"
   if (candidate === "yellow" || candidate === "color3") return "color03"

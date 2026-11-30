@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "plugin" as StatePlugin
+import qs.Commons as Commons
 
 ShellRoot {
   id: root
@@ -26,8 +27,10 @@ ShellRoot {
     id: state
     shell: fakeShell
     omarchyPath: Quickshell.env("OMARCHY_PATH")
-    manifest: ({id: "hancore.shibumi.state", version: "0.2.6", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.state", version: "0.2.7", kinds: ["service"]})
   }
+
+  StatePlugin.ThemePalette { id: themeAccent; config: ({presentation: {accent: "accent"}}) }
 
   function colorText(value) {
     return String(value || "").toLowerCase()
@@ -50,6 +53,8 @@ ShellRoot {
       && root.colorText(state.color07) === values[6]
       && root.colorText(state.color08) === values[7]
       && root.colorText(state.selectedColor) === values[5]
+      && root.colorText(themeAccent.selectedColor) === (root.swapStarted ? "#123456" : values[0])
+      && Qt.colorEqual(state.paletteColor("accent"), themeAccent.selectedColor)
   }
 
   Process {
@@ -57,6 +62,8 @@ ShellRoot {
     command: [Quickshell.env("SHIBUMI_THEME_SWAP_SCRIPT")]
     onExited: function(exitCode) {
       if (exitCode !== 0) root.fail("theme swap fixture exited " + exitCode)
+      // Native theme switching pushes Commons.Color through IPC, not a watcher.
+      Commons.Color.accent = "#123456"
     }
   }
 
@@ -86,6 +93,10 @@ ShellRoot {
             "#ccddee", "#ddeeff", "#eeffcc", "#223344"
           ])) {
         stop()
+        Commons.Color.accent = "#789abc"
+        if (root.colorText(themeAccent.selectedColor) !== "#789abc"
+            || root.colorText(state.paletteColor("accent")) !== "#789abc")
+          return root.fail("theme accent binding did not follow native palette")
         console.log("theme palette runtime smoke passed")
         Qt.quit()
         return

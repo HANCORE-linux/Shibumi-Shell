@@ -205,6 +205,17 @@ def main() -> int:
     if forbidden.intersection(snapshot):
         raise AssertionError("private backend identity escaped telemetry")
 
+    for primary_type in ("bridge", "bond", "vlan", "gsm", "cdma", "wireguard"):
+        collect_globals.update(get_name_owner=fake_owner, get_properties=fake_properties,
+                               ip_snapshot=fake_ip, read_counter=fake_counter)
+        active["Type"] = primary_type
+        try:
+            unsupported = collect_snapshot()
+            assert unsupported == disconnected_snapshot(unsupported["sampleMonotonicMs"], [])
+        finally:
+            active["Type"] = "802-3-ethernet"
+            collect_globals.update(originals)
+
     light = module["collect_counters"]
     fence = {"interfaceName": "eth0", "ifindex": 7, "primary": primary, "owner": ":1.7"}
     for fault in ["none", "before", "after", "primary", "owner", "counter"]:

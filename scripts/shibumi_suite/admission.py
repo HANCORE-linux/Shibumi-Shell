@@ -40,7 +40,7 @@ MAX_STATE_BYTES = 1024 * 1024
 MAX_JOURNAL_BYTES = 4 * 1024 * 1024
 MAX_TRANSACTION_ENTRIES = 128
 MAX_RECORDS = 256
-MAX_PREDECESSOR_STATES = 32
+MAX_PREDECESSOR_STATES = 64
 MAX_IDENTITY_REVISIONS = 8
 MAX_PLUGIN_PAYLOAD_ENTRIES = 16384
 MAX_PLUGIN_PAYLOAD_BYTES = 64 * 1024 * 1024
@@ -864,6 +864,38 @@ def verify_transaction_artifact_bindings(
             raise AdmissionError("validated transaction artifact binding is malformed")
 
 
+def _commit_backup_binding(
+    path: Path, record: dict[str, Any], token: str,
+    identities: list[dict[str, Any]], budget: dict[str, int], *, cleanup_only: bool,
+) -> dict[str, Any]:
+    metadata = path.stat(follow_symlinks=False)
+    binding: dict[str, Any] = {
+        "path": path, "exists": True, "kind": "directoryIdentity",
+        "device": metadata.st_dev, "inode": metadata.st_ino,
+        "pluginId": record["pluginId"], "role": "backup",
+    }
+    if cleanup_only:
+        return binding  # Already archived (or intentionally discarded); bind inode, not bytes.
+    try:
+        if record["action"] == "remove-legacy":
+            digest = _bounded_plugin_payload_digest(path, budget)
+            if not _legacy_artifact_is_managed(path, record["pluginId"]) or (
+                record.get("beforePayloadDigest", digest) != digest
+            ):
+                raise AdmissionError("legacy commit backup changed")
+            binding.update(kind="legacy", payloadDigest=digest)
+        else:
+            marker = _managed_artifact_marker(
+                path, record["pluginId"], identities, budget, role="backup",
+                journal_token=token, before_payload_digest=record.get("beforePayloadDigest"),
+            )
+            binding.update(kind="managed", marker=marker, journalToken=token,
+                           beforePayloadDigest=record.get("beforePayloadDigest"))
+    except AdmissionError:
+        binding["notRetained"] = True  # Leave untrusted bytes untouched, outside the archive.
+    return binding
+
+
 def _classify_journal(
     journal: dict[str, Any],
     directory: Path,
@@ -1066,7 +1098,13 @@ def _classify_journal(
                                 "beforePayloadDigest": bound_digest,
                                 "marker": target_marker,
                             })
-                    if effective_backup_exists:
+                    if effective_backup_exists and phase in COMMIT_PHASES:
+                        archived = paths.state_dir / "backups" / token / plugin_id
+                        artifact_bindings.append(_commit_backup_binding(
+                            effective_backup, record, token, identities, artifact_budget,
+                            cleanup_only=journal.get("archivePrevious") is False or archived.is_dir(),
+                        ))
+                    elif effective_backup_exists:
                         if record["action"] == "remove-legacy":
                             if not _legacy_artifact_is_managed(
                                 effective_backup, plugin_id
@@ -1353,13 +1391,6 @@ def _classify_journal(
                     plugin_id, (False, False, False)
                 )
                 had_target = bool(record["hadTarget"])
-                if phase in COMMIT_PHASES and archive_value is True and (
-                    (had_target and not (source_backup_exists or archived_exists))
-                    or (partial_exists and not source_backup_exists)
-                ):
-                    errors.append(
-                        f"committing transaction archive topology is incomplete: {plugin_id}"
-                    )
                 if not had_target and (
                     source_backup_exists or archived_exists or partial_exists
                 ):
@@ -1778,7 +1809,9 @@ def preflight_lifecycle_state(
     public_transactions = [
         item for item in transactions if item["kind"] == "public"
     ]
-    if public_transactions and not allow_pending_recovery:
+    if not allow_pending_recovery and any(
+        item["journal"]["phase"] not in COMMIT_PHASES for item in public_transactions
+    ):
         raise AdmissionError(
             "an admitted interrupted transaction requires recovery before status; "
             "rerun the interrupted suite command (for example update --dry-run) to recover it"
@@ -1796,10 +1829,12 @@ def preflight_lifecycle_state(
     # exposure rename. The mutating CLI consumes that validated journal, then
     # repeats this complete live-state check before executing the requested
     # command.
-    if not public_transactions:
+    if not public_transactions or not allow_pending_recovery:
         _validate_live_markers(
             paths,
             state,
             allow_payload_repair=allow_payload_repair,
         )
+    if public_transactions and not allow_pending_recovery:
+        print("Pending committed transaction cleanup; rerun a mutating suite command to finish it.")
     return classification

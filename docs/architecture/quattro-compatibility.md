@@ -140,11 +140,13 @@ real stock-bar switching, physical output behavior or desktop acceptance on it.
 
 The Quattro source contract binds `SuiteRuntime.HostContract` as one layer for its first-party IDs, IPC targets and host marker/theme paths; it adds no host authority or runtime version discovery.
 
-Before mutating user state, the Shibumi lifecycle verifies the Quattro APIs
-used by its own 24-plugin suite: plugin validation and discovery, bar selection
-and configuration, plugin-registry injection, and the shared keyboard-panel
-border contract. A missing contract stops install, update, or repair with an
-explicit incompatibility error.
+Before install, migrate, update, repair, or activate, the lifecycle verifies
+the Quattro APIs used by its own 24-plugin suite: plugin validation and discovery,
+bar selection and configuration, plugin-registry injection, and the shared
+keyboard-panel border contract. A missing contract refuses those commands.
+Status reports incompatibility without failing an otherwise sound installation;
+deactivate and uninstall skip host-contract checks, but retain path safety and
+checks for commands actually used.
 
 An Omarchy update is accepted only after these areas have been reviewed:
 

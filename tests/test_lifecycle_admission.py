@@ -27,7 +27,9 @@ from shibumi_suite.admission import (  # noqa: E402
     preflight_lifecycle_state,
     supported_install_identities,
 )
-from shibumi_suite.cli import command_status_with_admission  # noqa: E402
+from shibumi_suite.cli import command_status_with_admission, command_update  # noqa: E402
+import test_shibumi_suite as suite_fixture  # noqa: E402
+from shibumi_suite.config import apply_identity_contract, apply_profile  # noqa: E402
 from shibumi_suite.model import Suite, suite_payload_digest  # noqa: E402
 from shibumi_suite.runtime import OmarchyRuntime, RuntimePaths  # noqa: E402
 from shibumi_suite.transaction import (  # noqa: E402
@@ -280,6 +282,8 @@ class LifecycleAdmissionTests(unittest.TestCase):
             "public-0.2.5",
             "source-0.2.5",
             "public-0.2.6",
+            "source-0.2.6",
+            "public-0.2.7",
         ):
             identity = next(
                 item for item in self.identities if item["id"] == identity_id
@@ -385,6 +389,13 @@ class LifecycleAdmissionTests(unittest.TestCase):
         fixture_suite.root = contract_root
         fixture_suite.revision = Mock(return_value="f" * 40)  # type: ignore[method-assign]
 
+        self.assertEqual(MAX_PREDECESSOR_STATES, 64)
+        for count in (33, 64):
+            expanded = copy.deepcopy(contract)
+            expanded["states"] = [dict(copy.deepcopy(contract["states"][0]), id=f"fixture-{i}", sourceRevisions=[f"{i:040x}"]) for i in range(count)]
+            (contract_dir / "lifecycle-predecessors-v1.json").write_text(json.dumps(expanded))
+            self.assertEqual(len(supported_install_identities(fixture_suite)), count + 1)
+
         cases: dict[str, dict[str, object]] = {}
         unknown_field = copy.deepcopy(contract)
         unknown_field["states"][0]["futureIdentity"] = True
@@ -405,8 +416,8 @@ class LifecycleAdmissionTests(unittest.TestCase):
         cases["empty"] = no_states
         too_many = copy.deepcopy(contract)
         too_many["states"] = [
-            copy.deepcopy(contract["states"][0])
-            for _ in range(MAX_PREDECESSOR_STATES + 1)
+            dict(copy.deepcopy(contract["states"][0]), id=f"fixture-{i}", sourceRevisions=[f"{i:040x}"])
+            for i in range(MAX_PREDECESSOR_STATES + 1)
         ]
         cases["too-many"] = too_many
 
@@ -1227,7 +1238,7 @@ class LifecycleAdmissionTests(unittest.TestCase):
         self.assertTrue(backup.is_dir())
         self.assertTrue(transaction.transaction_dir.is_dir())
 
-    def test_commit_recovery_rejects_mutated_generated_backup(self) -> None:
+    def test_commit_recovery_preserves_but_does_not_archive_mutated_backup(self) -> None:
         identity = next(
             item for item in self.identities if item["id"] == "current-release"
         )
@@ -1253,14 +1264,27 @@ class LifecycleAdmissionTests(unittest.TestCase):
         state_path = self.paths.state_dir / "install.json"
         runtime = Mock()
 
-        with self.assertRaisesRegex(AdmissionError, "artifact identity"):
-            recover_transactions(self.paths, runtime, suite=self.suite)
+        with redirect_stderr(io.StringIO()) as diagnostics:
+            self.assertEqual(recover_transactions(self.paths, runtime, suite=self.suite), 1)
         runtime.stop_shell.assert_not_called()
-        self.assertFalse(state_path.exists())
+        self.assertIn(f"Backup not retained: {plugin_id}", diagnostics.getvalue())
+        self.assertTrue(state_path.exists())
         self.assertTrue(backup.is_dir())
-        self.assertTrue(transaction.transaction_dir.is_dir())
+        self.assertFalse((self.paths.state_dir / "backups" / transaction.token / plugin_id).exists())
+        self.assertFalse(transaction.transaction_dir.exists())
+        self.paths.defaults_file.parent.mkdir(parents=True)
+        self.paths.defaults_file.write_text("{}\n")
+        self.paths.config_file.write_text(json.dumps(apply_identity_contract(apply_profile(
+            {}, self.suite.profile("default"), self.suite.plugins, self.paths.plugin_dir))))
+        with redirect_stdout(io.StringIO()), patch("shibumi_suite.cli.catalog_status_warning", return_value=""):
+            self.assertEqual(command_status_with_admission(self.suite, self.paths), 0)
+            preflight_lifecycle_state(self.paths, self.suite, allow_pending_recovery=True)
+            self.assertEqual(command_update(suite_fixture.SuiteLifecycleTests.args(), self.suite, self.paths,
+                                            suite_fixture.FakeOmarchyRuntime(self.paths)), 0)
+        self.assertTrue(backup.is_dir())
+        self.assertTrue(payload.read_bytes().endswith(b" "))
 
-    def test_committed_archive_requires_source_or_archived_backup(self) -> None:
+    def test_committed_archive_reports_missing_backup_as_not_retained(self) -> None:
         identity = next(
             item for item in self.identities if item["id"] == "current-release"
         )
@@ -1281,10 +1305,63 @@ class LifecycleAdmissionTests(unittest.TestCase):
         shutil.rmtree(backup)
         state_path = self.paths.state_dir / "install.json"
 
-        with self.assertRaisesRegex(AdmissionError, "topology is incomplete"):
-            recover_transactions(self.paths, Mock(), suite=self.suite)
-        self.assertFalse(state_path.exists())
-        self.assertTrue(transaction.transaction_dir.is_dir())
+        with redirect_stderr(io.StringIO()) as diagnostics:
+            self.assertEqual(recover_transactions(self.paths, Mock(), suite=self.suite), 1)
+        self.assertIn(f"Backup not retained: {record['pluginId']}", diagnostics.getvalue())
+        self.assertTrue(state_path.exists())
+        self.assertFalse(transaction.transaction_dir.exists())
+
+    def test_interrupted_committed_backup_removal_does_not_block_status_or_recovery(self) -> None:
+        identity = next(item for item in self.identities if item["id"] == "current-release")
+        desired = self.state_for(identity)
+        for remove_remaining in (False, True):
+            with self.subTest(remove_remaining=remove_remaining):
+                self.materialize_live_state(desired, "1700000000-1-47447447")
+                self.write_state(desired)
+                self.paths.config_file.write_text(json.dumps(apply_identity_contract(apply_profile(
+                    {}, self.suite.profile("default"), self.suite.plugins, self.paths.plugin_dir))))
+                transaction = PluginTransaction(self.paths, Mock())
+                transaction.stage(tuple(self.suite.plugins.values()),
+                                  revision=str(identity["sourceRevisions"][0]), suite_version=self.suite.version)
+                transaction.expose()
+                record = next(r for r in transaction.records if r["pluginId"] == "hancore.shibumi.network")
+                backup = Path(record["backup"])
+                archive = self.paths.state_dir / "backups" / transaction.token
+                remove = transaction_module._remove_path
+                def interrupt(path: Path) -> None:
+                    if path == backup:
+                        self.assertTrue((archive / record["pluginId"]).is_dir())
+                        (path / "manifest.json").unlink()
+                        raise OSError("interrupted source rmtree")
+                    remove(path)
+                with transaction, patch.object(transaction_module, "_remove_path", side_effect=interrupt):
+                    with self.assertRaisesRegex(OSError, "interrupted source rmtree"):
+                        transaction.finish(desired, archive_previous=True)
+                self.assertEqual(json.loads((transaction.transaction_dir / "journal.json").read_text())["phase"], "committed")
+                if remove_remaining:
+                    for row in transaction.records:
+                        if Path(row["backup"]).exists():
+                            shutil.rmtree(row["backup"])
+                if not remove_remaining:
+                    bindings = inventory_transactions(self.paths, self.suite, self.identities)[0]["artifacts"]
+                    with self.assertRaises((AdmissionError, TransactionError)):
+                        transaction_module._verify_recovery_backup(
+                            record["pluginId"], backup, backup, bindings, self.identities)
+                before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+                with redirect_stdout(io.StringIO()) as status, patch("shibumi_suite.cli.catalog_status_warning", return_value=""):
+                    self.assertEqual(command_status_with_admission(self.suite, self.paths), 0)
+                self.assertIn("Pending committed transaction cleanup", status.getvalue())
+                self.assertEqual(before, {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()})
+                runtime = Mock()
+                with redirect_stderr(io.StringIO()) as diagnostics:
+                    self.assertEqual(recover_transactions(self.paths, runtime, suite=self.suite), 1)
+                self.assertEqual(diagnostics.getvalue().count("Backup not retained:"), 7 if remove_remaining else 0)
+                self.assertTrue((archive / record["pluginId"] / "manifest.json").is_file())
+                self.assertFalse(backup.exists())
+                self.assertFalse(transaction.transaction_dir.exists())
+                self.assertEqual(json.loads((self.paths.state_dir / "install.json").read_text()), desired)
+                runtime.stop_shell.assert_not_called()
+                shutil.rmtree(self.paths.plugin_dir)
 
     def test_committed_archive_only_backup_is_recoverable(self) -> None:
         identity = next(

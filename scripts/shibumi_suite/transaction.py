@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import stat
+import sys
 import time
 import uuid
 from pathlib import Path
@@ -1549,11 +1550,13 @@ def _verify_recovery_backup(
     identities: list[dict[str, Any]],
     *,
     binding_path: Path | None = None,
+    cleanup_only: bool = False,
 ) -> None:
     candidates = [
         binding for binding in bindings
         if binding.get("exists") is True
-        and binding.get("kind") in {"managed", "legacy"}
+        and (binding.get("kind") in {"managed", "legacy"}
+             or (cleanup_only and binding.get("kind") == "directoryIdentity"))
         and binding.get("pluginId") == plugin_id
         and binding.get("role") == "backup"
     ]
@@ -1684,15 +1687,6 @@ def _archive_transaction_backups_open(
         if archived.exists() or archived.is_symlink():
             # The archive-side rename is the per-record commit point. A crash
             # after it but before source removal legitimately leaves both.
-            if (backup.exists() or backup.is_symlink()) \
-                    and backup_bindings and artifact_identities:
-                _verify_recovery_backup(
-                    plugin_id,
-                    expected_backup,
-                    backup,
-                    backup_bindings,
-                    artifact_identities,
-                )
             if backup_bindings and artifact_identities:
                 _verify_recovery_backup(
                     plugin_id,
@@ -1706,7 +1700,12 @@ def _archive_transaction_backups_open(
                 _remove_path(backup)
                 _fsync_directory(paths.plugin_dir)
             continue
-        if not (backup.exists() or backup.is_symlink()):
+        if not (backup.exists() or backup.is_symlink()) or any(
+            binding.get("pluginId") == plugin_id and binding.get("notRetained")
+            for binding in backup_bindings or []
+        ):
+            if record["hadTarget"]:
+                print(f"Backup not retained: {plugin_id} (source absent or unsupported)", file=sys.stderr)
             continue
         if backup_bindings and artifact_identities:
             _verify_recovery_backup(
@@ -1844,8 +1843,10 @@ def _quarantine_recovery_backups(
                 binding for binding in bindings
                 if binding.get("path") in {backup, quarantine}
                 and binding.get("exists") is True
-                and binding.get("kind") in {"managed", "legacy"}
+                and binding.get("kind") in {"managed", "legacy", "directoryIdentity"}
             ]
+            if len(admitted) == 1 and admitted[0].get("notRetained"):
+                continue
             if not admitted:
                 if backup.exists() or backup.is_symlink() \
                         or quarantine.exists() or quarantine.is_symlink():
@@ -2326,6 +2327,7 @@ def recover_transactions(
                                     backup,
                                     artifact_bindings,
                                     artifact_identities,
+                                    cleanup_only=True,
                                 )
                             _remove_path(backup)
                             removed_backup = True

@@ -37,6 +37,7 @@ Item {
   }] : []
   property var drawerItems: isTray ? [{
     id: "fixture-drawer",
+    hasMenu: false, menu: null,
     icon: "",
     onlyMenu: false,
     activate: function() { root.activationCount++ },

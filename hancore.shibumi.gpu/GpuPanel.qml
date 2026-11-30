@@ -233,7 +233,7 @@ ShibumiPanel {
       Rectangle {
         width: parent.width
         height: 1
-        color: panel.shibumiTokens.separator
+        color: panel.controlBorderColor
       }
 
       Text {
@@ -324,7 +324,7 @@ ShibumiPanel {
         visible: panel.selectorVisible
         width: parent.width
         height: visible ? 1 : 0
-        color: panel.shibumiTokens.separator
+        color: panel.controlBorderColor
       }
 
       Metric {
@@ -342,7 +342,7 @@ ShibumiPanel {
       Rectangle {
         width: parent.width
         height: 1
-        color: panel.shibumiTokens.separator
+        color: panel.controlBorderColor
       }
 
       Metric {

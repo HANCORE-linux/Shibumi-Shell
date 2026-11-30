@@ -7,8 +7,8 @@ import Quickshell.Io
 Item {
   id: root
 
-  readonly property string statusPath: Quickshell.env("HOME")
-    + "/.local/state/shibumi/switch-status.json"
+  readonly property string statusPath: (Quickshell.env("XDG_STATE_HOME")
+    || Quickshell.env("HOME") + "/.local/state") + "/shibumi/switch-status.json"
   property var status: ({
     schemaVersion: 1,
     target: "",

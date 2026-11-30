@@ -2398,6 +2398,8 @@ ShellRoot {
           return root.fail("Omarchy host exposed Shibumi controls")
         if (!quick.activateBar("v1") || panel.lastSwitchTarget !== "v1")
           return root.fail("Omarchy host did not retain the return switch")
+        if (panel.switchService.statusPath !== Quickshell.env("XDG_STATE_HOME") + "/shibumi/switch-status.json")
+          return root.fail("switch status ignored XDG_STATE_HOME")
         panel.switchService.status = {
           schemaVersion: 1, target: "v1", phase: "complete", detail: "",
           updatedEpoch: Math.floor(Date.now() / 1000)

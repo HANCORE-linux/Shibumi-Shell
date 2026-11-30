@@ -67,7 +67,8 @@ Item {
   IpcHandler {
     enabled: !suiteShell.scoped || (SuiteRuntime.Runtime.visibilityIpcArmed && root.suiteBar !== null
       && suiteShell.serviceFor("hancore.shibumi.network") === root.networkService
-      && root.suiteBar.panelWidgets("hancore.shibumi.network").length > 0)
+      && (root.suiteBar.panelWidgets("hancore.shibumi.network").length > 0
+        || root.suiteBar.panelWidgets("omarchy.network").length === 0))
     target: SuiteRuntime.HostContract.ipcTargets.network
 
     function open(): void { root.summonNetworkPresentation("panel") }

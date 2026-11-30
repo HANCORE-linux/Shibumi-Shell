@@ -28,7 +28,7 @@ Item {
   SuiteRuntime.Provider {
     id: barRuntimeProvider
     pluginId: "hancore.shibumi.bar"
-    implementationVersion: "0.2.6"
+    implementationVersion: "0.2.7"
     owner: root
     host: suiteHostShell.host
     manifest: root.manifest
@@ -103,11 +103,17 @@ Item {
   })
   property var layoutConfig: fallbackBarConfig.layout
   readonly property string trayDrawerDiagnostic: SuiteRuntime.HostContract.trayDrawerDiagnostic
-  readonly property bool trayDrawerDeferred: !!layoutConfig
-    && Array.isArray(layoutConfig.tray) && layoutConfig.tray.length > 0
+    + " " + deferredTrayEntries.map(entry => entry.id).join(", ")
+  readonly property var deferredTrayEntries: SuiteRuntime.HostContract.trayWidgetEntries(layoutConfig)
+    .filter(entry => !moduleSlots.some(slot => slot && slot.activeItem
+      && "shownTrayIds" in slot.activeItem && slot.activeItem.shownTrayIds.indexOf(entry.id) >= 0))
+  readonly property bool trayDrawerDeferred: deferredTrayEntries.length > 0
   readonly property bool trayDrawerNoticeReady: mutationAdmissionReady && trayDrawerDeferred
+    && moduleSlots.some(slot => slot && slot.activeItem && slot.activeItem.bar === root
+      && "trayEmbedsSettled" in slot.activeItem && slot.activeItem.trayEmbedsSettled)
   property bool trayDrawerNoticeLogged: false
-  onTrayDrawerNoticeReadyChanged: {
+  onTrayDrawerNoticeReadyChanged: Qt.callLater(warnDeferredTrayWidgets)
+  function warnDeferredTrayWidgets() {
     if (trayDrawerNoticeReady && !trayDrawerNoticeLogged) {
       trayDrawerNoticeLogged = true
       console.warn(trayDrawerDiagnostic)
@@ -943,8 +949,7 @@ Item {
   }
 
   function isDeferredTrayWidget(widgetId) {
-    return GroupRegistry.validNativeLayout(layoutConfig)
-      && (layoutConfig.tray || []).some(entry => entryId(entry) === String(widgetId || ""))
+    return deferredTrayEntries.some(entry => entry.id === String(widgetId || ""))
   }
 
   function isTrayOnlyWidget(widgetId) {
@@ -3559,6 +3564,10 @@ Item {
 
     function debugWidgetPipeline(): string {
       return JSON.stringify(root.debugWidgetPipeline())
+    }
+
+    function deferredTrayWidgets(): string {
+      return JSON.stringify(root.deferredTrayEntries.map(entry => entry.id))
     }
 
     function connectedPanelState(): string {

@@ -107,6 +107,8 @@ QtObject {
     loader.source = ""
   }
 
+  function releaseLoader(loader) { loads = loads.filter(record => record.loader !== loader) }
+
   function revoke() {
     const previous = loads
     loads = []

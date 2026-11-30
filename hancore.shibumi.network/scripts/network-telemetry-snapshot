@@ -514,6 +514,16 @@ def collect_snapshot(fence: dict | None = None) -> dict[str, Any]:
     )
     if safe_integer(active["State"], 4) != 2:
         raise TelemetryError("primary connection is not activated")
+    active_type = bounded_text(active["Type"], 64)
+    if active_type not in {"802-11-wireless", "802-3-ethernet"}:
+        # No supported primary telemetry, not a failed poll. Retain the supported
+        # active rows for device actions without misclassifying a bridge/modem.
+        if get_properties(primary_before, ACTIVE_INTERFACE, active_properties, deadline, owner_before) != active \
+                or get_properties(ROOT_PATH, ROOT_INTERFACE, root_properties, deadline, owner_before) != root_before \
+                or collect_active_connections(active_paths, deadline, owner_before) != active_connections \
+                or get_name_owner(deadline) != owner_before:
+            raise TelemetryError("NetworkManager changed during snapshot")
+        return disconnected_snapshot(sample_ms, active_connections)
     devices = active["Devices"]
     if not isinstance(devices, list) or len(devices) != 1 \
             or not isinstance(devices[0], str) \
@@ -538,7 +548,6 @@ def collect_snapshot(fence: dict | None = None) -> dict[str, Any]:
         raise TelemetryError("IP interface identity is ambiguous")
     address = hardware_address(device["HwAddress"])
     device_type = safe_integer(device["DeviceType"], 32)
-    active_type = bounded_text(active["Type"], 64)
     kind = "wifi" if device_type == 2 and active_type == "802-11-wireless" \
         else "wired" if device_type == 1 and active_type == "802-3-ethernet" \
         else ""

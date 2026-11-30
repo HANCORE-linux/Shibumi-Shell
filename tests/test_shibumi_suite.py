@@ -961,8 +961,9 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.paths.plugin_dir.parent.parent.mkdir(parents=True)
         self.paths.plugin_dir.parent.symlink_to(external, target_is_directory=True)
 
-        with self.assertRaisesRegex(RuntimeFailure, "symlinked Omarchy plugin"):
-            self.paths.validate()
+        for check_host in (True, False):
+            with self.assertRaisesRegex(RuntimeFailure, "symlinked Omarchy plugin"):
+                self.paths.validate(check_host=check_host)
         self.assertEqual(sentinel.read_text(encoding="utf-8"), "preserve\n")
 
     def test_transaction_rejects_unsafe_or_unbounded_live_config(self) -> None:
@@ -1558,6 +1559,11 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertFalse(self.paths.config_file.exists())
         self.assertEqual(self.runtime.events, [])
 
+    def test_unbumped_candidate_is_not_a_published_package(self) -> None:
+        packaged_suite = self.packaged_suite(source_revision="9598c3d8f1d93f1bad733aa8bc3657fa08e25f8c")
+        with self.assertRaisesRegex(AdmissionError, "exact declared revision identity"):
+            require_current_payload_identity(packaged_suite)
+
     def test_current_package_rejects_byte_and_mode_drift(self) -> None:
         packaged_suite = self.packaged_suite()
         drift_path = self.source / "hancore.shibumi.bar/Bar.qml"
@@ -1900,6 +1906,8 @@ class SuiteLifecycleTests(unittest.TestCase):
             source_revision = "12763c6874a9af02fa8e038ab520a409c60f8dc2"
         if source_revision is None and version == "0.2.5":
             source_revision = "f944f9ab60b93d01ea1dce32ab14516a7c577f69"
+        if source_revision is None and version == "0.2.6":
+            source_revision = "67071fb557258d02a8dee4680790be20a238e8c7"
         suite_contract_path = self.source / "contracts/plugin-suite-v1.json"
         suite_contract = json.loads(suite_contract_path.read_text(encoding="utf-8"))
         plugin_ids = [item["id"] for item in suite_contract["plugins"]]
@@ -2285,6 +2293,46 @@ class SuiteLifecycleTests(unittest.TestCase):
             "supports Omarchy Quattro only: incompatible host contract",
         ):
             self.paths.validate()
+
+    def test_cli_exit_commands_accept_host_drift(self) -> None:
+        from shibumi_suite import cli
+        with patch.object(cli.Suite, "load", return_value=self.suite), \
+                patch.object(cli.RuntimePaths, "from_environment", return_value=self.paths), \
+                patch.object(cli, "OmarchyRuntime", return_value=self.runtime), \
+                patch.object(self.suite, "revision", return_value="f" * 40):
+            for defect in ("symbol", "binaries"):
+                for keep in (False, True):
+                    self.create_quattro_host_contract()
+                    self.install()
+                    if defect == "symbol":
+                        host = self.paths.omarchy_root / "shell/shell.qml"
+                        host.write_text(host.read_text().replace("function configureBar() {}\n", ""))
+                    else:
+                        for binary in (self.paths.omarchy_root / "bin").iterdir():
+                            if binary.name != "omarchy-shell":
+                                binary.unlink()
+                    for command in ("install", "migrate", "update", "repair", "activate", "status", "deactivate", "uninstall"):
+                        with self.subTest(defect=defect, keep=keep, command=command):
+                            out, err = io.StringIO(), io.StringIO()
+                            self.runtime.events.clear()
+                            config_before = self.paths.config_file.read_bytes()
+                            args = [command] + ([] if command == "status" else ["--yes"])
+                            if command == "uninstall" and keep:
+                                args.append("--keep-settings")
+                            with redirect_stdout(out), redirect_stderr(err):
+                                result = cli.main(args)
+                            allowed = command in ("status", "deactivate", "uninstall")
+                            self.assertEqual(result, 0 if allowed else 1, err.getvalue())
+                            if not allowed or command == "status":
+                                self.assertEqual(self.paths.config_file.read_bytes(), config_before)
+                                self.assertEqual(self.runtime.events, [])
+                            if command == "status":
+                                self.assertIn("Host contract not satisfied; install, migrate, update, repair and activate are refused until Shibumi is updated.\n", out.getvalue())
+                    config = json.loads(self.paths.config_file.read_text())
+                    self.assertEqual(config["bar"].get("id", "omarchy.bar"), "omarchy.bar")
+                    self.assertEqual(state_entry(config) is not None, keep)
+                    self.assertFalse((self.paths.state_dir / "install.json").exists())
+                    self.assertFalse(list(self.paths.plugin_dir.glob("hancore.shibumi.*")))
 
     def test_package_install_records_authoritative_package_origin(self) -> None:
         suite = self.packaged_suite()

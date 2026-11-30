@@ -906,6 +906,18 @@ ShellRoot {
         stateService.config = root.legacyRegistrySavedState
         hostBar.layoutConfig = root.legacyRegistrySavedLayout
         fakeShell.shellConfig = root.legacyRegistrySavedShell
+        const slots = hostBar.moduleSlots, layout = hostBar.layoutConfig
+        const pending = Qt.createQmlObject('import QtQuick; QtObject { property var bar; property bool trayEmbedsSettled: false; property var shownTrayIds: [] }', root)
+        pending.bar = hostBar
+        hostBar.moduleSlots = [{activeItem: pending}]
+        hostBar.layoutConfig = {left: [], center: [], right: [], tray: [{id: "fixture.tray"}]}
+        if (hostBar.trayDrawerNoticeReady || hostBar.trayDrawerNoticeLogged) return root.fail("premature tray warning")
+        pending.shownTrayIds = ["fixture.tray"]
+        pending.trayEmbedsSettled = true
+        hostBar.warnDeferredTrayWidgets()
+        if (hostBar.trayDrawerNoticeReady || hostBar.trayDrawerNoticeLogged) return root.fail("settled tray warning")
+        hostBar.moduleSlots = slots; hostBar.layoutConfig = layout
+        pending.destroy()
         const providerRevision = hostBar.providerRegistryRevision
         if (!hostBar.prepareForShutdown() || !hostBar.prepareForShutdown()
             || !hostBar.shutdownPrepared || hostBar.hostReady

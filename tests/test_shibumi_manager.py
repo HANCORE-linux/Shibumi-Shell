@@ -190,6 +190,29 @@ class ContinuityManagerTests(unittest.TestCase):
             },
         )
 
+    def test_cli_retained_picker_and_position_are_consumed(self) -> None:
+        inactive = self.module["deactivate_config"](self.active, self.defaults, self.state)
+        entry = next(row for row in inactive["plugins"] if row["id"] == "hancore.shibumi.state")
+        entry.update(shibumiRetainedPosition="bottom", shibumiRetainedImageStyle="hearthstone",
+                     shibumiRetainedPickerStyles={"themeStyle": "tanzaku", "wallpaperStyle": None})
+        entry["shibumi"]["picker"].update(imageStyle="omarchy", themeStyle="omarchy", wallpaperStyle="omarchy")
+        restored = self.module["activate_config"](inactive, self.state)
+        self.assertEqual(restored["bar"]["position"], "bottom")
+        self.assertEqual(settings(restored)["picker"]["themeStyle"], "tanzaku")
+        self.assertEqual(settings(restored)["picker"]["imageStyle"], "hearthstone")
+        self.assertNotIn("wallpaperStyle", settings(restored)["picker"])
+        self.assertFalse(any(key.startswith("shibumiRetained") for row in restored["plugins"] for key in row))
+        self.assertEqual(entry["shibumiRetainedPosition"], "bottom")
+
+    def test_worker_oserror_settles_queued_status(self) -> None:
+        main = self.module["main"]
+        status = Mock()
+        with patch.dict(main.__globals__, perform=Mock(side_effect=OSError("fixture failure")),
+                        paths=Mock(return_value={}), write_status=status), \
+                patch("sys.argv", [str(MANAGER), "_worker", "shibumi"]):
+            self.assertEqual(main(), 1)
+        status.assert_called_once_with({}, "shibumi", "error", "fixture failure")
+
     def _saved_profile_switch_evidence(
         self,
         plugin_id: str,
