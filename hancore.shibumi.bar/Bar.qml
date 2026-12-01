@@ -3346,6 +3346,16 @@ Item {
     }
   }
 
+  // Hyprland's toplevel snapshot does not refresh fullscreen state on its own;
+  // BarPanel reads it to drop input under a real fullscreen window.
+  Connections {
+    target: Hyprland
+    function onRawEvent(event) {
+      if (!root.shutdownPrepared && event && String(event.name) === "fullscreen")
+        Hyprland.refreshToplevels()
+    }
+  }
+
   Connections {
     target: Quickshell
     function onScreensChanged() { root.syncHostOutputLifecycleState() }
