@@ -312,7 +312,9 @@ awk '/^[[:space:]]*id: barSurfaceLoader$/,/^  }$/' hancore.shibumi.bar/core/BarP
   | rg -Uq '^    width: parent\.width\n    height: barWindow\.bar\.vertical \? parent\.height : barWindow\.bar\.barSize$' \
   || fail "bar surface loader must retain its edge-local layout and input box"
 if rg -q 'MouseArea \{' hancore.shibumi.bar/core/BarPanel.qml \
-  || ! rg -Fxq '  mask: Region { item: barSurfaceLoader }' hancore.shibumi.bar/core/BarPanel.qml; then
+  || ! rg -Fxq '  mask: underFullscreen && !dragSession.editing ? noInputRegion : stripInputRegion' hancore.shibumi.bar/core/BarPanel.qml \
+  || ! rg -Uq '^  Region \{\n    id: stripInputRegion\n    item: barSurfaceLoader\n  \}$' hancore.shibumi.bar/core/BarPanel.qml \
+  || ! rg -Uq '^  Region \{\n    id: noInputRegion\n  \}$' hancore.shibumi.bar/core/BarPanel.qml; then
   fail "bar window lost its restricted edge-local input region"
 fi
 for backdrop_contract in \
