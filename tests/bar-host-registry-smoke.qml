@@ -76,6 +76,12 @@ ShellRoot {
     if (hostBar.panelWidgetIdAt("left",2) !== "" || hostBar.panelWidgetIdAt("left",0) !== "" || hostBar.panelWidgetIdAt("tray",1) !== "") return false
     if (hostBar.panelWidgetIdAt("centerBegin",1) !== "center.panel" || hostBar.panelWidgetIdAt("right",1) !== "right.panel") return false
     first.width = 0; if (hostBar.panelWidgetIdAt("left",1) !== "hancore.shibumi.control-center") return false
+    hostBar.moduleSlots = []
+    if (typeof hostBar.drawn !== "function" || hostBar.drawn()) return false
+    hostBar.moduleSlots = [first]; first.width = 20
+    if (!hostBar.drawn()) return false
+    first.width = 0; if (hostBar.drawn()) return false
+    first.width = 20; first.visible = false; if (hostBar.drawn()) return false
     hostBar.moduleSlots = savedSlots
     const originalLayout = JSON.parse(JSON.stringify(hostBar.layoutConfig))
     const originalShell = JSON.parse(JSON.stringify(fakeShell.shellConfig))

@@ -3769,7 +3769,15 @@ Item {
     }
   }
 
+  function drawn() {
+    return barPanels.instances.every(panel => panel.presented)
+      && (GroupRegistry.NativeSections.every(section => layoutEntries(section).length === 0)
+        || moduleSlots.some(slot => slot && slot.visible && slot.activeItem
+          && slot.width > 0 && slot.height > 0))
+  }
+
   Variants {
+    id: barPanels
     // Keep the host-native screen model so Variants receives output lifecycle
     // changes directly. BarPanel rejects incomplete placeholder screens.
     model: root.outputWindowsEnabled && !root.shutdownPrepared
