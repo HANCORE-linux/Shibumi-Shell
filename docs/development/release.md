@@ -28,7 +28,7 @@ permission to change a host; each operation needs separate maintainer approval.
    the source, package, and clean-build gates in [packaging](packaging.md).
 8. On host baseline change, rerun every retained update arm before tagging;
    do not silently drop an arm or choose an older rolling predecessor.
-9. Re-pin forward compatibility to current `quattro` with `scripts/generate-forward-baseline.py`; update pins in `tests/lib/baselines.sh`, `tests/baseline-contract-regression.sh`, `tests/quattro-contract-regression.sh`, `tests/panel-window-geometry-regression.sh`, `scripts/collect-release-evidence`, `tests/documentation-regression.py`, `AGENTS.md`, `docs/getting-started.md`, `docs/release-readiness.md`, `docs/architecture/quattro-compatibility.md`, `docs/development/testing.md`, `docs/development/validation-host.md`, and `docs/development/release.md`, provision the clean runner checkout `~/.local/share/shibumi/validation-baselines/omarchy-forward-compat-<sha>`, and have the maintainer update Actions variable `SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH`. The bar-host layout and monitor-shape checks derive capabilities from the pinned host and need no id/revision-list edit.
+9. Re-pin forward compatibility to the reviewed current host (v4.6.0, `1b37ae97`; no branch is ahead of this release) with `scripts/generate-forward-baseline.py`; update pins in `tests/lib/baselines.sh`, `tests/baseline-contract-regression.sh`, `tests/quattro-contract-regression.sh`, `tests/panel-window-geometry-regression.sh`, `scripts/collect-release-evidence`, `tests/documentation-regression.py`, `AGENTS.md`, `docs/getting-started.md`, `docs/release-readiness.md`, `docs/architecture/quattro-compatibility.md`, `docs/development/testing.md`, `docs/development/validation-host.md`, and `docs/development/release.md`, provision the clean runner checkout `~/.local/share/shibumi/validation-baselines/omarchy-forward-compat-<sha>`, and have the maintainer update Actions variable `SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH`. The bar-host layout and monitor-shape checks derive capabilities from the pinned host and need no id/revision-list edit.
 
 ## Version pin categories
 
@@ -114,27 +114,27 @@ Run the complete contract against all four pinned Quattro proof axes. Every
 external baseline variable must name a clean, canonical, absolute Git checkout
 root at the revision pinned by its baseline manifest. In particular,
 `SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH` must be a clean absolute checkout at
-`ac2690cd7be4f47e4a255f5e2e78d904d436b068`; tracked, staged, untracked, or
+`1b37ae97a9c2f52ed8ad156182f6b6505175d10e`; tracked, staged, untracked, or
 submodule dirt fails the gate.
 
 ```bash
 cd /path/to/shibumi
 ./tests/omarchy-installed-package-contract-regression.sh
-SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH=/path/to/omarchy-v4.5.0 \
+SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH=/path/to/omarchy-v4.6.0 \
   ./tests/omarchy-installed-source-parity-contract-regression.sh
 SHIBUMI_NATIVE_CATALOG_OMARCHY_PATH=/path/to/omarchy-v4.0.4 \
   python3 tests/native-catalog-resource-regression.py
-SHIBUMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.5.0 \
+SHIBUMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.6.0 \
   ./tests/omarchy-agents-contract-regression.sh
-SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH=/path/to/omarchy-forward-compat-8e209b21 \
+SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH=/path/to/omarchy-forward-compat-1b37ae97 \
   ./tests/omarchy-forward-compat-contract-regression.sh
 ```
 
-The forward checkout must be exactly `8e209b21fef5f3c4a80a8c68850a10172cfa2f2c`.
+The forward checkout must be exactly `1b37ae97a9c2f52ed8ad156182f6b6505175d10e`.
 Private forward-alignment patches do not authorize runner reprovisioning,
 Actions-variable changes, installation, or publication. Record Quickshell
 package provenance: active package/parity/forward gates require Omarchy-repository
-`0.3.2.r7.g2b4501a-1`. Historical `0.3.1-1` fixtures and edge `0.3.2-6`
+`0.3.2.r7.g2b4501a-15`. Historical `0.3.1-1` fixtures and edge `0.3.2-6`
 live acceptance are separate evidence.
 
 The release-evidence runner preflights all four external checkouts before any long host gate. Every path component must be canonical and must not be a symbolic link. The runner passes the accepted canonical paths to every gate. It verifies each checkout root, pinned HEAD commit, Git tree, cleanliness, complete tracked/untracked working-tree digest, file count, file type, and mode. Malformed, relative, missing, dirty, or wrong-revision inputs fail closed. The NativeCatalog resource regression is a required gate and resolves its unchanged pinned 4.0.4 shell assertion from `SHIBUMI_NATIVE_CATALOG_OMARCHY_PATH/shell`; its existing warmup and resource ceilings are not release-runner overrides.

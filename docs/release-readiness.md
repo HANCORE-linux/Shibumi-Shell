@@ -1,8 +1,15 @@
-# Shibumi 0.2.7 release readiness
+# Shibumi 0.2.8 preparation / 0.2.7 release readiness
 
 > **Document status: Revision-bound validation record.** This page separates
 > recorded product evidence from release, package, and physical acceptance.
 > It cannot override [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
+
+## 0.2.8 preparation boundary
+
+0.2.8 preparation re-pins the host contracts to Omarchy 4.6.0. VERSION remains
+0.2.7 until the separately authorized cut. Round diagnostics are not acceptance;
+previous release results do not transfer. Runner Actions variables remain on the
+previous pins until maintainer approval at the cut.
 
 ## 0.2.7 stable-release scope and acceptance boundary
 
@@ -13,16 +20,16 @@ known-points wording require Maintainer approval; this preparation record is
 not publication approval.
 
 Supported presentation is horizontal Top and Bottom on Omarchy Quattro. The
-pinned source stack is Omarchy 4.5.0, Quickshell 0.3.2 and Qt 6.12, with exact
-identities below. Historical physical acceptance is single-output, not a live 4.5.0 pass; physical
+preparation source stack is Omarchy 4.6.0, Quickshell 0.3.2 and Qt 6.12, with exact
+identities below. Historical physical acceptance is single-output, not a live 4.6.0 pass; physical
 multi-output, mixed-scale, hotplug and DPMS/suspend/resume remain distinct gates.
 Enterprise Wi-Fi and Bluetooth device workflows also need their own hardware
 or credentials. Private fixtures do not replace those checks.
 
 The forward reference is fixed at
-`8e209b21fef5f3c4a80a8c68850a10172cfa2f2c` (2026-11-28), recorded in
-`contracts/baselines/omarchy-forward-compat-8e209b21.json`. Source parity and Agents
-pin v4.5.0 (`ac2690cd7`); the installed-package gate pins 4.5.0-3.
+`1b37ae97a9c2f52ed8ad156182f6b6505175d10e` (v4.6.0, 2026-12-04), recorded in
+`contracts/baselines/omarchy-forward-compat-1b37ae97.json`. Source parity and Agents
+pin the same v4.6.0; the installed-package gate pins 4.6.0-1.
 Neither pin transfers historical results to 0.2.7 or claims support
 for arbitrary newer hosts. Complete candidate aggregates, clean-commit release
 evidence and live acceptance must each identify their actual inputs.
@@ -286,20 +293,20 @@ permit another run. Real Polkit/root and owner-loss acceptance remain separate.
 
 ## Pinned host contracts
 
-The release targets Omarchy 4.5.0-3 with source parity and Agents at v4.5.0;
-the installed-package gate pins 4.5.0-3.
+The 0.2.8 preparation targets Omarchy 4.6.0-1 with source parity and Agents at v4.6.0;
+the installed-package gate pins 4.6.0-1.
 Pinned configuration is not a physical-acceptance claim.
 
 | Component | Required identity |
 | --- | --- |
-| Omarchy | `omarchy 4.5.0-3` |
-| Omarchy Settings | `omarchy-settings 4.5.0-3` |
-| Quickshell | `quickshell 0.3.2.r7.g2b4501a-1` |
-| Installed package profile | `installed-package-v4.5.0` |
-| Source parity | `installed-source-parity-v4.5.0`, `ac2690cd7be4f47e4a255f5e2e78d904d436b068` |
+| Omarchy | `omarchy 4.6.0-1` |
+| Omarchy Settings | `omarchy-settings 4.6.0-1` |
+| Quickshell | `quickshell 0.3.2.r7.g2b4501a-15` |
+| Installed package profile | `installed-package-v4.6.0` |
+| Source parity | `installed-source-parity-v4.6.0`, `1b37ae97a9c2f52ed8ad156182f6b6505175d10e` |
 | Native catalog source-only reference | `v4.0.4`, `c668141e9c42b13c80c9ca4ea108e11708c5e8a5` |
-| Agents reference | `v4.5.0`, `ac2690cd7be4f47e4a255f5e2e78d904d436b068` |
-| Forward reference | `8e209b21fef5f3c4a80a8c68850a10172cfa2f2c` |
+| Agents reference | `v4.6.0`, `1b37ae97a9c2f52ed8ad156182f6b6505175d10e` |
+| Forward reference | `1b37ae97a9c2f52ed8ad156182f6b6505175d10e` |
 
 The manifests in [`contracts/baselines/`](../contracts/baselines/) bind consumed
 files and subtrees. Historical 4.0.4/4.0.3/4.0.2 package/source and 4.0.5 source
@@ -345,8 +352,8 @@ was performed. Each operation needs its own maintainer Go.
   and those two controls are hidden because the host offers no history mutation. Clicking a
   Recent row only focuses the application. Notification focus remains limited when the
   sender provides no supported application identity.
-- Omarchy 4.5.0 is pinned to source tree ac2690cd7 and isolated fixtures only, not
-  a live 4.5.0 acceptance. Support for every 4.5 build is not implied.
+- Omarchy 4.6.0 preparation is pinned to source tree 1b37ae97, not
+  a live 4.6.0 acceptance. Support for arbitrary builds is not implied.
 - Content-sized shells (Fit, Dock, Notch): after a layout change that crosses a responsive
   threshold (for example the centre group hiding or showing its date), the shell can settle
   through a few one-device-pixel steps for well under a second. The self-induced relayout

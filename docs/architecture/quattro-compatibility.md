@@ -8,30 +8,30 @@ by this evidence.
 
 ## Current pinned host
 
-The development branch retains official Omarchy 4.5.0 source and Agents contracts,
-pins the installed 4.5.0-3 package gate, and advances
-the forward reference to 8e209b21. These pins are not
+The 0.2.8 preparation pins official Omarchy 4.6.0 source and Agents contracts,
+the installed 4.6.0-1 package gate, and
+the forward reference to the same release, 1b37ae97. These pins are not
 physical release acceptance. The historical Beta.13 physical host acceptance
 below applies to its recorded single-output Omarchy 4.0.3 setup:
 
 | Component | Observed value |
 | --- | --- |
-| Pinned Omarchy package reference | `omarchy 4.5.0-3`, `omarchy-settings 4.5.0-3` |
-| Release package target | `omarchy 4.5.0-3`, `omarchy-settings 4.5.0-3` |
-| Pinned official Omarchy source tag | `v4.5.0` (`ac2690cd7be4f47e4a255f5e2e78d904d436b068`) |
-| Pinned source-parity revision | `ac2690cd7be4f47e4a255f5e2e78d904d436b068` |
+| Pinned Omarchy package reference | `omarchy 4.6.0-1`, `omarchy-settings 4.6.0-1` |
+| Release package target | `omarchy 4.6.0-1`, `omarchy-settings 4.6.0-1` |
+| Pinned official Omarchy source tag | `v4.6.0` (`1b37ae97a9c2f52ed8ad156182f6b6505175d10e`) |
+| Pinned source-parity revision | `1b37ae97a9c2f52ed8ad156182f6b6505175d10e` |
 | Native catalog source-only reference | `v4.0.4` (`c668141e9c42b13c80c9ca4ea108e11708c5e8a5`, 183 shell files) |
-| Immutable Agents reference | `v4.5.0` (`ac2690cd7be4f47e4a255f5e2e78d904d436b068`) |
-| Immutable forward-compatibility revision | `8e209b21fef5f3c4a80a8c68850a10172cfa2f2c` |
-| Quickshell package | `quickshell 0.3.2.r7.g2b4501a-1` |
+| Immutable Agents reference | `v4.6.0` (`1b37ae97a9c2f52ed8ad156182f6b6505175d10e`) |
+| Immutable forward-compatibility revision | `1b37ae97a9c2f52ed8ad156182f6b6505175d10e` |
+| Quickshell package | `quickshell 0.3.2.r7.g2b4501a-15` |
 | Recorded Beta.13 physical validation date (4.0.3) | 2026-09-13 |
 
 The installed package is the primary host-build identity. The new complete
-source-parity checkout is pinned to the official `v4.5.0` tag. The 4.0.6,
+source-parity checkout is pinned to the official `v4.6.0` tag. The 4.5.0, 4.0.6,
 4.0.4, 4.0.3 and 4.0.2 package/source manifests and 4.0.5 source manifest remain
-immutable history. The Agents-only gate pins `v4.5.0`, retaining `v4.0.0` as history;
+immutable history. The Agents-only gate pins `v4.6.0`, retaining earlier manifests as history;
 the separate
-`8e209b21` snapshot supersedes `94a8c3c3` as the bounded forward reference;
+`1b37ae97` checkout supersedes `8e209b21` as the bounded forward reference;
 all earlier manifests remain unchanged.
 Historical focused forward checks do not establish a new-stack candidate pass;
 complete candidate gates must be recorded separately. No pin follows a moving branch.
@@ -40,25 +40,25 @@ The package-managed baseline records these authoritative production anchors:
 
 | Contract-sensitive file | SHA-256 |
 | --- | --- |
-| `shell/services/PluginRegistry.qml` | `8466127c53037b80b582544610b0bdf78a86764e4f037a3b9ce360d107359803` |
-| `shell/shell.qml` | `1c390bb1703a8372a7d3a614bc44513b6cc91eee21f4bd507198e8601310e617` |
-| `shell/Ui/KeyboardPanel.qml` | `c8b3b0fd52d8a79469675e925ff851e1dd0588eb1eeb90bd4df004a4c7d72a0a` |
-| `shell/plugins/bar/Bar.qml` | `a8f27b3d8f29f8b8c14a5e578ad0617e6035375ccab0178a28c435e80a2822f0` |
-| `shell/plugins/bar/BarModel.js` | `908f30edce60dcba46d2039ba3d501fd0faa35fa1f90b7dbda69439288f8a8d0` |
+| `shell/services/PluginRegistry.qml` | `d1a7b5c76ba9f55aa30d5a270679d7a36dd896853e2e72982c24ff9c0abecc70` |
+| `shell/shell.qml` | `a4b943244aa023c10f1af4dc933d86903e7b2adc2540326b9031f6b64a8608f2` |
+| `shell/Ui/KeyboardPanel.qml` | `083480613764e8342c254cfab8a4efd7e882b835e3b3717292b96e79989fda82` |
+| `shell/plugins/bar/Bar.qml` | `c6de96efd2f7f52fe64e83c580a37b80a9f209560a3d6d0012f3c77d472986dd` |
+| `shell/plugins/bar/BarModel.js` | `c54906d2e6ad196cfd22a8e4b9589d8fb5ed76f898d8b9b5e2a1593e0920236e` |
 
 The table is a human-readable set of important anchors, not the complete
 machine identity. Three separate manifests bind every file or symlink below the
 consumed `shell`, `bin`, and `config` subtrees without conflating their claims:
 
-- [`omarchy-installed-package-v4.5.0.json`](../../contracts/baselines/omarchy-installed-package-v4.5.0.json)
-  records the package-managed `omarchy 4.5.0-3` and
-  `omarchy-settings 4.5.0-3` layout;
-  on 4.5.0-3 `bin/` is shared: omarchy-settings ships `omarchy-security-functions` and `omarchy-sudo-passwordless`.
-- [`omarchy-installed-source-parity-v4.5.0.json`](../../contracts/baselines/omarchy-installed-source-parity-v4.5.0.json)
-  records the full Git checkout of the official `v4.5.0` source tag;
+- [`omarchy-installed-package-v4.6.0.json`](../../contracts/baselines/omarchy-installed-package-v4.6.0.json)
+  records the package-managed `omarchy 4.6.0-1` and
+  `omarchy-settings 4.6.0-1` layout;
+  `bin/` is shared by omarchy and omarchy-settings.
+- [`omarchy-installed-source-parity-v4.6.0.json`](../../contracts/baselines/omarchy-installed-source-parity-v4.6.0.json)
+  records the full Git checkout of the official `v4.6.0` source tag;
 - the immutable 4.0.3 package/source manifests retain the previous physical
-  acceptance baseline without claiming that acceptance for 4.5.0;
-- [`omarchy-forward-compat-8e209b21.json`](../../contracts/baselines/omarchy-forward-compat-8e209b21.json)
+  acceptance baseline without claiming that acceptance for 4.6.0;
+- [`omarchy-forward-compat-1b37ae97.json`](../../contracts/baselines/omarchy-forward-compat-1b37ae97.json)
   records the immutable forward-compatibility snapshot at the recorded upstream
   revision. It does not follow the moving remote branch.
 
@@ -128,7 +128,7 @@ shared panel click-forwarding implementation remains unchanged.
 ### Quickshell provenance and evidence limits
 
 The active package/parity/forward manifests record Omarchy-repository
-`quickshell 0.3.2.r7.g2b4501a-1`, binary revision
+`quickshell 0.3.2.r7.g2b4501a-15`, binary revision
 `2b4501a282689792b62e94f3fb30d8f512324fe6`. Historical Arch `0.3.1-1`
 validation is not relabeled. The upstream install list names unversioned
 `quickshell`; migration `1787399318` is historical context, not current package
@@ -162,16 +162,16 @@ Run the repository contract suite separately against all four host proof gates:
 
 ```bash
 ./tests/omarchy-installed-package-contract-regression.sh
-SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH=/path/to/omarchy-v4.5.0 \
+SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH=/path/to/omarchy-v4.6.0 \
   ./tests/omarchy-installed-source-parity-contract-regression.sh
-SHIBUMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.5.0 \
+SHIBUMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.6.0 \
   ./tests/omarchy-agents-contract-regression.sh
-SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH=/path/to/omarchy-forward-compat-8e209b21 \
+SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH=/path/to/omarchy-forward-compat-1b37ae97 \
   ./tests/omarchy-forward-compat-contract-regression.sh
 ```
 
-The 4.5.0 source and installed-package manifests record exact observed
-bytes and their separate provenance; neither establishes live 4.5.0 acceptance. If any recorded host file changes,
+The 4.6.0 source and installed-package manifests record exact observed
+bytes and their separate provenance; neither establishes live 4.6.0 acceptance. If any recorded host file changes,
 Shibumi remains on the previous accepted baseline until the affected contracts
 and live workflows pass again.
 

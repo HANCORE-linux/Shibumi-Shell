@@ -4,10 +4,10 @@ set -euo pipefail
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 helper="$repo_root/tests/lib/baselines.sh"
-installed_package_baseline="$repo_root/contracts/baselines/omarchy-installed-package-v4.5.0.json"
+installed_package_baseline="$repo_root/contracts/baselines/omarchy-installed-package-v4.6.0.json"
 retained_package_baseline="$repo_root/contracts/baselines/omarchy-installed-package-v4.0.6.json"
 installed_source_baseline="$repo_root/contracts/baselines/omarchy-installed-source-parity-v4.0.6.json"
-source_parity_baseline="$repo_root/contracts/baselines/omarchy-installed-source-parity-v4.5.0.json"
+source_parity_baseline="$repo_root/contracts/baselines/omarchy-installed-source-parity-v4.6.0.json"
 native_package_baseline="$repo_root/contracts/baselines/omarchy-installed-package-v4.0.4.json"
 native_source_baseline="$repo_root/contracts/baselines/omarchy-installed-source-parity-v4.0.4.json"
 previous_package_baseline="$repo_root/contracts/baselines/omarchy-installed-package-v4.0.3.json"
@@ -16,8 +16,8 @@ compat_package_baseline="$repo_root/contracts/baselines/omarchy-installed-packag
 compat_source_baseline="$repo_root/contracts/baselines/omarchy-installed-source-parity-v4.0.2.json"
 historical_package_baseline="$repo_root/contracts/baselines/omarchy-installed-package-v4.0.0.json"
 historical_source_baseline="$repo_root/contracts/baselines/omarchy-installed-source-parity-v4.0.0.json"
-forward_compat_baseline="$repo_root/contracts/baselines/omarchy-forward-compat-8e209b21.json"
-agents_baseline="$repo_root/contracts/baselines/omarchy-agents-v4.5.0.json"
+forward_compat_baseline="$repo_root/contracts/baselines/omarchy-forward-compat-1b37ae97.json"
+agents_baseline="$repo_root/contracts/baselines/omarchy-agents-v4.6.0.json"
 predecessor_baseline="$repo_root/contracts/baselines/quickshell-dots-d0896fc-v2-deec8103.json"
 installed_package_job="$repo_root/tests/omarchy-installed-package-contract-regression.sh"
 installed_source_job="$repo_root/tests/omarchy-installed-source-parity-contract-regression.sh"
@@ -90,20 +90,20 @@ for manifest in \
 done
 
 jq -e '
-  .id == "installed-package-v4.5.0"
+  .id == "installed-package-v4.6.0"
   and .profile == "installed-package"
-  and .sourceRevision == "ac2690cd7be4f47e4a255f5e2e78d904d436b068"
+  and .sourceRevision == "1b37ae97a9c2f52ed8ad156182f6b6505175d10e"
   and .provenance.kind == "package"
   and ([.provenance.packages[] | [.name, .version]] | sort) == ([
-    ["omarchy", "4.5.0-3"],
-    ["omarchy-settings", "4.5.0-3"]
+    ["omarchy", "4.6.0-1"],
+    ["omarchy-settings", "4.6.0-1"]
   ] | sort)
   and .provenance.subtreeOwners == {
     "bin": ["omarchy", "omarchy-settings"],
     "config": "omarchy-settings",
     "shell": "omarchy"
   }
-  and .quickshellPackage == {"name": "quickshell", "version": "0.3.2.r7.g2b4501a-1"}
+  and .quickshellPackage == {"name": "quickshell", "version": "0.3.2.r7.g2b4501a-15"}
   and ([.subtrees[] | select(.path == "bin" and .entryPolicy == "absolute-symlinks")] | length) == 1
   and all(.subtrees[] | select(.path != "bin"); .entryPolicy == "regular-files")
 ' "$installed_package_baseline" >/dev/null \
@@ -221,33 +221,33 @@ for parity_subtree in shell config; do
   source_row=$(jq -c --arg path "$parity_subtree" \
     '.subtrees[] | select(.path == $path)' "$source_parity_baseline")
   [[ $package_row == "$source_row" ]] \
-    || fail "Omarchy 4.5.0 package/source parity drifted: $parity_subtree"
+    || fail "Omarchy 4.6.0 package/source parity drifted: $parity_subtree"
 done
 
 jq -e '
-  .id == "installed-source-parity-v4.5.0"
+  .id == "installed-source-parity-v4.6.0"
   and .profile == "installed-source-parity"
-  and .sourceRevision == "ac2690cd7be4f47e4a255f5e2e78d904d436b068"
+  and .sourceRevision == "1b37ae97a9c2f52ed8ad156182f6b6505175d10e"
   and .provenance.kind == "git"
   and .provenance.revision == .sourceRevision
-  and .quickshellPackage == {"name": "quickshell", "version": "0.3.2.r7.g2b4501a-1"}
+  and .quickshellPackage == {"name": "quickshell", "version": "0.3.2.r7.g2b4501a-15"}
   and all(.subtrees[]; .entryPolicy == "regular-files")
 ' "$source_parity_baseline" >/dev/null \
-  || fail 'Omarchy 4.5.0 source-parity identity or provenance is invalid'
+  || fail 'Omarchy 4.6.0 source-parity identity or provenance is invalid'
 [[ $(sha256sum "$source_parity_baseline" | awk '{print $1}') \
-    == 3728f372a5cb2edbe12454a4368d0143db389875b55542622b0550226c618871 ]] \
-  || fail 'Omarchy 4.5.0 source-parity manifest bytes drifted'
+    == cb908c643e8d7aed92eb68ba353c7267c1fb010559e7f5f5c8e2a2d32a7164a8 ]] \
+  || fail 'Omarchy 4.6.0 source-parity manifest bytes drifted'
 shibumi_validate_agents_baseline_schema \
   "$repo_root/contracts/baselines/omarchy-agents-v4.0.0.json" \
   || fail 'historical Agents baseline does not satisfy its central schema'
 
 jq -e '
-  .id == "forward-compat-8e209b21"
+  .id == "forward-compat-1b37ae97"
   and .profile == "forward-compat"
-  and .sourceRevision == "8e209b21fef5f3c4a80a8c68850a10172cfa2f2c"
+  and .sourceRevision == "1b37ae97a9c2f52ed8ad156182f6b6505175d10e"
   and .provenance.kind == "git"
   and .provenance.revision == .sourceRevision
-  and .quickshellPackage == {"name": "quickshell", "version": "0.3.2.r7.g2b4501a-1"}
+  and .quickshellPackage == {"name": "quickshell", "version": "0.3.2.r7.g2b4501a-15"}
   and all(.subtrees[]; .entryPolicy == "regular-files")
 ' "$forward_compat_baseline" >/dev/null \
   || fail 'forward-compat baseline identity or provenance is invalid'
@@ -393,7 +393,7 @@ shibumi_validate_agents_baseline_schema "$agents_fixture" \
   || fail 'Agents replacement probe could not capture its initial snapshot'
 printf '{"sourceRevision":"replaced"}\n' >"$agents_fixture"
 [[ $(jq -r '.sourceRevision' "$agents_fixture") \
-    == ac2690cd7be4f47e4a255f5e2e78d904d436b068 ]] \
+    == 1b37ae97a9c2f52ed8ad156182f6b6505175d10e ]] \
   || fail 'Agents replacement changed an already accepted snapshot'
 if shibumi_validate_agents_baseline_schema \
     "$agents_fixture" >/dev/null 2>&1; then

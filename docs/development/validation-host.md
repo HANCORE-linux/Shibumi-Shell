@@ -10,7 +10,7 @@ See [release workflow](release.md) and [testing](testing.md).
 
 ## 1. Host and trust boundary
 
-- Require Omarchy and Omarchy Settings `4.5.0-3`, Quickshell `0.3.2.r7.g2b4501a-1`, an active
+- Require Omarchy and Omarchy Settings `4.6.0-1`, Quickshell `0.3.2.r7.g2b4501a-15`, an active
   unlocked Wayland session, and the tools required by the repository gates.
   Record `pacman -Q omarchy omarchy-settings quickshell` and package provenance.
   A new host version needs new contract review, not edited pins to bypass failure.
@@ -122,12 +122,12 @@ reviewed Shibumi checkout, match these manifest `sourceRevision` values exactly:
 
 | Profile / manifest in `contracts/baselines/` | Revision | Repository variable |
 | --- | --- | --- |
-| `omarchy-installed-source-parity-v4.5.0.json` | `ac2690cd7be4f47e4a255f5e2e78d904d436b068` | `SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH` |
+| `omarchy-installed-source-parity-v4.6.0.json` | `1b37ae97a9c2f52ed8ad156182f6b6505175d10e` | `SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH` |
 | `omarchy-installed-source-parity-v4.0.4.json` (native catalog source only) | `c668141e9c42b13c80c9ca4ea108e11708c5e8a5` | `SHIBUMI_NATIVE_CATALOG_OMARCHY_PATH` |
-| `omarchy-agents-v4.5.0.json` | `ac2690cd7be4f47e4a255f5e2e78d904d436b068` | `SHIBUMI_AGENTS_OMARCHY_PATH` |
-| `omarchy-forward-compat-8e209b21.json` | `8e209b21fef5f3c4a80a8c68850a10172cfa2f2c` | `SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH` |
+| `omarchy-agents-v4.6.0.json` | `1b37ae97a9c2f52ed8ad156182f6b6505175d10e` | `SHIBUMI_AGENTS_OMARCHY_PATH` |
+| `omarchy-forward-compat-1b37ae97.json` | `1b37ae97a9c2f52ed8ad156182f6b6505175d10e` | `SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH` |
 
-Beta.16.5.1 records the installed Omarchy-repository Quickshell package above,
+The 0.2.8 preparation records the installed Omarchy-repository Quickshell package above,
 whose binary is `Quickshell 0.3.2 (revision 2b4501a282689792b62e94f3fb30d8f512324fe6, distributed by Omarchy)`.
 Historical Beta.16.5 fixtures used Arch `0.3.1-1`; their results are not relabeled.
 Reported edge `0.3.2-6` remains a separate validation variable.
@@ -140,7 +140,7 @@ A tag name or clean status alone is not a byte/inventory proof. Use the existing
 `tests/lib/baselines.sh` validator, not a new checksum implementation. From the
 Shibumi checkout, in a fresh Bash process for each profile, supply `OMARCHY_PATH`
 and `SHIBUMI_OMARCHY_BASELINE_PROFILE` (`installed-source-parity`, `agents-current`,
-or `forward-compat`), set `SHIBUMI_OMARCHY_BASELINE_VERSION=4.0.6`, then run:
+or `forward-compat`), set `SHIBUMI_OMARCHY_BASELINE_VERSION=4.6.0`, then run:
 
 ```bash
 source tests/lib/baselines.sh

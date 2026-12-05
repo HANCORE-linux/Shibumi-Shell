@@ -19,7 +19,7 @@ from typing import Any, Callable
 
 
 ROOT = Path(__file__).resolve().parents[1]
-HOST_PROBE_MANIFEST = Path("contracts/baselines/omarchy-installed-package-v4.5.0.json")
+HOST_PROBE_MANIFEST = Path("contracts/baselines/omarchy-installed-package-v4.6.0.json")
 
 
 def host_probe_expectations() -> tuple[tuple, dict[str, str]]:
@@ -30,7 +30,7 @@ def host_probe_expectations() -> tuple[tuple, dict[str, str]]:
     # Reviewed package-to-binary mapping: the VCS pkgver suffix is not part of
     # the binary's semantic version. Unknown packages require a new review.
     binary_version = {
-        "0.3.2.r7.g2b4501a-1": "Quickshell 0.3.2 (revision 2b4501a282689792b62e94f3fb30d8f512324fe6, distributed by Omarchy)",
+        "0.3.2.r7.g2b4501a-15": "Quickshell 0.3.2 (revision 2b4501a282689792b62e94f3fb30d8f512324fe6, distributed by Omarchy)",
     }[versions["quickshell"]]
     probes = (
         ("omarchyPackage", ("pacman", "-Q", "omarchy"), f"omarchy {versions['omarchy']}"),
@@ -61,7 +61,7 @@ IDENTITY_FIELDS = (
 EXTERNAL_BASELINES: tuple[tuple[str, Path], ...] = (
     (
         "SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH",
-        ROOT / "contracts/baselines/omarchy-installed-source-parity-v4.5.0.json",
+        ROOT / "contracts/baselines/omarchy-installed-source-parity-v4.6.0.json",
     ),
     (
         "SHIBUMI_NATIVE_CATALOG_OMARCHY_PATH",
@@ -69,11 +69,11 @@ EXTERNAL_BASELINES: tuple[tuple[str, Path], ...] = (
     ),
     (
         "SHIBUMI_AGENTS_OMARCHY_PATH",
-        ROOT / "contracts/baselines/omarchy-agents-v4.5.0.json",
+        ROOT / "contracts/baselines/omarchy-agents-v4.6.0.json",
     ),
     (
         "SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH",
-        ROOT / "contracts/baselines/omarchy-forward-compat-8e209b21.json",
+        ROOT / "contracts/baselines/omarchy-forward-compat-1b37ae97.json",
     ),
 )
 
