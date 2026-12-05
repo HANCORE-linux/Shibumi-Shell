@@ -67,8 +67,7 @@ for the latest validated host versions.
 
 ### From the Omarchy package repository
 
-Available since 0.2.0 (`edge` from 2026-11-04; `rc` and `stable` after
-Omarchy's promotion).
+Available since 0.2.0 and on Omarchy's `stable` channel (first on `edge`, 2026-11-04).
 
 ```sh
 omarchy pkg add shibumi-shell

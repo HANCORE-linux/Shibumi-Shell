@@ -30,8 +30,7 @@ Live rows remain unavailable through the host proxy on both.
 
 ## Install from the Omarchy package
 
-`shibumi-shell` is available from the Omarchy package repository since 0.2.0
-(`edge` from 2026-11-04; `rc` and `stable` after Omarchy's promotion).
+`shibumi-shell` is available from the Omarchy package repository since 0.2.0 and is on the `stable` channel (first on `edge`, 2026-11-04).
 
 ```bash
 omarchy pkg add shibumi-shell
