@@ -360,7 +360,14 @@ Item {
   }
 
   function bindingWindow(provider) {
-    return limitWindows(provider).reduce((best, limit) => !best || limit.percent > best.percent ? limit : best, null)
+    const windows = limitWindows(provider)
+    const scoped = title => String(title || "").match(/^(.+) (Session|Weekly|Monthly)$/)
+    const base = windows.filter(limit => !scoped(limit.title))
+    const orphans = windows.filter(limit => {
+      const part = scoped(limit.title)
+      return part && !base.some(other => other.title === part[2])
+    })
+    return base.concat(orphans).reduce((best, limit) => !best || limit.percent > best.percent ? limit : best, null)
   }
 
   function agentRecordFresh(record, nowMs) {

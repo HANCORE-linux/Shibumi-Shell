@@ -44,6 +44,12 @@ ShellRoot {
   }
 
   function compactTooltipContract() {
+    const scoped = {backend:"omarchy.agents", limits:[{label:"Claude/GPT Session",percent:0.99},{label:"Session",percent:0.2},{label:"Weekly",percent:0.4}]}
+    if (agentsService.bindingWindow(scoped).title !== "Weekly") return false
+    scoped.limits = [{label:"Claude/GPT Monthly",percent:0.9},{label:"Session",percent:0.2}]
+    if (agentsService.bindingWindow(scoped).title !== "Claude/GPT Monthly") return false
+    scoped.limits = [{label:"Claude/GPT Weekly",percent:0.4},{label:"Session",percent:0.4}]
+    if (agentsService.bindingWindow(scoped).title !== "Session" || agentsService.bindingWindow({limits:[]}) !== null) return false
     claudeProvider.rateLimitResetAt = "2000-01-01T00:00:00Z"
     const checks = { selectedReset: aiService.tooltipText() === "Claude Code · live\nSession: 3% · resets in now" }
     claudeProvider.rateLimitResetAt = ""; claudeProvider.secondaryRateLimitLabel = ""
