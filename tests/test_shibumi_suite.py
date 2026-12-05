@@ -603,6 +603,7 @@ class RuntimeProcessTests(unittest.TestCase):
         status = unlocked_session_status()
         self.runtime.run = Mock(return_value=self.result(json.dumps(status)))
 
+        self.runtime.shell_instances = Mock(return_value=[{"pid": 123}])
         self.runtime.require_session_unlocked("Shibumi update")
 
         self.runtime.run.assert_called_once_with(
@@ -610,6 +611,12 @@ class RuntimeProcessTests(unittest.TestCase):
             timeout=4,
             check=False,
         )
+
+    def test_session_lock_preflight_rejects_other_root_only(self) -> None:
+        self.runtime.run = Mock(return_value=self.result(json.dumps(unlocked_session_status())))
+        self.runtime.shell_instances = Mock(return_value=[])
+        with self.assertRaisesRegex(RuntimeFailure, "no shell instance.*resolved Omarchy root"):
+            self.runtime.require_session_unlocked("Shibumi update")
 
     def test_session_lock_preflight_rejects_every_active_phase(self) -> None:
         idle = unlocked_session_status()

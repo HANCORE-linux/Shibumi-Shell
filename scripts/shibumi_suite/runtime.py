@@ -306,6 +306,12 @@ class OmarchyRuntime:
                 f"({', '.join(active)}); unlock the session and retry"
             )
 
+        if not self.shell_instances():
+            raise RuntimeFailure(
+                f"refusing {action}: no shell instance of the resolved Omarchy root; "
+                "use the running session's Omarchy tree"
+            )
+
     def rescan(self) -> None:
         self.run([self.command("omarchy-shell"), "shell", "rescanPlugins"])
 
