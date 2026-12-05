@@ -3771,10 +3771,9 @@ Item {
 
   function drawn() {
     if (barHidden) return true
-    const panels = barPanels.instances.filter(panel => panel.visible)
-    return panels.every(panel => panel.presented)
-      && ((barPanels.instances.length > 0 && panels.length === 0)
-        || GroupRegistry.NativeSections.every(section => layoutEntries(section).length === 0)
+    const panels = barPanels.instances.filter(panel => panel.validScreen)
+    return panels.every(panel => panel.visible && panel.presented)
+      && (GroupRegistry.NativeSections.every(section => layoutEntries(section).length === 0)
         || moduleSlots.some(slot => slot && slot.visible && slot.activeItem
           && slot.width > 0 && slot.height > 0))
   }

@@ -84,7 +84,9 @@ ShellRoot {
     const [a, b] = windows.instances; if (!("presented" in a)) fail("bar window first-frame flag missing")
     a.presented = true; if (hostBar.drawn()) fail("second window needs its first frame")
     b.presented = true; if (!hostBar.drawn()) fail("presented windows not ready")
-    b.presented = false; b.visible = false; if (!hostBar.drawn()) fail("non-shown window blocked cover")
+    b.presented = false; b.visible = false; if (hostBar.drawn()) fail("valid not-yet-visible window released cover")
+    b.validScreen = false; if (!hostBar.drawn()) fail("invalid placeholder window blocked cover")
+    a.validScreen = false; hostBar.moduleSlots = []; if (hostBar.drawn()) fail("no countable windows bypassed the slot rule"); a.validScreen = true; hostBar.moduleSlots = [first]
     hostBar.barToggledOff = true; hostBar.moduleSlots = []; if (!hostBar.drawn()) fail("hidden bar blocked cover"); hostBar.barToggledOff = false; hostBar.moduleSlots = [first]; windows.model = []
     if (!hostBar.drawn()) return false
     first.width = 0; if (hostBar.drawn()) return false
