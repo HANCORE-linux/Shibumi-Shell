@@ -125,8 +125,13 @@ if (( agent_id_count == 0 )) \
   codex_requested=true
 fi
 
+# Never leave our shim in an inherited host/dispatcher search path.
+PATH=":${PATH:-/usr/bin:/bin}:"
+while [[ $PATH == *":$compat_bin:"* ]]; do PATH=${PATH//":$compat_bin:"/:}; done
+export PATH=${PATH:1:${#PATH}-2}
 compat_environment=()
-if $codex_requested && ! $codex_excluded; then
+if $codex_requested && ! $codex_excluded \
+    && grep -q 'untrusted' "$omarchy_path/bin/omarchy-agent-usage-codex"; then
   codex_search_path=${PATH:-/usr/bin:/bin}
   for candidate_dir in \
       "${HOME:?}/.local/bin" \

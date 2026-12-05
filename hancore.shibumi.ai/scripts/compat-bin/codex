@@ -42,4 +42,9 @@ if $app_server; then
   done
 fi
 
+# Account dispatchers resolve Codex again: exclude this shim from that lookup.
+compat_bin=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+PATH=":${PATH:-/usr/bin:/bin}:"
+while [[ $PATH == *":$compat_bin:"* ]]; do PATH=${PATH//":$compat_bin:"/:}; done
+export PATH=${PATH:1:${#PATH}-2}
 exec "$real_codex" "${arguments[@]}"
