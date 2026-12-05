@@ -48,10 +48,21 @@ PanelWindow {
   // real fullscreen window so the hidden bar never steals edge clicks.
   readonly property bool underFullscreen: {
     if (!validScreen) return false
-    const monitor = Hyprland.monitorFor(screen)
-    const workspace = monitor ? monitor.activeWorkspace : null
-    return !!workspace && FullscreenInput.fullscreenOn(
-      Hyprland.toplevels ? Hyprland.toplevels.values : null, workspace.id)
+    var monitor = Hyprland.monitorFor(screen)
+    var workspace = monitor ? monitor.activeWorkspace : null
+    var ipc = monitor ? monitor.lastIpcObject : null
+    var special = ipc ? ipc.specialWorkspace : null
+    return !!workspace && !!ipc && FullscreenInput.fullscreenOn(Hyprland.toplevels.values,
+      workspace.id, workspace.hasFullscreen, special ? special.name : null,
+      { x: ipc.x, y: ipc.y, width: screen.width, height: screen.height })
+  }
+
+  Connections {
+    target: barWindow.screen
+    function onGeometryChanged() {
+      Hyprland.refreshMonitors()
+      Hyprland.refreshToplevels()
+    }
   }
 
   // Keep the anchor window edge-local in every presentation and while editing.

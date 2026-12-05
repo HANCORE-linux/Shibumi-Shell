@@ -3364,13 +3364,19 @@ Item {
     }
   }
 
-  // Hyprland's toplevel snapshot does not refresh fullscreen state on its own;
-  // BarPanel reads it to drop input under a real fullscreen window.
+  // Refresh the snapshots that decide whether fullscreen covers each bar,
+  // including focus-only scrolling changes and special-workspace toggles.
   Connections {
     target: Hyprland
     function onRawEvent(event) {
-      if (!root.shutdownPrepared && event && String(event.name) === "fullscreen")
+      if (root.shutdownPrepared) return
+      var name = event ? String(event.name) : ""
+      if (name === "fullscreen" || name === "activewindowv2" || name === "moveworkspacev2") {
         Hyprland.refreshToplevels()
+        Hyprland.refreshWorkspaces()
+      } else if (name === "activespecial") {
+        Hyprland.refreshMonitors()
+      }
     }
   }
 

@@ -196,7 +196,7 @@ if [[ $(rg '^[[:space:]]*mask:' hancore.shibumi.bar/core/BarPanel.qml) != '  mas
     || rg -Uq '^  (width|height):|\bMouseArea[[:space:]]*\{' hancore.shibumi.bar/core/BarPanel.qml; then
   fail "bar-local window retained a fullscreen mask or outside-click area"
 fi
-rg -Fq 'String(event.name) === "fullscreen"' hancore.shibumi.bar/Bar.qml \
+rg -Fq 'name === "fullscreen" || name === "activewindowv2" || name === "moveworkspacev2"' hancore.shibumi.bar/Bar.qml \
   && rg -Fq 'Hyprland.refreshToplevels()' hancore.shibumi.bar/Bar.qml \
   || fail "bar host does not refresh Hyprland toplevels on fullscreen events"
 for backdrop_contract in \
