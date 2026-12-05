@@ -2471,6 +2471,24 @@ Item {
     return changed
   }
 
+  function panelWidgetIdAt(region, index) {
+    const name = String(region || "")
+    const edge = name === "left" ? "start" : name === "right" ? "end"
+      : /^(centerBegin|center|centerEnd)$/.test(name) ? "center" : ""
+    if (!edge) return ""
+    let slots = moduleSlots.filter(slot => slot && slot.hostFixedEdge === edge
+      && slot.visible === true && slot.width > 0 && slot.height > 0
+      && slot.activeItem && slot.activeItem.visible === true
+      && PanelRouting.isPanel(slot.activeItem))
+    const focused = focusedOutputName()
+    const screen = slots.some(slot => slot.screenName === focused) ? focused
+      : slots.length ? slots[0].screenName : ""
+    slots = slots.filter(slot => slot.screenName === screen)
+    slots.sort((a, b) => a.mapToItem(null, 0, 0).x - b.mapToItem(null, 0, 0).x)
+    const slot = slots[Math.round(Number(index)) - 1]
+    return slot ? String(slot.moduleName || "") : ""
+  }
+
   function panelSlotsFor(owner) {
     const ownerWindow = targetWindow(owner)
     return moduleSlots.filter(slot => {

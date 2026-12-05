@@ -64,6 +64,19 @@ ShellRoot {
   }
 
   function verifyMutationAdmission() {
+    if (typeof hostBar.panelWidgetIdAt !== "function") return false
+    const savedSlots = hostBar.moduleSlots
+    const panel = {visible:true,opened:false,open:function(){this.opened=true},close:function(){this.opened=false}}
+    const slot = (id, edge, x, screen) => ({moduleName:id,hostFixedEdge:edge,screenName:screen,visible:true,width:20,height:20,activeItem:Object.assign({},panel),mapToItem:function(){return {x:x,y:0}}})
+    const first = slot("hancore.shibumi.control-center","start",10,"A"), second = slot("example.panel","start",50,"A")
+    hostBar.moduleSlots = [second,slot("hancore.shibumi.control-center","start",10,"B"),first,slot("center.panel","center",20,"A"),slot("right.panel","end",20,"A")]
+    if (hostBar.panelWidgetIdAt("left",1) !== first.moduleName || hostBar.panelWidgetIdAt("left",2) !== second.moduleName || hostBar.panelWidgetIdAt("left",3) !== "") return false
+    if (!hostBar.summonBarWidget(hostBar.panelWidgetIdAt("left",1),"A") || !first.activeItem.opened) return false
+    second.activeItem.visible = false
+    if (hostBar.panelWidgetIdAt("left",2) !== "" || hostBar.panelWidgetIdAt("left",0) !== "" || hostBar.panelWidgetIdAt("tray",1) !== "") return false
+    if (hostBar.panelWidgetIdAt("centerBegin",1) !== "center.panel" || hostBar.panelWidgetIdAt("right",1) !== "right.panel") return false
+    first.width = 0; if (hostBar.panelWidgetIdAt("left",1) !== "hancore.shibumi.control-center") return false
+    hostBar.moduleSlots = savedSlots
     const originalLayout = JSON.parse(JSON.stringify(hostBar.layoutConfig))
     const originalShell = JSON.parse(JSON.stringify(fakeShell.shellConfig))
     const configuredLayout = JSON.parse(JSON.stringify(originalLayout))
