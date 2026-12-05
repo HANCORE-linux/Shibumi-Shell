@@ -1049,6 +1049,18 @@ class HealthDiagnosticsTests(unittest.TestCase):
         self.assertEqual(check["owner"], "unknown")
         self.assertFalse(check["issueEligible"])
 
+    def test_quickshell_local_source_forms(self) -> None:
+        for prefix in ("", "file://", "qs://"):
+            self.log_file.write_text(f'WARN scene: QML OverlayWindow at {prefix}/usr/share/omarchy/shell/plugins/menu/Menu.qml[1469:3]: Binding loop detected for property "scaleReady"\n')
+            checks = self.by_id(self.run_health())
+            self.assertEqual(checks["runtime-errors-omarchy"]["owner"], "omarchy")
+            self.assertFalse(checks["runtime-errors-omarchy"]["issueEligible"])
+        probe = self.module["Probe"](False)
+        probe.state = self.state; probe.home = self.home; probe.plugin_dir = self.plugin_dir
+        self.assertEqual(probe.attribute_source("qs://~/.config/omarchy/plugins/hancore.shibumi.state/Main.qml[67:3]: TypeError")["owner"], "shibumi")
+        for url in ("qs://host/usr/share/omarchy/X.qml[1:2]", "file://host/usr/share/omarchy/X.qml[1:2]"):
+            self.assertEqual(probe.attribute_source(url)["owner"], "unknown")
+
     def test_unanchored_plugin_names_and_urls_remain_unknown(self) -> None:
         probe = self.module["Probe"](False)
         attribution = probe.attribute_source(
