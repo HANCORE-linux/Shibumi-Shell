@@ -88,6 +88,16 @@ function parseGeocodingResults(raw, query) {
 
 // Prefer the highlighted geocoded result. A raw name remains a valid wttr.in
 // fallback when Open-Meteo has no match or is temporarily unavailable.
+function shouldUseImperial(unit, locale, country) {
+  unit = String(unit || "").trim().toLowerCase()
+  if (unit === "imperial" || unit === "metric") return unit === "imperial"
+  country = String(country || "").trim().replace(/[._-]+/g, " ").toLowerCase()
+  if (country) return ["us", "usa", "united states", "united states of america",
+    "liberia", "lr", "myanmar", "mm", "burma"].indexOf(country) >= 0
+  locale = String(locale || "").trim().replace(".", "_")
+  return /^[a-z]{2,3}[_-](US|LR|MM)($|[_.-])/i.test(locale) || /^my($|[_.-])/i.test(locale)
+}
+
 function locationCommit(text, suggestions, selectedIndex) {
   var name = boundedText(text, false)
   if (name === null) return null
@@ -104,7 +114,8 @@ function locationCommit(text, suggestions, selectedIndex) {
     var selectedName = boundedText(suggestion.name, false)
     if (!selectedName || !coordinate(suggestion.latitude, 90)
         || !coordinate(suggestion.longitude, 180)) return null
-    return { name: selectedName, latitude: suggestion.latitude, longitude: suggestion.longitude }
+    return { name: selectedName, latitude: suggestion.latitude, longitude: suggestion.longitude,
+      countryCode: /^[A-Z]{2}$/.test(suggestion.countryCode || "") ? suggestion.countryCode : "" }
   }
   return isMeaningfulQuery(name) ? { name: name, latitude: null, longitude: null } : null
 }

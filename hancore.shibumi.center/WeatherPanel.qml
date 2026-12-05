@@ -150,14 +150,14 @@ ShibumiPanel {
       locationError = "No matching location"
       return false
     }
-    persistLocation(location.name, location.latitude, location.longitude)
+    persistLocation(location.name, location.latitude, location.longitude, location.countryCode)
     return true
   }
 
   function pickSuggestion(suggestion) {
     if (!suggestion || savingLocation) return
     persistLocation(suggestion.name, suggestion.latitude,
-      suggestion.longitude)
+      suggestion.longitude, suggestion.countryCode)
   }
 
   function clearLocation() {
@@ -165,13 +165,16 @@ ShibumiPanel {
     persistLocation("", null, null)
   }
 
-  function persistLocation(name, latitude, longitude) {
+  function persistLocation(name, latitude, longitude, countryCode) {
     if (locationSaveProc.running) return
     savingLocation = true
     locationError = ""
     if (name && latitude !== null && longitude !== null) {
       locationSaveProc.command = ["omarchy-weather-location", "--set",
         String(name), latitude + "," + longitude]
+      // 4.5 ignores arguments after coordinates; 4.6 saves the country.
+      if (/^[A-Z]{2}$/.test(countryCode || ""))
+        locationSaveProc.command = locationSaveProc.command.concat(["--country", countryCode])
     } else if (name) {
       locationSaveProc.command = ["omarchy-weather-location", "--set",
         String(name)]

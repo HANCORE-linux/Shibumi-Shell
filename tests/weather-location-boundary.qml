@@ -73,7 +73,11 @@ QtObject {
     check(raw.name === "Malmö" && raw.latitude === null && raw.longitude === null, "raw-name fallback changed")
     var selected = Model.locationCommit("Town", parse([row("Town", 1, 2)]), 0)
     check(selected.name === "Town" && selected.latitude === 1 && selected.longitude === 2, "validated selection changed")
-    check(Object.keys(selected).sort().join(",") === "latitude,longitude,name", "commit projection leaked metadata")
+    check(Object.keys(selected).sort().join(",") === "countryCode,latitude,longitude,name" && selected.countryCode === "DE", "commit country projection")
+    for (var country of ["US", "usa", "United States of America", "LR", "Myanmar", "burma", "MM"])
+      check(Model.shouldUseImperial("", "de_DE", country), "imperial country " + country)
+    check(!Model.shouldUseImperial("", "en_US", "DE") && !Model.shouldUseImperial("metric", "en_US", "US") && Model.shouldUseImperial("imperial", "de_DE", "DE"), "unit precedence")
+    check(Model.shouldUseImperial("", "my_MM", "") && Model.shouldUseImperial("", "en_LR", "") && !Model.shouldUseImperial("", "en_GB", ""), "unit locale fallback")
     console.log("weather location boundary passed; parser budget is not transfer byte bound")
     Qt.exit(0)
   }

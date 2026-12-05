@@ -57,7 +57,9 @@ Item {
         name: value && typeof value.name === "string"
           ? value.name.trim() : "",
         latitude: !isNaN(latitude) ? latitude : null,
-        longitude: !isNaN(longitude) ? longitude : null
+        longitude: !isNaN(longitude) ? longitude : null,
+        country: /^[A-Z]{2}$/.test(String(value && value.country || "").trim().toUpperCase())
+          ? String(value.country).trim().toUpperCase() : ""
       }
     } catch (_error) {
       configuredLocation = { name: "", latitude: null, longitude: null }

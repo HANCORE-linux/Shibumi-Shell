@@ -225,6 +225,8 @@ ShellRoot {
     fresh.current_condition[0].temp_C = "22"
     check(weather.parseReport(JSON.stringify(fresh)) && !weather.unavailable && weather.tempC === "22",
       "service recovered publication")
+    weather.parseLocation('{"name":"New York","country":"us"}')
+    check(weather.configuredLocation.country === "US", "saved location country")
     console.log("weather report boundary passed; schema and parser publication, not acquisition/lifecycle")
     Qt.exit(0)
   }
