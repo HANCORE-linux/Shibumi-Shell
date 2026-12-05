@@ -24,8 +24,8 @@ def main():
         ('character-budget', 'raw.length > 65536', 'false', 'parser character budget 65537'),
         ('surrogates', 'var i = 0; i < value.length; i++',
          'var i = value.length; i < value.length; i++', 'unsafe name 4'),
-        ('commit-projection', 'return { name: selectedName, latitude: suggestion.latitude, longitude: suggestion.longitude }',
-         'return suggestion', 'commit projection leaked metadata'),
+        ('commit-projection', 'return { name: selectedName, latitude: suggestion.latitude, longitude: suggestion.longitude,\n      countryCode: /^[A-Z]{2}$/.test(suggestion.countryCode || "") ? suggestion.countryCode : "" }',
+         'return suggestion', 'commit country projection'),
         ('restored', None, None, None),
     ]
     for label, old, new, diagnostic in variants:

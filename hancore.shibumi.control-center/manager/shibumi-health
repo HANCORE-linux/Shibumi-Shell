@@ -368,10 +368,13 @@ class Probe:
         return ""
 
     def source_paths(self, value: Any) -> list[str]:
-        text = str(value or "").replace("file://", "")
+        text = re.sub(r"\b(?:file|qs)://(?=/|~/)", "", str(value or ""))
+        text = re.sub(r"(\.(?:qml|js|py|sh))\[(\d+:\d+)\]", r"\1:\2", text)
         paths: list[str] = []
         for match in SOURCE_PATH_PATTERN.finditer(text):
             candidate = match.group("path").rstrip(".,;)]}")
+            if candidate.startswith("~/"):
+                candidate = str(self.home) + candidate[1:]
             if candidate.startswith("//") or candidate in paths:
                 continue
             paths.append(candidate)
@@ -412,7 +415,7 @@ class Probe:
 
     def attribute_source(self, value: Any) -> dict[str, str]:
         """Classify only authoritative, unambiguous local runtime sources."""
-        raw_text = str(value or "")
+        raw_text = re.sub(r"\b(?:file|qs)://(?=/|~/)", "", str(value or ""))
         if URL_AUTHORITY_PATTERN.search(raw_text):
             return self.attributed(OWNER_UNKNOWN, [], [])
         text = raw_text.replace("file://", "")

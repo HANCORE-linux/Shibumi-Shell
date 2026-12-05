@@ -207,7 +207,7 @@ if grep -Eq 'weather-panel-location-smoke:|TypeError|ReferenceError|Binding loop
   fail "weather location QML runtime error detected"
 fi
 [[ -f $tmpdir/location.log ]] || fail "weather location helper was not called"
-grep -Fx -- '--set|Berlin|52.52,13.405' "$tmpdir/location.log" >/dev/null \
+grep -Fx -- '--set|Berlin|52.52,13.405|--country|DE' "$tmpdir/location.log" >/dev/null \
   || fail "manual weather coordinates were not persisted"
 grep -Fx -- '--clear' "$tmpdir/location.log" >/dev/null \
   || fail "automatic weather location was not restored"

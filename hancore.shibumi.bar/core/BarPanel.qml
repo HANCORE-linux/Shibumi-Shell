@@ -2,12 +2,19 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
+import "FullscreenInput.js" as FullscreenInput
 
 PanelWindow {
   id: barWindow
 
   required property var bar
+  property bool presented: false
+  Connections {
+    target: !barWindow.presented && barWindow.visible ? barSurfaceLoader.Window.window : null
+    function onFrameSwapped() { barWindow.presented = true }
+  }
   readonly property bool validScreen: screen !== null
     && screen.name !== ""
     && screen.width > 0
@@ -34,13 +41,46 @@ PanelWindow {
 
   visible: bar.hostReady && bar.styleReady && validScreen && !bar.barHidden
     && windowRecovery.recoveryVisible
+  // Hyprland 0.56+ passes pointer input through a faded top-layer bar only
+  // while it keeps the layer below fullscreen; switching workspaces, Alt+Tab,
+  // another window leaving fullscreen, or a layer remap can lift the invisible
+  // bar back above fullscreen for hit-testing. Clear the input mask under a
+  // real fullscreen window so the hidden bar never steals edge clicks.
+  readonly property bool underFullscreen: {
+    if (!validScreen) return false
+    var monitor = Hyprland.monitorFor(screen)
+    var workspace = monitor ? monitor.activeWorkspace : null
+    var ipc = monitor ? monitor.lastIpcObject : null
+    var special = ipc ? ipc.specialWorkspace : null
+    return !!workspace && !!ipc && FullscreenInput.fullscreenOn(Hyprland.toplevels.values,
+      workspace.id, workspace.hasFullscreen, special ? special.name : null,
+      { x: ipc.x, y: ipc.y, width: screen.width, height: screen.height })
+  }
+
+  Connections {
+    target: barWindow.screen
+    function onGeometryChanged() {
+      Hyprland.refreshMonitors()
+      Hyprland.refreshToplevels()
+    }
+  }
+
   // Keep the anchor window edge-local in every presentation and while editing.
   // The reserved desktop area remains the independent exclusiveZone below.
   implicitWidth: bar.vertical && validScreen ? bar.barSize : 0
   implicitHeight: !bar.vertical && validScreen ? bar.barSize + shadowPadding : 0
-  mask: Region { item: barSurfaceLoader }
+  mask: underFullscreen && !dragSession.editing ? noInputRegion : stripInputRegion
   color: "transparent"
   surfaceFormat.opaque: false
+
+  Region {
+    id: stripInputRegion
+    item: barSurfaceLoader
+  }
+
+  Region {
+    id: noInputRegion
+  }
 
   anchors {
     top: bar.position === "top" || bar.vertical

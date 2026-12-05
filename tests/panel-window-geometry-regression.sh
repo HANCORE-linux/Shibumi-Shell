@@ -18,7 +18,8 @@ fail() {
 keyboard_panel="$OMARCHY_PATH/shell/Ui/KeyboardPanel.qml"
 [[ -f $keyboard_panel ]] || fail 'pinned KeyboardPanel.qml is missing'
 keyboard_panel_sha=96245f2da8d38baa0017caa285d596c485bd19a3a4d2cd1675bee9d84ffba42d
-if [[ $SHIBUMI_OMARCHY_SOURCE_REVISION == 8e209b21fef5f3c4a80a8c68850a10172cfa2f2c ]]; then
+if [[ $SHIBUMI_OMARCHY_SOURCE_REVISION == 8e209b21fef5f3c4a80a8c68850a10172cfa2f2c \
+   || $SHIBUMI_OMARCHY_SOURCE_REVISION == 1b37ae97a9c2f52ed8ad156182f6b6505175d10e ]]; then
   keyboard_panel_sha=083480613764e8342c254cfab8a4efd7e882b835e3b3717292b96e79989fda82
 elif [[ $SHIBUMI_OMARCHY_SOURCE_REVISION == 94a8c3c3321129fae87a329947711355897e69fd ]]; then
   keyboard_panel_sha=ce99744676cac6385c959a0ceb82e54ec22605463bb352bd091333bd0f47c451

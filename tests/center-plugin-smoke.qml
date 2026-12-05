@@ -130,6 +130,7 @@ ShellRoot {
     property string feelsC: "23"
     property string feelsF: "73"
     property string description: "Clear"
+    property var configuredLocation: ({country:"US"}); property string country: "Germany"
     property string humidity: "54"
     property string windKmh: "12"
     property string windMph: "7"
@@ -392,6 +393,9 @@ ShellRoot {
             || fakeShell.weatherSettingCount !== 1)
           return root.fail("weather unit setting contract")
         center.weatherWidget.close()
+        center.weatherWidget.settings = {}; if (!center.weatherWidget.useImperial) return root.fail("saved country units")
+        sharedWeather.configuredLocation = {}; if (center.weatherWidget.useImperial) return root.fail("report country units")
+        center.weatherWidget.settings = {unit:"metric"}
         center.open()
       } else if (root.phase === 2) {
         if (!center.opened || !center.calendarLoaded

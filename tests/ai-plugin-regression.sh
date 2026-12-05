@@ -267,7 +267,7 @@ compat_real_bin="$tmpdir/home/.local/bin"
 compat_base_bin="$tmpdir/compat-base-bin"
 compat_log="$tmpdir/state/codex-compat-args"
 mkdir -p "$compat_root/bin" "$compat_real_bin" "$compat_base_bin"
-for utility in bash dirname env setsid sleep; do
+for utility in bash dirname env setsid sleep grep; do
   ln -s "$(command -v "$utility")" "$compat_base_bin/$utility"
 done
 cat >"$compat_root/bin/omarchy-agent-usage-update" <<'EOF'
@@ -276,7 +276,7 @@ set -euo pipefail
 env codex -a untrusted exec
 env codex -s read-only -a untrusted app-server
 EOF
-install -m 0755 /usr/bin/true \
+install -m 0755 "$compat_root/bin/omarchy-agent-usage-update" \
   "$compat_root/bin/omarchy-agent-usage-codex"
 cat >"$compat_real_bin/codex" <<'EOF'
 #!/usr/bin/env bash
@@ -306,6 +306,18 @@ run_codex_compat_case explicit codex
 run_codex_compat_case all-agents
 run_codex_compat_case forced-all --force
 unset -f codex
+python3 - "$wrapper" "$compat_root" "$tmpdir" "$compat_real_bin" <<'PY'
+import itertools, os, pathlib, subprocess, sys; wrapper, host, root, real = sys.argv[1:]
+compat = str(pathlib.Path(wrapper).parent / 'compat-bin'); dispatch = pathlib.Path(root) / 'agent-accounts/bin'; dispatch.mkdir(parents=True)
+(dispatch / 'codex').write_text('#!/bin/bash\nIFS=: read -ra dirs <<<"$PATH"\nPATH=""\nfor dir in "${dirs[@]}"; do [[ $dir == "'+str(dispatch)+'" ]] || PATH+="$dir:"; done\nexport PATH=${PATH%:}\nexec codex "$@"\n'); (dispatch / 'codex').chmod(0o755)
+for policy in ('untrusted', 'on-request'):
+    pathlib.Path(host, 'bin/omarchy-agent-usage-codex').write_text('#!/bin/bash\nexec codex -a '+policy+' app-server\n')
+    pathlib.Path(host, 'bin/omarchy-agent-usage-update').write_text('#!/bin/bash\n'+('[[ $PATH == "$EXPECTED_PATH" && ! -v SHIBUMI_AI_REAL_CODEX ]] || exit 98\n' if policy == 'on-request' else '')+'exec "$OMARCHY_PATH/bin/omarchy-agent-usage-codex"\n')
+    for order in itertools.permutations((str(dispatch), compat, real)):
+        log = pathlib.Path(root, 'state/codex-compat-args'); log.write_text('')
+        subprocess.run([wrapper, host, 'codex'], env=os.environ | {'HOME':root+'/home','XDG_STATE_HOME':root+'/state','PATH':':'.join(order)+':/usr/bin','EXPECTED_PATH':':'.join(p for p in order if p != compat)+':/usr/bin','SHIBUMI_AI_UPDATE_TIMEOUT':'2'}, check=True, timeout=10, stdout=subprocess.DEVNULL)
+        assert log.read_text().strip() == '-a '+('never' if policy == 'untrusted' else policy)+' app-server'
+PY
 
 widget="$repo_root/hancore.shibumi.ai/BarWidget.qml"
 service="$repo_root/hancore.shibumi.ai/Service.qml"

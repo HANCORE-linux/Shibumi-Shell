@@ -552,12 +552,11 @@ def remove_suite(
         restored["layout"] = restored_layout
         result["bar"] = restored
         _prune_missing_layout_plugins(restored_layout, plugin_ids, plugin_dir)
-        if "transparent" in current_bar:
-            result["bar"]["transparent"] = copy.deepcopy(
-                current_bar["transparent"]
-            )
-        else:
-            result["bar"].pop("transparent", None)
+        for key in ("transparent", "background"):
+            if key in current_bar:
+                result["bar"][key] = copy.deepcopy(current_bar[key])
+            else:
+                result["bar"].pop(key, None)
         if retained_entry is not None and retained_entry.get(STATE_STORAGE_SCHEMA) == 1:
             result["bar"].pop("shibumi", None)
         elif keep_settings and isinstance(current_bar.get("shibumi"), dict):

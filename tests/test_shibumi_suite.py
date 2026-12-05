@@ -603,6 +603,7 @@ class RuntimeProcessTests(unittest.TestCase):
         status = unlocked_session_status()
         self.runtime.run = Mock(return_value=self.result(json.dumps(status)))
 
+        self.runtime.shell_instances = Mock(return_value=[{"pid": 123}])
         self.runtime.require_session_unlocked("Shibumi update")
 
         self.runtime.run.assert_called_once_with(
@@ -610,6 +611,12 @@ class RuntimeProcessTests(unittest.TestCase):
             timeout=4,
             check=False,
         )
+
+    def test_session_lock_preflight_rejects_other_root_only(self) -> None:
+        self.runtime.run = Mock(return_value=self.result(json.dumps(unlocked_session_status())))
+        self.runtime.shell_instances = Mock(return_value=[])
+        with self.assertRaisesRegex(RuntimeFailure, "no shell instance.*resolved Omarchy root"):
+            self.runtime.require_session_unlocked("Shibumi update")
 
     def test_session_lock_preflight_rejects_every_active_phase(self) -> None:
         idle = unlocked_session_status()
@@ -1560,7 +1567,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual(self.runtime.events, [])
 
     def test_unbumped_candidate_is_not_a_published_package(self) -> None:
-        packaged_suite = self.packaged_suite(source_revision="9598c3d8f1d93f1bad733aa8bc3657fa08e25f8c")
+        packaged_suite = self.packaged_suite(source_revision="8eea0146f6a5e2ac899a9cb3f5b02d9ec48dae08")
         with self.assertRaisesRegex(AdmissionError, "exact declared revision identity"):
             require_current_payload_identity(packaged_suite)
 
@@ -1908,6 +1915,8 @@ class SuiteLifecycleTests(unittest.TestCase):
             source_revision = "f944f9ab60b93d01ea1dce32ab14516a7c577f69"
         if source_revision is None and version == "0.2.6":
             source_revision = "67071fb557258d02a8dee4680790be20a238e8c7"
+        if source_revision is None and version == "0.2.7":
+            source_revision = "f2c4d9571ffc64af07d2b64fcc83f74ca6dd48b9"
         suite_contract_path = self.source / "contracts/plugin-suite-v1.json"
         suite_contract = json.loads(suite_contract_path.read_text(encoding="utf-8"))
         plugin_ids = [item["id"] for item in suite_contract["plugins"]]
@@ -2896,8 +2905,10 @@ class SuiteLifecycleTests(unittest.TestCase):
                 self.paths.config_file.read_text(encoding="utf-8")
             )
             if preference is absent:
+                current["bar"].pop("background", None)
                 current["bar"].pop("transparent", None)
             else:
+                current["bar"]["background"] = "none" if preference else "solid"
                 current["bar"]["transparent"] = preference
             atomic_write(self.paths.config_file, encode_config(current))
 
@@ -2910,7 +2921,9 @@ class SuiteLifecycleTests(unittest.TestCase):
             inactive = json.loads(
                 self.paths.config_file.read_text(encoding="utf-8")
             )
+            self.assertEqual(inactive["bar"].get("background"), current["bar"].get("background"))
             if preference is absent:
+                self.assertNotIn("background", inactive["bar"])
                 self.assertNotIn("transparent", inactive["bar"])
             else:
                 self.assertIs(inactive["bar"]["transparent"], preference)
@@ -2953,6 +2966,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         ):
             base = json.loads(self.defaults.read_text(encoding="utf-8"))
             base["bar"]["transparent"] = snapshot
+            base["bar"]["background"] = "solid"
             atomic_write(self.paths.config_file, encode_config(base))
             self.install()
 
@@ -2960,8 +2974,10 @@ class SuiteLifecycleTests(unittest.TestCase):
                 self.paths.config_file.read_text(encoding="utf-8")
             )
             if preference is absent:
+                current["bar"].pop("background", None)
                 current["bar"].pop("transparent", None)
             else:
+                current["bar"]["background"] = "none" if preference else "solid"
                 current["bar"]["transparent"] = preference
             atomic_write(self.paths.config_file, encode_config(current))
 
@@ -2974,7 +2990,9 @@ class SuiteLifecycleTests(unittest.TestCase):
             uninstalled = json.loads(
                 self.paths.config_file.read_text(encoding="utf-8")
             )
+            self.assertEqual(uninstalled["bar"].get("background"), current["bar"].get("background"))
             if preference is absent:
+                self.assertNotIn("background", uninstalled["bar"])
                 self.assertNotIn("transparent", uninstalled["bar"])
             else:
                 self.assertIs(uninstalled["bar"]["transparent"], preference)

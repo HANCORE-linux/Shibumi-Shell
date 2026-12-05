@@ -28,7 +28,7 @@ Item {
   SuiteRuntime.Provider {
     id: barRuntimeProvider
     pluginId: "hancore.shibumi.bar"
-    implementationVersion: "0.2.7"
+    implementationVersion: "0.2.8"
     owner: root
     host: suiteHostShell.host
     manifest: root.manifest
@@ -2471,6 +2471,24 @@ Item {
     return changed
   }
 
+  function panelWidgetIdAt(region, index) {
+    const name = String(region || "")
+    const edge = name === "left" ? "start" : name === "right" ? "end"
+      : /^(centerBegin|center|centerEnd)$/.test(name) ? "center" : ""
+    if (!edge) return ""
+    let slots = moduleSlots.filter(slot => slot && slot.hostFixedEdge === edge
+      && slot.visible === true && slot.width > 0 && slot.height > 0
+      && slot.activeItem && slot.activeItem.visible === true
+      && PanelRouting.isPanel(slot.activeItem))
+    const focused = focusedOutputName()
+    const screen = slots.some(slot => slot.screenName === focused) ? focused
+      : slots.length ? slots[0].screenName : ""
+    slots = slots.filter(slot => slot.screenName === screen)
+    slots.sort((a, b) => a.mapToItem(null, 0, 0).x - b.mapToItem(null, 0, 0).x)
+    const slot = slots[Math.round(Number(index)) - 1]
+    return slot ? String(slot.moduleName || "") : ""
+  }
+
   function panelSlotsFor(owner) {
     const ownerWindow = targetWindow(owner)
     return moduleSlots.filter(slot => {
@@ -3346,6 +3364,22 @@ Item {
     }
   }
 
+  // Refresh the snapshots that decide whether fullscreen covers each bar,
+  // including focus-only scrolling changes and special-workspace toggles.
+  Connections {
+    target: Hyprland
+    function onRawEvent(event) {
+      if (root.shutdownPrepared) return
+      var name = event ? String(event.name) : ""
+      if (name === "fullscreen" || name === "activewindowv2" || name === "moveworkspacev2") {
+        Hyprland.refreshToplevels()
+        Hyprland.refreshWorkspaces()
+      } else if (name === "activespecial") {
+        Hyprland.refreshMonitors()
+      }
+    }
+  }
+
   Connections {
     target: Quickshell
     function onScreensChanged() { root.syncHostOutputLifecycleState() }
@@ -3751,7 +3785,17 @@ Item {
     }
   }
 
+  function drawn() {
+    if (barHidden) return true
+    const panels = barPanels.instances.filter(panel => panel.validScreen)
+    return panels.every(panel => panel.visible && panel.presented)
+      && (GroupRegistry.NativeSections.every(section => layoutEntries(section).length === 0)
+        || moduleSlots.some(slot => slot && slot.visible && slot.activeItem
+          && slot.width > 0 && slot.height > 0))
+  }
+
   Variants {
+    id: barPanels
     // Keep the host-native screen model so Variants receives output lifecycle
     // changes directly. BarPanel rejects incomplete placeholder screens.
     model: root.outputWindowsEnabled && !root.shutdownPrepared

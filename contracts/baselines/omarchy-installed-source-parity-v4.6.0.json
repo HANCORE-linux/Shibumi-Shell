@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "id": "installed-source-parity-v4.6.0",
+  "profile": "installed-source-parity",
+  "repository": "https://github.com/basecamp/omarchy",
+  "sourceRevision": "1b37ae97a9c2f52ed8ad156182f6b6505175d10e",
+  "provenance": {
+    "kind": "git",
+    "revision": "1b37ae97a9c2f52ed8ad156182f6b6505175d10e"
+  },
+  "quickshellPackage": {
+    "name": "quickshell",
+    "version": "0.3.2.r7.g2b4501a-15"
+  },
+  "subtrees": [
+    {
+      "path": "shell",
+      "entryPolicy": "regular-files",
+      "entryCount": 365,
+      "inventorySha256": "a76d36e2ef34ce5bb19d3336a5c986b2203be2db230f2ee8036dfd1b58ac8772",
+      "structureSha256": "4b683ff5f7c23227db2445da8a380cc43ec076dbbccbe8f50449c6549bc90030",
+      "contentSha256": "7f38011d5e7e08804cb358164fd14fb7a18dd12fb2e7175c9cde20ff345c0497"
+    },
+    {
+      "path": "bin",
+      "entryPolicy": "regular-files",
+      "entryCount": 687,
+      "inventorySha256": "b6c55690b577dc7f07e4949cef99ebf435e2ee88e8da31c9314ef408e4afc354",
+      "structureSha256": "0a84ced8caad737a96bb49e1ce671f3ed7b406947181a14b698a5e200610ef51",
+      "contentSha256": "c38b9fe636014e96a764f79d7370b6d1a9abac9d607bc6ee5d857ac355d8947c"
+    },
+    {
+      "path": "config",
+      "entryPolicy": "regular-files",
+      "entryCount": 85,
+      "inventorySha256": "115e0489f20e7034e6e9612dc31ed9c0422d0dbc5d7479f5872ed9bb862c9720",
+      "structureSha256": "8cabf7541d145516e94846647edc210d3aa54e6a292ef3e7abab72de6c5cc1bf",
+      "contentSha256": "0033265d6684ccf0db809fcce193f411d6e5452dcb11b96a5198e30494a88270"
+    }
+  ]
+}

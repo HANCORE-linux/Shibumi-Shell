@@ -16,11 +16,11 @@ process.</sub></p>
 [Documentation](docs/README.md) ·
 [Release status](docs/release-readiness.md)
 
-`0.2.7` is the current stable release target. See the
-[release notes](.github/release-notes/v0.2.7.md) for changes. Before using an older version, read the
+`0.2.8` is the current stable release target. See the
+[release notes](.github/release-notes/v0.2.8.md) for changes. Before using an older version, read the
 [backup and downgrade warning](docs/install.md#backup-before-downgrade).
-The current pinned host contracts target Omarchy and Omarchy Settings `4.5.0-3`
-(source tag `v4.5.0`, revision `ac2690cd7`) with Quickshell `0.3.2.r7.g2b4501a-1`; the
+The current pinned host contracts target Omarchy and Omarchy Settings `4.6.0-1`
+(source tag `v4.6.0`, revision `1b37ae97`) with Quickshell `0.3.2.r7.g2b4501a-15`; the
 4.0.3 and 4.0.2 manifests remain optional compatibility baselines.
 Multi-output acceptance was not run. See the
 [Shibumi host compatibility record](docs/architecture/quattro-compatibility.md)
@@ -67,8 +67,7 @@ for the latest validated host versions.
 
 ### From the Omarchy package repository
 
-Available since 0.2.0 (`edge` from 2026-11-04; `rc` and `stable` after
-Omarchy's promotion).
+Available since 0.2.0 and on Omarchy's `stable` channel (first on `edge`, 2026-11-04).
 
 ```sh
 omarchy pkg add shibumi-shell
@@ -84,7 +83,7 @@ shell as your user. Update with `omarchy update` and `shibumi-shell update --yes
 sudo pacman -S --needed python jq curl networkmanager power-profiles-daemon upower xdg-utils libnotify wl-clipboard ttf-material-symbols-variable ttf-jetbrains-mono-nerd-basic noto-fonts-cjk adwaita-fonts
 git clone https://github.com/HANCORE-linux/Shibumi-Shell.git
 cd Shibumi-Shell
-git checkout v0.2.7
+git checkout v0.2.8
 ./scripts/shibumi-suite install --yes
 ```
 
@@ -92,9 +91,9 @@ Run the Pacman line yourself; it installs the runtime commands and fonts and
 is the only step that needs `sudo`. The Shibumi suite never calls Pacman: it
 runs as the desktop user and writes only user-scoped plugin state.
 
-Update an exactly admitted source installation to 0.2.7. The most recent
-published predecessor is 0.2.6: tag `67071fb5` and the main integration merge
-`0973b0c4` (#118) carry the same released payload;
+Update an exactly admitted source installation to 0.2.8. The most recent
+published predecessor is 0.2.7: tag `f2c4d957` and the main integration merge
+`ce716ea9` (#119) carry the same released payload;
 its package identity is admitted too. Older supported identities remain
 admitted; exact revisions and payloads, not a version range, govern admission.
 See the [update guide](docs/install.md#update).
@@ -102,7 +101,7 @@ See the [update guide](docs/install.md#update).
 ```sh
 cd Shibumi-Shell
 git fetch --tags
-git checkout v0.2.7
+git checkout v0.2.8
 ./scripts/shibumi-suite update --dry-run
 ./scripts/shibumi-suite update --yes
 ./scripts/shibumi-suite status

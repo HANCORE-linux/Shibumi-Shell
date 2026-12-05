@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
+import "WeatherLocationModel.js" as WeatherLocationModel
 import qs.Commons as Commons
 import qs.Ui as Ui
 import "../hancore.shibumi.state/lib/presentation" as Presentation
@@ -22,8 +24,9 @@ Ui.BarWidget {
     && typeof bar.shell.serviceFor === "function"
     ? bar.shell.serviceFor("hancore.shibumi.state") : null
   readonly property string unitSetting: String(setting("unit", "") || "").toLowerCase()
-  readonly property bool useImperial: unitSetting === "imperial"
-    || (unitSetting !== "metric" && /^en[_-]US/.test(Qt.locale().name))
+  readonly property bool useImperial: WeatherLocationModel.shouldUseImperial(unitSetting,
+    Quickshell.env("LC_ALL") || Quickshell.env("LC_MEASUREMENT") || Quickshell.env("LANG") || Qt.locale().name,
+    weatherService ? (weatherService.configuredLocation || {}).country || weatherService.country : "")
   readonly property string temperature: weatherService
     ? (useImperial ? weatherService.tempF : weatherService.tempC) : ""
   readonly property string unitSuffix: useImperial ? "°F" : "°C"

@@ -15,7 +15,7 @@ Item {
   SuiteRuntime.HostShell { id: suiteShell; host: root.shell }
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.bluetooth"
-    implementationVersion: "0.2.7"
+    implementationVersion: "0.2.8"
     owner: root
     host: root.shell
     manifest: root.manifest

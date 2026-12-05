@@ -79,7 +79,7 @@ def main():
                 raise RuntimeError('weather panel control failed: ' + label)
             if diagnostic is None:
                 helper_calls = read_regular(root / 'location.log', 4096)
-                if helper_calls != b'--set|Berlin|52.52,13.405\n--clear\n':
+                if helper_calls != b'--set|Berlin|52.52,13.405|--country|DE\n--clear\n':
                     raise RuntimeError(
                         'weather panel helper calls changed: ' + repr(helper_calls))
             print('weather panel control passed:', label)

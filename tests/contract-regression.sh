@@ -190,9 +190,15 @@ rg -Fq 'implicitWidth: bar.vertical && validScreen ? bar.barSize : 0' \
 rg -Fq 'WlrLayershell.keyboardFocus: dragSession.editing' \
   hancore.shibumi.bar/core/BarPanel.qml \
   || fail "stable bar surface must own temporary edit focus"
-if [[ $(rg '^[[:space:]]*mask:' hancore.shibumi.bar/core/BarPanel.qml) != '  mask: Region { item: barSurfaceLoader }' ]] || rg -Uq '^  (width|height):|\bMouseArea[[:space:]]*\{' hancore.shibumi.bar/core/BarPanel.qml; then
+if [[ $(rg '^[[:space:]]*mask:' hancore.shibumi.bar/core/BarPanel.qml) != '  mask: underFullscreen && !dragSession.editing ? noInputRegion : stripInputRegion' ]] \
+    || ! rg -Uq '^  Region \{\n    id: stripInputRegion\n    item: barSurfaceLoader\n  \}$' hancore.shibumi.bar/core/BarPanel.qml \
+    || ! rg -Uq '^  Region \{\n    id: noInputRegion\n  \}$' hancore.shibumi.bar/core/BarPanel.qml \
+    || rg -Uq '^  (width|height):|\bMouseArea[[:space:]]*\{' hancore.shibumi.bar/core/BarPanel.qml; then
   fail "bar-local window retained a fullscreen mask or outside-click area"
 fi
+rg -Fq 'name === "fullscreen" || name === "activewindowv2" || name === "moveworkspacev2"' hancore.shibumi.bar/Bar.qml \
+  && rg -Fq 'Hyprland.refreshToplevels()' hancore.shibumi.bar/Bar.qml \
+  || fail "bar host does not refresh Hyprland toplevels on fullscreen events"
 for backdrop_contract in \
   'id: editBackdropLoader' \
   'active: dragSession.editing' \
@@ -1324,6 +1330,8 @@ QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qml \
   "$repo_root/tests/responsive-layout-regression.qml"
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qml \
   "$repo_root/tests/panel-routing-regression.qml"
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qml \
+  "$repo_root/tests/fullscreen-input-regression.qml"
 QT_QPA_PLATFORM=offscreen QT_QPA_PLATFORMTHEME='' \
   /usr/lib/qt6/bin/qmltestrunner \
   -input "$repo_root/tests/workspace-model-regression.qml"

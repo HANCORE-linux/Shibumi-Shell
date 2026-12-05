@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.2.8] - 2026-12-05
+
+Validated on Omarchy 4.6.0 (package 4.6.0-1, source v4.6.0 at 1b37ae97a; source contracts and isolated fixtures); forward reference 1b37ae97 (v4.6.0 itself).
+
+### Added
+
+- Bar: Omarchy 4.6's panel hotkeys Super+Ctrl+1…9 open the Shibumi panels of the right bar section by their position.
+
+### Fixed
+
+- Codex: limits update again on Omarchy 4.6; Shibumi's Codex wrapper no longer loops against Omarchy's new account dispatcher, which left the limits stale and cost CPU on every poll.
+- Lifecycle: returning to the Omarchy bar with deactivate or uninstall keeps the bar background setting; on Omarchy 4.6 an opaque bar could come back clear.
+- Bar: under a fullscreen window the hidden bar no longer takes the clicks at its screen edge, which happened after the shell restarted or the bar was shown again; the bar stays clickable while a special workspace is open over the fullscreen window, as in Omarchy 4.6 (#120, by @luciano-sparti).
+- Bar: the restart cover of Omarchy 4.6 waits until the Shibumi bar has drawn its first frame.
+- Weather: the panel saves the country of a picked location on Omarchy 4.6, and automatic units follow the location's country before the locale, as Omarchy does.
+- AI: the widget's percentage follows the fullest limit, and a model-specific limit counts only where the account has no limit of its own for the same period.
+- Health: runtime findings that Quickshell logs as `File.qml[line:column]` or with `qs://` paths are assigned to their owner; Omarchy's own binding-loop messages are listed under Omarchy instead of unassigned.
+- Lifecycle: install, update, repair and migration stop at once when no shell of the selected Omarchy tree is running, for example after `omarchy dev link` without a new login, instead of timing out.
+
+### Changed
+
+- Compatibility: host contracts are pinned to Omarchy 4.6.0 and Quickshell 0.3.2.r7.g2b4501a-15.
+
 ## [0.2.7] - 2026-11-30
 
 Validated on Omarchy 4.5.0 (package 4.5.0-3, source v4.5.0 at ac2690cd7; source contracts and isolated fixtures); forward reference 8e209b21.

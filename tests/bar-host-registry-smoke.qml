@@ -64,6 +64,34 @@ ShellRoot {
   }
 
   function verifyMutationAdmission() {
+    if (typeof hostBar.panelWidgetIdAt !== "function") return false
+    const savedSlots = hostBar.moduleSlots
+    const panel = {visible:true,opened:false,open:function(){this.opened=true},close:function(){this.opened=false}}
+    const slot = (id, edge, x, screen) => ({moduleName:id,hostFixedEdge:edge,screenName:screen,visible:true,width:20,height:20,activeItem:Object.assign({},panel),mapToItem:function(){return {x:x,y:0}}})
+    const first = slot("hancore.shibumi.control-center","start",10,"A"), second = slot("example.panel","start",50,"A")
+    hostBar.moduleSlots = [second,slot("hancore.shibumi.control-center","start",10,"B"),first,slot("center.panel","center",20,"A"),slot("right.panel","end",20,"A")]
+    if (hostBar.panelWidgetIdAt("left",1) !== first.moduleName || hostBar.panelWidgetIdAt("left",2) !== second.moduleName || hostBar.panelWidgetIdAt("left",3) !== "") return false
+    if (!hostBar.summonBarWidget(hostBar.panelWidgetIdAt("left",1),"A") || !first.activeItem.opened) return false
+    second.activeItem.visible = false
+    if (hostBar.panelWidgetIdAt("left",2) !== "" || hostBar.panelWidgetIdAt("left",0) !== "" || hostBar.panelWidgetIdAt("tray",1) !== "") return false
+    if (hostBar.panelWidgetIdAt("centerBegin",1) !== "center.panel" || hostBar.panelWidgetIdAt("right",1) !== "right.panel") return false
+    first.width = 0; if (hostBar.panelWidgetIdAt("left",1) !== "hancore.shibumi.control-center") return false
+    hostBar.moduleSlots = []
+    if (typeof hostBar.drawn !== "function" || hostBar.drawn()) return false
+    hostBar.moduleSlots = [first]; first.width = 20
+    const windows = Array.from(hostBar.resources).find(item => "instances" in item && "delegate" in item)
+    if (windows.instances.length !== 2 || hostBar.drawn()) fail("drawn must wait for two windows: " + windows.instances.length)
+    const [a, b] = windows.instances; if (!("presented" in a)) fail("bar window first-frame flag missing")
+    a.presented = true; if (hostBar.drawn()) fail("second window needs its first frame")
+    b.presented = true; if (!hostBar.drawn()) fail("presented windows not ready")
+    b.presented = false; b.visible = false; if (hostBar.drawn()) fail("valid not-yet-visible window released cover")
+    b.validScreen = false; if (!hostBar.drawn()) fail("invalid placeholder window blocked cover")
+    a.validScreen = false; hostBar.moduleSlots = []; if (hostBar.drawn()) fail("no countable windows bypassed the slot rule"); a.validScreen = true; hostBar.moduleSlots = [first]
+    hostBar.barToggledOff = true; hostBar.moduleSlots = []; if (!hostBar.drawn()) fail("hidden bar blocked cover"); hostBar.barToggledOff = false; hostBar.moduleSlots = [first]; windows.model = []
+    if (!hostBar.drawn()) return false
+    first.width = 0; if (hostBar.drawn()) return false
+    first.width = 20; first.visible = false; if (hostBar.drawn()) return false
+    hostBar.moduleSlots = savedSlots
     const originalLayout = JSON.parse(JSON.stringify(hostBar.layoutConfig))
     const originalShell = JSON.parse(JSON.stringify(fakeShell.shellConfig))
     const configuredLayout = JSON.parse(JSON.stringify(originalLayout))
@@ -727,6 +755,7 @@ ShellRoot {
       shibumi: stateService.config
     })
     outputWindowsEnabled: false
+    Component.onCompleted: Array.from(resources).find(item => "instances" in item && "delegate" in item).model = [{name:"A"}, {name:"B"}]
   }
 
   Loader {

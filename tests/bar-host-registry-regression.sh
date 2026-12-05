@@ -291,6 +291,8 @@ python3 - "$repo_root" "$tmpdir" <<'PY'
 import sys
 from pathlib import Path
 repo, target = map(Path, sys.argv[1:])
+window = target / 'hancore.shibumi.bar/core/BarPanel.qml'
+window.write_text(window.read_text().replace('  required property var bar', '\n'.join(line for line in (repo / 'hancore.shibumi.bar/core/BarPanel.qml').read_text().splitlines() if 'property bool presented:' in line) + '\n  required property var bar'))
 panel = (repo / 'hancore.shibumi.control-center/ControlCenterPanel.qml').read_text()
 owner = (repo / 'hancore.shibumi.control-center/BarWidget.qml').read_text()
 owner_methods = owner[owner.index('  readonly property var nativeSections:'):owner.index('  readonly property var tokens:')]
