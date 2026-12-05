@@ -2896,8 +2896,10 @@ class SuiteLifecycleTests(unittest.TestCase):
                 self.paths.config_file.read_text(encoding="utf-8")
             )
             if preference is absent:
+                current["bar"].pop("background", None)
                 current["bar"].pop("transparent", None)
             else:
+                current["bar"]["background"] = "none" if preference else "solid"
                 current["bar"]["transparent"] = preference
             atomic_write(self.paths.config_file, encode_config(current))
 
@@ -2910,7 +2912,9 @@ class SuiteLifecycleTests(unittest.TestCase):
             inactive = json.loads(
                 self.paths.config_file.read_text(encoding="utf-8")
             )
+            self.assertEqual(inactive["bar"].get("background"), current["bar"].get("background"))
             if preference is absent:
+                self.assertNotIn("background", inactive["bar"])
                 self.assertNotIn("transparent", inactive["bar"])
             else:
                 self.assertIs(inactive["bar"]["transparent"], preference)
@@ -2953,6 +2957,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         ):
             base = json.loads(self.defaults.read_text(encoding="utf-8"))
             base["bar"]["transparent"] = snapshot
+            base["bar"]["background"] = "solid"
             atomic_write(self.paths.config_file, encode_config(base))
             self.install()
 
@@ -2960,8 +2965,10 @@ class SuiteLifecycleTests(unittest.TestCase):
                 self.paths.config_file.read_text(encoding="utf-8")
             )
             if preference is absent:
+                current["bar"].pop("background", None)
                 current["bar"].pop("transparent", None)
             else:
+                current["bar"]["background"] = "none" if preference else "solid"
                 current["bar"]["transparent"] = preference
             atomic_write(self.paths.config_file, encode_config(current))
 
@@ -2974,7 +2981,9 @@ class SuiteLifecycleTests(unittest.TestCase):
             uninstalled = json.loads(
                 self.paths.config_file.read_text(encoding="utf-8")
             )
+            self.assertEqual(uninstalled["bar"].get("background"), current["bar"].get("background"))
             if preference is absent:
+                self.assertNotIn("background", uninstalled["bar"])
                 self.assertNotIn("transparent", uninstalled["bar"])
             else:
                 self.assertIs(uninstalled["bar"]["transparent"], preference)

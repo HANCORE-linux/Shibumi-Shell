@@ -752,12 +752,11 @@ def command_migrate(
         desired = desired_for(current)
         previous_bar = previous_bar_for_state(legacy_state, defaults, suite)
         current_bar = current.get("bar")
-        if isinstance(current_bar, dict) and "transparent" in current_bar:
-            previous_bar["transparent"] = copy.deepcopy(
-                current_bar["transparent"]
-            )
-        else:
-            previous_bar.pop("transparent", None)
+        for key in ("transparent", "background"):
+            if isinstance(current_bar, dict) and key in current_bar:
+                previous_bar[key] = copy.deepcopy(current_bar[key])
+            else:
+                previous_bar.pop(key, None)
         desired_state = make_install_state(
             suite,
             list(profile.install),
