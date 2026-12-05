@@ -2064,11 +2064,11 @@
     },
     {
       "id": "source-0.2.8",
-      "payloadDigest": "d8bfcdf4f5031020c97d55691e85e34eb6b016c6bdb9c78562f63391d554b2db",
+      "payloadDigest": "6a14d0c08e21cbb3144400350bbc0226915c9a71eddc99f9e4ee28fb537dad70",
       "pluginDigests": {
         "hancore.shibumi.ai": "30d244f397583a19e8d7a6745c422070f3f8fd1f5e6cd1b712303fc98f7d7392",
         "hancore.shibumi.audio": "d851ad07316eb0cfbafbc81dc8b0951381ac966566057123137e1c1e80826ac6",
-        "hancore.shibumi.bar": "d145c3f3003dcbe79315cd20d156fc3eb9ef09b8a7b1aca4c0a879b1fb1f6c8e",
+        "hancore.shibumi.bar": "986ceebedd4c43dd610c5dc019ca3896e3398e619bbfa063ed1725c22913151c",
         "hancore.shibumi.battery": "3c634ecdc92ee49c474f5718fcccadf5af6260d022b27cd38344432a8d0aa639",
         "hancore.shibumi.bluetooth": "431f79d0b6dd028acb40a5b7af22cc157c09502525f82bad7d706f24b78a5683",
         "hancore.shibumi.brightness": "740ec31613b13685e1a62693ecabeb7356057941a86392e9b287df8547089ce5",
@@ -2119,7 +2119,7 @@
       ],
       "settingsStorageVersion": 1,
       "sourceRevisions": [
-        "576f0cedd26b2696d0283592bead068329394810"
+        "25c617885d5c19a6dcbfa39af0dc445aa0a12fcd"
       ],
       "suiteVersion": "0.2.7"
     }
