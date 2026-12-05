@@ -1567,7 +1567,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual(self.runtime.events, [])
 
     def test_unbumped_candidate_is_not_a_published_package(self) -> None:
-        packaged_suite = self.packaged_suite(source_revision="9598c3d8f1d93f1bad733aa8bc3657fa08e25f8c")
+        packaged_suite = self.packaged_suite(source_revision="576f0cedd26b2696d0283592bead068329394810")
         with self.assertRaisesRegex(AdmissionError, "exact declared revision identity"):
             require_current_payload_identity(packaged_suite)
 
@@ -1915,6 +1915,8 @@ class SuiteLifecycleTests(unittest.TestCase):
             source_revision = "f944f9ab60b93d01ea1dce32ab14516a7c577f69"
         if source_revision is None and version == "0.2.6":
             source_revision = "67071fb557258d02a8dee4680790be20a238e8c7"
+        if source_revision is None and version == "0.2.7":
+            source_revision = "f2c4d9571ffc64af07d2b64fcc83f74ca6dd48b9"
         suite_contract_path = self.source / "contracts/plugin-suite-v1.json"
         suite_contract = json.loads(suite_contract_path.read_text(encoding="utf-8"))
         plugin_ids = [item["id"] for item in suite_contract["plugins"]]
