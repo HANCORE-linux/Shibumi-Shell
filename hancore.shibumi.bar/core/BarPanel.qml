@@ -8,6 +8,11 @@ PanelWindow {
   id: barWindow
 
   required property var bar
+  property bool presented: false
+  Connections {
+    target: !barWindow.presented && barWindow.visible ? barSurfaceLoader.Window.window : null
+    function onFrameSwapped() { barWindow.presented = true }
+  }
   readonly property bool validScreen: screen !== null
     && screen.name !== ""
     && screen.width > 0

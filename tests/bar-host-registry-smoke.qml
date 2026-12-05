@@ -79,6 +79,13 @@ ShellRoot {
     hostBar.moduleSlots = []
     if (typeof hostBar.drawn !== "function" || hostBar.drawn()) return false
     hostBar.moduleSlots = [first]; first.width = 20
+    const windows = Array.from(hostBar.resources).find(item => "instances" in item && "delegate" in item)
+    if (windows.instances.length !== 2 || hostBar.drawn()) fail("drawn must wait for two windows: " + windows.instances.length)
+    const [a, b] = windows.instances; if (!("presented" in a)) fail("bar window first-frame flag missing")
+    a.presented = true; if (hostBar.drawn()) fail("second window needs its first frame")
+    b.presented = true; if (!hostBar.drawn()) fail("presented windows not ready")
+    b.presented = false; b.visible = false; if (!hostBar.drawn()) fail("non-shown window blocked cover")
+    hostBar.barToggledOff = true; hostBar.moduleSlots = []; if (!hostBar.drawn()) fail("hidden bar blocked cover"); hostBar.barToggledOff = false; hostBar.moduleSlots = [first]; windows.model = []
     if (!hostBar.drawn()) return false
     first.width = 0; if (hostBar.drawn()) return false
     first.width = 20; first.visible = false; if (hostBar.drawn()) return false
@@ -746,6 +753,7 @@ ShellRoot {
       shibumi: stateService.config
     })
     outputWindowsEnabled: false
+    Component.onCompleted: Array.from(resources).find(item => "instances" in item && "delegate" in item).model = [{name:"A"}, {name:"B"}]
   }
 
   Loader {
