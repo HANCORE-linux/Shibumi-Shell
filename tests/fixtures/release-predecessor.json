@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "version": "0.2.6",
-  "tag": "v0.2.6",
-  "revision": "67071fb557258d02a8dee4680790be20a238e8c7",
-  "payloadDigest": "027607e1a1345a547a95d87285b11be2329c33dbad3d8cabf9f3a6094b64e469",
-  "releaseId": 462234984,
-  "releaseUrl": "https://github.com/HANCORE-linux/Shibumi-Shell/releases/tag/v0.2.6",
-  "publishedAt": "2026-11-29T09:37:33Z",
+  "version": "0.2.7",
+  "tag": "v0.2.7",
+  "revision": "f2c4d9571ffc64af07d2b64fcc83f74ca6dd48b9",
+  "payloadDigest": "e4914a53eef6b3fd9e6ae4c3ca05ad486946e93448e7a369760ab47c7c771a46",
+  "releaseId": 464073398,
+  "releaseUrl": "https://github.com/HANCORE-linux/Shibumi-Shell/releases/tag/v0.2.7",
+  "publishedAt": "2026-11-30T23:30:03Z",
   "prerelease": false
 }
