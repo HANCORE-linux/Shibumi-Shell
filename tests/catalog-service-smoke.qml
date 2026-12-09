@@ -31,7 +31,7 @@ Scope {
     property var barConfig: ({})
   }
   QtObject { id: barOwner; property string pluginId: "hancore.shibumi.bar"; property bool visibilityIpcReady: true; property var barConfig: ({id: pluginId}) }
-  SuiteRuntime.Provider { pluginId: barOwner.pluginId; implementationVersion: "0.2.8"; owner: barOwner; host: barOwner; manifest: ({id: barOwner.pluginId, version: "0.2.8", kinds: ["bar"]}) }
+  SuiteRuntime.Provider { pluginId: barOwner.pluginId; implementationVersion: "0.2.9"; owner: barOwner; host: barOwner; manifest: ({id: barOwner.pluginId, version: "0.2.9", kinds: ["bar"]}) }
   QtObject { id: widgetRegistry; property int revision: 0 }
   QtObject { id: incomplete }
   QtObject {
@@ -65,7 +65,7 @@ Scope {
     }
   }
   function manifest(valid) {
-    return {id: "hancore.shibumi.control-center", version: valid ? "0.2.8" : "invalid",
+    return {id: "hancore.shibumi.control-center", version: valid ? "0.2.9" : "invalid",
       kinds: ["service", "bar-widget"]}
   }
   function changedCatalogOutput() {
