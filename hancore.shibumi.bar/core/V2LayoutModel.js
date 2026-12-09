@@ -182,9 +182,6 @@ function normalizedPluginSpecs(value) {
       region: Regions.indexOf(region) >= 0 ? region : "right"
     })
   }
-  result.sort(function(left, right) {
-    return left.pluginId.localeCompare(right.pluginId)
-  })
   return result
 }
 
@@ -303,6 +300,16 @@ function reconcilePluginGroups(value, specsValue, followRegionsValue) {
     }
     if (!placed) unplaced.push(spec.pluginId)
     else result = placed
+  }
+  // Background reconciliation follows native order, not a competing saved order.
+  if (followRegions) for (var r = 0; r < Regions.length; r++) {
+    var region = Regions[r]
+    var ordered = specs.map(function(spec) { return dynamicGroupId(spec.pluginId) })
+      .filter(function(id) { return result[region].indexOf(id) >= 0 })
+    var nextIndex = 0
+    result[region] = result[region].map(function(id) {
+      return isDynamicGroupId(id) ? ordered[nextIndex++] : id
+    })
   }
   // A full region must not silently publish a partially placed V2 layout.
   if (unplaced.length > 0) return { layout: result, unplaced: unplaced }

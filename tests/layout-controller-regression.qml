@@ -471,7 +471,7 @@ Window {
         || fakeBar.transitionRequests !== requestsBeforeV2 + 2
         || !same(controller.unplacedPluginIdsFor(v2MixedSpecs),
           ["custom.blocked"])
-        || controller.v2Slots.left[0] !== "G:custom.move"
+        || controller.v2Slots.left[12] !== "G:custom.move"
         || controller.v2Slots.right[10] !== "G1")
       fail("confirmed V2 partial plan lost its swap or capacity remainder")
     fakeStateService.config = v2Baseline
