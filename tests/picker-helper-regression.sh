@@ -112,7 +112,19 @@ stale_thumb=$(printf '%s\n' "$wallpaper_rows" | head -1 | cut -f2)
 rm -- "$stale_thumb"; mkdir "$stale_thumb.lock"
 timeout 2 "$helper" warm wallpaper 10 "${wallpaper_sources[0]}" >/dev/null || fail "stale thumbnail lock takeover waited"
 [[ -s $stale_thumb && ! -d $stale_thumb.lock ]] || fail "stale thumbnail lock was not reclaimed"
+unset OMASNAP_SCREENSHOT_DIR OMARCHY_SCREENSHOT_DIR
+mkdir -p "$HOME/Pictures/Screenshots"
+cp "$HOME/Pictures"/screenshot-*.png "$HOME/Pictures/Screenshots/"
+printf '#!/bin/sh\nexit 0\n' >"$tmp/bin/omasnap"; chmod +x "$tmp/bin/omasnap"
 screenshot_rows=$($helper scan screenshots "$omarchy_path")
+[[ $(printf '%s\n' "$screenshot_rows" | cut -f4) == "$HOME/Pictures/Screenshots" ]] \
+  || fail "default screenshot root: $(printf '%s\n' "$screenshot_rows" | cut -f4) (expected Pictures/Screenshots)"
+[[ $(OMARCHY_SCREENSHOT_DIR="$HOME/Pictures" "$helper" scan screenshots "$omarchy_path" | cut -f4) == "$HOME/Pictures" ]] || fail "legacy screenshot override"
+[[ $(OMASNAP_SCREENSHOT_DIR="$HOME/Pictures" OMARCHY_SCREENSHOT_DIR="$tmp/missing" "$helper" scan screenshots "$omarchy_path" | cut -f4) == "$HOME/Pictures" ]] || fail "Omasnap override precedence"
+[[ -z $(OMASNAP_SCREENSHOT_DIR="$tmp/missing" "$helper" scan screenshots "$omarchy_path") && ! -e $tmp/missing ]] || fail "missing screenshot root fallback"
+mkdir "$tmp/legacy-bin"; for tool in bash mkdir flock rm mktemp find sort head cut readlink stat sha256sum mv cat awk; do ln -s "$(command -v "$tool")" "$tmp/legacy-bin/$tool"; done
+[[ $(PATH="$tmp/legacy-bin" "$helper" scan screenshots "$omarchy_path" | cut -f4) == "$HOME/Pictures" ]] || fail "pre-Omasnap screenshot fallback"
+[[ $(env -u XDG_PICTURES_DIR XDG_CONFIG_HOME="$tmp/no-config" "$helper" scan screenshots "$omarchy_path" | cut -f4) == "$HOME/Pictures/Screenshots" ]] || fail "unconfigured pictures fallback"
 [[ $(printf '%s\n' "$screenshot_rows" | wc -l) -eq 1 ]] \
   || fail "screenshot scan contract"
 
