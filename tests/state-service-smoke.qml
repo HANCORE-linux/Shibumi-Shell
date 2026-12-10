@@ -55,7 +55,7 @@ ShellRoot {
     id: state
     omarchyPath: Quickshell.env("OMARCHY_PATH")
     shell: fakeShell
-    manifest: ({id: "hancore.shibumi.state", version: "0.2.8", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.state", version: "0.2.9", kinds: ["service"]})
   }
   Component.onCompleted: steps = [
     function() {

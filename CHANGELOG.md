@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.9] - 2026-12-09
+
+Validated on Omarchy 4.6.0 (package 4.6.0-1, source v4.6.0 at 1b37ae97a; source contracts and isolated fixtures); forward reference 1b37ae97 (v4.6.0 itself).
+
+### Fixed
+
+- Bar: the V2 bar styles keep the order of third-party widgets in the bar layout; with a widget that moves itself to the end of its section, such as Power Menu, Shibumi rewrote `shell.json` in a loop and kept the shell busy (#122, by @lucasthalesmaxi-hub).
+- Screenshot picker: opens the folder Omasnap saves to: `OMASNAP_SCREENSHOT_DIR`, then `OMARCHY_SCREENSHOT_DIR`, then the Screenshots folder in Pictures; on hosts without Omasnap it keeps the Pictures folder (#123, by @ShadowFrost05).
+
 ## [0.2.8] - 2026-12-05
 
 Validated on Omarchy 4.6.0 (package 4.6.0-1, source v4.6.0 at 1b37ae97a; source contracts and isolated fixtures); forward reference 1b37ae97 (v4.6.0 itself).

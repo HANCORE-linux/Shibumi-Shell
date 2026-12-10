@@ -222,6 +222,30 @@ Scope {
   }
   property var cases: [
     function() {
+      const ids = ["blackcode.power-menu", "crmne.hyprmoncfg", "davefano.trackpad-plus"]
+      if (!step) {
+        state.mode = "sync"; native.mode = "inline"
+        const slots = Layout.defaultLayout(); slots.right.splice(10, 2, "G:" + ids[0], "G:" + ids[1])
+        state.config = Object.assign({}, state.config, {v2Layout: slots})
+        native.actual = Object.assign({}, initialBar(), {layout: {left: [], center: [],
+          right: ids.map(id => ({id: id, opaque: {keep: id}}))}})
+      }
+      if (transition.busy) return false
+      if (step === 6) {
+        console.log("issue122 bar.layout writes:", native.calls)
+        check(native.calls === 0, "third-party second writer caused repeated bar.layout writes: " + native.calls)
+        return true
+      }
+      // Model Power Menu's pinned placement: move its ID to the section end.
+      const actual = Model.copy(native.actual), entries = actual.layout.right
+      entries.push(entries.splice(entries.findIndex(entry => entry.id === ids[0]), 1)[0])
+      native.actual = actual; native.observed = Model.copy(actual)
+      const plan = Layout.reconcilePluginGroups(state.config.v2Layout,
+        entries.map(entry => ({pluginId: entry.id, region: "right"})), true)
+      check(plan && plan.unplaced.length === 0 && controller.persistV2Layout(plan.layout), "second-writer reconcile refused")
+      step++; return false
+    },
+    function() {
       if (!step) { check(start(), "request refused"); step++; return false }
       if (step === 1) {
         check(native.calls === 0 && transition.busy, "native ran before State settlement")

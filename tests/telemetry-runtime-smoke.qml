@@ -22,7 +22,7 @@ ShellRoot {
     Qt.exit(1)
     throw new Error(message)
   }
-  function manifest(id) { return {id: id, version: "0.2.8", kinds: ["service"]} }
+  function manifest(id) { return {id: id, version: "0.2.9", kinds: ["service"]} }
   component ScopedHost: QtObject {
     property string pluginId: ""
     function serviceFor(id) { root.check(false, "raw scoped lookup: " + id); return null }
@@ -43,7 +43,7 @@ ShellRoot {
   }
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.state"
-    implementationVersion: "0.2.8"
+    implementationVersion: "0.2.9"
     host: stateHost
     owner: state
     manifest: root.manifest("hancore.shibumi.state")

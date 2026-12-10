@@ -190,9 +190,13 @@ media_root() {
     [[ -n $value ]] || value=$(xdg-user-dir VIDEOS 2>/dev/null || true)
     [[ -n $value && $value != "$HOME" ]] || value=$HOME/Videos
   else
-    value=${OMARCHY_SCREENSHOT_DIR:-${XDG_PICTURES_DIR:-}}
+    value=${XDG_PICTURES_DIR:-}
     [[ -n $value ]] || value=$(xdg-user-dir PICTURES 2>/dev/null || true)
     [[ -n $value && $value != "$HOME" ]] || value=$HOME/Pictures
+    if command -v omasnap >/dev/null 2>&1; then
+      value=${value%/}/Screenshots
+    fi
+    value=${OMASNAP_SCREENSHOT_DIR:-${OMARCHY_SCREENSHOT_DIR:-$value}}
   fi
   printf '%s' "$value"
 }

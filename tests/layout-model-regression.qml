@@ -219,7 +219,7 @@ QtObject {
     if (!v2Mixed || !V2LayoutModel.valid(v2Mixed.layout)
         || v2Mixed.unplaced.length !== 1
         || v2Mixed.unplaced[0] !== "custom.blocked"
-        || v2Mixed.layout.left[0] !== "G:custom.move"
+        || v2Mixed.layout.left[12] !== "G:custom.move"
         || v2Mixed.layout.right[10] !== "G1")
       fail("V2 full-region swap was lost beside an unplaced candidate")
 

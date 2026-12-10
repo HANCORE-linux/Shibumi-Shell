@@ -1412,6 +1412,8 @@ ShellRoot {
         return root.fail("V2 generic third-party region restoration")
       hostBar.layoutConfig = JSON.parse(JSON.stringify(
         fakeShell.shellConfig.bar.layout))
+      if (hostBar.layoutController.groupLocation("G:example.plain").index < hostBar.layoutController.groupLocation("G:example.inline-state").index
+          && !hostBar.layoutController.swapGroups("G:example.plain", "G:example.inline-state")) return root.fail("V2 explicit drag precondition")
       const dynamicV2Group = hostBar.layoutController.groupLocation(
         "G:example.inline-state")
       const secondDynamicV2Group = hostBar.layoutController.groupLocation(
