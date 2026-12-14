@@ -192,6 +192,13 @@ class LifecycleAdmissionTests(unittest.TestCase):
                         fixture.install()
                         self.assertEqual(preflight_lifecycle_state(fixture.paths, successor),
                                          "fixture-current" if identity["id"] == "current-release" else identity["id"])
+                        if identity["id"] == "current-release":
+                            for reader in (fixture.suite, successor):
+                                output = io.StringIO()
+                                with redirect_stdout(output):
+                                    self.assertEqual(command_status_with_admission(reader, fixture.paths), 0)
+                                self.assertNotIn("Configuration drift", output.getvalue())
+                                self.assertNotIn("Repair with:", output.getvalue())
                         config = json.loads(fixture.paths.config_file.read_text())
                         config["bar"]["layout"]["left"].reverse()
                         expected = copy.deepcopy(config["bar"]["layout"])

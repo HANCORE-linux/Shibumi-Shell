@@ -1577,6 +1577,8 @@ def command_status(suite: Suite, paths: RuntimePaths) -> int:
                 suite,
                 profile_id,
                 str(state.get("activeBar") or "hancore.shibumi.bar"),
+                set(state["plugins"]) - set(suite.retired_plugins),
+                state.get("activation"),
             )
         )
         if drift:
