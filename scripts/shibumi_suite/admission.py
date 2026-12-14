@@ -1828,8 +1828,10 @@ def preflight_lifecycle_state(
     public_transactions = [
         item for item in transactions if item["kind"] == "public"
     ]
+    # A durable "committing" journal permits roll-forward, not status against
+    # the still-unpublished install state. Only "committed" is cleanup-only.
     if not allow_pending_recovery and any(
-        item["journal"]["phase"] not in COMMIT_PHASES for item in public_transactions
+        item["journal"]["phase"] != "committed" for item in public_transactions
     ):
         raise AdmissionError(
             "an admitted interrupted transaction requires recovery before status; "

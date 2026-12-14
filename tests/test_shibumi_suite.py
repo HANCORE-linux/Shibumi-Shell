@@ -56,6 +56,7 @@ from shibumi_suite.cli import (  # noqa: E402
     command_migrate,
     command_repair,
     command_status,
+    command_status_with_admission,
     command_uninstall,
     command_update,
     load_install_state,
@@ -4625,6 +4626,11 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.close_transaction_descriptors(transaction)
 
     def test_post_durable_committing_error_preserves_roll_forward(self) -> None:
+        self.suite.revision = Mock(return_value="f" * 40)
+        contract_path = self.source / "contracts/lifecycle-predecessors-v1.json"
+        contract = json.loads(contract_path.read_text())
+        contract["states"].append(supported_install_identities(self.suite)[-1])
+        contract_path.write_text(json.dumps(contract))
         self.install()
         plugin_id = "hancore.shibumi.memory"
         target_file = self.paths.plugin_dir / plugin_id / "BarWidget.qml"
@@ -4636,6 +4642,7 @@ class SuiteLifecycleTests(unittest.TestCase):
             encoding="utf-8",
         )
         suite = Suite.load(self.source)
+        suite.revision = Mock(return_value="e" * 40)
         expected_payload = source_file.read_bytes()
         install_state_before = (
             self.paths.state_dir / "install.json"
@@ -4699,6 +4706,11 @@ class SuiteLifecycleTests(unittest.TestCase):
             (self.paths.state_dir / "install.json").read_bytes(),
             install_state_before,
         )
+        before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        with redirect_stderr(io.StringIO()) as status:
+            self.assertEqual(command_status_with_admission(suite, self.paths), 1)
+        self.assertIn("an admitted interrupted transaction requires recovery before status", status.getvalue())
+        self.assertEqual(before, {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()})
 
         self.assertEqual(
             recover_transactions(self.paths, self.runtime), 1
