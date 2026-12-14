@@ -1078,6 +1078,26 @@ class ContinuityManagerTests(unittest.TestCase):
             runtime_paths["config"].write_text(json.dumps(config))
             self.assertEqual(self.module["current_config"](runtime_paths), config)
 
+    def test_switch_uses_settings_saved_during_stop(self) -> None:
+        paths = dict(config=self.root / "shell.json", defaults=self.root / "defaults.json",
+                     state=self.root / "state", lock=self.root / "switch.lock")
+        paths["state"].mkdir()
+        paths["defaults"].write_text(json.dumps(self.defaults))
+        (paths["state"] / "install.json").write_text(json.dumps(self.state))
+        def save_during_stop(_paths):
+            config = json.loads(paths["config"].read_text())
+            settings(config)["lateSetting"] = {"city": "Malmö", "serial": target}
+            config["foreignLateSetting"] = [False, target]
+            paths["config"].write_text(json.dumps(config))
+        for target in ("omarchy", "v1", "v2"):
+            paths["config"].write_text(json.dumps(self.active))
+            with patch.dict(self.module["perform"].__globals__, paths=lambda: paths,
+                            stop_shell=save_during_stop, reload_shell=Mock(), verify=Mock(), plugin_snapshot=Mock(return_value={})):
+                self.assertEqual(self.module["perform"](target), 0)
+            result = json.loads(paths["config"].read_text())
+            self.assertEqual(settings(result).get("lateSetting"), {"city": "Malmö", "serial": target})
+            self.assertEqual(result["foreignLateSetting"], [False, target])
+
     def test_variant_round_trip_changes_only_shell_style(self) -> None:
         original = copy.deepcopy(self.active)
         settings(original)["presentation"] = {

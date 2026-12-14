@@ -1137,7 +1137,7 @@ def perform(target: str) -> int:
                 runtime_target, defaults, state
             )
             center_anchors[runtime_target] = target_center_anchor
-        desired = (
+        desired_for = lambda current: (
             activate_config(current, state, target_layout)
             if runtime_target == "shibumi"
             else deactivate_config(
@@ -1148,7 +1148,7 @@ def perform(target: str) -> int:
                 target_center_anchor,
             )
         )
-        desired = apply_shibumi_variant(desired, target)
+        desired = apply_shibumi_variant(desired_for(current), target)
         desired_state = copy.deepcopy(state)
         desired_activation = desired_state["activation"]
         desired_activation["mode"] = (
@@ -1184,6 +1184,8 @@ def perform(target: str) -> int:
         try:
             write_status(runtime_paths, target, "snapshot")
             stop_shell(runtime_paths)
+            # Keep the transaction's rollback snapshot; merge settings from the drained document.
+            desired = apply_shibumi_variant(desired_for(current_config(runtime_paths)), target)
             atomic_write(config_path, encode(desired))
             atomic_write(state_path, encode(desired_state))
             write_status(runtime_paths, target, "apply")
