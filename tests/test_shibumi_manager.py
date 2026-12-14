@@ -1337,6 +1337,10 @@ class ContinuityManagerTests(unittest.TestCase):
         globals_map["verify"] = reject
         try:
             with patch.dict("os.environ", environment, clear=False):
+                with patch.dict(globals_map, write_status=Mock(side_effect=KeyboardInterrupt)):
+                    with self.assertRaises(KeyboardInterrupt):
+                        self.module["perform"]("omarchy")
+                self.assertTrue((state_dir / "switch-transaction").is_dir())
                 with self.assertRaisesRegex(
                     self.module["ManagerError"], "injected verification failure"
                 ):
@@ -1684,8 +1688,11 @@ class ContinuityManagerTests(unittest.TestCase):
                 globals_map["reload_shell"] = reload_shell
                 try:
                     with patch.dict("os.environ", environment, clear=False):
-                        with self.assertRaises(self.module["ManagerError"]):
+                        with self.assertRaises(self.module["ManagerError"]) as refused:
                             self.module["recover"]()
+                        with self.assertRaises(self.module["ManagerError"]) as switched:
+                            self.module["perform"]("omarchy")
+                        self.assertEqual(str(switched.exception), str(refused.exception))
                 finally:
                     globals_map["reload_shell"] = original_reload
                     globals_map["stop_shell"] = original_stop

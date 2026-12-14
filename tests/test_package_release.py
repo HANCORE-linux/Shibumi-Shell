@@ -426,7 +426,14 @@ class PackageReleaseTests(unittest.TestCase):
                     digest.update(b"\0")
                 self.assertEqual(digest.hexdigest(), state["payloadDigest"])
 
-        suite = Suite.load(ROOT)
+        # The published package pin binds its archive, not an unbumped candidate.
+        published = tempfile.TemporaryDirectory(prefix="shibumi-published-0.2.9-")
+        self.addCleanup(published.cleanup)
+        archive = subprocess.check_output(["git", "--no-replace-objects", "-C", str(ROOT), "archive",
+            "46619f6a5f119cd6d431e34fdc1e25f1d3bc0e53", "--", "contracts/plugin-suite-v1.json", *Suite.load(ROOT).plugins])
+        with tarfile.open(fileobj=io.BytesIO(archive)) as stream:
+            stream.extractall(published.name, filter="data")
+        suite = Suite.load(Path(published.name))
         current_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         current_id = "public-0.2.9"
         self.assertEqual(states[current_id]["suiteVersion"], current_version)

@@ -1918,6 +1918,8 @@ class SuiteLifecycleTests(unittest.TestCase):
             source_revision = "67071fb557258d02a8dee4680790be20a238e8c7"
         if source_revision is None and version == "0.2.7":
             source_revision = "f2c4d9571ffc64af07d2b64fcc83f74ca6dd48b9"
+        if source_revision is None and version == "0.2.9":
+            source_revision = "46619f6a5f119cd6d431e34fdc1e25f1d3bc0e53"
         suite_contract_path = self.source / "contracts/plugin-suite-v1.json"
         suite_contract = json.loads(suite_contract_path.read_text(encoding="utf-8"))
         plugin_ids = [item["id"] for item in suite_contract["plugins"]]
