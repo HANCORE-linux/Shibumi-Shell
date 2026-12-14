@@ -492,7 +492,7 @@ def remove_suite(
     keep_settings: bool,
     preserve_ids: set[str] | None = None,
     restore_bar: dict[str, Any] | None = None,
-    *, retain_layout: bool = False,
+    *, retain_layout: bool = False, restore_empty: bool = False,
 ) -> dict[str, Any]:
     retained_layout(config)  # Refuse malformed/colliding lifecycle metadata.
     result = _normalize(config)
@@ -528,7 +528,9 @@ def remove_suite(
     if retained_entry is not None and not any(
             entry_id(entry) == STATE_PLUGIN_ID for entry in result["plugins"]):
         result["plugins"].append(retained_entry)
-    if result["bar"].get("id") == active_bar and restore_bar is not None:
+    if restore_bar is not None and (result["bar"].get("id") == active_bar or
+            restore_empty and not any(entry_id(entry) for region in native_sections(result["bar"]["layout"])
+                                      if region != "tray" for entry in result["bar"]["layout"][region])):
         restored = _object(restore_bar)
         restored_layout = _object(restored.get("layout"))
         filtered_layout = result["bar"]["layout"]

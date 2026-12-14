@@ -1346,11 +1346,9 @@ def command_uninstall(
                 default_center_anchor(defaults),
                 args.keep_settings,
                 retain_layout=args.keep_settings,
+                restore_empty=True,
                 restore_bar=(
                     previous_bar_for_state(state, defaults, suite, continuity=False)
-                    if str(state.get("activation", {}).get("mode") or "managed")
-                    == "managed"
-                    else None
                 ),
             ),
             retired_plugin_ids,

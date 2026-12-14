@@ -2843,6 +2843,31 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.install()
         self.assertEqual([path.name for path in (self.paths.state_dir / "backups").glob("*") if path.is_dir() and not any(path.iterdir())], [])
 
+    def test_uninstall_restores_only_empty_external_layouts(self) -> None:
+        for mode, stock, previous in ((m, s, p) for m in ("keep", "reset") for s in (False, True) for p in (False, True)):
+            with self.subTest(mode=mode, stock=stock, previous=previous):
+                atomic_write(self.paths.config_file, self.defaults.read_bytes())
+                self.install()
+                state_path = self.paths.state_dir / "install.json"
+                state = json.loads(state_path.read_text())
+                state["previousBar"] = dict(state["previousBar"], position="bottom") if previous else {}
+                state_path.write_text(json.dumps(state))
+                config = json.loads(self.paths.config_file.read_text())
+                for region in ("left", "center", "right"):
+                    config["bar"]["layout"][region] = [e for e in config["bar"]["layout"][region] if entry_id(e) in self.suite.plugins]
+                if stock:
+                    config["bar"]["layout"]["left"].append({"id": "omarchy.clock", "custom": 7})
+                if mode == "reset":
+                    config["bar"].pop("id")
+                atomic_write(self.paths.config_file, encode_config(config))
+                if mode == "keep":
+                    command_deactivate(self.args(keep_layout=True), self.suite, self.paths, self.runtime)
+                self.assertEqual(command_uninstall(self.args(), self.suite, self.paths, self.runtime), 0)
+                bar = json.loads(self.paths.config_file.read_text())["bar"]
+                expected = {"left": [{"id": "omarchy.clock", "custom": 7}], "center": [], "right": []} if stock else json.loads(self.defaults.read_text())["bar"]["layout"]
+                self.assertEqual(bar["layout"], expected)
+                self.assertEqual(bar["position"], "bottom" if previous and not stock else "top")
+
     def test_uninstall_uses_full_restart_instead_of_hot_reload(self) -> None:
         self.install()
         reloads_before = self.runtime.reloads
