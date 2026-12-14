@@ -2360,6 +2360,34 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertNotIn("sourceRoot", state)
         self.assertEqual(state["payloadRoot"], str(self.source.resolve()))
 
+    def test_identical_update_is_read_only_even_when_locked(self) -> None:
+        self.install()
+        command_update(self.args(), self.suite, self.paths, self.runtime)
+        before, activity = self.managed_state_snapshot(), self.runtime_activity_snapshot()
+        checks = self.runtime.session_lock_preflights
+        self.runtime.session_lock_status["locked"] = True
+        for dry_run in (True, False):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(command_update(self.args(dry_run=dry_run), self.suite, self.paths, self.runtime), 0)
+            self.assertEqual(output.getvalue(), "Shibumi is already up to date.\n")
+            self.assertEqual(self.managed_state_snapshot(), before)
+            self.assertEqual(self.runtime_activity_snapshot(), activity)
+            self.assertEqual(self.runtime.session_lock_preflights, checks)
+
+    def test_same_payload_update_reconciles_config_and_picker_menu(self) -> None:
+        self.install()
+        for change in ("config", "menu"):
+            if change == "config":
+                config = json.loads(self.paths.config_file.read_text())
+                state_entry(config)["shibumi"]["identityVersion"] = 0
+                atomic_write(self.paths.config_file, encode_config(config))
+            else:
+                self.paths.menu_extension_file.write_text("{}\n")
+            before = self.runtime.stops, self.runtime.restarts
+            self.assertEqual(command_update(self.args(), self.suite, self.paths, self.runtime), 0)
+            self.assertEqual((self.runtime.stops, self.runtime.restarts), (before[0] + 1, before[1] + 1))
+
     def test_update_migrates_checkout_install_to_package_origin(self) -> None:
         self.install()
         checkout_state = load_install_state(self.paths, self.suite)
@@ -2516,6 +2544,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         self,
     ) -> None:
         self.install()
+        self.suite.revision = Mock(return_value="e" * 40)  # Pending update, not a no-op.
         state_before = self.managed_state_snapshot()
         activity_before = self.runtime_activity_snapshot()
         self.runtime.session_lock_status["secure"] = True
@@ -3822,6 +3851,7 @@ class SuiteLifecycleTests(unittest.TestCase):
 
     def test_update_backfills_stock_bar_for_older_install_state(self) -> None:
         self.install()
+        self.suite.revision = Mock(return_value="e" * 40)  # Pending update, not a no-op.
         state_path = self.paths.state_dir / "install.json"
         state = json.loads(state_path.read_text(encoding="utf-8"))
         state.pop("previousBar")
@@ -3922,6 +3952,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual(
             command_install(external_args, self.suite, self.paths, self.runtime), 0
         )
+        self.suite.revision = Mock(return_value="e" * 40)  # Pending update, not a no-op.
         original_stop = self.runtime.stop_shell
         saved_bar: dict[str, object] = {}
         saved = False
@@ -4009,6 +4040,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         installed["bar"]["customHostSetting"] = {"preserve": True}
         atomic_write(self.paths.config_file, encode_config(installed))
         expected_bar = copy.deepcopy(installed["bar"])
+        self.suite.revision = Mock(return_value="e" * 40)  # Pending update, not a no-op.
         reloads_before = self.runtime.reloads
         payload_reloads_before = self.runtime.payload_reloads
         restarts_before = self.runtime.restarts
@@ -4374,6 +4406,7 @@ class SuiteLifecycleTests(unittest.TestCase):
 
     def test_managed_update_stops_before_publish_and_restarts_once(self) -> None:
         self.install()
+        self.suite.revision = Mock(return_value="e" * 40)  # Pending update, not a no-op.
         original_expose = PluginTransaction.expose
 
         def recording_expose(transaction: PluginTransaction) -> None:
@@ -4395,6 +4428,7 @@ class SuiteLifecycleTests(unittest.TestCase):
 
     def test_managed_update_transforms_post_stop_state(self) -> None:
         self.install()
+        self.suite.revision = Mock(return_value="e" * 40)  # Pending update, not a no-op.
         original_stop = self.runtime.stop_shell
         saved = False
 
@@ -4433,6 +4467,7 @@ class SuiteLifecycleTests(unittest.TestCase):
 
     def test_failed_managed_update_rolls_back_to_post_stop_baseline(self) -> None:
         self.install()
+        self.suite.revision = Mock(return_value="e" * 40)  # Pending update, not a no-op.
         original_stop = self.runtime.stop_shell
         post_stop_payload = b""
         saved = False

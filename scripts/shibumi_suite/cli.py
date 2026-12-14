@@ -828,6 +828,7 @@ def command_update(
     validate_sources(runtime, specs)
     current, _ = read_config(paths.config_file, paths.defaults_file)
     defaults, _ = read_config(paths.defaults_file, paths.defaults_file)
+    original_config = current
     external = external_activation(state, current)
     retired_installed = set(state["plugins"]) & set(suite.retired_plugins)
     current_installed = set(state["plugins"]) - retired_installed
@@ -881,6 +882,25 @@ def command_update(
             f"first ({'; '.join(drift)})"
         )
     desired = desired_for(current)
+    revision = suite.revision()
+    plugin_digests = {spec.id: spec.payload_digest() for spec in specs}
+    if (state.get("installOrigin", "checkout") == ("package" if suite.package_metadata() else "checkout")
+            and state["suiteVersion"] == suite.version and state["sourceRevision"] == revision
+            and state["payloadDigest"] == suite_payload_digest(plugin_digests)
+            and state["pluginDigests"] == plugin_digests
+            and state["plugins"] == plugin_ids and not retired_installed
+            and state.get("settingsStorageVersion", 0) == suite.settings_storage_version
+            and desired == original_config):
+        try:
+            raw = read_extension(paths.menu_extension_file)
+            stock = read_extension(paths.omarchy_root / "default/omarchy/omarchy-menu.jsonc")
+            menu_matches = PICKER_PLUGIN_ID not in plugin_ids or raw == install_picker_routing(raw, stock)
+        except MenuExtensionError:
+            menu_matches = False  # Keep the existing transactional diagnostic path.
+        if menu_matches:
+            preflight_replacements(paths.plugin_dir, specs, current_installed)
+            print("Shibumi is already up to date.")
+            return 0
     adoptable_plugin_ids = current_installed
     preflight_replacements(
         paths.plugin_dir, specs, adoptable_plugin_ids
@@ -894,7 +914,6 @@ def command_update(
         return 0
     confirm("Update Shibumi", args.yes)
 
-    revision = suite.revision()
     with PluginTransaction(
         paths, runtime, restart_on_reconcile=True
     ) as transaction:
