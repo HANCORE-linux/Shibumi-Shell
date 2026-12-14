@@ -67,8 +67,8 @@ before editing JSON or suite state by hand.
 Shibumi 0.2.9 is the current stable release and focuses on stabilization. It supports Omarchy
 Quattro with horizontal Top and Bottom bars. "0.x" means APIs may still change between
 releases, not that a release is a prerelease. Use tagged releases and the documented update
-and recovery route. The 0.2.8 preparation pins Omarchy 4.6.0, Quickshell 0.3.2, Qt 6.12; forward
-reference 1b37ae97. Historical physical acceptance is single-output, not a live 4.6.0 pass.
+and recovery route. The 0.2.10 preparation pins Omarchy 4.6.1, Quickshell 0.3.2, Qt 6.12; forward
+reference 9cf54d39. Historical physical acceptance is single-output, not a live 4.6.1 pass.
 
 Read [release readiness](release-readiness.md) for the current evidence and
 open gates. Use [troubleshooting](development/troubleshooting.md) if the bar,

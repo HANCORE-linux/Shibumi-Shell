@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 2,
+  "id": "installed-package-v4.6.1",
+  "profile": "installed-package",
+  "repository": "https://github.com/basecamp/omarchy",
+  "sourceRevision": "9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c",
+  "provenance": {
+    "kind": "package",
+    "packages": [
+      {
+        "name": "omarchy",
+        "version": "4.6.1-1"
+      },
+      {
+        "name": "omarchy-settings",
+        "version": "4.6.1-1"
+      }
+    ],
+    "subtreeOwners": {
+      "bin": [
+        "omarchy",
+        "omarchy-settings"
+      ],
+      "config": "omarchy-settings",
+      "shell": "omarchy"
+    }
+  },
+  "quickshellPackage": {
+    "name": "quickshell",
+    "version": "0.3.2.r7.g2b4501a-15"
+  },
+  "subtrees": [
+    {
+      "path": "shell",
+      "entryPolicy": "regular-files",
+      "entryCount": 365,
+      "inventorySha256": "a76d36e2ef34ce5bb19d3336a5c986b2203be2db230f2ee8036dfd1b58ac8772",
+      "structureSha256": "4b683ff5f7c23227db2445da8a380cc43ec076dbbccbe8f50449c6549bc90030",
+      "contentSha256": "d90d33298ef0f26b7a39a75e681e8b24ec6821f85248f7ef1a0e94c900a3c509"
+    },
+    {
+      "path": "bin",
+      "entryPolicy": "absolute-symlinks",
+      "entryCount": 686,
+      "inventorySha256": "739fa5795d929030157ed676894fb2370ba2ba71535caffcd886391ee6f73279",
+      "structureSha256": "f4d9306e8a2ac399c76a5723a155be507f1724c13d421a47b62b2c967451200f",
+      "contentSha256": "c3f7ed53df556e9791f849759386b5a82ad9d9081f0d8c7fa810b34a13d19d9f"
+    },
+    {
+      "path": "config",
+      "entryPolicy": "regular-files",
+      "entryCount": 85,
+      "inventorySha256": "115e0489f20e7034e6e9612dc31ed9c0422d0dbc5d7479f5872ed9bb862c9720",
+      "structureSha256": "8cabf7541d145516e94846647edc210d3aa54e6a292ef3e7abab72de6c5cc1bf",
+      "contentSha256": "0033265d6684ccf0db809fcce193f411d6e5452dcb11b96a5198e30494a88270"
+    }
+  ],
+  "notes": "Shell/config match the official v4.6.1 source at 9cf54d39 exactly. Shared bin executable bytes match; source-only bin entries: omarchy-debug, omarchy-debug-idle, omarchy-upload-log. Package bin is shared by omarchy and omarchy-settings; no identical bin-roster claim."
+}
