@@ -86,6 +86,7 @@ Scope {
       }
       return Model.copy(value)
     }
+    function setV2Layout(value) { root.check(false, "legacy State write called"); return false }
     function setLayoutFamilyTransition(patch) {
       root.stateCalls++
       if (mode === "refuse") return false
@@ -143,6 +144,9 @@ Scope {
     id: fixtureBar
     readonly property bool layoutTransitionsSupported: transition.supported
     property bool legacyLayoutMutationAllowed: false
+    property bool mutationAdmissionReady: true
+    function currentLayoutSnapshot() { return Model.copy(native.observed.layout) }
+    function planV2DynamicLayout(layout, slots) { return native.planV2DynamicLayout(layout, slots) }
     readonly property bool layoutTransitionBusy: transition.busy
     function requestV2LayoutTransition(patch) { return transition.request(patch, patch.v2Layout) }
     function syncV2DynamicLayout(value) { root.check(false, "legacy native path called"); return false }
@@ -232,17 +236,20 @@ Scope {
       }
       if (transition.busy) return false
       if (step === 6) {
-        console.log("issue122 bar.layout writes:", native.calls)
+        console.log("issue122 bar.layout writes:", native.calls, "State writes:", stateCalls)
         check(native.calls === 0, "third-party second writer caused repeated bar.layout writes: " + native.calls)
+        check(stateCalls === 1, "second-writer reconciliation repeated State writes: " + stateCalls)
+        const order = [ids[1], ids[2], ids[0]]
+        check(state.same(native.actual.layout.right.map(entry => entry.id), order), "second-writer native order changed")
+        check(state.same(state.config.v2Layout.right.filter(id => id.startsWith("G:")).map(id => id.slice(2)), order), "State did not follow native order")
         return true
       }
       // Model Power Menu's pinned placement: move its ID to the section end.
       const actual = Model.copy(native.actual), entries = actual.layout.right
       entries.push(entries.splice(entries.findIndex(entry => entry.id === ids[0]), 1)[0])
       native.actual = actual; native.observed = Model.copy(actual)
-      const plan = Layout.reconcilePluginGroups(state.config.v2Layout,
-        entries.map(entry => ({pluginId: entry.id, region: "right"})), true)
-      check(plan && plan.unplaced.length === 0 && controller.persistV2Layout(plan.layout), "second-writer reconcile refused")
+      check(controller.reconcileV2PluginGroups(entries.map(entry => ({pluginId: entry.id, region: "right"})),
+        true, true, false), "second-writer reconcile refused")
       step++; return false
     },
     function() {
