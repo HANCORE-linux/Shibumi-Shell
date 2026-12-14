@@ -1,6 +1,14 @@
 {
   "contractId": "hancore.shibumi.lifecycle-predecessors",
   "schemaVersion": 1,
+  "legacyActivation": {
+    "enableServices": ["hancore.shibumi.state", "hancore.shibumi.reactor", "hancore.shibumi.telemetry", "hancore.shibumi.power-state", "hancore.shibumi.update-center"],
+    "layout": {
+      "left": ["hancore.shibumi.control-center", "hancore.shibumi.workspaces", "hancore.shibumi.status", "hancore.shibumi.memory", "hancore.shibumi.cpu", "hancore.shibumi.audio", "hancore.shibumi.ai"],
+      "center": ["hancore.shibumi.center"],
+      "right": ["hancore.shibumi.media", "hancore.shibumi.quick-access", "hancore.shibumi.network", "hancore.shibumi.power-profile", "hancore.shibumi.battery", "hancore.shibumi.brightness", "hancore.shibumi.bluetooth", "hancore.shibumi.temperature", "hancore.shibumi.gpu", "hancore.shibumi.storage"]
+    }
+  },
   "states": [
     {
       "id": "public-beta.11",

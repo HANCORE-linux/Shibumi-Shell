@@ -445,6 +445,7 @@ def activation_drift(
     profile_id: str,
     active_bar: str,
     managed_ids: set[str] | None = None,
+    activation: dict[str, Any] | None = None,
 ) -> list[str]:
     profile = suite.profile(profile_id)
     bar = config.get("bar") if isinstance(config.get("bar"), dict) else {}
@@ -458,10 +459,10 @@ def activation_drift(
     drift: list[str] = []
     if str(bar.get("id") or "omarchy.bar") != active_bar:
         drift.append(f"active bar is {bar.get('id') or 'omarchy.bar'}")
-    expected_widgets = set(
-        profile.layout["left"] + profile.layout["center"] + profile.layout["right"]
-    )
-    expected_services = set(profile.enable_services)
+    expected_widgets = {
+        pid for ids in (activation["layout"] if activation else profile.layout).values() for pid in ids
+    }
+    expected_services = set(activation["enableServices"] if activation else profile.enable_services)
     managed = set(suite.plugins) if managed_ids is None else managed_ids
     expected_widgets &= managed
     expected_services &= managed
@@ -871,6 +872,7 @@ def command_update(
             profile_id,
             str(state.get("activeBar") or "hancore.shibumi.bar"),
             current_installed,
+            state.get("activation"),
         )
     )
     if drift and not external:

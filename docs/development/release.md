@@ -40,6 +40,10 @@ permission to change a host; each operation needs separate maintainer approval.
   test tables remain explicit immutable pins, including the published release
   whose version is still in `VERSION` while the next candidate is prepared.
   Add the next candidate identity separately; never relabel an old payload.
+  In `contracts/lifecycle-predecessors-v1.json`, record each new state's exact
+  `pluginIds` and `activationProfile` (`enableServices` and three-region `layout`)
+  from that writing release. Never change `legacyActivation`: it binds the 36
+  pre-0.2.10 entries that omit `activationProfile`, not the reading release's defaults.
 - Negative, downgrade, SemVer, and inert-fixture versions describe their own
   scenarios. Do not globally replace version strings across tests.
 - Plugin manifests and code-bound QML `implementationVersion` literals remain

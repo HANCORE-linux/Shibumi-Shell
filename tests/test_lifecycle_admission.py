@@ -6,10 +6,13 @@ import copy
 import io
 import json
 import shutil
+import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -115,6 +118,123 @@ class LifecycleAdmissionTests(unittest.TestCase):
         else:
             state["sourceRoot"] = str(REPO_ROOT)
         return state
+
+    def successor(self, change: str) -> Suite:
+        suite = copy.copy(self.suite)
+        suite.root = self.root / change
+        (suite.root / "contracts").mkdir(parents=True)
+        contract = json.loads((REPO_ROOT / "contracts/lifecycle-predecessors-v1.json").read_text())
+        contract["states"].append(dict(self.identities[-1], id="fixture-current"))
+        (suite.root / "contracts/lifecycle-predecessors-v1.json").write_text(json.dumps(contract))
+        suite.revision = Mock(return_value="e" * 40)
+        profile = copy.deepcopy(suite.profile("default"))
+        if change == "plugin":
+            plugin_id = "hancore.shibumi.successor"
+            source = suite.root / plugin_id
+            shutil.copytree(suite.plugins["hancore.shibumi.center"].source, source)
+            manifest = json.loads((source / "manifest.json").read_text())
+            (source / "manifest.json").write_text(json.dumps(dict(manifest, id=plugin_id)))
+            suite.plugins = dict(suite.plugins, **{plugin_id: replace(
+                suite.plugins["hancore.shibumi.center"], id=plugin_id, source=source)})
+            profile = replace(profile, install=profile.install + (plugin_id,))
+            profile.layout["right"] += (plugin_id,)
+        elif change == "service":
+            profile = replace(profile, enable_services=profile.enable_services + ("hancore.shibumi.control-center",))
+        else:
+            profile.layout["left"] = tuple(reversed(profile.layout["left"]))
+        suite.profiles = {"default": profile}
+        return suite
+
+    def test_successors_parse_predecessor_contract(self) -> None:
+        for change in ("plugin", "service", "layout"):
+            with self.subTest(change=change):
+                successor = self.successor(change)
+                identities = supported_install_identities(successor)
+                path = successor.root / "contracts/lifecycle-predecessors-v1.json"
+                contract = json.loads(path.read_text())
+                contract["states"].append(dict(identities[-1], id="future-profile"))
+                path.write_text(json.dumps(contract))
+                successor.revision = Mock(return_value="d" * 40)
+                state = dict(self.state_for(identities[-1]), plugins=identities[-1]["pluginIds"])
+                state["activation"].update(identities[-1]["activationProfile"])
+                self.assertEqual(classify_install_state(state, successor, supported_install_identities(successor)), "future-profile")
+
+    def test_successors_admit_writing_release_activation(self) -> None:
+        for change in ("plugin", "service", "layout"):
+            successor = self.successor(change)
+            for identity in self.identities:
+                with self.subTest(change=change, identity=identity["id"]):
+                    self.assertEqual(classify_install_state(self.state_for(identity), successor,
+                                                           self.identities), identity["id"])
+
+    def test_successor_updates_preserve_order_and_record_new_profile(self) -> None:
+        for change in ("plugin", "service", "layout"):
+            successor = self.successor(change)
+            for identity in self.identities:
+                with self.subTest(change=change, identity=identity["id"]), redirect_stdout(io.StringIO()):
+                    fixture = suite_fixture.SuiteLifecycleTests()
+                    fixture.setUp()
+                    try:
+                        revision = identity["sourceRevisions"][0]
+                        if identity["id"] == "current-release":
+                            fixture.suite = copy.copy(self.suite)
+                        else:
+                            ref = "v" + identity["suiteVersion"] if revision.startswith("package:") else revision
+                            archive = subprocess.check_output(["git", "--no-replace-objects", "-C", str(REPO_ROOT),
+                                "archive", ref, "--", "contracts/plugin-suite-v1.json", *identity["pluginIds"]])
+                            with tarfile.open(fileobj=io.BytesIO(archive)) as stream:
+                                stream.extractall(fixture.root / "published", filter="data")
+                            fixture.suite = Suite.load(fixture.root / "published")
+                        fixture.suite.revision = Mock(return_value=revision)
+                        if revision.startswith("package:"):
+                            fixture.suite.package_metadata = Mock(return_value={
+                                "packageName": "shibumi-shell", "version": identity["suiteVersion"]})
+                        fixture.install()
+                        self.assertEqual(preflight_lifecycle_state(fixture.paths, successor),
+                                         "fixture-current" if identity["id"] == "current-release" else identity["id"])
+                        config = json.loads(fixture.paths.config_file.read_text())
+                        config["bar"]["layout"]["left"].reverse()
+                        expected = copy.deepcopy(config["bar"]["layout"])
+                        fixture.paths.config_file.write_text(json.dumps(config))
+                        self.assertEqual(command_update(fixture.args(), successor, fixture.paths, fixture.runtime), 0)
+                        self.assertEqual(preflight_lifecycle_state(fixture.paths, successor), "current-release")
+                        state = json.loads((fixture.paths.state_dir / "install.json").read_text())
+                        self.assertEqual(state["plugins"], list(successor.profile("default").install))
+                        self.assertEqual(state["activation"]["layout"],
+                                         {r: list(ids) for r, ids in successor.profile("default").layout.items()})
+                        updated = json.loads(fixture.paths.config_file.read_text())
+                        if change == "plugin":
+                            expected["right"].append({"id": "hancore.shibumi.successor"})
+                        self.assertEqual(updated["bar"]["layout"], expected)
+                        self.assertTrue(set(successor.profile("default").enable_services) <=
+                                        {row["id"] for row in updated["plugins"]})
+                    finally:
+                        fixture.tearDown()
+
+    def test_successor_tampering_is_refused_without_mutation(self) -> None:
+        successor = self.successor("plugin")
+        identity = self.identities[-1]
+        for mutation in ("plugins", "unknown-plugin", "services", "layout", "powerRegistration", "unknown", "activationProfile"):
+            with self.subTest(mutation=mutation):
+                state = self.state_for(identity, "d" * 40 if mutation == "unknown" else None)
+                if mutation in ("plugins", "unknown-plugin"):
+                    pid = state["plugins"].pop()
+                    digest = state["pluginDigests"].pop(pid)
+                    if mutation == "unknown-plugin":
+                        state["plugins"].append("hancore.shibumi.unknown")
+                        state["pluginDigests"]["hancore.shibumi.unknown"] = digest
+                    state["payloadDigest"] = suite_payload_digest(state["pluginDigests"])
+                elif mutation == "services":
+                    state["activation"]["enableServices"].append("hancore.shibumi.control-center")
+                elif mutation == "layout":
+                    state["activation"]["layout"]["left"].reverse()
+                else:
+                    state["activation"][mutation] = True
+                self.write_state(state)
+                before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+                with self.assertRaisesRegex(AdmissionError, "unknown activation" if mutation == "unknown" else "revision/digest|activation|Step-6"):
+                    preflight_lifecycle_state(self.paths, successor)
+                self.assertEqual(before, {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()})
 
     def test_storage_metadata_must_match_payload_identity(self) -> None:
         for identity in self.identities:
