@@ -269,6 +269,18 @@ ShellRoot {
         storagePanel.activeView = "drives"
         return
       }
+      if (storage.inventoryConsumers.length !== 1) return root.fail("non-root inventory demand missing")
+      storageWidget.settings = ({source: "root"})
+      if (storage.inventoryConsumers.length !== 0) return root.fail("closed root retained inventory demand")
+      storageWidget.open()
+      if (storage.inventoryConsumers.length !== 1) return root.fail("open panel inventory demand missing")
+      storage.setInventoryConsumer(fakeOwner, true)
+      storageWidget.close()
+      if (storage.inventoryConsumers.length !== 1) return root.fail("closing one consumer revoked another")
+      storage.setInventoryConsumer(fakeOwner, false)
+      storageWidget.settings = ({source: "/dev/nvme0n1"})
+      root.storageObject = null
+      if (storage.inventoryConsumers.length !== 0) return root.fail("old owner retained inventory demand")
       stop()
       console.log("storage plugin smoke passed")
       Qt.quit()

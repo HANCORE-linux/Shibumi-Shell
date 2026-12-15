@@ -59,7 +59,9 @@ Ui.Panel {
   visible: root.storage && root.storage.available
 
   function syncStorageOwner() {
+    if (storage) storage.setInventoryConsumer(root, opened || configuredSource !== "root")
     if (acquiredStorage === storage) return
+    if (acquiredStorage) acquiredStorage.setInventoryConsumer(root, false)
     if (acquiredStorage) acquiredStorage.release()
     acquiredStorage = storage
     if (acquiredStorage) acquiredStorage.acquire()
@@ -103,9 +105,13 @@ Ui.Panel {
   }
 
   onStorageChanged: syncStorageOwner()
-  onOpenedChanged: syncPanelLoader()
+  onConfiguredSourceChanged: syncStorageOwner()
+  onOpenedChanged: { syncStorageOwner(); syncPanelLoader() }
   Component.onCompleted: syncStorageOwner()
-  Component.onDestruction: if (acquiredStorage) acquiredStorage.release()
+  Component.onDestruction: if (acquiredStorage) {
+    acquiredStorage.setInventoryConsumer(root, false)
+    acquiredStorage.release()
+  }
 
   Item {
     id: surface
