@@ -23,6 +23,16 @@ network_bridge="$repo_root/hancore.shibumi.network/NetworkPanelBridge.qml"
   || fail 'Audio does not expose exactly one process-wide compatibility target'
 rg -Fq 'target: SuiteRuntime.HostContract.ipcTargets.audio' "$audio_service" \
   || fail 'Audio compatibility target is not owned by the process-wide service'
+for ownership_contract in \
+  'enabled: root.backendAdmitted && (!suiteShell.scoped' \
+  'SuiteRuntime.Runtime.visibilityIpcArmed' \
+  'SuiteRuntime.Runtime.visibilityBarOwner !== null' \
+  'suiteShell.serviceFor("hancore.shibumi.audio") === root' \
+  'panelWidgets("hancore.shibumi.audio").length > 0' \
+  'panelWidgets(SuiteRuntime.HostContract.ipcTargets.audio).length === 0'; do
+  rg -Fq "$ownership_contract" "$audio_service" \
+    || fail "Audio scoped IPC ownership drifted: $ownership_contract"
+done
 for method in open close show hide toggle; do
   rg -q "function ${method}\\(\\)" "$audio_service" \
     || fail "Audio compatibility target is missing $method"
