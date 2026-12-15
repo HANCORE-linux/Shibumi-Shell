@@ -429,6 +429,8 @@ ShellRoot {
         const panel = widget.panelItem
 
         if (!root.panelIdempotenceStarted) {
+          if (panel.healthService.running || panel.healthService.generatedEpoch !== 0)
+            return root.fail("Quick panel opening acquired Health data")
           root.panelIdempotenceStarted = true
           root.stablePanelItem = panel
           widget.syncPanelLoader()
@@ -1566,7 +1568,7 @@ ShellRoot {
           return root.fail("Bars return navigation did not restore V1")
         panel.healthService.report = {
           schemaVersion: 1,
-          generatedEpoch: 1785570000,
+          generatedEpoch: Math.floor(Date.now() / 1000) - 10,
           overall: "error",
           summary: "Runtime error detected",
           checks: [{

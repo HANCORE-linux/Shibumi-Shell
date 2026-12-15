@@ -175,7 +175,6 @@ Ui.Panel {
   }
 
   onOpenedChanged: {
-    if (opened) healthState.ensureFresh(300)
     syncPanelLoader()
   }
   onStateServiceChanged: syncPanelLoader()

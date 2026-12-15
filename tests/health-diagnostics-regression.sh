@@ -73,8 +73,10 @@ done
 
 rg -Fq 'HealthService { id: healthState }' "$bar_widget" \
   || { printf 'health diagnostics regression failed: lifecycle owner missing\n' >&2; exit 1; }
-rg -Fq 'if (opened) healthState.ensureFresh(300)' "$bar_widget" \
-  || { printf 'health diagnostics regression failed: open refresh missing\n' >&2; exit 1; }
+! rg -Fq 'healthState.ensureFresh' "$bar_widget" || exit 1
+for consumer in "$health_page" "${health_page%/*}/SemanticPreviewImage.qml"; do
+  rg -Fq 'onVisibleHealthServiceChanged: if (visibleHealthService) visibleHealthService.ensureFresh(300)' "$consumer" || { printf 'health diagnostics regression failed: visible consumer refresh missing\n' >&2; exit 1; }
+done
 rg -Fq 'required property var healthService' "$control_panel" \
   || { printf 'health diagnostics regression failed: panel facade missing\n' >&2; exit 1; }
 for contract in \

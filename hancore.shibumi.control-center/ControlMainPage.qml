@@ -13,6 +13,8 @@ Column {
   property bool motionActive: false
   property string expandedCheckId: ""
   property string copiedCheckId: ""
+  readonly property var visibleHealthService: visible && controller && controller.open === true ? controller.healthService : null
+  onVisibleHealthServiceChanged: if (visibleHealthService) visibleHealthService.ensureFresh(300)
 
   readonly property var report: controller.healthReport || ({
     generatedEpoch: 0,
