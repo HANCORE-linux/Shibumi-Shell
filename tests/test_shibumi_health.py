@@ -510,16 +510,16 @@ class HealthDiagnosticsTests(unittest.TestCase):
         self.assertIn("0.1.2beta.1-1 installed", check["value"])
         self.assertIn("shibumi-shell update --yes", check["action"])
 
-    def test_package_fetch_reports_unpublished_aur_candidate(self) -> None:
+    def test_package_fetch_reports_current_repository_package(self) -> None:
         self.use_package_install()
 
         payload = self.run_health("--fetch")
         check = self.by_id(payload)["package-update"]
 
-        self.assertEqual(check["status"], "info")
-        self.assertEqual(check["value"], "Not published")
+        self.assertEqual(check["status"], "ok")
+        self.assertEqual(check["value"], "Current · 0.1.1beta.13-1")
 
-    def test_package_fetch_reports_available_aur_version(self) -> None:
+    def test_package_fetch_reports_available_repository_version(self) -> None:
         self.use_package_install(available_version="0.1.2beta.1-1")
 
         payload = self.run_health("--fetch")
@@ -527,6 +527,26 @@ class HealthDiagnosticsTests(unittest.TestCase):
 
         self.assertEqual(check["status"], "warning")
         self.assertIn("0.1.2beta.1-1", check["value"])
+
+    def test_checkupdates_command_and_timeout(self) -> None:
+        health = self.module["Probe"](fetch=True)
+        lookup = health.available_package_version
+        cases = [(0, "shibumi-shell-extra 1 -> 9\nshibumi-shell 1 -> 2\n", "2"),
+                 (0, "unrelated 1 -> 2\n", None), (2, "", None)]
+        for code, output, expected in cases:
+            with patch.dict(lookup.__globals__, run=Mock(return_value=
+                    subprocess.CompletedProcess([], code, output, ""))) as scope:
+                self.assertEqual(lookup(None), expected)
+                scope["run"].assert_called_once_with(["checkupdates", "--nocolor"], timeout=20)
+        with patch.dict(os.environ, SHIBUMI_HEALTH_PACKAGE_TIMEOUT="1"), \
+                patch.dict(lookup.__globals__, run=Mock(side_effect=FileNotFoundError("checkupdates"))) as scope:
+            with self.assertRaises(FileNotFoundError):
+                lookup(None)
+            scope["run"].assert_called_once_with(["checkupdates", "--nocolor"], timeout=1)
+        with patch.dict(lookup.__globals__, run=Mock(return_value=
+                subprocess.CompletedProcess([], 1, "", "first\nlast error"))):
+            with self.assertRaisesRegex(RuntimeError, "last error"):
+                lookup(None)
 
     def test_package_fetch_failure_is_bounded_without_git_fallback(self) -> None:
         self.use_package_install(fetch_error="fixture offline")
