@@ -194,9 +194,11 @@ Item {
     }
   }
 
+  // Direct recorder launches need discovery: they do not write Omarchy markers.
+  // Once found, pidwait and the marker watchers own recording completion.
   Timer {
     interval: 45000
-    running: root.runtimeProbesEnabled
+    running: root.runtimeProbesEnabled && !root.recording
     repeat: true
     triggeredOnStart: true
     onTriggered: root.refreshRecording()

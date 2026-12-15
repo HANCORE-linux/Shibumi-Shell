@@ -296,8 +296,8 @@ rg -Fq 'popupModel' "$repo_root/hancore.shibumi.status/NotificationAdapter.qml" 
 if rg -U -q 'onLoaded: \{[^}]*root\.scheduleChildSync' "$status_widget"; then
   fail "loaded status children recursively reschedule their own loaders"
 fi
-rg -q 'interval: 45000' "$status_service" \
-  || fail "recording reconciliation lost its bounded fallback"
+rg -Uq 'interval: 45000\n    running: root\.runtimeProbesEnabled && !root\.recording' "$status_service" \
+  || fail "recording discovery fallback must stop once pidwait owns completion"
 rg -q 'running: root\.runtimeProbesEnabled && root\.recording' "$status_service" \
   || fail "recording elapsed work is not lifecycle bounded"
 if rg -q 'bar\.run' "$status_service"; then
