@@ -123,7 +123,7 @@ def command_update_hook(args: argparse.Namespace, suite: Suite, paths: RuntimePa
         print("enabled" if status == "enabled" else "disabled")
         return 0
     if status == "foreign":
-        raise CliError(f"refusing foreign update hook: {path}")
+        raise CliError(f"refusing foreign update hook: {_first_existing_symlink(path) or path}")
     if args.action == "enable":
         if not suite.package_metadata():
             raise CliError("update-hook enable requires a package payload, not a checkout")
@@ -151,7 +151,7 @@ def remove_update_hook(paths: RuntimePaths, *, dry_run: bool) -> None:
         if not dry_run:
             path.unlink()
         print(f"{'Would remove' if dry_run else 'Removed'} Shibumi update hook: {path}")
-    elif status == "foreign":
+    elif status == "foreign" and (path.exists() or path.is_symlink()):
         print(f"Leaving foreign update hook: {path}")
 
 

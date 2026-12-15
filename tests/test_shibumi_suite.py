@@ -2393,6 +2393,18 @@ class SuiteLifecycleTests(unittest.TestCase):
                 self.assertIn(str(hook), error)
             self.assertTrue(hook.is_symlink() if symlink else hook.read_text() == "# foreign\n")
             hook.unlink()
+        self.runtime.session_lock_failure = ""
+        for directory in (hook.parent, hook.parent.parent):
+            target = directory.with_name(directory.name + "-real"); directory.rename(target); directory.symlink_to(target)
+            for action in ("enable", "disable"):
+                self.assertEqual(self.hook_cli("update-hook", action), (1, "", f"shibumi-suite: refusing foreign update hook: {directory}\n"))
+            self.assertEqual(self.hook_cli("update-hook", "status"), (0, "disabled\n", ""))
+            for mode in ("--dry-run", "--yes"):
+                code, output, error = self.hook_cli("uninstall", mode)
+                self.assertEqual((code, error), (0, ""))
+                self.assertNotIn("update hook", output)
+            directory.unlink(); target.rename(directory)
+            self.install()
 
     def test_hook_update_skips_and_defers_without_staging(self) -> None:
         self.assertEqual(self.hook_cli("update", "--yes", "--hook")[0], 0)
