@@ -654,6 +654,7 @@ ShibumiPanel {
         width: parent.width * 0.66
         height: width
         source: vinyl.artSource
+        sourceSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio), Math.ceil(height * Screen.devicePixelRatio))
         visible: status === Image.Ready
         fillMode: Image.PreserveAspectCrop
         asynchronous: true

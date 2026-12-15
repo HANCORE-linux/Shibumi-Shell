@@ -394,6 +394,8 @@ ShibumiPanel {
               anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 8
               width: 18; height: 18
               source: panel.safeIconSource(notificationRow.appIcon)
+              // Qt scales icon-provider requests by the window's device pixel ratio.
+              sourceSize: Qt.size(width, height)
               visible: status === Image.Ready
               fillMode: Image.PreserveAspectFit
               asynchronous: true

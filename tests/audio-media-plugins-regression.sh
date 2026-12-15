@@ -276,4 +276,6 @@ rg -q 'themeColors: panel\.spectrumThemeColors' \
   "$repo_root/hancore.shibumi.media/MediaPanel.qml" \
   || fail "media spectrum does not receive the parsed Cava palette"
 
+rg -Fq 'sourceSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio), Math.ceil(height * Screen.devicePixelRatio))' \
+  "$repo_root/hancore.shibumi.media/MediaPanel.qml" || fail "album art decode is not display/DPR bounded"
 printf 'audio/media plugin regression passed\n'

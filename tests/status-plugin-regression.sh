@@ -310,4 +310,6 @@ rg -q 'launch\(\["omarchy-voxtype-model"\]\)' "$status_service" \
 rg -q 'launch\(\["omarchy-voxtype-config"\]\)' "$status_service" \
   || fail "Voxtype config action is not argument-vector based"
 
+rg -Fq 'sourceSize: Qt.size(width, height)' "$repo_root/hancore.shibumi.status/NotificationPanel.qml" \
+  || fail "notification icon provider lost display-size request"
 printf 'status plugin regression passed\n'
