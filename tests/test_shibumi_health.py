@@ -208,6 +208,36 @@ class HealthDiagnosticsTests(unittest.TestCase):
             }
         )
 
+    def test_bad_catalog_rows_do_not_hide_healthy_plugins(self) -> None:
+        helper = runpy.run_path(str(HEALTH.with_name("shibumi-native-catalog")))
+        rows = [dict(r, name=r["id"], canDisable="bar" not in r["kinds"], firstParty=False, clonedFrom="", active=r["active"] if "bar" in r["kinds"] else False) for r in self.registry]
+        bad = self.plugin_dir / "fixture.bad"
+        bad.mkdir()
+        for case in ("oversized", "kinds", "id"):
+            with self.subTest(case=case):
+                row = dict(rows[1], id="fixture.bad", name="Bad")
+                if case == "kinds": row["kinds"] = [str(i) for i in range(9)]
+                if case == "id": row["id"] = "fixture:bad"
+                (bad / "manifest.json").write_bytes(b"x" * (helper["MAX_MANIFEST"] + 1) if case == "oversized" else b"{}")
+                with patch.dict(os.environ, dict(self.environment, HOME=str(self.home)), clear=True):
+                    os.environ.pop("SHIBUMI_HEALTH_REGISTRY_FILE")
+                    try:
+                        payload = helper["enrich_catalog"](rows + [row], str(self.omarchy / "shell"))
+                        result = Mock(returncode=0, stdout=payload, stderr="")
+                    except helper["Refused"] as error:
+                        result = Mock(returncode=1, stdout="", stderr=str(error))
+                    probe = self.module["Probe"](False)
+                    probe.load_state_and_config()
+                    probe.production_pids, probe.production_instance_id = [4242], "fixture"
+                    with patch.dict(probe.load_registry.__globals__, run=Mock(return_value=result)):
+                        probe.load_registry()
+                    probe.check_bar_and_outputs([])
+                    probe.check_plugins()
+                checks = {c.id: c for c in probe.checks}
+                print(case, [(c.id, c.status, c.value, c.detail) for c in probe.checks if c.id in ("plugin-catalog", "bar-runtime", "plugin-activation")])
+                self.assertEqual([r["id"] for r in probe.registry], [r["id"] for r in rows] + (["fixture.bad"] if case == "oversized" else []))
+                self.assertEqual((checks["bar-runtime"].status, checks["plugin-activation"].status), ("ok", "ok"))
+
     def tearDown(self) -> None:
         self.temporary.cleanup()
 
