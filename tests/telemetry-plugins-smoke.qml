@@ -225,6 +225,10 @@ ShellRoot {
       states.push({open: open, running: running})
       if (!waterRings.every(ring => ring.panelOpen === open && ring.animating === open))
         return root.fail("water animation escaped panel-open cost guard")
+      memoryWaterPanel.sweepVisible = true
+      if (rings(memoryWaterPanel)[0].animating)
+        return root.fail("memory ring animates behind sweep page")
+      memoryWaterPanel.sweepVisible = false
       const batteryRing = rings(batteryWaterPanel)[0]
       if (batteryRing.plasmaAnimating !== open) return root.fail("plasma escaped panel-open guard")
       ringPower.charging = false

@@ -132,7 +132,7 @@ ShibumiPanel {
           foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
           accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
           water: true
-          panelOpen: panel.open
+          panelOpen: panel.open && !panel.sweepVisible
         }
 
         Grid {
