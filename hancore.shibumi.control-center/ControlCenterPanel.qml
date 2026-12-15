@@ -297,7 +297,10 @@ ShibumiPanel {
   readonly property string healthFailure: healthService.failure
 
   owner: ownerWidget
+  readonly property bool pluginOperationRunning:
+    pluginRemoval.running || settings.pluginInstallRunning
   open: ownerWidget.opened && stateService && stateService.ready
+  visible: open
   focusTarget: keyCatcher
   centerOnBar: false
   surfaceOverrideEnabled: false

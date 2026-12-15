@@ -2409,6 +2409,8 @@ ShellRoot {
         fakeShell.activeBarId = "hancore.shibumi.bar"
         fakeShell.barConfig = ({ id: "hancore.shibumi.bar" })
         widget.bar = fakeBar
+        root.stablePanelItem = panel
+        panel.pluginOperationRunning = true
         widget.close()
         root.phase++
         root.ticks = 0
@@ -2417,6 +2419,17 @@ ShellRoot {
 
       if (root.phase === 11) {
         if (!widget || root.ticks < 3) return
+        if (root.stablePanelItem) {
+          if (widget.opened || widget.panelItem !== root.stablePanelItem)
+            return root.fail("busy panel was unloaded on close")
+          widget.open()
+          if (widget.panelItem !== root.stablePanelItem)
+            return root.fail("busy panel was replaced on reopen")
+          widget.close()
+          root.stablePanelItem.pluginOperationRunning = false
+          root.stablePanelItem = null
+          return
+        }
         if (widget.opened || widget.panelLoaded || fakeBar.activePopout !== null)
           return root.fail("panel did not release on close")
         fakeShell.activeBarId = ""

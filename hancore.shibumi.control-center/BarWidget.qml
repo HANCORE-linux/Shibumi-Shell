@@ -152,7 +152,8 @@ Ui.Panel {
 
   function syncPanelLoader() {
     const source = String(panelSource || "")
-    if (!opened || !stateService || !stateService.ready || source === "") {
+    if ((!opened && !(panelItem && panelItem.pluginOperationRunning))
+        || !stateService || !stateService.ready || source === "") {
       loadedPanelSource = ""
       panelLoader.source = ""
       return
@@ -176,6 +177,13 @@ Ui.Panel {
 
   onOpenedChanged: {
     syncPanelLoader()
+  }
+  Connections {
+    target: root.panelItem
+    function onPluginOperationRunningChanged() {
+      // Let the Process exit callback finish before releasing its panel.
+      if (!root.opened) Qt.callLater(root.syncPanelLoader)
+    }
   }
   onStateServiceChanged: syncPanelLoader()
   Connections {

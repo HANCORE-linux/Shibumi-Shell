@@ -1423,6 +1423,7 @@ Item {
     }
   }
 
+  readonly property bool pluginInstallRunning: pluginInstall.running
   Process {
     id: pluginInstall
     running: false

@@ -16,6 +16,7 @@ Item {
   required property var switchService
   required property var pluginUpdateService
 
+  property bool pluginOperationRunning: false
   readonly property bool open: ownerWidget.opened
   readonly property var healthReport: healthService.report
   readonly property var healthPrimaryChecks:
