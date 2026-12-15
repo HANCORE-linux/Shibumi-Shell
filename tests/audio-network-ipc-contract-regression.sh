@@ -29,7 +29,7 @@ for ownership_contract in \
   'SuiteRuntime.Runtime.visibilityBarOwner !== null' \
   'suiteShell.serviceFor("hancore.shibumi.audio") === root' \
   'panelWidgets("hancore.shibumi.audio").length > 0' \
-  'panelWidgets(SuiteRuntime.HostContract.ipcTargets.audio).length === 0'; do
+  'panelWidgets("omarchy.audio").length === 0'; do
   rg -Fq "$ownership_contract" "$audio_service" \
     || fail "Audio scoped IPC ownership drifted: $ownership_contract"
 done

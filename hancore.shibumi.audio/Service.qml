@@ -251,7 +251,7 @@ Item {
         && SuiteRuntime.Runtime.visibilityBarOwner !== null
         && suiteShell.serviceFor("hancore.shibumi.audio") === root
         && (SuiteRuntime.Runtime.visibilityBarOwner.panelWidgets("hancore.shibumi.audio").length > 0
-          || SuiteRuntime.Runtime.visibilityBarOwner.panelWidgets(SuiteRuntime.HostContract.ipcTargets.audio).length === 0)))
+          || SuiteRuntime.Runtime.visibilityBarOwner.panelWidgets("omarchy.audio").length === 0)))
     target: SuiteRuntime.HostContract.ipcTargets.audio
 
     function open(): void { root.openPanel() }
