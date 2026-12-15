@@ -567,6 +567,10 @@ class HealthDiagnosticsTests(unittest.TestCase):
 
         self.assertEqual(payload["overall"], "error")
         self.assertEqual(check["value"], "Not installed")
+        for flags in ((), ("--fetch",)):
+            row = self.by_id(self.run_health(*flags))["package-update"]
+            self.assertEqual(row["value"], "Not installed")
+            self.assertEqual(row["status"], "info")
 
     def test_dirty_checkout_is_a_warning(self) -> None:
         (self.source / "README.md").write_text("dirty\n", encoding="utf-8")

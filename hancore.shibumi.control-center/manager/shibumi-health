@@ -1696,6 +1696,9 @@ class Probe:
                 PACKAGE_NAME,
             )
 
+        if not installed:
+            self.add("package-update", "Package", "Package update check", "info", "Not installed", "", PACKAGE_NAME)
+            return
         if not self.fetch:
             self.add(
                 "package-update",
