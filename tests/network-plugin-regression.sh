@@ -1404,4 +1404,11 @@ for source_contract in \
     || fail "V2 RX/TX meter drifted from source: $source_contract"
 done
 
+python3 - "$repo_root/hancore.shibumi.network/Service.qml" <<'PY'
+import pathlib, sys
+source = pathlib.Path(sys.argv[1]).read_text().split('    function beginSession(owner) {')[1].split('    function endSession')[0]
+assert 'refresh(true)' not in source
+for index, owner in enumerate(('telemetry', 'catalog', 'reachability', 'scanner')):
+    assert f'if (refreshExisting[{index}]) {owner}.request' in source
+PY
 printf 'network plugin regression passed\n'
