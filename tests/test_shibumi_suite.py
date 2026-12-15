@@ -2841,6 +2841,9 @@ class SuiteLifecycleTests(unittest.TestCase):
         reports = [line for line in lines if str(self.paths.menu_extension_file) in line or str(self.paths.state_dir) in line]
         self.assertEqual((code, len(reports), all("same checkout" in line for line in reports), "Uninstalled Shibumi and restored the stock Omarchy bar." in lines), (1, 2, True, False), output.getvalue())
 
+    def test_config_encoder_preserves_utf8(self) -> None:
+        self.assertIn("Malmö 東京".encode("utf-8"), encode_config({"value": "Malmö 東京"}))
+
     def test_first_install_does_not_retain_empty_backup_slots(self) -> None:
         self.install()
         self.assertEqual([path.name for path in (self.paths.state_dir / "backups").glob("*") if path.is_dir() and not any(path.iterdir())], [])

@@ -108,6 +108,9 @@ class ContinuityManagerTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temporary.cleanup()
 
+    def test_config_encoder_preserves_utf8(self) -> None:
+        self.assertIn("Malmö 東京".encode("utf-8"), self.module["encode"]({"value": "Malmö 東京"}))
+
     def test_profile_round_trip_keeps_shell_layouts_separate(self) -> None:
         shibumi_layout = self.module["copy_layout"](
             self.active["bar"]["layout"]

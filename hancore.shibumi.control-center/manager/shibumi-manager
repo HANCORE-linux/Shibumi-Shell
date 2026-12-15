@@ -142,7 +142,7 @@ def atomic_write(path: Path, payload: bytes) -> None:
 
 
 def encode(value: dict[str, Any]) -> bytes:
-    return (json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+    return (json.dumps(value, indent=2, sort_keys=True, allow_nan=False, ensure_ascii=False) + "\n").encode("utf-8")
 
 
 def fsync_directory(path: Path) -> None:

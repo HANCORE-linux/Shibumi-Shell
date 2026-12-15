@@ -582,7 +582,7 @@ def remove_suite(
 
 
 def encode_config(config: dict[str, Any]) -> bytes:
-    return (json.dumps(config, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+    return (json.dumps(config, indent=2, sort_keys=True, allow_nan=False, ensure_ascii=False) + "\n").encode("utf-8")
 
 
 def _fsync_directory(
