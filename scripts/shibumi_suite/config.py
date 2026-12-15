@@ -529,7 +529,8 @@ def remove_suite(
             entry_id(entry) == STATE_PLUGIN_ID for entry in result["plugins"]):
         result["plugins"].append(retained_entry)
     if restore_bar is not None and (result["bar"].get("id") == active_bar or
-            restore_empty and not any(entry_id(entry) for region in native_sections(result["bar"]["layout"])
+            restore_empty and result["bar"].get("id") in (None, "omarchy.bar")
+            and not any(entry_id(entry) for region in native_sections(result["bar"]["layout"])
                                       if region != "tray" for entry in result["bar"]["layout"][region])):
         restored = _object(restore_bar)
         restored_layout = _object(restored.get("layout"))
