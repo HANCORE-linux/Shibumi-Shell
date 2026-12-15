@@ -51,6 +51,10 @@ fi
 telemetry="$repo_root/hancore.shibumi.storage/StorageTelemetry.qml"
 panel="$repo_root/hancore.shibumi.storage/StoragePanel.qml"
 widget="$repo_root/hancore.shibumi.storage/BarWidget.qml"
+rg -Fq 'const registered = inventoryConsumers.includes(owner)' "$telemetry" \
+  || fail "inventory acquisition lost its existing-owner check"
+rg -Fq 'if (enabled && !registered) refresh()' "$telemetry" \
+  || fail "repeated inventory demand refreshes again"
 rg -Fq 'device.type !== "disk"' "$telemetry" \
   || fail "inventory no longer filters physical disks"
 rg -Fq '/^(loop|ram|zram)/' "$telemetry" \

@@ -32,10 +32,11 @@ Scope {
   }
 
   function setInventoryConsumer(owner, enabled) {
+    const registered = inventoryConsumers.includes(owner)
     const next = inventoryConsumers.filter(value => value !== owner)
     if (enabled) next.push(owner)
     inventoryConsumers = next
-    if (enabled) refresh()
+    if (enabled && !registered) refresh()
   }
 
   function refresh() {
