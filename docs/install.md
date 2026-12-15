@@ -153,6 +153,25 @@ Pacman updating `/usr/share/shibumi-shell` does not silently change a running
 desktop. The explicit update validates, stages, reloads, and verifies all 24
 plugins as one transaction.
 
+Package installations can opt into automatic per-user staging after `omarchy update`:
+
+```bash
+shibumi-shell update-hook enable
+shibumi-shell update-hook status
+shibumi-shell update-hook disable
+```
+
+This is off by default and requires both a package payload and a package-origin
+installation. The hook runs `shibumi-shell update --yes --hook` after Omarchy's
+update completes; it does not install packages. An unchanged payload is a no-op.
+If the desktop is locked or its lock status cannot be reached (for example over
+SSH), it leaves the staged plugins untouched and asks you to run
+`shibumi-shell update --yes` from the unlocked desktop session. Other update
+errors remain errors. Enabling or disabling the hook does not restart the shell
+or change its configuration. Uninstall removes Shibumi's marked hook;
+deactivation leaves it in place. A foreign file at the hook path is never replaced
+or removed.
+
 Update an exactly admitted source installation to 0.2.9 from its trusted
 checkout. The most recent published predecessor is 0.2.8: tag `93cf820c` and
 the main integration merge `a8650e2b` (#121)

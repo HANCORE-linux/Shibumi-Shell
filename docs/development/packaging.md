@@ -59,6 +59,8 @@ omarchy update
 shibumi-shell update --yes
 ```
 
+Package-origin users may opt into that per-user step with `shibumi-shell update-hook enable` (off by default); `update-hook disable` removes it, and locked or unreachable sessions defer staging until `shibumi-shell update --yes` is run from the unlocked desktop.
+
 A source-managed installation moves to package ownership by installing the
 package and running `shibumi-shell update --yes`. User configuration, the
 active profile, external layouts, and unrelated plugins are preserved.

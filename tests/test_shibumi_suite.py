@@ -2346,6 +2346,131 @@ class SuiteLifecycleTests(unittest.TestCase):
                     self.assertFalse((self.paths.state_dir / "install.json").exists())
                     self.assertFalse(list(self.paths.plugin_dir.glob("hancore.shibumi.*")))
 
+    def hook_cli(self, *argv: str) -> tuple[int, str, str]:
+        from shibumi_suite import cli
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(cli.Suite, "load", return_value=self.suite), \
+                patch.object(cli.RuntimePaths, "from_environment", return_value=self.paths), \
+                patch.object(cli, "OmarchyRuntime", return_value=self.runtime), \
+                redirect_stdout(out), redirect_stderr(err):
+            result = cli.main(list(argv))
+        return result, out.getvalue(), err.getvalue()
+
+    def test_update_hook_management_is_owned_and_session_free(self) -> None:
+        from shibumi_suite.cli import UPDATE_HOOK, update_hook_file
+        hook = update_hook_file(self.paths)
+        self.assertIn("package payload", self.hook_cli("update-hook", "enable")[2])
+        self.suite = self.packaged_suite()
+        self.assertIn("not installed", self.hook_cli("update-hook", "enable")[2])
+        self.install()
+        before, activity = self.managed_state_snapshot(), self.runtime_activity_snapshot()
+        self.runtime.session_lock_failure = "unreachable"
+        self.assertEqual(self.hook_cli("update-hook", "enable")[0], 0)
+        self.assertEqual(hook.read_bytes(), UPDATE_HOOK)
+        self.assertEqual(stat.S_IMODE(hook.stat().st_mode), 0o755)
+        hook.write_bytes(UPDATE_HOOK + b"# retained custom bytes\n")
+        identity = hook.stat()
+        self.assertIn("already enabled", self.hook_cli("update-hook", "enable")[1])
+        self.assertEqual(hook.stat(), identity)
+        self.assertEqual(self.hook_cli("update-hook", "status"), (0, "enabled\n", ""))
+        self.assertEqual(self.managed_state_snapshot(), before)
+        self.assertEqual(self.runtime_activity_snapshot(), activity)
+        state = self.paths.state_dir / "install.json"
+        saved = state.read_bytes()
+        changed = json.loads(saved); changed["installOrigin"] = "checkout"
+        state.write_text(json.dumps(changed))
+        self.assertIn("package-origin", self.hook_cli("update-hook", "enable")[2])
+        state.unlink()
+        self.assertEqual(self.hook_cli("update-hook", "disable")[0], 0)
+        self.assertIn("already disabled", self.hook_cli("update-hook", "disable")[1])
+        self.assertEqual(self.hook_cli("update-hook", "status"), (0, "disabled\n", ""))
+        state.write_bytes(saved)
+        for symlink in (False, True):
+            hook.symlink_to(state) if symlink else hook.write_text("# foreign\n")
+            for action in ("enable", "disable"):
+                code, _, error = self.hook_cli("update-hook", action)
+                self.assertEqual(code, 1)
+                self.assertIn(str(hook), error)
+            self.assertTrue(hook.is_symlink() if symlink else hook.read_text() == "# foreign\n")
+            hook.unlink()
+
+    def test_hook_update_skips_and_defers_without_staging(self) -> None:
+        self.assertEqual(self.hook_cli("update", "--yes", "--hook")[0], 0)
+        self.install()
+        before = self.managed_state_snapshot()
+        self.assertIn("not a package", self.hook_cli("update", "--hook")[1])
+        self.suite = self.packaged_suite()
+        self.assertIn("not package-origin", self.hook_cli("update", "--hook")[1])
+        self.assertEqual(self.managed_state_snapshot(), before)
+        command_update(self.args(), self.suite, self.paths, self.runtime)
+        self.create_quattro_host_contract()
+        before = self.managed_state_snapshot()
+        self.runtime.session_lock_failure = "unreachable"
+        self.assertEqual(self.hook_cli("update", "--hook"), (0, "Shibumi is already up to date.\n", ""))
+        self.assertEqual(self.managed_state_snapshot(), before)
+        # A safe config reconciliation makes the current package require staging.
+        config = json.loads(self.paths.config_file.read_text())
+        state_entry(config)["shibumi"]["identityVersion"] = 0
+        atomic_write(self.paths.config_file, encode_config(config))
+        before, activity = self.managed_state_snapshot(), self.runtime_activity_snapshot()
+        for failure in ("unreachable", ""):
+            self.runtime.session_lock_failure = failure
+            self.runtime.session_lock_status["locked"] = not failure
+            with patch.object(PluginTransaction, "stage", side_effect=AssertionError("staged")):
+                code, output, error = self.hook_cli("update", "--yes", "--hook")
+            self.assertEqual((code, error), (0, ""))
+            self.assertIn("unlocked desktop session", output)
+            self.assertEqual(len(output.splitlines()), 1)
+            self.assertEqual(self.managed_state_snapshot(), before)
+            self.assertEqual(self.runtime_activity_snapshot(), activity)
+        self.runtime.session_lock_status["locked"] = False
+        self.assertEqual(self.hook_cli("update", "--yes", "--hook")[0], 0)
+        self.assertEqual(self.runtime.stops, activity["stops"] + 1)
+
+    def test_hook_preserves_failures_and_late_lock_refusal(self) -> None:
+        self.suite = self.packaged_suite()
+        self.install()
+        self.create_quattro_host_contract()
+        self.runtime.fail_validation_plugin = "hancore.shibumi.bar"
+        manual = self.hook_cli("update", "--yes")
+        automatic = self.hook_cli("update", "--yes", "--hook")
+        self.assertEqual(automatic, manual)
+        self.assertEqual(automatic[0], 1)
+        self.runtime.fail_validation_plugin = ""
+        config = json.loads(self.paths.config_file.read_text())
+        state_entry(config)["shibumi"]["identityVersion"] = 0
+        atomic_write(self.paths.config_file, encode_config(config))
+        before = self.managed_state_snapshot()
+        with patch.object(self.runtime, "require_session_unlocked", side_effect=[
+                None, RuntimeFailure("late session lock")]) as check:
+            code, _, error = self.hook_cli("update", "--yes", "--hook")
+        self.assertEqual((code, check.call_count), (1, 2))
+        self.assertIn("late session lock", error)
+        self.assertEqual(self.managed_state_snapshot(), before)
+
+    def test_uninstall_hook_ownership_and_deactivation(self) -> None:
+        from shibumi_suite.cli import UPDATE_HOOK, update_hook_file
+        self.suite = self.packaged_suite()
+        self.install()
+        hook = update_hook_file(self.paths)
+        atomic_write(hook, UPDATE_HOOK, mode=0o755)
+        output = io.StringIO()
+        with redirect_stdout(output):
+            command_uninstall(self.args(dry_run=True), self.suite, self.paths, self.runtime)
+        self.assertIn(str(hook), output.getvalue())
+        self.assertTrue(hook.exists())
+        command_deactivate(self.args(), self.suite, self.paths, self.runtime)
+        self.assertTrue(hook.exists())
+        command_uninstall(self.args(), self.suite, self.paths, self.runtime)
+        self.assertFalse(hook.exists())
+        self.install()
+        hook.write_text("foreign\n")
+        output = io.StringIO()
+        with redirect_stdout(output):
+            command_uninstall(self.args(), self.suite, self.paths, self.runtime)
+        self.assertIn("Leaving foreign update hook: " + str(hook), output.getvalue())
+        self.assertEqual(hook.read_text(), "foreign\n")
+
     def test_package_install_records_authoritative_package_origin(self) -> None:
         suite = self.packaged_suite()
 
