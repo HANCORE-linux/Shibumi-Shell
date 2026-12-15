@@ -967,6 +967,12 @@ def command_update(
         )
     )
     if drift and not external:
+        if hook:
+            print(
+                "Shibumi is deactivated; run shibumi-shell activate followed by "
+                "shibumi-shell update --yes to apply the package."
+            )
+            return 0
         raise CliError(
             "Shibumi is installed but inactive; run 'shibumi-suite activate' "
             f"first ({'; '.join(drift)})"

@@ -2438,6 +2438,16 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.runtime.session_lock_status["locked"] = False
         self.assertEqual(self.hook_cli("update", "--yes", "--hook")[0], 0)
         self.assertEqual(self.runtime.stops, activity["stops"] + 1)
+        command_deactivate(self.args(), self.suite, self.paths, self.runtime)
+        before, activity = self.managed_state_snapshot(), self.runtime_activity_snapshot()
+        with patch.object(PluginTransaction, "stage", side_effect=AssertionError("staged")):
+            self.assertEqual(self.hook_cli("update", "--yes", "--hook"), (0, "Shibumi is deactivated; run shibumi-shell activate followed by shibumi-shell update --yes to apply the package.\n", ""))
+        self.assertEqual(self.managed_state_snapshot(), before)
+        self.assertEqual(self.runtime_activity_snapshot(), activity)
+        self.assertIn("Shibumi is installed but inactive; run 'shibumi-suite activate' first", self.hook_cli("update", "--yes")[2])
+        command_activate(self.args(), self.suite, self.paths, self.runtime)
+        command_deactivate(self.args(keep_layout=True), self.suite, self.paths, self.runtime)
+        self.assertEqual(self.hook_cli("update", "--yes", "--hook"), (0, "Shibumi is already up to date.\n", ""))
 
     def test_hook_preserves_failures_and_late_lock_refusal(self) -> None:
         self.suite = self.packaged_suite()

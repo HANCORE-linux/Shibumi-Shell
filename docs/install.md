@@ -164,6 +164,7 @@ shibumi-shell update-hook disable
 This is off by default and requires both a package payload and a package-origin
 installation. The hook runs `shibumi-shell update --yes --hook` after Omarchy's
 update completes; it does not install packages. An unchanged payload is a no-op.
+When the hook applies a new package, the shell restarts once, as with the manual command; a deactivated install is skipped.
 If the desktop is locked or its lock status cannot be reached (for example over
 SSH), it leaves the staged plugins untouched and asks you to run
 `shibumi-shell update --yes` from the unlocked desktop session. Other update
