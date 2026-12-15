@@ -128,6 +128,35 @@ mkdir "$tmp/legacy-bin"; for tool in bash mkdir flock rm mktemp find sort head c
 [[ $(printf '%s\n' "$screenshot_rows" | wc -l) -eq 1 ]] \
   || fail "screenshot scan contract"
 
+export XDG_CONFIG_HOME=$tmp/omasnap-config
+mkdir -p "$XDG_CONFIG_HOME/omasnap" "$HOME/Captures"
+printf 'capture' >"$HOME/Captures/screenshot-config.png"
+printf 'private' >"$HOME/screenshot-private.png"
+ln -s "$HOME/Captures/screenshot-config.png" "$HOME/Captures/screenshot-link.png"
+ln -s "$HOME/Captures" "$tmp/captures-link"
+config=$XDG_CONFIG_HOME/omasnap/omasnap.conf
+root_failures=0
+check_root() {
+  local label=$1 expected=$2; shift 2
+  local actual; actual=$(env "$@" "$helper" scan screenshots "$omarchy_path" | cut -f1)
+  if [[ $actual != "$expected" ]]; then printf 'ROOT FAIL %s: %s\n' "$label" "$actual"; root_failures=$((root_failures + 1)); fi
+}
+printf '[output]\ndirectory = %s\n' "$HOME/Captures" >"$config"
+check_root config "$HOME/Captures/screenshot-config.png" OMARCHY_SCREENSHOT_DIR="$tmp/missing"
+printf '[output]\ndirectory = ~/Captures\n' >"$config"
+check_root tilde "$HOME/Captures/screenshot-config.png"
+check_root tilde-env "$HOME/Captures/screenshot-config.png" OMASNAP_SCREENSHOT_DIR='~/Captures'
+check_root precedence "$HOME/Pictures/screenshot-2026-07-17_01-00-00.png" OMASNAP_SCREENSHOT_DIR="$HOME/Pictures"
+for home_root in "$HOME/" "$HOME////" '~/'; do
+  check_root home-guard '' OMASNAP_SCREENSHOT_DIR="$home_root"
+done
+check_root symlink-root "$tmp/captures-link/screenshot-config.png" OMASNAP_SCREENSHOT_DIR="$tmp/captures-link"
+printf '[output]\ndirectory = $(touch %s/executed)\n' "$tmp" >"$config"
+check_root inert-config ''
+[[ ! -e $tmp/executed ]] || fail 'config was executed'
+rm "$config"
+[[ $root_failures == 0 ]] || fail "$root_failures screenshot root cases failed"
+
 video_rows=$($helper scan videos "$omarchy_path")
 video_source=$(printf '%s\n' "$video_rows" | cut -f1)
 [[ $video_source == "$HOME/Videos/capture.mp4" ]] || fail "video scan contract"
