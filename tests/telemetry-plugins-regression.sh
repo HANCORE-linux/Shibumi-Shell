@@ -258,4 +258,8 @@ for panel_contract in \
     || fail "thermals panel unit contract missing: $panel_contract"
 done
 
+for event in History Accent Visible; do
+  rg -Fq "on${event}Changed: if (visible) requestPaint()" "$repo_root/hancore.shibumi.cpu/CpuWave.qml" \
+    || fail "CPU wave lost visibility-bound $event paint"
+done
 printf 'telemetry plugin regression passed\n'
