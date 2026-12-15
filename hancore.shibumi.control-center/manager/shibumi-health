@@ -1615,19 +1615,6 @@ class Probe:
     def arch_payload_version(value: str) -> str:
         return value.replace("-", "")
 
-    @staticmethod
-    def compare_arch_versions(installed: str, available: str) -> int | None:
-        try:
-            result = run(["vercmp", available, installed], timeout=3)
-        except (OSError, subprocess.TimeoutExpired):
-            return 0 if available == installed else None
-        if result.returncode != 0:
-            return 0 if available == installed else None
-        try:
-            return int(result.stdout.strip())
-        except ValueError:
-            return 0 if available == installed else None
-
     def available_package_version(
         self, fixture: dict[str, Any] | None
     ) -> str | None:
