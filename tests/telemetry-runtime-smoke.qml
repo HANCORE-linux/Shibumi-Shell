@@ -181,6 +181,10 @@ ShellRoot {
         root.check(!cpuPanel.gpuUsageView.visible, "zero-utilization GPU stayed visible")
         cpu.gpu.parse("sysfs|42|61|0|0\nstatus|ok")
         root.check(cpuPanel.gpuUsageView.visible && cpuPanel.gpuUsageView.percent === 42, "GPU utilization did not restore its row")
+        cpu.gpu.parse("device|pci:0000:03:00.0|sysfs|-1|-1|-1|8192|Intel GPU|xe||card2\nstatus|ok")
+        root.check(!cpuPanel.gpuUsageView.visible && cpu.gpu.utilization === -1
+          && cpu.gpu.temperatureC === -1 && cpu.gpu.memoryUsedMiB === -1
+          && cpu.gpu.memoryTotalMiB === 8192, "unavailable GPU readings turned into idle values")
         cpu.gpu.parse("sysfs|0|61|0|0\nstatus|ok")
         root.check(cpuPanel.gpuUsageView.visible && cpuPanel.gpuUsageView.percent === 0, "observed GPU row disappeared at idle")
         items[0].close(); items[0].open(); root.panels[0] = items[0].panelItem

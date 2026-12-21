@@ -41,11 +41,12 @@ Scope {
   }
 
   function boundedPercent(value) {
-    return Math.max(0, Math.min(100, parseInt(value) || 0))
+    return Math.min(100, nonNegativeInteger(value))
   }
 
   function nonNegativeInteger(value) {
-    return Math.max(0, parseInt(value) || 0)
+    // A missing reading is not a measured zero.
+    return /^\d+$/.test(String(value)) ? Number(value) : -1
   }
 
   function deviceForId(deviceId) {

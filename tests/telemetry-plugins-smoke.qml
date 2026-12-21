@@ -18,6 +18,15 @@ ShellRoot {
   property bool gpuFixtureParsed: false
   property int gpuSelectionPhase: 0
 
+  function gpuTexts(item, hover) {
+    if (!item.visible) return []
+    if (hover && item.hoverEnabled && item.entered) item.entered()
+    let texts = typeof item.text === "string" ? [item.text] : []
+    for (let i = 0; i < item.children.length; i++)
+      texts = texts.concat(gpuTexts(item.children[i], hover))
+    return texts
+  }
+
   function fail(message) {
     console.error("telemetry-plugins-smoke:", message)
     Qt.exit(1)
@@ -114,7 +123,8 @@ ShellRoot {
       }
     })
 
-    function showTooltip(_target, _text) {}
+    property string tooltip: ""
+    function showTooltip(_target, text) { tooltip = text }
     function hideTooltip(_target) {}
     function requestPopout(_owner) {}
     function releasePopout(_owner) {}
@@ -340,6 +350,19 @@ ShellRoot {
             || !temperature.panelItem.activateUnitCursor()
             || fakeState.lastValue !== "imperial")
           return root.fail("temperature unit keyboard navigation")
+        gpu.settings = ({displayMode: "full", device: "auto"})
+        cpuService.gpu.parse("device|pci:0000:03:00.0|sysfs|-1|-1|-1|8192|Intel GPU|xe||card2\nstatus|ok")
+        cpuService.gpu.parse("")
+        const texts = root.gpuTexts(gpu.panelItem, false)
+        if (texts[texts.indexOf("Load") + 1] !== "--" || texts.includes("VRAM")
+            || !texts.includes("Last GPU refresh failed · showing previous sample")
+            || !root.gpuTexts(gpu.panelItem.anchorItem, true).includes("--")
+            || fakeBar.tooltip !== "Intel GPU · -- · --")
+          return root.fail("missing GPU metrics or retained sample text")
+        cpuService.gpu.parse("none|0|0|0|0\nstatus|ok")
+        cpuService.gpu.parse("")
+        if (!root.gpuTexts(gpu.panelItem, false).includes("Last GPU refresh failed"))
+          return root.fail("GPU failure without previous sample")
         gpu.close()
         temperature.close()
         root.phase = 2

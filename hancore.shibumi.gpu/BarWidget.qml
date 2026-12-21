@@ -156,7 +156,7 @@ Ui.Panel {
         barText: true
         visible: root.displayMode !== "icon"
         anchors.verticalCenter: parent.verticalCenter
-        text: root.telemetryAvailable
+        text: root.telemetryAvailable && root.selectedGpu.utilization >= 0
           ? String(Math.min(100, root.selectedGpu.utilization)).padStart(2, "0") + "%"
           : "--"
         color: root.widgetInk
@@ -174,8 +174,9 @@ Ui.Panel {
       onEntered: if (root.bar && root.gpu)
         root.bar.showTooltip(surface,
           root.telemetryAvailable
-            ? root.selectedLabel + " · " + root.selectedGpu.utilization
-              + "% · " + root.selectedGpu.temperatureC + "°C"
+            ? root.selectedLabel + " · " + (root.selectedGpu.utilization >= 0
+                ? root.selectedGpu.utilization + "%" : "--") + " · "
+              + (root.selectedGpu.temperatureC > 0 ? root.selectedGpu.temperatureC + "°C" : "--")
             : "GPU telemetry unavailable")
       onExited: if (root.bar) root.bar.hideTooltip(surface)
       onActivated: { if (root.bar) root.bar.hideTooltip(surface); root.toggle() }

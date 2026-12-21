@@ -239,7 +239,8 @@ ShibumiPanel {
       Text {
         visible: panel.gpuTelemetry && panel.gpuTelemetry.probeFailed
         width: parent.width
-        text: "Last GPU refresh failed · showing previous sample"
+        text: panel.selectedGpu ? "Last GPU refresh failed · showing previous sample"
+          : "Last GPU refresh failed"
         color: panel.bar.foreground
         opacity: 0.58
         font.family: panel.bar.fontFamily
@@ -308,7 +309,7 @@ ShibumiPanel {
               ? String(device.driverName || device.backend).toUpperCase()
                 + (panel.slotLabel(device) !== ""
                   ? " · " + panel.slotLabel(device) : "") : ""
-            metric: device ? String(device.utilization || 0) + "%" : "--"
+            metric: device && device.utilization >= 0 ? device.utilization + "%" : "--"
             cursorIndex: index + 1
             selected: device && panel.ownerWidget
               && panel.ownerWidget.configuredDeviceId === sourceId
@@ -347,7 +348,7 @@ ShibumiPanel {
 
       Metric {
         label: "Load"
-        value: panel.selectedGpu
+        value: panel.selectedGpu && panel.selectedGpu.utilization >= 0
           ? panel.selectedGpu.utilization + "%" : "--"
       }
       Metric {
@@ -357,6 +358,7 @@ ShibumiPanel {
       }
         Metric {
           visible: panel.selectedGpu && panel.selectedGpu.memoryTotalMiB > 0
+            && panel.selectedGpu.memoryUsedMiB >= 0
           label: "VRAM"
           value: panel.selectedGpu
             ? panel.selectedGpu.memoryUsedMiB + " / "
