@@ -1196,7 +1196,8 @@ for token in controlBorderColor controlHoverBorderColor controlFillColor \
 done
 for pair in \
   'hancore.shibumi.ai/AiUsagePanel.qml:panel.controlBorderColor' \
-  'hancore.shibumi.audio/AudioPanel.qml:panel.controlHoverBorderColor' \
+  'hancore.shibumi.audio/AudioPanel.qml:panel.controlHoverFillColor' \
+  'hancore.shibumi.audio/AudioPanel.qml:Presentation.PanelAction {' \
   'hancore.shibumi.bluetooth/BluetoothPanel.qml:panel.controlBorderColor' \
   'hancore.shibumi.brightness/BrightnessPanel.qml:panel.controlActiveFillColor' \
   'hancore.shibumi.brightness/BrightnessPanel.qml:panel.controlBorderColor' \
