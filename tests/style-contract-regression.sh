@@ -452,7 +452,6 @@ done
 for header_action_owner in \
   hancore.shibumi.control-center/ControlCenterPanel.qml \
   hancore.shibumi.media/MediaPanel.qml \
-  hancore.shibumi.status/TrayDrawerPanel.qml \
   hancore.shibumi.status/TrayAppMenuPanel.qml \
   hancore.shibumi.workspaces/WorkspacePanelContent.qml; do
   rg -q 'component IconAction: Ui\.CursorSurface' "$header_action_owner" \
@@ -471,10 +470,11 @@ for header_action_owner in \
     || fail "$header_action_owner lost its local header tooltip"
 done
 
-for telemetry_panel in hancore.shibumi.cpu/CpuPanel.qml hancore.shibumi.memory/MemoryPanel.qml \
+for panel in hancore.shibumi.cpu/CpuPanel.qml hancore.shibumi.memory/MemoryPanel.qml \
+  hancore.shibumi.status/TrayDrawerPanel.qml \
   hancore.shibumi.update-center/UpdateCenterPanel.qml hancore.shibumi.ai/AiUsagePanel.qml; do
-  rg -Fq 'Presentation.PanelHead {' "$telemetry_panel" \
-    || fail "$telemetry_panel does not use the shared panel head"
+  rg -Fq 'Presentation.PanelHead {' "$panel" \
+    || fail "$panel does not use the shared panel head"
 done
 
 for refresh_action_owner in \

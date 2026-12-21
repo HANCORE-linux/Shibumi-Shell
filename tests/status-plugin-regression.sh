@@ -183,8 +183,8 @@ done
 rg -U -q 'Connections \{[^}]*target: root\.bar[^}]*onLayoutConfigChanged\(\)[^}]*root\.injectChildren\(\)' \
   "$status_widget" \
   || fail "embedded official widgets do not react to host layout settings"
-for tray_contract in 'text: "Tray Apps"' 'text: "Pin"' \
-  'text: appRow.hasMenu ? "AppMenu" : "No Menu"' \
+for tray_contract in 'title: "Tray"' 'label: "Pin"' \
+  'label: enabled ? "App menu" : "No menu"' \
   'trayBackend.togglePin' 'trayBackend.openTrayMenu'; do
   rg -Fq "$tray_contract" "$tray_panel" \
     || fail "tray drawer lost V1 presentation/action contract: $tray_contract"
