@@ -139,16 +139,21 @@ Item {
     cancelAction()
   }
 
+  implicitHeight: body.implicitHeight
   ColumnLayout {
+    id: body
     anchors.fill: parent
     spacing: Commons.Style.space(7)
 
     ColumnLayout {
       Layout.fillWidth: true
       spacing: 1
+      visible: (root.themes.length > 0 && (root.updateService.themeRefreshing || root.updateService.themeError !== ""))
+        || !!root.themeStatus.degraded || root.updateService.actionStatus !== "" || root.updateService.actionError !== ""
 
       Text {
         Layout.fillWidth: true
+        visible: root.themes.length > 0 && (root.updateService.themeRefreshing || root.updateService.themeError !== "")
         text: root.summaryText()
         color: root.updateService.themeError !== ""
           ? root.urgent : root.foreground
@@ -161,8 +166,8 @@ Item {
 
       Text {
         Layout.fillWidth: true
-        text: Model.checkedLabel(root.themeStatus.checkedEpoch)
-          + (root.themeStatus.degraded ? " · check incomplete" : "")
+        visible: !!root.themeStatus.degraded
+        text: "Check incomplete"
         color: root.themeStatus.degraded ? root.urgent : root.dim
         font.family: root.fontFamily
         font.pixelSize: Commons.Style.font.caption
@@ -183,36 +188,11 @@ Item {
       }
     }
 
-    Rectangle {
-      Layout.fillWidth: true
-      Layout.preferredHeight: 1
-      color: root.panel.dividerColor
-    }
-
-    Row {
-      Layout.fillWidth: true
-      Layout.preferredHeight: Commons.Style.space(16)
-      spacing: Commons.Style.space(6)
-      visible: root.themes.length > 0
-
-      HeaderText {
-        width: parent.width - Commons.Style.space(282)
-        text: "THEME"
-      }
-      Item { width: Commons.Style.space(132); height: 1 }
-      HeaderText {
-        width: Commons.Style.space(60)
-        text: "BEHIND"
-      }
-      HeaderText {
-        width: Commons.Style.space(72)
-        text: "STATE"
-      }
-    }
-
     Item {
       Layout.fillWidth: true
       Layout.fillHeight: true
+      Layout.preferredHeight: Commons.Style.space(root.themes.length
+        ? 40 * root.themes.length + (root.confirmAction ? 24 : 0) : 64)
 
       ListView {
         id: themeList
@@ -230,8 +210,7 @@ Item {
           required property var modelData
           required property int index
           width: ListView.view.width
-          height: confirming ? Commons.Style.space(50)
-            : Commons.Style.space(26)
+          height: Commons.Style.space(confirming ? 64 : 40)
           readonly property bool confirming:
             root.confirmThemeName === modelData.name
               && root.confirmAction !== ""
@@ -240,24 +219,56 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            height: Commons.Style.space(26)
-            spacing: Commons.Style.space(6)
+            height: Commons.Style.space(40)
+            spacing: Commons.Style.space(8)
 
-            Text {
-              width: parent.width - Commons.Style.space(282)
+            Column {
+              width: Math.max(0, parent.width - actions.width - badge.width - 2 * parent.spacing)
               anchors.verticalCenter: parent.verticalCenter
-              text: modelData.name
-              color: modelData.current
-                ? root.panel.controlAccent : root.foreground
-              font.family: root.fontFamily
-              font.pixelSize: Commons.Style.font.bodySmall
-              font.weight: modelData.current ? Font.Medium : Font.Normal
-              elide: Text.ElideRight
+              Text {
+                width: parent.width; height: Commons.Style.space(16)
+                text: modelData.name; textFormat: Text.PlainText; elide: Text.ElideRight
+                color: modelData.current ? root.panel.controlAccent : root.foreground
+                font.family: root.fontFamily; font.pixelSize: Commons.Style.font.bodySmall
+                font.weight: modelData.current ? Font.Medium : Font.Normal
+              }
+              Text {
+                width: parent.width; height: Commons.Style.space(14)
+                text: modelData.behind > 0 ? modelData.behind + " behind"
+                  : modelData.state === "clean" ? "up to date" : "—"
+                color: behindMouse.containsMouse ? root.panel.controlAccent : root.dim
+                font.family: root.fontFamily; font.pixelSize: Commons.Style.font.caption
+                MouseArea {
+                  id: behindMouse
+                  anchors.fill: parent
+                  hoverEnabled: enabled
+                  enabled: root.canReview(modelData) && root.actionIdle
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: root.openThemeReview(modelData)
+                }
+              }
             }
-
+            Rectangle {
+              id: badge
+              anchors.verticalCenter: parent.verticalCenter
+              width: stateText.implicitWidth + Commons.Style.space(12); height: Commons.Style.space(18)
+              color: "transparent"; radius: Commons.Style.space(4)
+              border.color: modelData.state === "update" ? root.panel.controlAccent : root.panel.controlBorderColor
+              Text {
+                id: stateText
+                anchors.centerIn: parent
+                text: root.stateLabel(modelData); color: root.stateColor(modelData)
+                font.family: root.fontFamily; font.pixelSize: Commons.Style.font.caption
+              }
+              HoverHandler { id: stateMouse }
+              Presentation.ShibumiPanelToolTip {
+                panel: root.panel; visible: stateMouse.hovered
+                text: Model.themeStateDetail(modelData)
+              }
+            }
             Row {
-              width: Commons.Style.space(132)
-              height: parent.height
+              id: actions
+              anchors.verticalCenter: parent.verticalCenter
               spacing: Commons.Style.space(3)
 
               PanelButton {
@@ -276,7 +287,7 @@ Item {
                 width: Commons.Style.space(52)
                 panel: root.panel
                 text: "update"
-                primary: root.canUpdate(modelData)
+                selected: root.canUpdate(modelData)
                 controlHeight: Commons.Style.space(20)
                 horizontalPadding: Commons.Style.space(3)
                 fontSize: Commons.Style.font.caption
@@ -318,60 +329,6 @@ Item {
               }
             }
 
-            Item {
-              width: Commons.Style.space(60)
-              height: parent.height
-
-              Text {
-                anchors.fill: parent
-                text: Number(modelData.behind || 0) > 0
-                  ? String(modelData.behind) : "—"
-                color: behindMouse.containsMouse && root.canReview(modelData)
-                  ? root.panel.controlAccent : root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Commons.Style.font.caption
-                verticalAlignment: Text.AlignVCenter
-                elide: Text.ElideRight
-              }
-
-              MouseArea {
-                id: behindMouse
-                anchors.fill: parent
-                hoverEnabled: root.canReview(modelData)
-                enabled: root.canReview(modelData) && root.actionIdle
-                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: root.openThemeReview(modelData)
-              }
-            }
-
-            Item {
-              width: Commons.Style.space(72)
-              height: parent.height
-
-              Text {
-                anchors.fill: parent
-                anchors.rightMargin: Commons.Style.space(4)
-                text: root.stateLabel(modelData)
-                color: root.stateColor(modelData)
-                font.family: root.fontFamily
-                font.pixelSize: Commons.Style.font.caption
-                verticalAlignment: Text.AlignVCenter
-                elide: Text.ElideRight
-              }
-
-              MouseArea {
-                id: stateMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                acceptedButtons: Qt.NoButton
-              }
-
-              Presentation.ShibumiPanelToolTip {
-                panel: root.panel
-                visible: stateMouse.containsMouse
-                text: Model.themeStateDetail(modelData)
-              }
-            }
           }
 
           Row {
@@ -569,17 +526,7 @@ Item {
       color: root.dim
       font.family: root.fontFamily
       font.pixelSize: Commons.Style.font.caption
-      horizontalAlignment: Text.AlignRight
       elide: Text.ElideRight
     }
-  }
-
-  component HeaderText: Text {
-    color: root.dim
-    font.family: root.fontFamily
-    font.pixelSize: Commons.Style.font.caption
-    font.weight: Font.Medium
-    font.letterSpacing: 1
-    elide: Text.ElideRight
   }
 }

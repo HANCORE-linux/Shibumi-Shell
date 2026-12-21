@@ -455,7 +455,6 @@ for header_action_owner in \
   hancore.shibumi.media/MediaPanel.qml \
   hancore.shibumi.status/TrayDrawerPanel.qml \
   hancore.shibumi.status/TrayAppMenuPanel.qml \
-  hancore.shibumi.update-center/UpdateCenterPanel.qml \
   hancore.shibumi.workspaces/WorkspacePanelContent.qml; do
   rg -q 'component IconAction: Ui\.CursorSurface' "$header_action_owner" \
     || fail "$header_action_owner bypasses NetworkPanel header chrome"
@@ -473,7 +472,8 @@ for header_action_owner in \
     || fail "$header_action_owner lost its local header tooltip"
 done
 
-for telemetry_panel in hancore.shibumi.cpu/CpuPanel.qml hancore.shibumi.memory/MemoryPanel.qml; do
+for telemetry_panel in hancore.shibumi.cpu/CpuPanel.qml hancore.shibumi.memory/MemoryPanel.qml \
+  hancore.shibumi.update-center/UpdateCenterPanel.qml; do
   rg -Fq 'Presentation.PanelHead {' "$telemetry_panel" \
     || fail "$telemetry_panel does not use the shared panel head"
 done
@@ -482,8 +482,7 @@ for refresh_action_owner in \
   hancore.shibumi.ai/AiUsagePanel.qml \
   hancore.shibumi.bluetooth/BluetoothPanel.qml \
   hancore.shibumi.brightness/BrightnessPanel.qml \
-  hancore.shibumi.network/NetworkPanel.qml \
-  hancore.shibumi.update-center/UpdateCenterPanel.qml; do
+  hancore.shibumi.network/NetworkPanel.qml; do
   rg -q 'icon: .*"refresh"|\? "sync" : "refresh"' "$refresh_action_owner" \
     || fail "$refresh_action_owner lost the shared refresh/rescan icon contract"
 done
@@ -496,27 +495,13 @@ for workspace_heading_contract in \
     || fail "workspace heading drifted from V1: $workspace_heading_contract"
 done
 
-for unclipped_header in \
-  hancore.shibumi.ai/AiUsagePanel.qml \
-  hancore.shibumi.update-center/UpdateCenterPanel.qml; do
+for unclipped_header in hancore.shibumi.ai/AiUsagePanel.qml; do
   awk '/id: header/{seen=1} seen && /height: Commons.Style.space\(28\)/{found=1; exit} END{exit !found}' \
     "$unclipped_header" \
     || fail "$unclipped_header header is shorter than its 28px actions"
 done
-for badge_toggle in packageBadgeToggle themeBadgeToggle; do
-  awk -v id="$badge_toggle" '$0 ~ "id: " id {seen=1} seen && /controlHeight: Commons.Style.space\(22\)/{found=1; exit} END{exit !found}' \
-    hancore.shibumi.update-center/UpdateCenterPanel.qml \
-    || fail "Update Center $badge_toggle no longer matches the notification DND height"
-done
-for dnd_parity_contract in \
-  'fontWeight: Font.Medium' \
-  'idleTextColor: panel.controlMutedHigh' \
-  'hoverTextColor: panel.controlMutedHigh' \
-  'hoverBorderColor: panel.controlHoverBorderColor'; do
-  [[ $(rg -F -c "$dnd_parity_contract" \
-    hancore.shibumi.update-center/UpdateCenterPanel.qml) -eq 2 ]] \
-    || fail "Update Center badge toggles drifted from DND styling: $dnd_parity_contract"
-done
+[[ $(rg -Fc 'Presentation.PanelSwitch {' hancore.shibumi.update-center/UpdateCenterPanel.qml) -eq 2 ]] \
+  || fail 'Update Center badge preferences must use shared switches'
 
 if rg -q 'Ui\.PanelToolTip' hancore.shibumi.* widgets; then
   fail "a Shibumi panel still uses the host tooltip appearance"
@@ -606,7 +591,6 @@ for radius_owner in \
   hancore.shibumi.status/NotificationPanel.qml \
   hancore.shibumi.status/TrayAppMenuPanel.qml \
   hancore.shibumi.status/TrayDrawerPanel.qml \
-  hancore.shibumi.update-center/UpdateCenterPanel.qml \
   hancore.shibumi.workspaces/WorkspacePanelContent.qml; do
   # Approved beta.15.4 panel buttons follow their rendered panel radius.
   case "$radius_owner" in

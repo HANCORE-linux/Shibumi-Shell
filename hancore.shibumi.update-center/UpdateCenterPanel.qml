@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Commons as Commons
 import qs.Ui as Ui
+import "Model.js" as Model
 import "../hancore.shibumi.state/lib/presentation" as Presentation
 
 ShibumiPanel {
@@ -14,16 +15,10 @@ ShibumiPanel {
 
   property string activeTab: "packages"
   property Component packagesComponent: Component {
-    PackagesTab {
-      updateService: panel.updateService
-      panel: panel
-    }
+    PackagesTab { updateService: panel.updateService; panel: panel }
   }
   property Component themesComponent: Component {
-    ThemesTab {
-      updateService: panel.updateService
-      panel: panel
-    }
+    ThemesTab { updateService: panel.updateService; panel: panel }
   }
 
   readonly property var widgetPreferences: {
@@ -44,7 +39,7 @@ ShibumiPanel {
   owner: ownerWidget
   focusTarget: keyCatcher
   contentWidth: fittedContentWidth(Commons.Style.space(520))
-  contentHeight: cappedContentHeight(Commons.Style.space(460))
+  contentHeight: fittedContentHeight(body.fixedHeight + tab.implicitHeight, Commons.Style.space(460))
 
   function setBadgePreference(key, value) {
     return stateService && typeof stateService.setWidgetSetting === "function"
@@ -58,8 +53,9 @@ ShibumiPanel {
     id: keyCatcher
     anchors.fill: parent
     onCloseRequested: panel.ownerWidget.close()
-    onTabRequested: function(direction) {
-      panel.ownerWidget.switchPanel(direction)
+    onTabRequested: function(direction) { panel.ownerWidget.switchPanel(direction) }
+    onTextKey: function(text) {
+      if (text.toLowerCase() === "r" && !panel.updateService.busy) panel.updateService.refreshAll()
     }
     onMoveRequested: function(dx, _dy) {
       if (dx < 0) panel.activeTab = "packages"
@@ -67,176 +63,80 @@ ShibumiPanel {
     }
 
     Column {
+      id: body
       anchors.fill: parent
       spacing: Commons.Style.space(8)
+      readonly property real fixedHeight: head.height + tabs.height + footer.height + 1 + spacing * 4
 
-      Item {
-        id: header
-        width: parent.width
-        height: Commons.Style.space(28)
-
-        Presentation.PanelHeading {
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          text: "Updates"
-          color: panel.controlForeground
-          font.family: panel.fontFamily
+      Presentation.PanelHead {
+        id: head
+        panel: panel
+        icon: "\udb81\udeb0"; iconFamily: panel.fontFamily
+        title: "Updates"
+        status: {
+          const service = panel.updateService, p = service.packageCount, t = service.themeCount
+          const state = panel.activeTab === "packages" ? service.packageState : service.themeState
+          return p + (p === 1 ? " package" : " packages") + " · " + t + (t === 1 ? " theme" : " themes")
+            + " · " + Model.checkedLabel(state.checkedEpoch).toLowerCase()
         }
-
-        Row {
-          anchors.right: closeButton.left
-          anchors.rightMargin: Commons.Style.space(8)
-          anchors.verticalCenter: parent.verticalCenter
-          spacing: Commons.Style.space(5)
-
-          PanelButton {
-            id: packageBadgeToggle
-            panel: panel
-            text: "PKG"
-            selected: panel.packageBadgeEnabled
-            enabled: panel.stateService !== null
-            controlHeight: Commons.Style.space(22)
-            fontSize: Commons.Style.font.caption
-            fontWeight: Font.Medium
-            idleTextColor: panel.controlMutedHigh
-            hoverTextColor: panel.controlMutedHigh
-            hoverBorderColor: panel.controlHoverBorderColor
-            tooltipText: selected
-              ? "Package count is shown in the bar"
-              : "Package count is hidden from the bar"
-            onClicked: panel.setBadgePreference(
-              "packageBadge", !panel.packageBadgeEnabled)
-          }
-
-          PanelButton {
-            id: themeBadgeToggle
-            panel: panel
-            text: "Themes"
-            selected: panel.themeBadgeEnabled
-            enabled: panel.stateService !== null
-            controlHeight: Commons.Style.space(22)
-            fontSize: Commons.Style.font.caption
-            fontWeight: Font.Medium
-            idleTextColor: panel.controlMutedHigh
-            hoverTextColor: panel.controlMutedHigh
-            hoverBorderColor: panel.controlHoverBorderColor
-            tooltipText: selected
-              ? "Theme count is shown in the bar"
-              : "Theme count is hidden from the bar"
-            onClicked: panel.setBadgePreference(
-              "themeBadge", !panel.themeBadgeEnabled)
-          }
-
-          IconAction {
-            icon: panel.updateService.busy ? "sync" : "refresh"
-            enabled: !panel.updateService.busy
-            tooltip: panel.updateService.busy
-              ? "Checking packages and user themes"
-              : "Check packages and user themes"
-            onClicked: panel.updateService.refreshAll()
-          }
-        }
-
-        IconAction {
-          id: closeButton
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          icon: "close"
-          tooltip: "Close"
-          onClicked: panel.ownerWidget.close()
-        }
-      }
-
-      Rectangle {
-        width: parent.width
-        height: 1
-        color: panel.dividerColor
+        value: panel.ownerWidget.updateCount > 99 ? "99+" : String(panel.ownerWidget.updateCount)
       }
 
       Row {
+        id: tabs
         width: parent.width
-        height: Commons.Style.space(26)
         spacing: Commons.Style.space(6)
-
         Repeater {
-          model: [
-            {
-              key: "packages",
-              label: "Packages",
-              count: panel.updateService.packageCount
-            },
-            {
-              key: "themes",
-              label: "Themes",
-              count: panel.updateService.themeCount
-            }
-          ]
-
+          model: ["packages", "themes"]
           delegate: PanelButton {
-            required property var modelData
-            width: (parent.width - Commons.Style.space(6)) / 2
+            required property string modelData
+            width: (tabs.width - tabs.spacing) / 2
             panel: panel
-            text: modelData.label + (modelData.count > 0
-              ? "  " + modelData.count : "")
-            selected: panel.activeTab === modelData.key
-            controlHeight: Commons.Style.space(26)
-            onClicked: panel.activeTab = modelData.key
+            text: (modelData === "packages" ? "Packages (" + panel.updateService.packageCount
+              : "Themes (" + panel.updateService.themeCount) + ")"
+            selected: panel.activeTab === modelData
+            onClicked: panel.activeTab = modelData
           }
         }
       }
-
-      Item {
+      Loader {
+        id: tab
         width: parent.width
-        height: Math.max(1, parent.height - y)
-
-        Loader {
-          anchors.fill: parent
-          active: panel.activeTab === "packages"
-          sourceComponent: packagesComponent
+        height: Math.max(1, parent.height - body.fixedHeight)
+        sourceComponent: panel.activeTab === "packages" ? panel.packagesComponent : panel.themesComponent
+      }
+      Rectangle { width: parent.width; height: 1; color: panel.dividerColor }
+      Row {
+        id: footer
+        width: parent.width
+        spacing: Commons.Style.space(8)
+        Caption {
+          text: "COUNT IN BAR"
+          color: panel.controlMutedHigh
+          font.letterSpacing: 1
+          width: parent.width - packages.width - themes.width - packageSwitch.width - themeSwitch.width - 4 * parent.spacing
         }
-
-        Loader {
-          anchors.fill: parent
-          active: panel.activeTab === "themes"
-          sourceComponent: themesComponent
+        Caption { id: packages; text: "Packages" }
+        Presentation.PanelSwitch {
+          id: packageSwitch
+          panel: panel; label: "Count packages in bar"
+          checked: panel.packageBadgeEnabled; enabled: !!panel.stateService
+          onToggled: panel.setBadgePreference("packageBadge", !checked)
+        }
+        Caption { id: themes; text: "Themes" }
+        Presentation.PanelSwitch {
+          id: themeSwitch
+          panel: panel; label: "Count themes in bar"
+          checked: panel.themeBadgeEnabled; enabled: !!panel.stateService
+          onToggled: panel.setBadgePreference("themeBadge", !checked)
         }
       }
     }
   }
 
-  component IconAction: Ui.CursorSurface {
-    id: action
-    property string icon: ""
-    property string tooltip: ""
-    signal clicked()
-    implicitWidth: Commons.Style.space(28)
-    implicitHeight: Commons.Style.space(28)
-    radius: panel.controlRadius
-    foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-    accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
-    opacity: enabled ? 1 : 0.35
-
-    Presentation.IconText {
-      anchors.centerIn: parent
-      text: action.icon
-      color: action.foreground
-      font.pixelSize: Commons.Style.font.body
-    }
-
-    MouseArea {
-      id: actionMouse
-      anchors.fill: parent
-      hoverEnabled: true
-      enabled: action.enabled
-      cursorShape: action.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-      onContainsMouseChanged: action.hasCursor = containsMouse
-      onClicked: action.clicked()
-    }
-
-    Presentation.ShibumiPanelToolTip {
-      panel: panel
-      visible: action.tooltip !== "" && actionMouse.containsMouse
-      text: action.tooltip
-    }
+  component Caption: Text {
+    anchors.verticalCenter: parent.verticalCenter
+    color: panel.controlForeground
+    font.family: panel.fontFamily; font.pixelSize: Commons.Style.font.caption
   }
 }

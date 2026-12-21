@@ -51,7 +51,8 @@ Rectangle {
     spacing: root.iconText !== "" && root.text !== ""
       ? Commons.Style.space(5) : 0
 
-    Text {
+    Presentation.PanelGlyph {
+      inkAlignment: 0
       visible: root.iconText !== ""
       anchors.verticalCenter: parent.verticalCenter
       text: root.iconText

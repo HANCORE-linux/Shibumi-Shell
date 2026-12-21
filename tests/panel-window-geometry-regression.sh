@@ -74,7 +74,7 @@ expected = {
     "hancore.shibumi.status/TrayDrawerPanel.qml": "cacc5af5542ffa68b1e7c4badb6c6eaa6bf107b5e712f7f70d5d478e5b515005",
     "hancore.shibumi.storage/StoragePanel.qml": "d2be53979ea4b18ccaeb4793d003dd5283912520e773abea3ac3fa4d320806ea",
     "hancore.shibumi.temperature/TemperaturePanel.qml": "ee26d2599a5f16fcbed31782866debc516aaae62e6f98b97383e037c8d4ef867",
-    "hancore.shibumi.update-center/UpdateCenterPanel.qml": "5e0b6b0fd3acf36c0e8939a2690fc48604d9b1529a478398dd496a8528c06f2b",
+    "hancore.shibumi.update-center/UpdateCenterPanel.qml": "947810cfa617c1feb4401a37c5e18d09f8b169bc36323e5af001b954182c5b4e",
     "hancore.shibumi.workspaces/WorkspacePanel.qml": "20e29863f8899f892940842544d98bad977d9fd8cbe0ba1482835ec3319f8db5",
 }
 keys = (
