@@ -61,6 +61,7 @@ PRESENTATION_MODULE_FILES = frozenset({
     "IconText.qml",
     "InkRow.qml",
     "PacmanWorkspaceMarker.qml",
+    "PanelHead.qml",
     "PanelHeading.qml",
     "PillSurface.qml",
     "ShibumiPanelToolTip.qml",

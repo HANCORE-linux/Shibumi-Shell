@@ -1,0 +1,51 @@
+import QtQuick
+import qs.Commons as Commons
+
+Item {
+  id: head
+  required property var panel
+  property alias icon: glyph.text
+  property alias title: heading.text
+  property alias status: detail.text
+  default property alias actions: trailing.data
+  // Rows span the same content width: leading slot, text column, trailing edge.
+  readonly property int slot: Commons.Style.space(20)
+  readonly property int textX: slot + Commons.Style.space(6)
+  width: parent.width
+  implicitHeight: Math.max(trailing.height, heading.height + detail.height)
+
+  IconText {
+    id: glyph
+    width: head.slot; height: parent.height
+    barText: true; wholeInk: true; inkAxisItem: glyph
+    horizontalAlignment: Text.AlignHCenter
+    font.pixelSize: Commons.Style.font.heading
+    color: head.panel.controlAccent
+  }
+  Column {
+    x: head.textX
+    width: Math.max(0, trailing.x - x - Commons.Style.space(4))
+    anchors.verticalCenter: parent.verticalCenter
+    PanelHeading {
+      id: heading
+      width: parent.width; height: Commons.Style.space(18)
+      font.family: head.panel.bar ? head.panel.bar.fontFamily : Commons.Style.font.family
+      font.capitalization: Font.MixedCase; font.letterSpacing: 0
+      color: head.panel.controlForeground
+      textFormat: Text.PlainText; maximumLineCount: 1; elide: Text.ElideRight
+    }
+    Text {
+      id: detail
+      width: parent.width; height: Commons.Style.space(14)
+      font.family: heading.font.family; font.pixelSize: Commons.Style.font.caption
+      color: head.panel.controlMutedHigh
+      textFormat: Text.PlainText; maximumLineCount: 1; elide: Text.ElideRight
+      verticalAlignment: Text.AlignVCenter
+    }
+  }
+  Row {
+    id: trailing
+    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+    spacing: Commons.Style.space(4)
+  }
+}
