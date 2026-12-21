@@ -177,7 +177,7 @@ Ui.Panel {
               + "% · " + root.selectedGpu.temperatureC + "°C"
             : "GPU telemetry unavailable")
       onExited: if (root.bar) root.bar.hideTooltip(surface)
-      onActivated: root.toggle()
+      onActivated: { if (root.bar) root.bar.hideTooltip(surface); root.toggle() }
     }
   }
 

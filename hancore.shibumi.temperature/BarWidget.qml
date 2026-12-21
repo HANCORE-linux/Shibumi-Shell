@@ -192,7 +192,7 @@ Ui.Panel {
         root.bar.showTooltip(surface,
           root.sourceLabel + " · " + root.temperatureText(root.temperatureC))
       onExited: if (root.bar) root.bar.hideTooltip(surface)
-      onActivated: root.toggle()
+      onActivated: { if (root.bar) root.bar.hideTooltip(surface); root.toggle() }
     }
   }
 

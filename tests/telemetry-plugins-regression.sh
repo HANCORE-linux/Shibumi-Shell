@@ -262,4 +262,7 @@ for event in History Accent Visible; do
   rg -Fq "on${event}Changed: if (visible) requestPaint()" "$repo_root/hancore.shibumi.cpu/CpuWave.qml" \
     || fail "CPU wave lost visibility-bound $event paint"
 done
+for plugin in gpu temperature; do
+  rg -Fq 'onActivated: { if (root.bar) root.bar.hideTooltip(surface); root.toggle() }' "$repo_root/hancore.shibumi.$plugin/BarWidget.qml" || fail "$plugin click leaves tooltip open"
+done
 printf 'telemetry plugin regression passed\n'

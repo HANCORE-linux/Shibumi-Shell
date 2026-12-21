@@ -125,4 +125,5 @@ fi
 [[ $(rg -Fc 'spacing: panel.driveGroupSpacing' "$panel") -eq 2 ]] \
   || fail "drive group separator spacing is not symmetric"
 
+rg -Fq 'onActivated: { if (root.bar) root.bar.hideTooltip(surface); root.toggle() }' "$repo_root/hancore.shibumi.storage/BarWidget.qml" || fail 'storage click leaves tooltip open'
 printf 'storage plugin regression passed\n'
