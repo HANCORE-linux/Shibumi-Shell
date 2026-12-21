@@ -391,7 +391,7 @@ PanelWindow {
     onClicked: function(mouse) {
       if (inBarRegion(mouse.x, mouse.y)
           && forwardBarClick(mouse.x, mouse.y, mouse.button)) return
-      root.close()
+      if (mouse.button === Qt.LeftButton) root.close()
     }
   }
 

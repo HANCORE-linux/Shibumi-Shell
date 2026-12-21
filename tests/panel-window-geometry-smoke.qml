@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Window
+import QtTest
 import Quickshell
 import "hancore.shibumi.bar/core" as Core
 import "fixtures" as Fixtures
@@ -300,6 +301,7 @@ ShellRoot {
   }
   Shared.ShibumiPanel {
     id: currentTopAnchored
+    MouseArea { id: leftOnly; width: 40; height: 40 }
     anchorItem: currentTopTarget; bar: topBar; open: true
     contentWidth: 240; contentHeight: 180
   }
@@ -334,6 +336,7 @@ ShellRoot {
     contentWidth: 240; contentHeight: 180
   }
 
+  TestCase { id: driver; when: false }
   Timer {
     interval: 20
     repeat: true
@@ -404,6 +407,15 @@ ShellRoot {
       currentTopTarget.enabled = true; currentTopTarget.visible = false
       if (forwarder.pressTargetAt(372, 16) !== null) return root.fail("hidden target forwarded")
       currentTopTarget.visible = true
+      const card = root.cardFor(currentTopAnchored)
+      for (const button of [Qt.RightButton, Qt.MiddleButton]) {
+        driver.mouseClick(card, 180, 130, button)
+        driver.mouseClick(leftOnly, 20, 20, button)
+        driver.mouseClick(forwarder, 20, 180, button)
+        if (!currentTopAnchored.open) return root.fail("non-left click dismissed panel")
+      }
+      driver.mouseClick(forwarder, 20, 180, Qt.LeftButton)
+      if (currentTopAnchored.open) return root.fail("left click outside did not dismiss")
       stop()
       console.log("PINNED_KEYBOARD_PANEL_COMPONENT_CASES main=308 settings=209 inset=384 anchor=35")
       console.log("PANEL_WINDOW_GEOMETRY_PASS component-stub-not-native-wayland")
