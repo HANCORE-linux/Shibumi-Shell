@@ -4,7 +4,9 @@ Text {
   id: root
 
   property real fill: 0
-  // Opt-in for bar labels only. Panel glyphs keep their original paint path.
+  // Opt-in ink placement. A panel glyph can align its outline, not the
+  // font advance, without moving the slot or its hit target.
+  property int inkAlignment: 0
   property bool barText: false
   property bool wholeInk: false
   property bool hintedInk: false
@@ -59,7 +61,14 @@ Text {
   readonly property real inkBaseline: placement.baselineFor(inkBounds,
     rasterInk ? placement.dpr : outlineInk ? placement.metricScale : 1)
   transform: Translate {
-    x: root.barText && placement.enabled ? placement.snapX(0) : 0
+    x: {
+      if (!root.barText || !placement.enabled) return 0
+      if (!root.inkAlignment) return placement.snapX(0)
+      const bounds = outline.tightBoundingRect
+      const right = root.inkAlignment === Text.AlignRight
+      return placement.snapX((right ? root.width : 0)
+        - (bounds.x + (right ? bounds.width : 0)) / placement.metricScale)
+    }
     y: root.barText && placement.enabled
       ? root.renderType === Text.NativeRendering
         ? placement.textTop(root.inkBaseline, root.baselineOffset)

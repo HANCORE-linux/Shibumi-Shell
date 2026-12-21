@@ -7,8 +7,12 @@ HostTokens 1.0 HostTokens.qml
 IconText 1.0 IconText.qml
 InkRow 1.0 InkRow.qml
 PacmanWorkspaceMarker 1.0 PacmanWorkspaceMarker.qml
+PanelAction 1.0 PanelAction.qml
+PanelGlyph 1.0 PanelGlyph.qml
 PanelHead 1.0 PanelHead.qml
 PanelHeading 1.0 PanelHeading.qml
+PanelSelection 1.0 PanelSelection.qml
+PanelSwitch 1.0 PanelSwitch.qml
 PillSurface 1.0 PillSurface.qml
 ShibumiPanelToolTip 1.0 ShibumiPanelToolTip.qml
 ShibumiPillToolTip 1.0 ShibumiPillToolTip.qml

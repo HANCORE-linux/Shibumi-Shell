@@ -11,14 +11,14 @@ Item {
   // Rows span the same content width: leading slot, text column, trailing edge.
   readonly property int slot: Commons.Style.space(20)
   readonly property int textX: slot + Commons.Style.space(6)
+  // Native caption and body faces differ by a raster pixel at the edges.
+  readonly property real bearing: 1 / (Window.window?.devicePixelRatio ?? 1)
   width: parent.width
   implicitHeight: Math.max(trailing.height, heading.height + detail.height)
 
-  IconText {
+  PanelGlyph {
     id: glyph
     width: head.slot; height: parent.height
-    barText: true; wholeInk: true; inkAxisItem: glyph
-    horizontalAlignment: Text.AlignHCenter
     font.pixelSize: Commons.Style.font.heading
     color: head.panel.controlAccent
   }
@@ -36,6 +36,7 @@ Item {
     }
     Text {
       id: detail
+      leftPadding: head.bearing
       width: parent.width; height: Commons.Style.space(14)
       font.family: heading.font.family; font.pixelSize: Commons.Style.font.caption
       color: head.panel.controlMutedHigh

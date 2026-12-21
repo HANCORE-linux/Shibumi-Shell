@@ -378,8 +378,12 @@ class PresentationImports(unittest.TestCase):
             "IconText 1.0 IconText.qml\n"
             "InkRow 1.0 InkRow.qml\n"
             "PacmanWorkspaceMarker 1.0 PacmanWorkspaceMarker.qml\n"
+            "PanelAction 1.0 PanelAction.qml\n"
+            "PanelGlyph 1.0 PanelGlyph.qml\n"
             "PanelHead 1.0 PanelHead.qml\n"
             "PanelHeading 1.0 PanelHeading.qml\n"
+            "PanelSelection 1.0 PanelSelection.qml\n"
+            "PanelSwitch 1.0 PanelSwitch.qml\n"
             "PillSurface 1.0 PillSurface.qml\n"
             "ShibumiPanelToolTip 1.0 ShibumiPanelToolTip.qml\n"
             "ShibumiPillToolTip 1.0 ShibumiPillToolTip.qml\n")
