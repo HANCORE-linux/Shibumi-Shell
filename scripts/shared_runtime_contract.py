@@ -67,6 +67,7 @@ PRESENTATION_MODULE_FILES = frozenset({
     "PanelHeading.qml",
     "PanelSelection.qml",
     "PanelSlider.qml",
+    "PanelStat.qml",
     "PanelSwitch.qml",
     "PillSurface.qml",
     "ShibumiPanelToolTip.qml",

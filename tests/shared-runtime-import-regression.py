@@ -384,6 +384,7 @@ class PresentationImports(unittest.TestCase):
             "PanelHeading 1.0 PanelHeading.qml\n"
             "PanelSelection 1.0 PanelSelection.qml\n"
             "PanelSlider 1.0 PanelSlider.qml\n"
+            "PanelStat 1.0 PanelStat.qml\n"
             "PanelSwitch 1.0 PanelSwitch.qml\n"
             "PillSurface 1.0 PillSurface.qml\n"
             "ShibumiPanelToolTip 1.0 ShibumiPanelToolTip.qml\n"
