@@ -109,23 +109,11 @@ ShibumiPanel {
       width: parent.width
       spacing: Commons.Style.space(8)
 
-      Row {
-        width: parent.width
-        spacing: Commons.Style.space(4)
-        Presentation.PanelHeading {
-          width: parent.width - closeAction.width - parent.spacing
-          anchors.verticalCenter: parent.verticalCenter
-          text: "POWER PROFILE"
-          color: panel.controlForeground
-          font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-        }
-        IconAction {
-          id: closeAction
-          anchors.verticalCenter: parent.verticalCenter
-          icon: "close"
-          tooltip: "Close"
-          onClicked: panel.ownerWidget.close()
-        }
+      Presentation.PanelHead {
+        panel: panel
+        icon: "speed"
+        title: "Power profile"
+        status: panel.profileLabel(panel.powerState.activeProfile)
       }
 
       Rectangle {
@@ -151,7 +139,7 @@ ShibumiPanel {
             radius: panel.controlRadius
             iconText: panel.profileIcon(String(modelData))
             iconSize: Commons.Style.font.title
-            text: String(modelData).charAt(0).toUpperCase() + String(modelData).slice(1)
+            text: panel.profileLabel(modelData)
             fontSize: Commons.Style.font.bodySmall
             readonly property int labelRole: panel.profileForegroundRole(color)
             foreground: labelRole === 0
@@ -189,6 +177,7 @@ ShibumiPanel {
         width: parent.width
         visible: panel.powerState.profileError !== ""
         text: panel.powerState.profileError
+        textFormat: Text.PlainText
         color: panel.powerState.profileError !== "" && panel.bar
           ? panel.bar.urgent : panel.bar ? panel.bar.foreground : Commons.Color.foreground
         font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
@@ -198,35 +187,7 @@ ShibumiPanel {
     }
   }
 
-  component IconAction: Ui.CursorSurface {
-    id: action
-    property string icon: ""
-    property string tooltip: ""
-    signal clicked()
-    implicitWidth: Commons.Style.space(28)
-    implicitHeight: Commons.Style.space(28)
-    radius: panel.controlRadius
-    foreground: panel.controlForeground
-    accent: panel.controlAccent
-
-    Presentation.IconText {
-      anchors.centerIn: parent
-      text: action.icon
-      color: action.foreground
-      font.pixelSize: Commons.Style.font.body
-    }
-    MouseArea {
-      id: actionMouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onContainsMouseChanged: action.hasCursor = containsMouse
-      onClicked: action.clicked()
-    }
-    Presentation.ShibumiPillToolTip {
-      panel: panel
-      visible: action.tooltip !== "" && actionMouse.containsMouse
-      text: action.tooltip
-    }
+  function profileLabel(name) {
+    return name ? name.charAt(0).toUpperCase() + name.slice(1) : "—"
   }
 }

@@ -456,7 +456,6 @@ for header_action_owner in \
   hancore.shibumi.center/WeatherPanel.qml \
   hancore.shibumi.control-center/ControlCenterPanel.qml \
   hancore.shibumi.media/MediaPanel.qml \
-  hancore.shibumi.power-profile/PowerProfilePanel.qml \
   hancore.shibumi.status/NotificationPanel.qml \
   hancore.shibumi.status/TrayDrawerPanel.qml \
   hancore.shibumi.status/TrayAppMenuPanel.qml \
@@ -470,7 +469,7 @@ for header_action_owner in \
     || fail "$header_action_owner lost the 28px header action height"
   header_tooltip=Panel
   case "$header_action_owner" in
-    hancore.shibumi.ai/AiUsagePanel.qml|hancore.shibumi.battery/BatteryPanel.qml|hancore.shibumi.center/WeatherPanel.qml|hancore.shibumi.control-center/ControlCenterPanel.qml|hancore.shibumi.media/MediaPanel.qml|hancore.shibumi.power-profile/PowerProfilePanel.qml)
+    hancore.shibumi.ai/AiUsagePanel.qml|hancore.shibumi.battery/BatteryPanel.qml|hancore.shibumi.center/WeatherPanel.qml|hancore.shibumi.control-center/ControlCenterPanel.qml|hancore.shibumi.media/MediaPanel.qml)
       header_tooltip=Pill ;;
   esac
   rg -q "Presentation\\.Shibumi${header_tooltip}ToolTip \\{" \
