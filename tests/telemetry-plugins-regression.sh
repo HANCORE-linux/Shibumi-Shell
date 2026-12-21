@@ -244,14 +244,13 @@ rg -q 'panel\.ownerWidget\.setTemperatureSource' \
   "$repo_root/hancore.shibumi.temperature/TemperaturePanel.qml" \
   || fail "thermals panel does not expose source selection"
 for panel_contract in \
-  'label: "°C"' \
-  'label: "°F"' \
-  'panel.ownerWidget.setTemperatureUnit(unit)' \
+  '? "°F" : "°C"' \
+  'panel.ownerWidget.setTemperatureUnit(imperial ? "metric" : "imperial")' \
   'panel.ownerWidget.temperatureText(modelData.temperatureC)' \
   'onMoveRequested: function(dx, _dy)' \
   'onActivateRequested: panel.activateUnitCursor()' \
-  'Accessible.checked: selected' \
-  'Accessible.onPressAction: unitChoice.triggered()'; do
+  'Accessible.checked: current' \
+  'Presentation.PanelAction {'; do
   rg -Fq "$panel_contract" \
     "$repo_root/hancore.shibumi.temperature/TemperaturePanel.qml" \
     || fail "thermals panel unit contract missing: $panel_contract"
