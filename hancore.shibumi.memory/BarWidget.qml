@@ -127,7 +127,9 @@ Ui.Panel {
   Component {
     id: horizontalContent
 
-    Row {
+    Presentation.InkRow {
+      inkGap: root.tokens.inkSpacing ? root.tokens.contentGap : -1
+      optical: false
       spacing: root.displayMode === "full" && root.tokens.v2Shell !== true
         ? root.tokens.contentGap : root.tokens.compactGap
 
@@ -146,6 +148,8 @@ Ui.Panel {
 
       MemoryRing {
         id: memoryGlyph
+        readonly property real inkLeft: 1.5 - 1.8 / 2
+        readonly property real inkRight: width - inkLeft
         Presentation.BarInk { id: memoryInk; target: memoryGlyph }
         transform: Translate {
           x: memoryInk.enabled ? memoryInk.snapX(0) : 0

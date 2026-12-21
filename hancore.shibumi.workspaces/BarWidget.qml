@@ -78,8 +78,9 @@ Ui.Panel {
     ? panelLoader.item.ready === true : false
   readonly property int workspacePadding: tokens
     ? tokens.workspacePillPadding(renderStyle) : 4
+  readonly property bool tightRings: tokens && tokens.inkSpacing === true && renderStyle === "rings"
   readonly property int workspaceGap: renderStyle === "rings"
-    ? Commons.Style.space(3)
+    ? tightRings ? 0 : Commons.Style.space(3)
     : renderStyle === "aurora" ? Commons.Style.space(4)
     : renderStyle === "pacman" ? Commons.Style.space(2)
     : tokens ? tokens.contentGap : Commons.Style.space(5)
@@ -319,6 +320,7 @@ Ui.Panel {
     Presentation.BarInk { id: surfaceInk; target: workspaceSurface }
     anchors.centerIn: parent
     implicitWidth: root.workspaceContentWidth + 2 * root.workspacePadding
+      - workspaceRow.startSlack - workspaceRow.endSlack
     implicitHeight: root.bar ? root.bar.barSize : Commons.Style.space(28)
     width: implicitWidth
     height: implicitHeight
@@ -349,16 +351,21 @@ Ui.Panel {
     Item {
       id: frameMotion
       property bool placed: false
+      property int movingIndex: -1
       z: 0
       visible: root.renderStyle === "rings" && root.frameTarget !== null
       // Use resident animated cell geometry and the logical frame size.
-      x: workspaceRow.x + (root.frameTarget ? root.frameTarget.x : 0)
+      // Animate in grid coordinates. Moving the outer ink edge must not
+      // restart the frame's travel or add a pre-animation resize frame.
+      transform: Translate { x: root.tightRings ? workspaceRow.x : 0 }
+      x: (root.tightRings ? 0 : workspaceRow.x) + (root.frameTarget ? root.frameTarget.x : 0)
         + (root.frameTarget ? (root.frameTarget.implicitWidth
           - Commons.Style.space(18)) / 2 : 0)
       anchors.verticalCenter: parent.verticalCenter
       width: Commons.Style.space(18)
       height: width
       onXChanged: {
+        if (root.tightRings) movingIndex = root.focusedDisplayIndex
         if (placed || root.renderStyle !== "rings" || !root.frameTarget) return
         const cells = Array.from(workspaceRow.children)
           .filter(item => item.visible && item.implicitWidth > 0)
@@ -440,6 +447,23 @@ Ui.Panel {
       id: workspaceRow
       z: 1
       anchors.centerIn: parent
+      anchors.alignWhenCentered: !root.tightRings
+      anchors.horizontalCenterOffset: (endSlack - startSlack) / 2
+      function edgeSlack(index) {
+        if (!root.tightRings || index < 0 || !root.displayedWorkspaceIds.length) return 0
+        const active = frameMotion.placed && root.frameTarget && frameMotion.movingIndex >= 0
+          ? frameMotion.movingIndex : root.focusedDisplayIndex
+        const label = root.workspaceLabel(root.displayedWorkspaceIds[index])
+        const extent = index === active ? frameMotion.width : ringMetrics.tightBoundingRect(label).width / 64
+        return (Commons.Style.space(20) - extent) / 2
+      }
+      FontMetrics {
+        id: ringMetrics
+        font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
+        font.pixelSize: Commons.Style.space(12) * 64
+      }
+      readonly property real startSlack: edgeSlack(0)
+      readonly property real endSlack: edgeSlack(root.displayedWorkspaceIds.length - 1)
       spacing: root.workspaceGap
       width: root.Window.window ? implicitWidth : root.workspaceContentWidth
       onPositioningComplete: {
@@ -656,6 +680,7 @@ Ui.Panel {
             barText: true
             visible: root.renderStyle === "rings"
             anchors.centerIn: parent
+            anchors.alignWhenCentered: !root.tightRings
             text: root.workspaceLabel(cell.modelData)
             color: cell.tintColor(root.widgetInk)
             opacity: cell.ringOpacity + (1 - cell.ringOpacity) * cell.hoverPhase
@@ -731,6 +756,8 @@ Ui.Panel {
             bar: root.bar
             id: cellPointer
             anchors.fill: parent
+            anchors.leftMargin: root.tightRings ? Math.min(0, parent.width - 21) / 2 : 0
+            anchors.rightMargin: anchors.leftMargin
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor

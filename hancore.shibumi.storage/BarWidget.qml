@@ -140,8 +140,9 @@ Ui.Panel {
       optical: !root.bar || !root.bar.vertical
       anchors.centerIn: parent
       anchors.horizontalCenterOffset: root.compactIconOpticalOffset
-      readonly property real visibleContentWidth:
-        (storageIconSlot.visible ? storageIconSlot.width : 0)
+      inkGap: root.tokens.inkSpacing ? root.tokens.contentGap : -1
+      readonly property real visibleContentWidth: trim ? implicitWidth
+        : (storageIconSlot.visible ? storageIconSlot.width : 0)
         + (storageValue.visible ? storageValue.implicitWidth : 0)
         + spacing
       width: visibleContentWidth

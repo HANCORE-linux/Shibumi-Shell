@@ -30,19 +30,31 @@ Item {
       ? stateService.paletteColor("color01")
       : bar ? bar.urgent : Commons.Color.urgent
   readonly property string voxtypeIconFamily: voxtypeIcon.font.family
-  readonly property real dndOpticalCenterOffset: 1
+  readonly property bool trim: !!(bar && bar.visualTokens && bar.visualTokens.inkSpacing)
+  readonly property real dndOpticalCenterOffset: trim ? 0 : 1
+  function slot(icon) { return trim ? icon.inkWidth : 20 }
+  function hitMargin(item) { return trim ? Math.min(0, item.width - 21) / 2 : 0 }
   readonly property int activeCount: (statusService && statusService.stayAwake ? 1 : 0)
     + (statusService && statusService.notificationsSilenced ? 1 : 0)
     + (statusService && statusService.recording ? 1 : 0)
     + (statusService && statusService.voxtypeActive ? 1 : 0)
-  readonly property real recordingWidth: recordingIcon.width
+  // Size the first active indicator even while its holder is still hidden.
+  TextMetrics {
+    id: timerMetrics
+    text: recordingText.text
+    font.family: recordingText.font.family
+    font.pixelSize: recordingText.font.pixelSize * 64
+  }
+  readonly property real recordingWidth: trim
+    ? recordingIcon.tightWidth + bar.visualTokens.contentGap + timerMetrics.tightBoundingRect.width / 64
+    : recordingIcon.width
     + recordingText.implicitWidth + Commons.Style.space(5) + 6
   readonly property real activeWidth:
-    (statusService && statusService.stayAwake ? 20 : 0)
-    + (statusService && statusService.notificationsSilenced ? 20 : 0)
+    (statusService && statusService.stayAwake ? slot(idleIcon) : 0)
+    + (statusService && statusService.notificationsSilenced ? slot(dndIcon) : 0)
     + (statusService && statusService.recording ? recordingWidth : 0)
-    + (statusService && statusService.voxtypeActive ? 20 : 0)
-    + Math.max(0, activeCount - 1) * Commons.Style.space(8)
+    + (statusService && statusService.voxtypeActive ? slot(voxtypeIcon) : 0)
+    + Math.max(0, activeCount - 1) * indicatorRow.spacing
 
   implicitWidth: hasActive ? activeWidth : 0
   implicitHeight: bar ? bar.barSize : Commons.Style.space(35)
@@ -90,12 +102,12 @@ Item {
   Row {
     id: indicatorRow
     anchors.centerIn: parent
-    spacing: Commons.Style.space(8)
+    spacing: root.trim ? root.bar.visualTokens.iconGap : Commons.Style.space(8)
 
     Item {
       id: idleIndicator
       visible: root.statusService && root.statusService.stayAwake
-      implicitWidth: visible ? 20 : 0
+      implicitWidth: visible ? root.slot(idleIcon) : 0
       implicitHeight: root.implicitHeight
       width: implicitWidth
       height: implicitHeight
@@ -117,6 +129,8 @@ Item {
         keepSpace: true
         horizontalMargin: 0
         verticalPadding: 0
+        anchors.leftMargin: root.hitMargin(parent)
+        anchors.rightMargin: anchors.leftMargin
         tooltipText: "Idle lock disabled"
         onPressed: root.toggleStayAwake()
       }
@@ -125,7 +139,7 @@ Item {
     Item {
       id: dndIndicator
       visible: root.statusService && root.statusService.notificationsSilenced
-      implicitWidth: visible ? 20 : 0
+      implicitWidth: visible ? root.slot(dndIcon) : 0
       implicitHeight: root.implicitHeight
       width: implicitWidth
       height: implicitHeight
@@ -146,6 +160,8 @@ Item {
         keepSpace: true
         horizontalMargin: 0
         verticalPadding: 0
+        anchors.leftMargin: root.hitMargin(parent)
+        anchors.rightMargin: anchors.leftMargin
         tooltipText: "Notifications silenced"
         onPressed: root.toggleNotifications()
       }
@@ -170,13 +186,17 @@ Item {
           root.bar.unregisterClickTarget(recordingMouse)
       }
 
-      Row {
+      Presentation.InkRow {
         id: recordingRow
+        optical: false
+        inkGap: root.trim ? root.bar.visualTokens.contentGap : -1
         anchors.centerIn: parent
         spacing: Commons.Style.space(5)
 
         Ui.OpticalGlyph {
           id: recordingIcon
+          readonly property real inkLeft: paintedCenterX - tightWidth / 2
+          readonly property real inkRight: paintedCenterX + tightWidth / 2
           anchors.verticalCenter: parent.verticalCenter
           width: Commons.Style.space(16)
           height: width
@@ -231,7 +251,7 @@ Item {
     Item {
       id: voxtypeIndicator
       visible: root.statusService && root.statusService.voxtypeActive
-      implicitWidth: visible ? 20 : 0
+      implicitWidth: visible ? root.slot(voxtypeIcon) : 0
       implicitHeight: root.implicitHeight
       width: implicitWidth
       height: implicitHeight
@@ -273,6 +293,8 @@ Item {
         keepSpace: true
         horizontalMargin: 0
         verticalPadding: 0
+        anchors.leftMargin: root.hitMargin(parent)
+        anchors.rightMargin: anchors.leftMargin
         tooltipText: root.statusService && root.statusService.voxtypeHint
           ? root.statusService.voxtypeHint
           : root.statusService && root.statusService.voxtypeState === "recording"

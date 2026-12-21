@@ -5,6 +5,7 @@ import Quickshell
 import "workspaces" as Workspaces
 import "memory" as Memory
 import "geometry" as Geometry
+import "hancore.shibumi.state/lib/presentation" as Presentation
 
 ShellRoot {
   id: root
@@ -92,6 +93,13 @@ ShellRoot {
     visible: true
     color: "transparent"
     onFrameSwapped: root.frames++
+    Presentation.InkRow {
+      id: pair
+      inkGap: tokens.inkSpacing ? tokens.contentGap : -1
+      spacing: 4
+      Item { width: 20; height: 16; readonly property real inkLeft: 3; readonly property real inkRight: 17 }
+      Item { width: 30; height: 16; readonly property real inkLeft: 1; readonly property real inkRight: 28 }
+    }
     Item {
       id: preview
       width: 640; height: 70
@@ -158,6 +166,7 @@ ShellRoot {
     }
     const next = cases[caseIndex]
     fakeBar.position = next.position
+    if (next.form !== "shibumi") workspace.style = "rings"
     sourceBarSize = next.barSize
     state.config = {presentation: {shellStyle: next.form, radius: next.radius, v1Border: next.border, shadow: false}}
     capturing = false
@@ -189,6 +198,8 @@ ShellRoot {
       root.sample.referencePixels = extent(root.sample.reference)
       console.log("G2_MEASURE", JSON.stringify(root.sample))
       if (!tokens.v2Shell) {
+        root.check(!tokens.inkSpacing && tokens.pillPaddingX === 9 && pair.width === 54,
+          "V1 reservations changed")
         const a = root.sample.workspace, b = root.sample.reference
         root.check(tokens.pillHeight === 24 && b.height === 24
           && a.surfaces === 1 && b.surfaces === 1
@@ -203,6 +214,16 @@ ShellRoot {
             || root.sample.workspacePixels.last !== root.sample.referencePixels.last)
           root.mismatches++
       } else {
+        root.check(tokens.inkSpacing && tokens.pillPaddingX === 11
+          && 2 * tokens.pillPaddingX + tokens.groupGap === 28
+          && tokens.pillPaddingX + (tokens.groupGap + tokens.splitGap - 1) / 2 === 21
+          && tokens.pillPaddingX + tokens.islandContentInsetX === 15
+          && tokens.textGap === 10 && tokens.iconGap === 12, "V2 ink spacing")
+        root.check(pair.inkLeft === 0 && pair.inkRight === pair.width
+          && pair.width === 14 + 5 + 27, "ink gap or outer bearing reservation")
+        root.check(workspaceWidget.workspacePadding === 11
+          && workspaceWidget.workspaceCell(2).x - workspaceWidget.workspaceCell(1).x === 20,
+          "rings padding or pitch")
         const a = root.sample.workspace
         const margin = Math.round((a.parentHeight - tokens.pillHeight) / 2)
         root.check(a.parentHeight === tokens.barHeight
@@ -224,6 +245,8 @@ ShellRoot {
         + " image=" + (root.capture ? pixels.isImageLoaded(root.capture.url) : false))
       pulse.x = pulse.x === 0 ? 1 : 0
       if (root.capturing || root.frames < root.startFrame + 3) return
+      // The first switch from numbers to rings animates the cell widths for 200 ms.
+      if (tokens.v2Shell && workspaceWidget.workspaceCell(1).width !== 20) return
       root.capturing = true
       root.sample = {form: tokens.shellStyle, position: fakeBar.position, barSize: fakeBar.barSize,
         workspace: root.bounds(root.pillFor(workspaceWidget)),

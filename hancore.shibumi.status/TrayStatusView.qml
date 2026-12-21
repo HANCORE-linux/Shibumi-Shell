@@ -14,6 +14,7 @@ Item {
   property color contentColor: bar
     ? bar.foreground : Commons.Color.foreground
   readonly property color drawerIconColor: moreIcon.color
+  readonly property real drawerSlack: (drawerToggle.width - moreIcon.inkWidth) / 2
   readonly property rect drawerInk: moreIcon.mapToItem(root, moreIcon.symbolInk)
   readonly property var pinnedItems: trayBackend
     && Array.isArray(trayBackend.pinnedItems) ? trayBackend.pinnedItems : []
@@ -123,6 +124,9 @@ Item {
           bar: root.bar
           id: trayMouse
           anchors.fill: parent
+          anchors.leftMargin: root.bar && root.bar.visualTokens && root.bar.visualTokens.inkSpacing
+            ? Math.min(0, parent.width - 21) / 2 : 0
+          anchors.rightMargin: anchors.leftMargin
           acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
           hoverEnabled: true
           cursorShape: Qt.PointingHandCursor

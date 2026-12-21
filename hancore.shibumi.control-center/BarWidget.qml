@@ -94,7 +94,8 @@ Ui.Panel {
   readonly property real logoHeight: iconMode ? 18
     : shibumiWordmark ? 14 : hyprlandWordmark ? 16
       : omacomWordmark ? 14 : archWordmark ? 17 : 20
-  readonly property real logoPadding: iconMode ? 8
+  readonly property real logoPadding: tokens && tokens.inkSpacing ? 2 * tokens.pillPaddingX
+    : iconMode ? 8
     : shibumiWordmark ? 12 : hyprlandWordmark ? 10
       : omacomWordmark ? 12 : archWordmark ? 8 : 12
   readonly property real archWordHeight: 13
@@ -108,7 +109,15 @@ Ui.Panel {
   readonly property real archWordmarkWidth: archWordLeftPad + archWordRightPad
     + archWordLogoWidth + archWordGap + archWordArchWidth + archWordJoinGap
     + archWordLinuxWidth
-  readonly property real logoWidth: iconMode ? 16
+  TextMetrics {
+    id: launcherMetrics
+    text: launcherGlyph.text
+    font.family: launcherGlyph.font.family
+    font.pixelSize: launcherGlyph.font.pixelSize * 64
+  }
+  readonly property real iconWidth: !tokens || !tokens.inkSpacing ? 16
+    : launcherConfig.icon === "shibumi" ? 18 : launcherMetrics.tightBoundingRect.width / 64
+  readonly property real logoWidth: iconMode ? iconWidth
     : shibumiWordmark ? Math.ceil(shibumiMetrics.advanceWidth)
       : archWordmark ? archWordmarkWidth : Math.round(logoHeight * wordmarkAspect)
   property url panelSource: Qt.resolvedUrl("ControlCenterPanel.qml")
@@ -442,6 +451,7 @@ Ui.Panel {
     height: root.tokens ? root.tokens.pillHeight : 24
 
     Text {
+      id: launcherGlyph
       visible: !root.stockOmarchyHost
         && root.launcherConfig.icon !== "shibumi"
       anchors.centerIn: parent

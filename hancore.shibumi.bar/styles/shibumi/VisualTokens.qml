@@ -36,14 +36,17 @@ Item {
   readonly property int tileRadius: v2Shell
     ? Commons.Style.space(10)
     : Math.max(1, pillRadius - Commons.Style.space(2))
-  readonly property int pillPaddingX: Commons.Style.space(9)
+  readonly property bool inkSpacing: v2Shell && !!bar && !bar.vertical
+  readonly property int pillPaddingX: Commons.Style.space(inkSpacing ? 11 : 9)
+  readonly property int iconGap: Commons.Style.space(12)
+  readonly property int textGap: Commons.Style.space(10)
   readonly property int labelSize: Commons.Style.font.body
   readonly property int captionSize: Commons.Style.font.caption
   readonly property int iconSize: Commons.Style.space(15)
   readonly property int contentGap: Commons.Style.space(5)
   readonly property int compactGap: Commons.Style.space(4)
   readonly property int groupGap: Commons.Style.space(6)
-  readonly property int splitGap: Commons.Style.space(16)
+  readonly property int splitGap: inkSpacing ? 2 * textGap + 1 - groupGap : Commons.Style.space(16)
   readonly property int tooltipRadius: Commons.Style.space(6)
   readonly property int tooltipPaddingX: Commons.Style.space(10)
   readonly property int tooltipPaddingY: Commons.Style.space(4)
@@ -94,6 +97,7 @@ Item {
   readonly property color fillPrimaryHover: Qt.lighter(seal, 1.15)
 
   function workspacePillPadding(style) {
+    if (inkSpacing) return pillPaddingX
     if (style !== "numbers") return Commons.Style.space(4)
     const outerRadius = v2Shell ? Commons.Style.space(12) : pillRadius
     const badgeRadius = v2Shell ? Commons.Style.space(10)

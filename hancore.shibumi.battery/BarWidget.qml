@@ -217,6 +217,7 @@ Ui.Panel {
     id: compactContent
     Presentation.InkRow {
       optical: !root.bar || !root.bar.vertical
+      inkGap: root.tokens.inkSpacing ? root.tokens.contentGap : -1
       spacing: root.tokens.compactGap
       BatteryGauge {
         visible: root.displayMode !== "text"

@@ -34,7 +34,8 @@ Ui.BarWidget {
   readonly property var interactionTarget: updateMouse
 
   visible: updateAvailable
-  implicitWidth: updateAvailable ? 20 : 0
+  readonly property bool trim: !!(bar && bar.visualTokens && bar.visualTokens.inkSpacing)
+  implicitWidth: updateAvailable ? trim ? updateIcon.inkWidth : 20 : 0
   implicitHeight: bar ? bar.barSize : Commons.Style.space(35)
   width: implicitWidth
   height: implicitHeight
@@ -70,6 +71,8 @@ Ui.BarWidget {
     bar: root.bar
     id: updateMouse
     anchors.fill: parent
+    anchors.leftMargin: root.trim ? Math.min(0, parent.width - 21) / 2 : 0
+    anchors.rightMargin: anchors.leftMargin
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     cursorShape: Qt.PointingHandCursor

@@ -82,7 +82,8 @@ Ui.Panel {
   readonly property real statusNaturalWidth: statusWidths.reduce((sum, width) => sum + width, 0)
     + Math.max(0, statusWidths.length - 1) * centerSpacing
   readonly property real centerPadding: tokens ? tokens.pillPaddingX : 9
-  readonly property real centerSpacing: Commons.Style.space(8)
+  readonly property bool inkSpacing: tokens && tokens.inkSpacing === true
+  readonly property real centerSpacing: inkSpacing ? tokens.textGap : Commons.Style.space(8)
   readonly property real needMinimal: 2 * centerPadding + clockWidget.implicitWidth
     + (iconOnly ? centerSpacing + scheduleGlyph.implicitWidth : 0)
     + (showIndicators ? centerSpacing + statusNaturalWidth : 0)
@@ -107,7 +108,7 @@ Ui.Panel {
     : embed.resolveComponent("hancore.shibumi.center", "omarchy.system-update")
 
   implicitWidth: bar && bar.vertical ? bar.barSize
-    : Math.round(centerRow.implicitWidth) + 2 * centerPadding
+    : (inkSpacing ? centerRow.implicitWidth : Math.round(centerRow.implicitWidth)) + 2 * centerPadding
   implicitHeight: bar ? bar.barSize : Commons.Style.space(35)
 
   function childSettings(id) {
@@ -224,7 +225,7 @@ Ui.Panel {
       visible: width > 0.5
       width: root.showWeather ? root.weatherNaturalWidth : 0
       height: root.implicitHeight
-      clip: true
+      clip: !root.inkSpacing || width < root.weatherNaturalWidth
       opacity: root.showWeather ? 1 : 0
 
       Behavior on width {
@@ -269,7 +270,7 @@ Ui.Panel {
       visible: width > 0.5
       width: root.showDate ? dateButton.implicitWidth : 0
       height: root.implicitHeight
-      clip: true
+      clip: !root.inkSpacing || width < dateButton.implicitWidth
       opacity: root.showDate ? 1 : 0
 
       Behavior on width {
@@ -282,6 +283,7 @@ Ui.Panel {
       Ui.WidgetButton {
         id: dateButton
         anchors.centerIn: parent
+        anchors.alignWhenCentered: !root.inkSpacing
         bar: root.bar
         text: root.dateText
         labelVisible: root.bar && root.bar.vertical
@@ -290,6 +292,7 @@ Ui.Panel {
         foreground: Commons.Util.alpha(root.widgetInk, 0.5)
         horizontalMargin: 0
         verticalPadding: 0
+        fixedWidth: root.inkSpacing ? dateMetrics.tightBoundingRect.width / 64 : -1
         fixedHeight: root.implicitHeight
         tooltipText: Qt.formatDate(root.displayDate, "dddd, d MMMM yyyy")
         onPressed: function(button) {
@@ -297,8 +300,13 @@ Ui.Panel {
           else root.toggle()
         }
 
-        // Keep the native line-box centring: the smaller date sits raised
-        // beside the clock. Only paint is snapped; reservation/input stay native.
+        // Preserve the smaller date's raised line box beside the clock.
+        TextMetrics {
+          id: dateMetrics
+          font.family: dateLabel.font.family
+          font.pixelSize: dateLabel.font.pixelSize * 64
+          text: dateLabel.text
+        }
         Presentation.BarInk { id: datePlacement; target: dateLabel }
         Text {
           id: dateLabel
@@ -308,6 +316,9 @@ Ui.Panel {
           }
           visible: !dateButton.labelVisible
           anchors.centerIn: parent
+          anchors.alignWhenCentered: !root.inkSpacing
+          anchors.horizontalCenterOffset: root.inkSpacing
+            ? (width - dateButton.width) / 2 - dateMetrics.tightBoundingRect.x / 64 : 0
           textFormat: Text.PlainText
           text: dateButton.text
           color: dateButton.active && dateButton.useActiveColor
@@ -331,7 +342,7 @@ Ui.Panel {
       visible: root.showIndicators || width > 0.5
       width: root.showIndicators ? root.statusNaturalWidth : 0
       height: root.implicitHeight
-      clip: true
+      clip: !root.inkSpacing || width < root.statusNaturalWidth
       opacity: root.showIndicators ? 1 : 0
 
       Behavior on width {
@@ -344,7 +355,7 @@ Ui.Panel {
       Row {
         id: statusRow
         anchors.centerIn: parent
-        spacing: Commons.Style.space(8)
+        spacing: root.centerSpacing
 
         StatusIndicators {
           id: statusIndicators

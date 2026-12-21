@@ -57,6 +57,8 @@ Item {
     : glyphX + ink.tightBoundingRect.x
   readonly property real inkRight: symbol ? inkLeft + (root.inkAligned
     ? root.nativeBounds.width / placement.metricScale : symbolInk.width) : inkLeft + ink.tightBoundingRect.width
+  readonly property real inkWidth: symbol && inkAligned
+    ? nativeBounds.width / placement.metricScale : inkRight - inkLeft
   readonly property real inkTop: symbol ? symbolInk.y
     : glyph.y + glyph.baselineOffset + ink.tightBoundingRect.y
   // Keep the approved badge reservation independent of the new paint snap.
@@ -144,8 +146,12 @@ Item {
   }
   readonly property bool inkAligned: root.optical && placement.enabled
     && root.symbolRotation === 0
+  readonly property bool inkSpacing: !!(placement.axisItem && placement.axisItem.bar
+    && placement.axisItem.bar.visualTokens && placement.axisItem.bar.visualTokens.inkSpacing)
+  // Older host glyphs use integer TextMetrics and expose no ink rect.
   readonly property real nativeLabelX: nativeGlyph.paintedCenterX
-    - nativeInk.tightBoundingRect.x - nativeGlyph.tightWidth / 2
+    - (inkSpacing && "ink" in nativeGlyph ? nativeGlyph.ink.x : nativeInk.tightBoundingRect.x)
+    - nativeGlyph.tightWidth / 2
   readonly property real glyphX: !optical ? 0
     : (horizontalAlignment === Text.AlignLeft ? 0
       : horizontalAlignment === Text.AlignRight ? width - ink.tightBoundingRect.width

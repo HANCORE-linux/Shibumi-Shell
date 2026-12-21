@@ -124,9 +124,9 @@ for v1_edit_interaction_contract in \
   rg -Fq "$v1_edit_interaction_contract" hancore.shibumi.bar/styles/shibumi/GroupSection.qml \
     || fail "V1 edit interaction drifted: $v1_edit_interaction_contract"
 done
-rg -Fq 'return separated ? Math.max(0, splitGrow - groupSpacing)' \
+rg -Fq 'if (bar.visualTokens.inkSpacing) return markerGapWidth(separated) / 2' \
   hancore.shibumi.bar/styles/shibumi/GroupSection.qml \
-  || fail "active separators no longer follow the original V2 edge offset"
+  || fail "horizontal V2 separator is not centered between widgets"
 rg -Fq 'width: root && horizontalCell.placeholderSlot' \
   hancore.shibumi.bar/styles/shibumi/GroupSection.qml \
   || fail "edit placeholder does not use the presentation-specific slot size"

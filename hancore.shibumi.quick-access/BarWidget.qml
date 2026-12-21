@@ -43,7 +43,8 @@ Item {
     ? picker.idleInhibited === true : false
 
   visible: bar !== null && tokens !== null && picker !== null
-  implicitWidth: visible ? actionRow.implicitWidth + 2 * tokens.pillPaddingX : 0
+  readonly property real actionGap: tokens && tokens.inkSpacing && !textMode ? tokens.iconGap : 0
+  implicitWidth: visible ? actionRow.implicitWidth - actionGap + 2 * tokens.pillPaddingX : 0
   implicitHeight: visible ? bar.barSize : 0
 
   function showTip(owner, text) {
@@ -113,7 +114,7 @@ Item {
   Row {
     id: actionRow
     anchors.centerIn: parent
-    spacing: Commons.Style.space(4)
+    spacing: root.actionGap ? 0 : Commons.Style.space(4)
 
     ActionIcon {
       visible: root.displayMode === "full"
@@ -187,11 +188,15 @@ Item {
           root.widgetInk.b, inactiveOpacity)
     signal triggered(int button)
 
-    implicitWidth: Commons.Style.space(22)
+    anchors.alignWhenCentered: !root.actionGap
+    implicitWidth: root.actionGap ? Math.max(21, root.actionGap
+      + (nerdGlyph ? nerdIcon : symbolIcon).inkWidth) : Commons.Style.space(22)
     implicitHeight: root.tokens ? root.tokens.slotHeight : Commons.Style.space(28)
 
     Presentation.BarGlyph {
+      id: symbolIcon
       anchors.centerIn: parent
+      anchors.alignWhenCentered: !root.actionGap
       visible: !action.nerdGlyph
       text: action.icon
       optical: !root.bar || !root.bar.vertical
@@ -203,7 +208,9 @@ Item {
     }
 
     Presentation.BarGlyph {
+      id: nerdIcon
       anchors.centerIn: parent
+      anchors.alignWhenCentered: !root.actionGap
       visible: action.nerdGlyph
       optical: !root.bar || !root.bar.vertical
       text: action.icon

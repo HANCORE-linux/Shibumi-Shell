@@ -22,7 +22,16 @@ Ui.BarWidget {
   readonly property string timeText: formatTime(displayDate)
   readonly property string tooltipText: Qt.formatDate(displayDate, "ddd, d MMMM yyyy")
 
-  implicitWidth: bar && bar.vertical ? bar.barSize : label.implicitWidth
+  readonly property bool trim: !!(bar && bar.visualTokens && bar.visualTokens.inkSpacing)
+  TextMetrics {
+    id: metrics
+    font.family: label.font.family
+    font.pixelSize: label.font.pixelSize * 64
+    font.letterSpacing: label.font.letterSpacing * 64
+    text: label.text
+  }
+  implicitWidth: bar && bar.vertical ? bar.barSize
+    : trim ? metrics.tightBoundingRect.width / 64 : label.implicitWidth
   implicitHeight: bar ? bar.barSize : 35
 
   function pad(value) {
@@ -57,6 +66,9 @@ Ui.BarWidget {
     id: label
     barText: true
     anchors.centerIn: parent
+    anchors.alignWhenCentered: !root.trim
+    anchors.horizontalCenterOffset: root.trim
+      ? (width - root.implicitWidth) / 2 - metrics.tightBoundingRect.x / 64 : 0
     text: root.bar && root.bar.vertical
       ? Qt.formatTime(root.displayDate, "HH\nmm") : root.timeText
     horizontalAlignment: Text.AlignHCenter

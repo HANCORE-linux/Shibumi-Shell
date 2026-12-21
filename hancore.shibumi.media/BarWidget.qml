@@ -167,7 +167,7 @@ Ui.Panel {
       : (root.active && !root.iconMode
           ? (root.museMode ? muse.implicitWidth
             : activeRow.implicitWidth)
-          : idleIcon.implicitWidth)
+          : root.tokens.inkSpacing ? idleIcon.inkWidth : idleIcon.implicitWidth)
         + 2 * root.tokens.pillPaddingX
     implicitHeight: root.bar && root.bar.vertical
       ? Commons.Style.space(34) : root.tokens ? root.tokens.slotHeight : 28
@@ -210,6 +210,7 @@ Ui.Panel {
     Presentation.BarGlyph {
       id: idleIcon
       anchors.centerIn: parent
+      anchors.alignWhenCentered: !(root.tokens && root.tokens.inkSpacing)
       visible: !root.active && !root.iconMode
       text: "music_note"
       color: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
@@ -442,7 +443,7 @@ Ui.Panel {
     required property string action
     property bool accent: false
 
-    implicitWidth: Commons.Style.space(18)
+    implicitWidth: root.tokens && root.tokens.inkSpacing ? 21 : Commons.Style.space(18)
     implicitHeight: mediaSurface.height
     opacity: enabled ? 1 : 0.28
 

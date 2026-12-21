@@ -14,7 +14,9 @@ Item {
   property color badgeContrastColor: bar
     ? bar.background : Commons.Color.background
   property real slotWidth: Commons.Style.space(26)
-  readonly property real iconHorizontalOffset: Commons.Style.space(1)
+  readonly property real iconSlack: (slotWidth - bellIcon.inkWidth) / 2
+  readonly property real iconHorizontalOffset: bar && bar.visualTokens && bar.visualTokens.inkSpacing
+    ? 0 : Commons.Style.space(1)
   readonly property rect iconInk: bellIcon.mapToItem(root, bellIcon.symbolInk)
   property var notificationService: null
   readonly property int pendingCount: notificationService

@@ -245,7 +245,9 @@ Ui.Panel {
   Component {
     id: compactBrightnessContent
 
-    Row {
+    Presentation.InkRow {
+      inkGap: root.tokens.inkSpacing ? root.tokens.contentGap : -1
+      optical: false
       spacing: root.tokens.compactGap
 
       SunIndicator {
@@ -284,7 +286,9 @@ Ui.Panel {
   Component {
     id: horizontalDisplayContent
 
-    Row {
+    Presentation.InkRow {
+      inkGap: root.tokens.inkSpacing ? root.tokens.contentGap : -1
+      optical: false
       spacing: root.tokens.v2Shell === true
         ? root.tokens.compactGap : root.tokens.contentGap
 
@@ -339,7 +343,10 @@ Ui.Panel {
     width: Commons.Style.space(13)
     height: Commons.Style.space(13)
 
+    readonly property real inkLeft: sunGlyph.inkLeft
+    readonly property real inkRight: sunGlyph.inkRight
     Presentation.BarGlyph {
+      id: sunGlyph
       anchors.fill: parent
       text: "󰖙"
       font.family: Commons.Style.font.family
