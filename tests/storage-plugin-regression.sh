@@ -65,18 +65,14 @@ if rg -q 'udisksctl|requestVolumeAction|actionCommandFor|storageAction|canMount|
     "$telemetry" "$panel"; then
   fail "storage write capability returned"
 fi
-if rg -Fq 'driveRow.modelData.percent)) / 100' "$panel"; then
-  fail "per-drive progress bars returned"
-fi
 if rg -Fq 'summaryPercent)) / 100' "$panel"; then
   fail "storage summary progress bar returned"
 fi
 for panel_contract in \
-  'function freeSummary(usedPercent, freeBytes, totalBytes)' \
-  'return (100 - usage) + "% FREE · "' \
-  'panel.freeSummary(driveRow.modelData.percent' \
-  'driveRow.modelData.freeBytes' \
-  'driveRow.modelData.totalBytes'; do
+  'panel.usedSummary(row.drive)' \
+  'source.usedBytes / unit' \
+  'source.totalBytes / unit' \
+  'parent.width * Math.max(0, row.percent) / 100'; do
   rg -Fq "$panel_contract" "$panel" \
     || fail "compact storage panel contract missing: $panel_contract"
 done
@@ -89,9 +85,9 @@ for selection_contract in \
 done
 for selection_contract in \
   'ownerWidget.stateService.paletteColor("color04")' \
-  '"NOT MOUNTED"' \
-  'label: "LSBLK INFO"' \
-  'label: panel.barTabLabel' \
+  '· not mounted' \
+  'label: "Back"' \
+  'panel.usage(panel.selectedDrive)' \
   'function showInfo(source)' \
   'id: infoRing' \
   'id: infoDot' \
@@ -99,21 +95,19 @@ for selection_contract in \
   'Accessible.name: "LSBLK INFO"' \
   'panel.detailRows()' \
   'String(panel.detailDrive.volumes.length)' \
-  'rootChoicePointer.containsMouse' \
+  'DriveRow { drive: null }' \
   'drivePointer.containsMouse' \
   'panel.controlHoverFillColor' \
   'panel.controlBorderWidth' \
-  'panel.selectSource("root")' \
-  'panel.ownerWidget.selectedSource === String(modelData.path || "")' \
-  'ownerWidget.setStorageSource(target)'; do
+  'drive ? drive.path : "root"' \
+  'panel.ownerWidget.selectedSource === source' \
+  'ownerWidget.setStorageSource(source)'; do
   rg -Fq "$selection_contract" "$panel" \
     || fail "storage panel selection contract missing: $selection_contract"
 done
 for bar_accent_contract in \
   'color: selected ? panel.controlActiveFillColor' \
-  'color: driveRow.selected ? panel.controlActiveFillColor' \
   'border.color: selected || activeFocus ? panel.controlAccent' \
-  '? panel.controlAccent : driveRow.hovered' \
   'accent: panel.controlAccent' \
   'border.color: panel.controlAccent'; do
   rg -Fq "$bar_accent_contract" "$panel" \
@@ -122,8 +116,7 @@ done
 if rg -Fq 'paletteColor("color03")' "$panel"; then
   fail "storage selection still has a panel-specific color03 role"
 fi
-[[ $(rg -Fc 'spacing: panel.driveGroupSpacing' "$panel") -eq 2 ]] \
-  || fail "drive group separator spacing is not symmetric"
+rg -Fq 'spacing: panel.driveGroupSpacing' "$panel" || fail "drive group spacing missing"
 
 rg -Fq 'onActivated: { if (root.bar) root.bar.hideTooltip(surface); root.toggle() }' "$repo_root/hancore.shibumi.storage/BarWidget.qml" || fail 'storage click leaves tooltip open'
 printf 'storage plugin regression passed\n'

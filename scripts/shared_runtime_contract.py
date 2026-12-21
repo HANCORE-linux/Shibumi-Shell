@@ -133,6 +133,7 @@ PRESENTATION_IMPORTERS = frozenset({
     "hancore.shibumi.status/TrayDrawerPanel.qml",
     "hancore.shibumi.status/TrayStatusView.qml",
     "hancore.shibumi.storage/BarWidget.qml",
+    "hancore.shibumi.storage/StoragePanel.qml",
     "hancore.shibumi.temperature/BarWidget.qml",
     "hancore.shibumi.temperature/TemperaturePanel.qml",
     "hancore.shibumi.update-center/BarWidget.qml",
