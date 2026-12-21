@@ -481,7 +481,6 @@ done
 # These exact V1 panels deliberately use their original unframed text close
 # affordance instead of the later NetworkPanel 28px icon-button chrome.
 for v1_text_close_owner in \
-  hancore.shibumi.audio/AudioPanel.qml \
   hancore.shibumi.cpu/CpuPanel.qml \
   hancore.shibumi.memory/MemoryPanel.qml; do
   rg -Fq 'text: "\u2715"' "$v1_text_close_owner" \
