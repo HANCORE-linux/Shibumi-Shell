@@ -173,9 +173,8 @@ if rg -Fq 'visible: root.gpu && root.gpu.available' "$gpu_widget"; then
   fail "active GPU widget still collapses to 0x0 without a telemetry backend"
 fi
 for panel_contract in \
-  'const driver = String(device.driverName' \
+  'label: "Maker"' \
   'label: "Device"' \
-  'label: "Driver"' \
   'label: "Load"' \
   'label: "Temperature"' \
   'label: "VRAM"'; do

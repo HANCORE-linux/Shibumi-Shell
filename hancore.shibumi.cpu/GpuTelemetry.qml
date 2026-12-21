@@ -123,6 +123,12 @@ Scope {
         driverName: String(fields[8] || "").trim(),
         driverVersion: String(fields[9] || "").trim(),
         drmNode: String(fields[10] || "").trim(),
+        maker: String(fields[11] || "").trim(),
+        chipMaker: String(fields[12] || "").trim(),
+        fanRpm: nonNegativeInteger(fields[13]),
+        fanPercent: nonNegativeInteger(fields[14]),
+        powerW: nonNegativeInteger(fields[15]),
+        hotspotC: nonNegativeInteger(fields[16]),
         available: true
       })
     }

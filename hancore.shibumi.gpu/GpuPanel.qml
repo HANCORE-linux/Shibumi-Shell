@@ -28,12 +28,16 @@ ShibumiPanel {
   contentWidth: fittedContentWidth(Commons.Style.space(360))
   contentHeight: fittedContentHeight(content.implicitHeight)
 
-  function driverLabel(device) {
+  function makerLabel(device) {
     if (!device) return "--"
-    const driver = String(device.driverName || "").trim()
-    const version = String(device.driverVersion || "").trim()
-    if (driver !== "" && version !== "") return driver + " · " + version
-    return driver !== "" ? driver : "--"
+    return [device.maker, device.chipMaker, device.driverName === "nouveau" ? "nouveau" : ""]
+      .filter(Boolean).join(" · ") || "--"
+  }
+
+  function fanLabel(device) {
+    if (!device) return ""
+    return [device.fanRpm >= 0 ? device.fanRpm + " RPM" : "",
+      device.fanPercent >= 0 ? device.fanPercent + "%" : ""].filter(Boolean).join(" · ")
   }
 
   function slotLabel(device) {
@@ -222,10 +226,9 @@ ShibumiPanel {
       Presentation.PanelHeading {
         layoutFont: Qt.font({family: panel.bar.fontFamily,
           pixelSize: Commons.Style.font.heading, weight: Font.Medium})
-        text: panel.selectedGpu
-          ? "GPU · " + String(panel.selectedGpu.driverName
-            || panel.selectedGpu.backend).toUpperCase()
-          : "GPU · UNAVAILABLE"
+        text: !panel.selectedGpu ? "GPU · UNAVAILABLE"
+          : panel.selectedGpu.chipMaker ? "GPU · " + panel.selectedGpu.chipMaker.toUpperCase()
+          : "GPU"
         color: panel.bar.foreground
         font.family: panel.bar.fontFamily
       }
@@ -305,7 +308,7 @@ ShibumiPanel {
             label: device
               ? String(device.name || device.driverName || "GPU") : "GPU"
             detail: device
-              ? String(device.driverName || device.backend).toUpperCase()
+              ? String(device.maker || device.chipMaker || "GPU").toUpperCase()
                 + (panel.slotLabel(device) !== ""
                   ? " · " + panel.slotLabel(device) : "") : ""
             metric: device && device.utilization >= 0 ? device.utilization + "%" : "--"
@@ -334,8 +337,8 @@ ShibumiPanel {
         valueColor: panel.bar.foreground
       }
       Metric {
-        label: "Driver"
-        value: panel.driverLabel(panel.selectedGpu)
+        label: "Maker"
+        value: panel.makerLabel(panel.selectedGpu)
         valueColor: panel.bar.foreground
       }
 
@@ -355,14 +358,29 @@ ShibumiPanel {
         value: panel.selectedGpu && panel.selectedGpu.temperatureC > 0
           ? panel.selectedGpu.temperatureC + "°C" : "--"
       }
-        Metric {
-          visible: panel.selectedGpu && panel.selectedGpu.memoryTotalMiB > 0
-            && panel.selectedGpu.memoryUsedMiB >= 0
-          label: "VRAM"
-          value: panel.selectedGpu
-            ? panel.selectedGpu.memoryUsedMiB + " / "
-              + panel.selectedGpu.memoryTotalMiB + " MiB" : ""
-        }
+      Metric {
+        visible: panel.selectedGpu && panel.selectedGpu.hotspotC >= 0
+        label: "Hotspot"
+        value: visible ? panel.selectedGpu.hotspotC + "°C" : ""
+      }
+      Metric {
+        visible: panel.selectedGpu && panel.selectedGpu.powerW >= 0
+        label: "Power"
+        value: visible ? panel.selectedGpu.powerW + " W" : ""
+      }
+      Metric {
+        visible: value !== ""
+        label: "Fan"
+        value: panel.fanLabel(panel.selectedGpu)
+      }
+      Metric {
+        visible: panel.selectedGpu && panel.selectedGpu.memoryTotalMiB > 0
+          && panel.selectedGpu.memoryUsedMiB >= 0
+        label: "VRAM"
+        value: panel.selectedGpu
+          ? panel.selectedGpu.memoryUsedMiB + " / "
+            + panel.selectedGpu.memoryTotalMiB + " MiB" : ""
+      }
       }
     }
   }

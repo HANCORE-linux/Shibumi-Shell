@@ -35,9 +35,9 @@ nvidia_output=$(env \
   && $(sed -n '2p' <<<"$nvidia_output") \
     == 'meta|NVIDIA GeForce RTX 2080 SUPER|nvidia|610.43.03' ]] \
   || fail "pre-upgrade NVIDIA parser compatibility changed"
-grep -Fxq 'device|pci:0000:01:00.0|nvidia|28|39|1908|8192|NVIDIA GeForce RTX 2080 SUPER|nvidia|610.43.03|' \
+grep -Fxq 'device|pci:0000:01:00.0|nvidia|28|39|1908|8192|NVIDIA GeForce RTX 2080 SUPER|nvidia|610.43.03||||-1|0|60|-1' \
   <<<"$nvidia_output" || fail "first NVIDIA device changed"
-grep -Fxq 'device|pci:0000:02:00.0|nvidia|72|61|12288|24576|NVIDIA GeForce RTX 4090|nvidia|610.43.03|' \
+grep -Fxq 'device|pci:0000:02:00.0|nvidia|72|61|12288|24576|NVIDIA GeForce RTX 4090|nvidia|610.43.03||||-1|32|179|-1' \
   <<<"$nvidia_output" || fail "second NVIDIA device changed"
 [[ $(grep -c '^device|' <<<"$nvidia_output") -eq 2 ]] \
   || fail "NVIDIA devices were duplicated through DRM"
@@ -54,7 +54,7 @@ retry=$(env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$nvidia_sys" SHIB
 rm "$second/driver/0000:02:00.0"
 decimal_output=$(env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$nvidia_sys" \
   SHIBUMI_TEST_NVIDIA_DECIMAL=1 "$helper")
-grep -Fxq 'device|pci:0000:01:00.0|nvidia|7|51|3406|12282|NVIDIA GeForce RTX 4070 SUPER|nvidia|620.73.04|' \
+grep -Fxq 'device|pci:0000:01:00.0|nvidia|7|51|3406|12282|NVIDIA GeForce RTX 4070 SUPER|nvidia|620.73.04||||-1|0|11|-1' \
   <<<"$decimal_output" || fail "fractional NVIDIA temperature dropped or misrounded the device"
 [[ $(grep -c '^device|' <<<"$decimal_output") -eq 1 ]] || fail "fractional NVIDIA device duplicated through DRM"
 
@@ -64,7 +64,7 @@ nvidia_fallback_output=$(env \
   SHIBUMI_TEST_NVIDIA_MALFORMED_BUS=1 \
   SHIBUMI_TEST_GPU_MODEL='Fallback NVIDIA GPU' \
   "$helper")
-grep -Fxq 'device|pci:0000:01:00.0|sysfs|-1|-1|-1|-1|Fallback NVIDIA GPU|nvidia||card0' \
+grep -Fxq 'device|pci:0000:01:00.0|sysfs|-1|-1|-1|-1|Fallback NVIDIA GPU|nvidia||card0|||-1|-1|-1|-1' \
   <<<"$nvidia_fallback_output" \
   || fail "malformed NVIDIA PCI ID did not fall back to stable DRM identity"
 [[ $(grep -c '^device|' <<<"$nvidia_fallback_output") -eq 1 ]] \
@@ -79,20 +79,21 @@ nvidia_na_output=$(env \
   SHIBUMI_TEST_NVIDIA_NA=1 \
   SHIBUMI_TEST_GPU_MODEL='Fallback NVIDIA GPU' \
   "$helper")
-grep -Fxq 'device|pci:0000:01:00.0|nvidia|-1|39|1908|8192|NVIDIA GeForce RTX 2080 SUPER|nvidia|610.43.03|' \
+grep -Fxq 'device|pci:0000:01:00.0|nvidia|-1|39|1908|8192|NVIDIA GeForce RTX 2080 SUPER|nvidia|610.43.03||||-1|-1|43|-1' \
   <<<"$nvidia_na_output" || fail "N/A lost the NVIDIA name or unrelated metrics"
 partial=$(env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$nvidia_sys" SHIBUMI_TEST_PARTIAL=1 "$helper")
-grep -Fxq 'device|pci:0000:01:00.0|nvidia|0|-1|-1|8192|NVIDIA RTX, Special|nvidia|610.43.03|' \
+grep -Fxq 'device|pci:0000:01:00.0|nvidia|0|-1|-1|8192|NVIDIA RTX, Special|nvidia|610.43.03||||-1|-1|-1|-1' \
   <<<"$partial" || fail "comma, idle or partially unsupported NVIDIA fields misparsed"
 
 mkdir -p "$nvidia_pci/power"
+echo 0x10de >"$nvidia_pci/vendor"; echo 0x1462 >"$nvidia_pci/subsystem_vendor"
 printf 'suspended\n' >"$nvidia_pci/power/runtime_status"
 printf '96\n' >"$nvidia_pci/gpu_busy_percent"
 sleeping=$(env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$nvidia_sys" \
   SHIBUMI_TEST_GPU_MODEL='NVIDIA Corporation AD102 [GeForce RTX 4090] (rev a1)' \
   SHIBUMI_TEST_QUERY_LOG="$fixture_root/queries" "$helper")
 [[ ! -e $fixture_root/queries ]] || fail 'queried suspended NVIDIA GPU'
-grep -Fxq 'device|pci:0000:01:00.0|sysfs|-1|-1|-1|-1|GeForce RTX 4090|nvidia||card0' \
+grep -Fxq 'device|pci:0000:01:00.0|sysfs|-1|-1|-1|-1|GeForce RTX 4090|nvidia||card0|MSI|NVIDIA|-1|-1|-1|-1' \
   <<<"$sleeping" || fail 'suspended GPU missing or sampled'
 
 amd_sys="$fixture_root/amd-sys"
@@ -127,9 +128,9 @@ amd_output=$(env \
   && $(sed -n '2p' <<<"$amd_output") \
     == 'meta|AMD Ryzen 9 7950X Integrated Graphics|amdgpu|6.14.2' ]] \
   || fail "pre-upgrade AMD parser compatibility changed"
-grep -Fxq 'device|pci:0000:03:00.0|sysfs|17|49|-1|-1|AMD Ryzen 9 7950X Integrated Graphics|amdgpu|6.14.2|card0' \
+grep -Fxq 'device|pci:0000:03:00.0|sysfs|17|49|-1|-1|AMD Ryzen 9 7950X Integrated Graphics|amdgpu|6.14.2|card0|||-1|-1|-1|-1' \
   <<<"$amd_output" || fail "AMD integrated GPU changed"
-grep -Fxq 'device|pci:0000:04:00.0|sysfs|73|61|4096|16384|AMD Radeon RX 7900 XTX|amdgpu|6.14.2|card1' \
+grep -Fxq 'device|pci:0000:04:00.0|sysfs|73|61|4096|16384|AMD Radeon RX 7900 XTX|amdgpu|6.14.2|card1|||-1|-1|-1|-1' \
   <<<"$amd_output" || fail "AMD dedicated GPU changed"
 [[ $(grep -c '^device|' <<<"$amd_output") -eq 2 ]] \
   || fail "multi-AMD enumeration changed"
@@ -154,7 +155,7 @@ intel_output=$(env \
   SHIBUMI_GPU_SYS_ROOT="$intel_sys" \
   SHIBUMI_TEST_GPU_MODEL='Intel Arc A770' \
   "$helper")
-grep -Fxq 'device|pci:0000:05:00.0|sysfs|31|49|-1|-1|Intel Arc A770|xe||card0' \
+grep -Fxq 'device|pci:0000:05:00.0|sysfs|31|49|-1|-1|Intel Arc A770|xe||card0|||-1|-1|-1|-1' \
   <<<"$intel_output" || fail "Intel device changed"
 grep -Fxq 'status|ok' <<<"$intel_output" \
   || fail "Intel completion marker changed"
@@ -174,10 +175,19 @@ for driver in ast simpledrm mgag200; do
   mixed=$(env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$amd_sys" \
     SHIBUMI_TEST_GPU_MODEL_03='Advanced Micro Devices, Inc. [AMD/ATI] Phoenix (rev 02)' \
     SHIBUMI_TEST_GPU_MODEL_04='Advanced Micro Devices, Inc. [AMD/ATI] Navi 31 [Radeon RX 7900 XT/7900 XTX] (rev c8)' "$helper")
-  [[ $(grep '^device|' <<<"$mixed") == 'device|pci:0000:03:00.0|sysfs|-1|49|-1|-1|AMD Phoenix|amdgpu|6.14.2|card2
-device|pci:0000:04:00.0|sysfs|73|61|-1|16384|Radeon RX 7900 XT/7900 XTX|amdgpu|6.14.2|card10' ]] \
+  [[ $(grep '^device|' <<<"$mixed") == 'device|pci:0000:03:00.0|sysfs|-1|49|-1|-1|AMD Phoenix|amdgpu|6.14.2|card2|||-1|-1|-1|-1
+device|pci:0000:04:00.0|sysfs|73|61|-1|16384|Radeon RX 7900 XT/7900 XTX|amdgpu|6.14.2|card10|||-1|-1|-1|-1' ]] \
     || fail "DRM inventory, names or missing metrics with $driver"
 done
+printf '7550,\tC2,\tAMD Radeon RX 9070 GRE\n7550,\tC0,\tAMD Radeon RX 9070 XT\n' >"$fixture_root/amdgpu.ids"
+echo 0x1002 >"$amd_dgpu/vendor"; echo 0x1da2 >"$amd_dgpu/subsystem_vendor"
+echo 0x7550 >"$amd_dgpu/device"; echo 0xc0 >"$amd_dgpu/revision"
+hw=$amd_dgpu/hwmon/hwmon0
+echo 49000 >"$hw/temp1_input"; echo junction >"$hw/temp2_label"
+echo 1240 >"$hw/fan1_input"; echo 82 >"$hw/pwm1"; echo 47500000 >"$hw/power1_average"
+rx=$(env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$amd_sys" SHIBUMI_GPU_AMDGPU_IDS="$fixture_root/amdgpu.ids" "$helper")
+[[ $rx == *'|73|49|-1|16384|Radeon RX 9070 XT|amdgpu|6.14.2|card10|Sapphire|AMD|1240|32|48|61'* ]] || fail 'AMD identity or sensors'
+echo 0 >"$hw/temp1_input"
 mkfifo "$amd_igpu/gpu_busy_percent"
 bounded=$(env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$amd_sys" timeout 2 "$helper")
 [[ $bounded == *'|sysfs|73|61|-1|16384|'*'status|ok' ]] || fail 'one blocked GPU lost its peer'

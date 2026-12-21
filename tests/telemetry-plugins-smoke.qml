@@ -328,9 +328,12 @@ ShellRoot {
           "device|pci:0000:03:00.0|sysfs|19|50|0|0|"
             + "AMD Ryzen 9 7950X Integrated Graphics|amdgpu|6.14.2|card0",
           "device|pci:0000:04:00.0|sysfs|75|62|4096|16384|"
-            + "AMD Radeon RX 7900 XTX|amdgpu|6.14.2|card1",
+            + "AMD Radeon RX 7900 XTX|amdgpu|6.14.2|card1|Sapphire|AMD|1240|32|48|73",
           "status|ok"
         ].join("\n"))
+        const readings = root.gpuTexts(gpu.panelItem, false)
+        if (!["Sapphire · AMD", "SAPPHIRE · 0000:04:00.0", "Hotspot", "73°C", "Power", "48 W", "Fan", "1240 RPM · 32%"]
+            .every(text => readings.includes(text))) return root.fail("GPU identity or sensor rows")
         if (gpu.panelItem.sourceCursor !== 0
             || !gpu.panelItem.activateSourceCursor()
             || fakeState.lastGroup !== "G:hancore.shibumi.gpu"
@@ -355,6 +358,7 @@ ShellRoot {
         cpuService.gpu.parse("")
         const texts = root.gpuTexts(gpu.panelItem, false)
         if (texts[texts.indexOf("Load") + 1] !== "--" || texts.includes("VRAM")
+            || ["Fan", "Hotspot", "Power"].some(text => texts.includes(text))
             || !texts.includes("Last GPU refresh failed · showing previous sample")
             || !root.gpuTexts(gpu.panelItem.anchorItem, true).includes("--")
             || fakeBar.tooltip !== "Intel GPU · -- · --")
