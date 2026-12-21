@@ -116,7 +116,7 @@ Ui.Panel {
 
   function runMuseWheel(delta) {
     if (Number(delta) === 0) return false
-    return runAction(Number(delta) > 0 ? "next" : "previous")
+    return runAction(Number(delta) > 0 ? "previous" : "next")
   }
 
   function syncSpectrumLease() {

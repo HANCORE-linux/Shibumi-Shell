@@ -480,11 +480,11 @@ ShellRoot {
         if (mediaState.lastAction !== "playPause" || !playerA.isPlaying)
           return root.fail("FULL muse play/pause forwarding")
         media.runMuseWheel(120)
-        if (mediaState.lastAction !== "next")
-          return root.fail("FULL muse wheel-next forwarding")
-        media.runMuseWheel(-120)
         if (mediaState.lastAction !== "previous")
           return root.fail("FULL muse wheel-previous forwarding")
+        media.runMuseWheel(-120)
+        if (mediaState.lastAction !== "next")
+          return root.fail("FULL muse wheel-next forwarding")
         root.mediaShellStyle = "full"
       } else if (root.phase === 2) {
         if (!media.fullMode || !media.museMode || !media.museVisible
