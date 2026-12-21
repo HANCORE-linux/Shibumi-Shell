@@ -54,6 +54,7 @@ PRESENTATION_MODULE_FILES = frozenset({
     "qmldir",
     "BarGlyph.qml",
     "BarInk.qml",
+    "BarMouseArea.qml",
     "BarSymbols.js",
     "ControlCenterIconText.qml",
     "HostTokens.qml",

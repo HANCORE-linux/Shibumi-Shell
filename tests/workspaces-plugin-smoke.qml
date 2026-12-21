@@ -113,6 +113,9 @@ ShellRoot {
     property var shell: fakeShell
     property var lastCommand: []
 
+    property var clickTargets: []
+    function registerClickTarget(target) { if (clickTargets.indexOf(target) < 0) clickTargets = clickTargets.concat([target]) }
+    function unregisterClickTarget(target) { clickTargets = clickTargets.filter(item => item !== target) }
     function showTooltip(_target, _text) {}
     function hideTooltip(_target) {}
     function requestPopout(owner) { activePopout = owner }
@@ -197,6 +200,15 @@ ShellRoot {
         if (widget.numberMarkerRadius !== 10
             || widget.frameMarkerRadius !== 5)
           return root.fail("V2 fixed marker radius contract")
+        const pointer = widget.workspaceCell(8).children.find(item => typeof item.triggerPress === "function")
+        if (!pointer || !fakeBar.clickTargets.includes(pointer)) return root.fail("workspace click registration")
+        pointer.triggerPress(Qt.LeftButton)
+        if (!fakeBar.lastCommand[2].includes('"8"')) return root.fail("forwarded workspace selection")
+        pointer.triggerPress(Qt.RightButton)
+        if (!widget.opened) return root.fail("forwarded workspace panel")
+        widget.close(); fakeBar.lastCommand = []
+        widget.enabled = false; pointer.triggerPress(Qt.LeftButton); widget.enabled = true
+        if (fakeBar.lastCommand.length) return root.fail("disabled workspace took a click")
         if (!widget.activateWorkspace(8)
             || fakeBar.lastCommand.join("|")
               !== "hyprctl|dispatch|hl.dsp.focus({ workspace = \"8\" })")
@@ -407,8 +419,19 @@ ShellRoot {
         if (widget.renderStyle !== "default" || widget.renderedWorkspaceCount !== 10
             || !widget.activateWorkspace(8) || !fakeBar.lastCommand[2].includes('"8"'))
           return root.fail("Icon-only keeps selectable marker row")
-        console.log("workspaces plugin smoke passed")
-        Qt.quit()
+        const helper = Qt.createComponent("hancore.shibumi.state/lib/presentation/BarMouseArea.qml").createObject(widget, {bar: fakeBar, acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton})
+        let buttons = 0; helper.activated.connect(mouse => buttons |= mouse.button)
+        helper.visible = false; helper.triggerPress(Qt.LeftButton); helper.visible = true
+        if (buttons) return root.fail("hidden hit target took a click")
+        for (const button of [Qt.LeftButton, Qt.RightButton, Qt.MiddleButton]) helper.triggerPress(button)
+        if (buttons !== 7) return root.fail("forwarded button coverage")
+        helper.bar = null
+        if (fakeBar.clickTargets.includes(helper)) return root.fail("old bar retained hit target")
+        helper.bar = fakeBar; const count = fakeBar.clickTargets.length; helper.destroy()
+        Qt.callLater(function() {
+          if (fakeBar.clickTargets.length !== count - 1) return root.fail("destroyed hit target retained")
+          console.log("workspaces plugin smoke passed"); Qt.quit()
+        })
       }
       root.phase++
     }

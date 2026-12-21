@@ -185,7 +185,8 @@ Ui.Panel {
       }
     }
 
-    MouseArea {
+    Presentation.BarMouseArea {
+      bar: root.bar
       anchors.fill: parent
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
@@ -193,7 +194,7 @@ Ui.Panel {
         root.bar.showTooltip(surface,
           root.selectedLabel + " · " + root.selectedPercent + "%")
       onExited: if (root.bar) root.bar.hideTooltip(surface)
-      onClicked: root.toggle()
+      onActivated: root.toggle()
     }
   }
 

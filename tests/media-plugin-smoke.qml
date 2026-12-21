@@ -462,7 +462,7 @@ ShellRoot {
             || !media.v1FullVisible || media.museVisible
             || media.museBandCount !== 24
             || fakeSpectrum.clientCount !== 0
-            || unavailableMedia.visible || fakeBar.clickTargets.length !== 1)
+            || unavailableMedia.visible || fakeBar.clickTargets.length !== 4)
           return root.fail("initial media service/presentation contract")
         root.activeWidth = media.implicitWidth
         media.interactionTarget.triggerPress(Qt.LeftButton)

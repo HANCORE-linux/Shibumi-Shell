@@ -152,7 +152,8 @@ Ui.Panel {
         : root.tokens.v2Shell === true && root.displayMode === "full" ? compactContent : fullContent
     }
 
-    MouseArea {
+    Presentation.BarMouseArea {
+      bar: root.bar
       id: interaction
       anchors.fill: parent
       acceptedButtons: Qt.LeftButton
@@ -160,7 +161,7 @@ Ui.Panel {
       cursorShape: Qt.PointingHandCursor
       onEntered: if (root.bar) root.bar.showTooltip(surface, root.tooltipText)
       onExited: if (root.bar) root.bar.hideTooltip(surface)
-      onClicked: {
+      onActivated: {
         if (root.bar) root.bar.hideTooltip(surface)
         root.activate()
       }

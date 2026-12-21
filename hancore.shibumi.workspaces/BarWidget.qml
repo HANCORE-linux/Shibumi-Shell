@@ -338,11 +338,12 @@ Ui.Panel {
         : parent.height - root.tokens.pillHeight - anchors.topMargin
     }
 
-    MouseArea {
+    Presentation.BarMouseArea {
+      bar: root.bar
       anchors.fill: parent
       acceptedButtons: Qt.RightButton
       cursorShape: Qt.PointingHandCursor
-      onClicked: root.toggle()
+      onActivated: root.toggle()
     }
 
     Item {
@@ -726,7 +727,8 @@ Ui.Panel {
             } }
           }
 
-          MouseArea {
+          Presentation.BarMouseArea {
+            bar: root.bar
             id: cellPointer
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -739,7 +741,7 @@ Ui.Panel {
             onExited: {
               if (root.bar) root.bar.hideTooltip(workspaceSurface)
             }
-            onClicked: function(mouse) {
+            onActivated: function(mouse) {
               if (root.bar) root.bar.hideTooltip(workspaceSurface)
               if (mouse.button === Qt.RightButton) root.toggle()
               else root.activateWorkspace(cell.modelData)

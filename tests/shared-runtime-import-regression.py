@@ -372,6 +372,7 @@ class PresentationImports(unittest.TestCase):
             "module Shibumi.Presentation\n"
             "BarGlyph 1.0 BarGlyph.qml\n"
             "BarInk 1.0 BarInk.qml\n"
+            "BarMouseArea 1.0 BarMouseArea.qml\n"
             "ControlCenterIconText 1.0 ControlCenterIconText.qml\n"
             "HostTokens 1.0 HostTokens.qml\n"
             "IconText 1.0 IconText.qml\n"

@@ -259,6 +259,7 @@ ShellRoot {
     Item {
       id: currentTopTarget
       x: 360; y: 6; width: 24; height: 20
+      Item { id: nestedTarget; width: 24; height: 20; function clickDepth() { return 2 } function triggerPress(_button) {} }
       property int pressCount: 0
       function triggerPress(_button) { pressCount++ }
     }
@@ -394,6 +395,15 @@ ShellRoot {
             currentBottomAnchored, formerBottomTarget, currentBottomTarget,
             372, 781, 781, 16)) return
 
+      const forwarder = root.forwarderFor(currentTopAnchored)
+      topBar.clickTargets = [nestedTarget, currentTopTarget]
+      if (forwarder.acceptedButtons !== Qt.AllButtons || forwarder.pressTargetAt(372, 16) !== nestedTarget)
+        return root.fail("nested target or non-left forwarding lost")
+      currentTopTarget.enabled = false
+      if (forwarder.pressTargetAt(372, 16) !== null) return root.fail("disabled target forwarded")
+      currentTopTarget.enabled = true; currentTopTarget.visible = false
+      if (forwarder.pressTargetAt(372, 16) !== null) return root.fail("hidden target forwarded")
+      currentTopTarget.visible = true
       stop()
       console.log("PINNED_KEYBOARD_PANEL_COMPONENT_CASES main=308 settings=209 inset=384 anchor=35")
       console.log("PANEL_WINDOW_GEOMETRY_PASS component-stub-not-native-wayland")

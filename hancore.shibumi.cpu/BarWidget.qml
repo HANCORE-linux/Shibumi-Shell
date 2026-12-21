@@ -129,14 +129,15 @@ Ui.Panel {
       sourceComponent: root.bar && root.bar.vertical ? verticalContent : horizontalContent
     }
 
-    MouseArea {
+    Presentation.BarMouseArea {
+      bar: root.bar
       anchors.fill: parent
       acceptedButtons: Qt.LeftButton
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
       onEntered: if (root.bar) root.bar.showTooltip(cpuSurface, root.percent + "%")
       onExited: if (root.bar) root.bar.hideTooltip(cpuSurface)
-      onClicked: {
+      onActivated: {
         if (root.bar) root.bar.hideTooltip(cpuSurface)
         root.toggle()
       }

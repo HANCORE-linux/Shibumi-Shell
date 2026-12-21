@@ -331,6 +331,7 @@ PanelWindow {
 
   MouseArea {
     id: dismissArea
+    acceptedButtons: Qt.AllButtons
     anchors.fill: parent
     enabled: root.open
     hoverEnabled: true
@@ -359,11 +360,12 @@ PanelWindow {
       if (!root.anchorWindow || !root.anchorWindow.contentItem
           || !root.bar || !root.bar.clickTargets) return null
       const point = barPoint(px, py)
-      const targets = root.bar.clickTargets
+      const targets = root.bar.clickTargets.slice().sort((a, b) => (a && a.clickDepth ? a.clickDepth() : 0) - (b && b.clickDepth ? b.clickDepth() : 0))
       for (let i = targets.length - 1; i >= 0; i--) {
         const target = targets[i]
         if (!target || !target.triggerPress || target.visible === false
             || target.opacity === 0 || !target.mapToItem) continue
+        if (target.enabled === false || target.interactive === false || (target.clickDepth && target.clickDepth() < 0)) continue
         if (root.bar.targetBelongsToWindow
             && !root.bar.targetBelongsToWindow(target, root.anchorWindow))
           continue

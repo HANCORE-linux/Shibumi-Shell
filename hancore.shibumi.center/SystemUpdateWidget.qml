@@ -66,7 +66,8 @@ Ui.BarWidget {
     font.pixelSize: 15
   }
 
-  MouseArea {
+  Presentation.BarMouseArea {
+    bar: root.bar
     id: updateMouse
     anchors.fill: parent
     hoverEnabled: true
@@ -74,7 +75,7 @@ Ui.BarWidget {
     cursorShape: Qt.PointingHandCursor
     onEntered: if (root.bar) root.bar.showTooltip(root, root.tooltipText)
     onExited: if (root.bar) root.bar.hideTooltip(root)
-    onClicked: function(mouse) {
+    onActivated: function(mouse) {
       if (root.bar) root.bar.hideTooltip(root)
       if (mouse.button === Qt.RightButton) root.refresh()
       else root.activate()

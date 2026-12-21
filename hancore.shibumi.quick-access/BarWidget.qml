@@ -213,14 +213,15 @@ Item {
       Behavior on color { ColorAnimation { duration: 150 } }
     }
 
-    MouseArea {
+    Presentation.BarMouseArea {
+      bar: root.bar
       anchors.fill: parent
       acceptedButtons: Qt.LeftButton | Qt.RightButton
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
       onEntered: root.showTip(action, action.tooltip)
       onExited: root.hideTip(action)
-      onClicked: function(mouse) {
+      onActivated: function(mouse) {
         root.hideTip(action)
         action.triggered(mouse.button)
       }
@@ -253,14 +254,15 @@ Item {
       renderType: Text.NativeRendering
     }
 
-    MouseArea {
+    Presentation.BarMouseArea {
+      bar: root.bar
       anchors.fill: parent
       acceptedButtons: Qt.LeftButton | Qt.RightButton
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
       onEntered: root.showTip(textAction, textAction.tooltip)
       onExited: root.hideTip(textAction)
-      onClicked: function(mouse) {
+      onActivated: function(mouse) {
         root.hideTip(textAction)
         textAction.triggered(mouse.button)
       }

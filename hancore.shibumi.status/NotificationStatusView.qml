@@ -56,17 +56,17 @@ Item {
   function syncRegistration() {
     if (!bar) return
     if (visible && !registered) {
-      bar.registerClickTarget(root)
+      bar.registerClickTarget(notificationMouse)
       registered = true
     } else if (!visible && registered) {
-      bar.unregisterClickTarget(root)
+      bar.unregisterClickTarget(notificationMouse)
       registered = false
     }
   }
 
   onVisibleChanged: syncRegistration()
   Component.onCompleted: syncRegistration()
-  Component.onDestruction: if (bar && registered) bar.unregisterClickTarget(root)
+  Component.onDestruction: if (bar && registered) bar.unregisterClickTarget(notificationMouse)
 
   Presentation.BarGlyph {
     id: bellIcon
@@ -154,7 +154,8 @@ Item {
     }
   }
 
-  MouseArea {
+  Presentation.BarMouseArea {
+    bar: root.bar
     id: notificationMouse
     anchors.fill: parent
     acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -162,7 +163,7 @@ Item {
     cursorShape: Qt.PointingHandCursor
     onEntered: if (root.bar) root.bar.showTooltip(root, root.tooltipText)
     onExited: if (root.bar) root.bar.hideTooltip(root)
-    onClicked: function(mouse) {
+    onActivated: function(mouse) {
       if (root.bar) root.bar.hideTooltip(root)
       if (mouse.button === Qt.RightButton) root.dndRequested()
       else root.toggleRequested()

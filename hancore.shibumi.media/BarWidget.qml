@@ -186,8 +186,6 @@ Ui.Panel {
       bar: root.bar
     }
 
-    // This is the one registered surface used by KeyboardPanel's bar-click
-    // forwarding. Transport controls above it retain their dedicated actions.
     Ui.WidgetButton {
       id: actionButton
       anchors.fill: parent
@@ -458,11 +456,13 @@ Ui.Panel {
       fill: parent.accent ? 1 : 0
     }
 
-    MouseArea {
+    Presentation.BarMouseArea {
+      bar: root.bar
       anchors.fill: parent
       enabled: parent.enabled
+      acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
       cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-      onClicked: root.runAction(parent.action)
+      onActivated: mouse => mouse.button === Qt.LeftButton ? root.runAction(parent.action) : actionButton.triggerPress(mouse.button)
     }
   }
 }

@@ -126,7 +126,8 @@ Ui.Panel {
         : root.displayMode === "text" ? textContent : fullContent
     }
 
-    MouseArea {
+    Presentation.BarMouseArea {
+      bar: root.bar
       id: interaction
       anchors.fill: parent
       acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -134,7 +135,7 @@ Ui.Panel {
       cursorShape: Qt.PointingHandCursor
       onEntered: if (root.bar) root.bar.showTooltip(surface, root.profileLabel)
       onExited: if (root.bar) root.bar.hideTooltip(surface)
-      onClicked: function(event) {
+      onActivated: function(event) {
         if (root.bar) root.bar.hideTooltip(surface)
         root.activate(event.button)
       }

@@ -162,12 +162,12 @@ Item {
       Component.onCompleted: {
         if (root.bar
             && typeof root.bar.registerClickTarget === "function")
-          root.bar.registerClickTarget(recordingIndicator)
+          root.bar.registerClickTarget(recordingMouse)
       }
       Component.onDestruction: {
         if (root.bar
             && typeof root.bar.unregisterClickTarget === "function")
-          root.bar.unregisterClickTarget(recordingIndicator)
+          root.bar.unregisterClickTarget(recordingMouse)
       }
 
       Row {
@@ -212,14 +212,16 @@ Item {
         }
       }
 
-      MouseArea {
+      Presentation.BarMouseArea {
+        id: recordingMouse
+        bar: root.bar
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onEntered: if (root.bar) root.bar.showTooltip(recordingIndicator,
           "Recording · " + root.elapsedText() + "\nClick to stop")
         onExited: if (root.bar) root.bar.hideTooltip(recordingIndicator)
-        onClicked: {
+        onActivated: {
           if (root.bar) root.bar.hideTooltip(recordingIndicator)
           root.stopRecording()
         }

@@ -83,9 +83,9 @@ Item {
         width: implicitWidth
         height: implicitHeight
 
-        Component.onCompleted: if (root.bar) root.bar.registerClickTarget(trayDelegate)
+        Component.onCompleted: if (root.bar) root.bar.registerClickTarget(trayMouse)
         Component.onDestruction: {
-          if (root.bar) root.bar.unregisterClickTarget(trayDelegate)
+          if (root.bar) root.bar.unregisterClickTarget(trayMouse)
         }
 
         Item {
@@ -119,7 +119,8 @@ Item {
           }
         }
 
-        MouseArea {
+        Presentation.BarMouseArea {
+          bar: root.bar
           id: trayMouse
           anchors.fill: parent
           acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
@@ -128,7 +129,7 @@ Item {
           onEntered: if (root.bar)
             root.bar.showTooltip(trayDelegate, root.tooltip(trayDelegate.modelData))
           onExited: if (root.bar) root.bar.hideTooltip(trayDelegate)
-          onClicked: function(mouse) {
+          onActivated: function(mouse) {
             if (root.bar) root.bar.hideTooltip(trayDelegate)
             if (mouse.button === Qt.RightButton) {
               root.togglePin(trayDelegate.modelData)
@@ -161,10 +162,10 @@ Item {
       function syncRegistration() {
         if (!root.bar) return
         if (visible && !registered) {
-          root.bar.registerClickTarget(drawerToggle)
+          root.bar.registerClickTarget(drawerMouse)
           registered = true
         } else if (!visible && registered) {
-          root.bar.unregisterClickTarget(drawerToggle)
+          root.bar.unregisterClickTarget(drawerMouse)
           registered = false
         }
       }
@@ -172,7 +173,7 @@ Item {
       onVisibleChanged: syncRegistration()
       Component.onCompleted: syncRegistration()
       Component.onDestruction: {
-        if (root.bar && registered) root.bar.unregisterClickTarget(drawerToggle)
+        if (root.bar && registered) root.bar.unregisterClickTarget(drawerMouse)
       }
 
       Presentation.BarGlyph {
@@ -189,7 +190,8 @@ Item {
         Behavior on color { ColorAnimation { duration: 150 } }
       }
 
-      MouseArea {
+      Presentation.BarMouseArea {
+        bar: root.bar
         id: drawerMouse
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -198,7 +200,7 @@ Item {
         onEntered: if (root.bar)
           root.bar.showTooltip(drawerToggle, root.drawerTooltipText)
         onExited: if (root.bar) root.bar.hideTooltip(drawerToggle)
-        onClicked: function(mouse) {
+        onActivated: function(mouse) {
           if (root.bar) root.bar.hideTooltip(drawerToggle)
           if (mouse.button === Qt.RightButton && root.trayBackend
               && root.trayBackend.managePopupOpen !== undefined) {
