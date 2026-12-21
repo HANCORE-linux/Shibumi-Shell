@@ -456,7 +456,6 @@ for header_action_owner in \
   hancore.shibumi.center/WeatherPanel.qml \
   hancore.shibumi.control-center/ControlCenterPanel.qml \
   hancore.shibumi.media/MediaPanel.qml \
-  hancore.shibumi.status/NotificationPanel.qml \
   hancore.shibumi.status/TrayDrawerPanel.qml \
   hancore.shibumi.status/TrayAppMenuPanel.qml \
   hancore.shibumi.update-center/UpdateCenterPanel.qml \

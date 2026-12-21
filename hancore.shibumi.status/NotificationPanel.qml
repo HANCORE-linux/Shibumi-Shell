@@ -199,148 +199,65 @@ ShibumiPanel {
       width: parent.width
       spacing: 8
 
+      Presentation.PanelHead {
+        id: head
+        panel: panel
+        icon: "notifications"
+        title: "Notifications"
+        status: panel.displayedCount + (panel.showingRecent ? " RECENT" : " LIVE")
+        Presentation.PanelSwitch {
+          id: dnd
+          panel: panel
+          label: "Do not disturb"
+          enabled: !!panel.notificationService && panel.notificationService.available !== false
+            && typeof panel.notificationService.setDoNotDisturb === "function"
+          checked: panel.notificationService?.doNotDisturb === true
+          onToggled: panel.setDnd(!checked)
+          Presentation.ShibumiPanelToolTip {
+            panel: panel
+            visible: dnd.containsMouse
+            text: dnd.label
+          }
+        }
+      }
+
+      Divider {}
+
       Item {
         width: parent.width
-        height: 24
-
-        Presentation.PanelHeading {
-          anchors.left: parent.left
-          anchors.right: panel.shellStyle === "shibumi"
-            ? closeText.left : closeAction.left
-          anchors.rightMargin: 8
-          anchors.verticalCenter: parent.verticalCenter
-          text: panel.showingRecent
-            ? (panel.displayedCount > 0
-              ? "Recent notifications · " + panel.displayedCount
-              : "Recent notifications")
-            : panel.displayedCount > 0
-              ? "Live notifications · " + panel.displayedCount
-              : "Live notifications"
-          color: panel.controlForeground
-          font.family: panel.bar ? panel.bar.fontFamily
-            : Commons.Style.font.family
-          font.pixelSize: 13
-          font.letterSpacing: 2
-          font.weight: Font.Medium
-          elide: Text.ElideRight
-          renderType: Text.NativeRendering
-        }
-
+        height: tabRow.implicitHeight
         Text {
-          id: closeText
-          anchors.right: parent.right
+          x: -head.bearing
           anchors.verticalCenter: parent.verticalCenter
-          visible: panel.shellStyle === "shibumi"
-          text: "\u2715"
-          color: closeMouse.containsMouse
-            ? panel.controlAccent : panel.controlMuted
-          font.family: panel.bar ? panel.bar.fontFamily
-            : Commons.Style.font.family
-          font.pixelSize: 12
+          text: panel.showingRecent ? "RECENT" : "LIVE"
+          color: panel.controlMutedHigh
+          font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+          font.pixelSize: Commons.Style.font.caption
+          font.letterSpacing: 1
           renderType: Text.NativeRendering
-          Behavior on color { ColorAnimation { duration: 120 } }
-
-          MouseArea {
-            id: closeMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: panel.closePanel()
-          }
         }
-
-        IconAction {
-          id: closeAction
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          visible: panel.shellStyle !== "shibumi"
-          icon: "close"
-          tooltip: "Close"
-          onClicked: panel.closePanel()
-        }
-      }
-
-      Rectangle {
-        width: parent.width
-        height: 1
-        color: panel.dividerColor
-      }
-
-      Row {
-        id: tabRow
-        visible: panel.liveAvailable
-        width: parent.width
-        height: visible ? 28 : 0
-        spacing: 6
-
-        Rectangle {
-          width: panel.liveAvailable
-            ? (parent.width - parent.spacing) / 2 : parent.width
-          height: parent.height
-          radius: panel.controlRadius
-          color: panel.showingRecent
-            ? Commons.Util.alpha(panel.recentHighlight, 0.16)
-            : panel.controlFillColor
-          border.width: panel.controlBorderWidth
-          border.color: panel.showingRecent
-            ? panel.recentHighlight : panel.controlBorderColor
-
-          Text {
-            anchors.centerIn: parent
-            text: "Recent"
-            color: panel.recentHighlight
-            font.family: panel.bar ? panel.bar.fontFamily
-              : Commons.Style.font.family
-            font.pixelSize: 11
-            font.weight: Font.Medium
-            renderType: Text.NativeRendering
-          }
-
-          MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: panel.selectTab("recent")
-          }
-        }
-
-        Rectangle {
+        Presentation.PanelSelection {
+          id: tabRow
           visible: panel.liveAvailable
-          width: visible ? (parent.width - parent.spacing) / 2 : 0
-          height: parent.height
-          radius: panel.controlRadius
-          color: !panel.showingRecent
-            ? Commons.Util.alpha(panel.liveHighlight, 0.16)
-            : panel.controlFillColor
-          border.width: panel.controlBorderWidth
-          border.color: !panel.showingRecent
-            ? panel.liveHighlight : panel.controlBorderColor
-
-          Text {
-            anchors.centerIn: parent
-            text: "Live"
-            color: panel.liveHighlight
-            font.family: panel.bar ? panel.bar.fontFamily
-              : Commons.Style.font.family
-            font.pixelSize: 11
-            font.weight: Font.Medium
-            renderType: Text.NativeRendering
-          }
-
-          MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: panel.selectTab("live")
-          }
+          anchors.right: parent.right
+          panel: panel
+          first: "Recent"
+          second: "Live"
+          firstEnabled: panel.historyAvailable
+          secondSelected: !panel.showingRecent
+          onSelected: second => panel.selectTab(second ? "live" : "recent")
         }
       }
 
       Item {
         id: listViewport
-        width: parent.width
+        x: -head.gutter
+        width: parent.width + 2 * head.gutter
+        readonly property real chrome: head.height + tabRow.height + 1 + 3 * contentColumn.spacing
+          + (footer.visible ? footer.height + 1 + 2 * contentColumn.spacing : 0)
         height: notificationList.count > 0
-          ? Math.min(notificationList.contentHeight, 384)
+          ? Math.min(notificationList.contentHeight, 384, Math.max(0,
+              panel.fittedContentHeight(540, 540) - panel.fittedContentHeight(0) - chrome))
           : emptyLabel.implicitHeight
 
         ListView {
@@ -391,7 +308,7 @@ ShibumiPanel {
 
             Image {
               id: appImage
-              anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 8
+              anchors.left: parent.left; anchors.top: parent.top; anchors.margins: head.gutter
               width: 18; height: 18
               source: panel.safeIconSource(notificationRow.appIcon)
               // Qt scales icon-provider requests by the window's device pixel ratio.
@@ -401,14 +318,22 @@ ShibumiPanel {
               asynchronous: true
             }
 
+            Presentation.PanelGlyph {
+              visible: !appImage.visible
+              x: head.gutter; y: head.gutter
+              width: head.slot; height: width
+              text: "notifications"
+              color: panel.controlMutedHigh
+            }
+
             Column {
               id: rowContent
               anchors.left: parent.left
               anchors.right: parent.right
               anchors.top: parent.top
               anchors.margins: 8
-              anchors.rightMargin: 26
-              anchors.leftMargin: appImage.visible ? 32 : 8
+              anchors.rightMargin: head.gutter + head.slot
+              anchors.leftMargin: head.gutter + head.textX
               spacing: 3
 
               Text {
@@ -472,23 +397,22 @@ ShibumiPanel {
             Item {
               visible: notificationRow.bucket === "pending"
                 || notificationService.pastDismissAvailable === true
-              width: visible ? 18 : 0
-              height: 18
+              width: visible ? head.slot + head.gutter : 0
+              height: head.slot + head.gutter
               anchors.top: parent.top
               anchors.right: parent.right
-              anchors.margins: 4
               z: 2
 
-              Text {
-                anchors.centerIn: parent
-                text: "✕"
+              Presentation.PanelGlyph {
+                anchors.fill: parent
+                anchors.topMargin: head.gutter
+                anchors.rightMargin: head.gutter
+                inkAlignment: Text.AlignRight
+                text: "close"
                 color: dismissMouse.containsMouse
                   ? panel.controlAccent
                   : Commons.Util.alpha(panel.controlForeground, 0.45)
-                font.family: panel.bar ? panel.bar.fontFamily
-                  : Commons.Style.font.family
-                font.pixelSize: 12
-                renderType: Text.NativeRendering
+                font.pixelSize: Commons.Style.font.body
               }
 
               MouseArea {
@@ -518,73 +442,30 @@ ShibumiPanel {
         }
       }
 
-      Rectangle {
+      Divider { visible: footer.visible }
+      Item {
+        id: footer
         width: parent.width
-        height: 28
+        height: clearAction.implicitHeight
         visible: panel.showingRecent
-          ? panel.recentCount > 0
-            && notificationService.pastClearAvailable === true
+          ? panel.recentCount > 0 && notificationService.pastClearAvailable === true
           : panel.pendingCount > 0
-        radius: panel.controlRadius
-        color: clearMouse.containsMouse
-          ? panel.controlHoverFillColor : panel.controlFillColor
-        border.width: panel.controlBorderWidth
-        border.color: clearMouse.containsMouse
-          ? panel.controlHoverBorderColor : panel.controlBorderColor
-
-        Text {
-          anchors.centerIn: parent
-          text: "Clear all"
-          color: clearMouse.containsMouse
-            ? panel.controlAccent : panel.controlMutedHigh
-          font.family: panel.bar ? panel.bar.fontFamily
-            : Commons.Style.font.family
-          font.pixelSize: 11
-          renderType: Text.NativeRendering
-        }
-
-        MouseArea {
-          id: clearMouse
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
+        Presentation.PanelAction {
+          id: clearAction
+          panel: panel
+          anchors.right: parent.right
+          link: true
+          icon: "delete"
+          label: "Clear all"
           onClicked: panel.clearActive()
         }
       }
     }
   }
 
-  component IconAction: Ui.CursorSurface {
-    id: action
-    property string icon: ""
-    property string tooltip: ""
-    signal clicked()
-    implicitWidth: Commons.Style.space(28)
-    implicitHeight: Commons.Style.space(28)
-    radius: panel.controlRadius
-    foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-    accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
-
-    Presentation.IconText {
-      anchors.centerIn: parent
-      text: action.icon
-      color: action.foreground
-      font.pixelSize: Commons.Style.font.body
-    }
-
-    MouseArea {
-      id: actionMouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onContainsMouseChanged: action.hasCursor = containsMouse
-      onClicked: action.clicked()
-    }
-
-    Presentation.ShibumiPanelToolTip {
-      panel: panel
-      visible: action.tooltip !== "" && actionMouse.containsMouse
-      text: action.tooltip
-    }
+  component Divider: Rectangle {
+    width: parent.width
+    height: 1
+    color: panel.dividerColor
   }
 }

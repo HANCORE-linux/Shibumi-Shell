@@ -254,7 +254,7 @@ rg -Fq 'notificationService.clearPast()' \
 rg -Fq 'notificationService.showHistory()' \
   "$repo_root/hancore.shibumi.status/NotificationPanel.qml" \
   || fail "V1 notification panel cannot open host-owned notification history"
-rg -Fq 'text: "Recent"' \
+rg -Fq 'first: "Recent"' \
   "$repo_root/hancore.shibumi.status/NotificationPanel.qml" \
   || fail "V1 notification panel has no recent-history action"
 rg -U -q 'id: tabRow\n[[:space:]]+visible: panel\.liveAvailable' \
@@ -269,15 +269,15 @@ rg -Fq 'paletteColor("color03"' \
 rg -Fq 'paletteColor("color04"' \
   "$repo_root/hancore.shibumi.status/NotificationPanel.qml" \
   || fail "V1 notification recent highlight does not use color04"
-rg -Fq 'text: "Live"' \
+rg -Fq 'second: "Live"' \
   "$repo_root/hancore.shibumi.status/NotificationPanel.qml" \
   || fail "V1 notification panel has no live tab"
 rg -Fq 'function selectTab(tab)' \
   "$repo_root/hancore.shibumi.status/NotificationPanel.qml" \
   || fail "V1 notification panel has no live/recent tab selection"
-recent_tab_line=$(rg -n 'text: "Recent"' \
+recent_tab_line=$(rg -n 'first: "Recent"' \
   "$repo_root/hancore.shibumi.status/NotificationPanel.qml" | head -1 | cut -d: -f1)
-live_tab_line=$(rg -n 'text: "Live"' \
+live_tab_line=$(rg -n 'second: "Live"' \
   "$repo_root/hancore.shibumi.status/NotificationPanel.qml" | head -1 | cut -d: -f1)
 (( recent_tab_line < live_tab_line )) \
   || fail "V1 notification tabs are not ordered Recent then Live"
