@@ -44,7 +44,7 @@ function packDetails(info, charging) {
   return {
     limit: limit,
     threshold: !limit ? "" : helperEnd === limit ? threshold : limit + "%",
-    eta: charging && limit && hours > 0 && isFinite(hours) ? duration(Math.ceil(hours * 60) * 60) : "",
+    eta: charging && limit && hours > 0 && isFinite(hours) ? duration(Math.ceil(hours * 60) * 60, true) : "",
     partial: !!now && !full,
     energy: now ? decimal(now / 1e6) + (full ? " / " + decimal(full / 1e6) : "") + " Wh" : "",
     size: full ? decimal(full / 1e6) + " Wh" : parseFloat(info.size) > 0 ? info.size : "",
@@ -86,10 +86,11 @@ function profileShortName(profile) {
   return String(profile || "---").substring(0, 3).toUpperCase()
 }
 
-function duration(seconds) {
+function duration(seconds, expanded) {
   var total = Math.max(0, Math.round(Number(seconds) || 0))
   if (total <= 0) return ""
   var hours = Math.floor(total / 3600)
   var minutes = Math.floor((total % 3600) / 60)
+  if (expanded) return (hours > 0 ? hours + " h " : "") + minutes + " min"
   return hours > 0 ? hours + "h " + minutes + "m" : minutes + "m"
 }
