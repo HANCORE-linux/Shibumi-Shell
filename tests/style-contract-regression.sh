@@ -441,7 +441,6 @@ done
 
 for tooltip_owner in \
   hancore.shibumi.network/NetworkPanel.qml \
-  hancore.shibumi.brightness/BrightnessPanel.qml \
   hancore.shibumi.bluetooth/BluetoothPanel.qml \
   hancore.shibumi.status/TrayDrawerPanel.qml \
   hancore.shibumi.update-center/PanelButton.qml \

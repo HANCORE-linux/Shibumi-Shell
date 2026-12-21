@@ -10,6 +10,11 @@ ShibumiPanel {
 
   required property var ownerWidget
   required property var monitorService
+  readonly property string family: bar ? bar.fontFamily : Commons.Style.font.family
+  readonly property var focused: monitorService.displays.find(d => d.name === monitorService.focusedMonitor)
+  readonly property var mode: monitorService.modeDisplay
+  readonly property var resolutions: mode?.resolutions || []
+  readonly property var refreshes: mode?.refreshes || []
 
   property string cursorSection: ""
   property int cursorIndex: 0
@@ -19,6 +24,8 @@ ShibumiPanel {
     if (monitorService.brightnessAvailable) result.push("brightness")
     if (monitorService.textSizeAvailable) result.push("textsize")
     result.push("scale")
+    if (resolutions.length > 1) result.push("resolution")
+    if (refreshes.length > 1) result.push("refresh")
     if (monitorService.displays.length > 1) result.push("displays")
     return result
   }
@@ -30,9 +37,15 @@ ShibumiPanel {
   contentHeight: fittedContentHeight(contentColumn.implicitHeight,
     Commons.Style.space(620))
 
+  function specs(display) {
+    if (!display) return ""
+    return [display.width && display.height ? display.width + "×" + display.height : "",
+      display.refreshRate > 0 ? Math.round(display.refreshRate) + " Hz" : ""].filter(Boolean).join(" · ")
+  }
+
   function resetCursor() {
-    cursorSection = monitorService.brightnessAvailable ? "brightness" : "scale"
-    cursorIndex = cursorSection === "brightness" ? -1 : 0
+    cursorSection = visibleSections[0]
+    cursorIndex = cursorSection === "scale" ? 0 : -1
     cursorActive = false
   }
 
@@ -41,30 +54,24 @@ ShibumiPanel {
       ? monitorService.refresh() : false
   }
 
-  function sectionIndex() { return visibleSections.indexOf(cursorSection) }
+  function select(section, index) {
+    cursorActive = true
+    cursorSection = section
+    cursorIndex = index
+  }
 
   function moveVertical(delta) {
-    const sections = visibleSections
-    if (sections.length === 0) return
-    let current = sectionIndex()
-    if (current < 0) {
-      resetCursor()
+    if (cursorSection === "displays" && cursorIndex + delta >= 0) {
+      cursorIndex = Math.min(monitorService.displays.length - 1, cursorIndex + delta)
       return
     }
+    const next = visibleSections[visibleSections.indexOf(cursorSection) + delta]
+    if (next) select(next, next === "brightness" || next === "textsize" ? -1 : 0)
+  }
 
-    if (cursorSection === "displays") {
-      const count = monitorService.displays.length
-      const next = cursorIndex + delta
-      if (next >= 0 && next < count) {
-        cursorIndex = next
-        return
-      }
-    }
-
-    current = Math.max(0, Math.min(sections.length - 1, current + delta))
-    cursorSection = sections[current]
-    cursorIndex = cursorSection === "brightness"
-      || cursorSection === "textsize" ? -1 : 0
+  function choices(section) {
+    return section === "scale" ? monitorService.scaleValues : section === "resolution"
+      ? resolutions : section === "refresh" ? refreshes : []
   }
 
   function moveHorizontal(delta) {
@@ -76,23 +83,35 @@ ShibumiPanel {
       monitorService.adjustTextSize(delta)
       return
     }
-    if (cursorSection !== "scale") return
-    cursorIndex = Math.max(0, Math.min(monitorService.scaleValues.length - 1,
-      cursorIndex + delta))
+    const count = choices(cursorSection).length
+    if (count) cursorIndex = Math.max(0, Math.min(count - 1, cursorIndex + delta))
   }
 
-  function activateCursor() {
-    if (cursorSection === "scale" && cursorIndex >= 0
-        && cursorIndex < monitorService.scaleValues.length) {
-      monitorService.setScale(monitorService.scaleValues[cursorIndex])
+  function isCurrent(section, option) {
+    if (section === "scale") return monitorService.normalizeScale(monitorService.monitorScale)
+      === monitorService.normalizeScale(option)
+    return mode && (section === "resolution" ? mode.current === option
+      : Math.round(mode.refreshRate) === Number(option.label))
+  }
+
+  function activate(section, index) {
+    if (section === "displays") {
+      const display = monitorService.displays[index]
+      if (display && monitorService.displayToggleAvailable && (!display.enabled || monitorService.enabledDisplayCount > 1))
+        monitorService.toggleDisplay(display.name, display.enabled)
       return
     }
-    if (cursorSection !== "displays" || cursorIndex < 0
-        || cursorIndex >= monitorService.displays.length) return
-    if (!monitorService.displayToggleAvailable) return
-    const display = monitorService.displays[cursorIndex]
-    if (!display || (display.enabled && monitorService.enabledDisplayCount <= 1)) return
-    monitorService.toggleDisplay(display.name, display.enabled)
+    const option = choices(section)[index]
+    if (!option || isCurrent(section, option)) return
+    if (section === "scale") return monitorService.setScale(option)
+    if (!mode || mode.name !== focused?.name) return
+    if (section === "refresh") return monitorService.setResolution(mode.name, mode.current + "@" + option.rate)
+    // Match Omarchy's resolution helper: fastest advertised rate for the new size.
+    let rate = 0
+    for (const entry of focused.availableModes || []) {
+      if (entry.startsWith(option + "@")) rate = Math.max(rate, parseFloat(entry.split("@")[1]) || 0)
+    }
+    if (rate > 0) monitorService.setResolution(mode.name, option + "@" + Number(rate.toFixed(2)))
   }
 
   function ensureVisible(item) {
@@ -105,13 +124,11 @@ ShibumiPanel {
       scroller.contentY = Math.max(0, bottom - scroller.height + 6)
   }
 
-  onOpenChanged: {
-    if (!open) return
-    resetCursor()
-  }
-
+  onOpenChanged: if (open) { resetCursor(); scroller.contentY = 0 }
   onVisibleSectionsChanged: {
     if (visibleSections.indexOf(cursorSection) < 0) resetCursor()
+    else if (cursorIndex >= 0) cursorIndex = Math.min(cursorIndex,
+      (cursorSection === "displays" ? monitorService.displays : choices(cursorSection)).length - 1)
   }
 
   Ui.PanelKeyCatcher {
@@ -127,224 +144,92 @@ ShibumiPanel {
       if (dy !== 0) panel.moveVertical(dy)
       else if (dx !== 0) panel.moveHorizontal(dx)
     }
-    onActivateRequested: if (panel.cursorActive) panel.activateCursor()
+    onActivateRequested: if (panel.cursorActive) panel.activate(panel.cursorSection, panel.cursorIndex)
 
     Flickable {
       id: scroller
       anchors.fill: parent
+      anchors.leftMargin: -textSizeSlider.knobSize
+      anchors.rightMargin: -textSizeSlider.knobSize
       clip: true
       contentWidth: width
       contentHeight: contentColumn.implicitHeight
+      flickableDirection: Flickable.VerticalFlick
       boundsBehavior: Flickable.StopAtBounds
       interactive: contentHeight > height
 
       Column {
         id: contentColumn
-        width: scroller.width
+        x: textSizeSlider.knobSize
+        width: scroller.width - 2 * x
         spacing: Commons.Style.space(10)
 
-        Row {
-          width: parent.width
-          spacing: Commons.Style.space(4)
-
-          Presentation.PanelHeading {
-            width: parent.width - headerActions.width - parent.spacing
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Display"
-            color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-          }
-
-          Row {
-            id: headerActions
-            spacing: Commons.Style.space(2)
-
-            IconAction {
-              icon: "refresh"
-              tooltip: "Refresh display state"
-              onClicked: panel.refreshDisplayState()
-            }
-
-            IconAction {
-              icon: "close"
-              tooltip: "Close"
-              onClicked: panel.ownerWidget.close()
-            }
+        Presentation.PanelHead {
+          id: head
+          panel: panel
+          icon: "brightness_7"
+          title: panel.monitorService.focusedMonitor || "Display controls"
+          status: panel.specs(panel.focused)
+          value: panel.monitorService.brightnessAvailable ? panel.monitorService.brightnessPercent + "%" : ""
+          Presentation.PanelAction {
+            panel: panel; icon: "refresh"; label: "Refresh display state"
+            onClicked: panel.refreshDisplayState()
           }
         }
-
         Ui.PanelSeparator { width: parent.width }
-
-        Row {
-          width: parent.width
-          spacing: Commons.Style.space(10)
-
-          Presentation.IconText {
-            anchors.verticalCenter: parent.verticalCenter
-            text: panel.monitorService.displays.length > 1
-              ? "desktop_windows" : "monitor"
-            color: panel.bar ? panel.bar.urgent : Commons.Color.accent
-            font.pixelSize: Commons.Style.font.display
-            fill: 1
-          }
-
-          Column {
-            width: parent.width - x
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: Commons.Style.space(2)
-
-            Text {
-              width: parent.width
-              text: panel.monitorService.focusedMonitor || "Display controls"
-              color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-              font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-              font.pixelSize: Commons.Style.font.body
-              font.weight: Font.Medium
-              elide: Text.ElideRight
-              renderType: Text.NativeRendering
-            }
-
-            Text {
-              width: parent.width
-              text: panel.monitorService.brightnessAvailable
-                ? panel.monitorService.brightnessName(
-                  panel.monitorService.brightnessPercent).toUpperCase()
-                  + " · " + panel.monitorService.brightnessPercent + "%"
-                : "NO CONTROLLABLE BACKLIGHT"
-              color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-                panel.bar.foreground.g, panel.bar.foreground.b, 0.58)
-                : Commons.Color.foreground
-              font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-              font.pixelSize: Commons.Style.font.caption
-              font.letterSpacing: 1
-              elide: Text.ElideRight
-              renderType: Text.NativeRendering
-            }
-          }
-        }
-
-        Ui.PanelSeparator {
-          width: parent.width
-          visible: panel.monitorService.brightnessAvailable
-        }
+        SectionLabel { visible: !panel.monitorService.brightnessAvailable; text: "NO CONTROLLABLE BACKLIGHT" }
 
         Column {
           width: parent.width
           visible: panel.monitorService.brightnessAvailable
           spacing: Commons.Style.space(5)
-
-          SectionLabel { text: "BRIGHTNESS" }
-
+          SectionLabel { text: "BRIGHTNESS"; color: brightnessRow.hasCursor ? panel.controlAccent : panel.controlMutedHigh }
           Item {
             id: brightnessRow
-            width: parent.width
-            height: Commons.Style.space(30)
-
-            Text {
-              anchors.horizontalCenter: parent.horizontalCenter
-              anchors.top: parent.top
-              text: panel.monitorService.brightnessPercent + "%"
-              color: panel.bar ? panel.bar.urgent : Commons.Color.accent
-              font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-              font.pixelSize: Commons.Style.font.body
-              font.weight: Font.Medium
-              renderType: Text.NativeRendering
+            width: parent.width; height: minus.height
+            readonly property bool hasCursor: panel.cursorActive && panel.cursorSection === "brightness"
+            onHasCursorChanged: if (hasCursor) panel.ensureVisible(brightnessRow)
+            Presentation.PanelAction {
+              id: minus
+              panel: panel; icon: "remove"; label: "Decrease brightness by 5%"
+              onClicked: panel.monitorService.setBrightness(panel.monitorService.brightnessPercent - 5)
             }
-
-            Ui.PanelSlider {
-              id: brightnessSlider
-              anchors.left: parent.left
+            Item {
+              anchors.fill: parent
+              anchors.leftMargin: minus.width + Commons.Style.space(10)
+              anchors.rightMargin: plus.width + Commons.Style.space(10)
+              Presentation.PanelSlider {
+                id: brightnessSlider
+                anchors.verticalCenter: parent.verticalCenter
+                bar: panel.bar
+                minimum: 1; maximum: 100; step: 1; integer: true
+                trackColor: panel.controlActiveFillColor
+                fillColor: panel.controlAccent
+                knobColor: panel.controlAccent
+                value: panel.monitorService.brightnessPercent
+                onMoved: value => panel.monitorService.previewBrightness(value)
+                onReleased: value => panel.monitorService.setBrightness(value)
+              }
+            }
+            Presentation.PanelAction {
+              id: plus
               anchors.right: parent.right
-              anchors.bottom: parent.bottom
-              anchors.leftMargin: Commons.Style.space(6)
-              anchors.rightMargin: Commons.Style.space(6)
-              bar: panel.bar
-              minimum: 1
-              maximum: 100
-              step: 1
-              integer: true
-              trackColor: panel.controlActiveFillColor
-              fillColor: panel.controlAccent
-              knobColor: panel.controlAccent
-              value: panel.monitorService.brightnessPercent
-              onMoved: function(value) {
-                panel.monitorService.previewBrightness(value)
-              }
-              onReleased: function(value) {
-                panel.monitorService.setBrightness(value)
-              }
+              panel: panel; icon: "add"; label: "Increase brightness by 5%"
+              onClicked: panel.monitorService.setBrightness(panel.monitorService.brightnessPercent + 5)
             }
-
-            HoverHandler {
-              onHoveredChanged: if (hovered) {
-                panel.cursorActive = true
-                panel.cursorSection = "brightness"
-                panel.cursorIndex = -1
-                panel.ensureVisible(brightnessRow)
-              }
-            }
+            HoverHandler { onHoveredChanged: if (hovered) panel.select("brightness", -1) }
           }
-
-          Row {
-            width: parent.width
-            spacing: Commons.Style.space(6)
-
-            PanelButton {
-              width: (parent.width - parent.spacing) / 2
-              label: "− 5%"
-              onClicked: panel.monitorService.setBrightness(
-                panel.monitorService.brightnessPercent - 5)
-            }
-            PanelButton {
-              width: (parent.width - parent.spacing) / 2
-              label: "+ 5%"
-              onClicked: panel.monitorService.setBrightness(
-                panel.monitorService.brightnessPercent + 5)
-            }
-          }
-        }
-
-        Ui.PanelSeparator {
-          width: parent.width
-          visible: panel.monitorService.textSizeAvailable
         }
 
         Column {
           width: parent.width
           visible: panel.monitorService.textSizeAvailable
           spacing: Commons.Style.space(5)
-
-          Item {
-            width: parent.width
-            implicitHeight: Math.max(textSizeLabel.implicitHeight,
-              textSizeValue.implicitHeight)
-
-            SectionLabel {
-              id: textSizeLabel
-              anchors.left: parent.left
-              anchors.verticalCenter: parent.verticalCenter
-              text: "TEXT SIZE"
-            }
-
-            Text {
-              id: textSizeValue
-              anchors.right: parent.right
-              anchors.verticalCenter: parent.verticalCenter
-              text: (textSizeSlider.dragging
-                ? panel.monitorService.textSizeStops[
-                  Math.round(textSizeSlider.liveValue)]
-                : panel.monitorService.textSizePx) + "px"
-              color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-                panel.bar.foreground.g, panel.bar.foreground.b, 0.58)
-                : Commons.Color.foreground
-              font.family: panel.bar ? panel.bar.fontFamily
-                : Commons.Style.font.family
-              font.pixelSize: Commons.Style.font.caption
-              font.weight: Font.Medium
-              renderType: Text.NativeRendering
-            }
+          SectionLabel {
+            text: "TEXT SIZE"
+            value: (textSizeSlider.dragging ? panel.monitorService.textSizeStops[Math.round(textSizeSlider.liveValue)]
+              : panel.monitorService.textSizePx) + "px"
           }
-
           Ui.CursorSurface {
             id: textSizeRow
             radius: panel.controlRadius
@@ -358,13 +243,24 @@ ShibumiPanel {
             outline: true
             onHasCursorChanged: if (hasCursor) panel.ensureVisible(textSizeRow)
 
+            // Keep the shared slider's pointer, wheel and drag handling. V1
+            // paints individual stops, V2 its existing segmented track.
+            Repeater {
+              model: panel.shellStyle === "shibumi" ? panel.monitorService.textSizeStops.length : 0
+              Rectangle {
+                required property int index
+                readonly property bool current: index === Math.round(textSizeSlider.liveValue)
+                width: Commons.Style.space(2); height: Commons.Style.space(current ? 12 : 8)
+                x: index * (parent.width - width) / Math.max(1, textSizeSlider.maximum)
+                anchors.verticalCenter: parent.verticalCenter
+                radius: 1; color: current ? panel.controlAccent : panel.controlBorderColor
+              }
+            }
             Row {
               id: v2TextSizeSegments
               visible: panel.shellStyle !== "shibumi"
               anchors.left: parent.left
               anchors.right: parent.right
-              anchors.leftMargin: Commons.Style.space(6)
-              anchors.rightMargin: Commons.Style.space(6)
               anchors.verticalCenter: textSizeSlider.verticalCenter
               height: textSizeSlider.trackHeight
               spacing: Commons.Style.space(2)
@@ -399,25 +295,18 @@ ShibumiPanel {
               }
             }
 
-            Ui.PanelSlider {
+            Presentation.PanelSlider {
               id: textSizeSlider
-              anchors.fill: parent
-              anchors.leftMargin: Commons.Style.space(6)
-              anchors.rightMargin: Commons.Style.space(6)
+              anchors.verticalCenter: parent.verticalCenter
               bar: panel.bar
               minimum: 0
               maximum: Math.max(0,
                 panel.monitorService.textSizeStops.length - 1)
               step: 1
               integer: true
-              tickCount: panel.shellStyle === "shibumi"
-                ? panel.monitorService.textSizeStops.length : 0
-              trackColor: panel.shellStyle === "shibumi"
-                ? panel.controlActiveFillColor : "transparent"
-              fillColor: panel.shellStyle === "shibumi"
-                ? panel.controlAccent : "transparent"
+              opacity: panel.shellStyle === "shibumi" ? 0 : 1
+              trackColor: "transparent"; fillColor: "transparent"
               knobColor: panel.controlAccent
-              tickColor: panel.renderedSurfaceColor
               value: panel.monitorService.textSizeIndex
               onReleased: function(value) {
                 const index = Math.max(0, Math.min(
@@ -427,294 +316,130 @@ ShibumiPanel {
                   panel.monitorService.textSizeStops[index])
               }
             }
-
-            HoverHandler {
-              onHoveredChanged: if (hovered) {
-                panel.cursorActive = true
-                panel.cursorSection = "textsize"
-                panel.cursorIndex = -1
-              }
-            }
+            HoverHandler { onHoveredChanged: if (hovered) panel.select("textsize", -1) }
           }
         }
 
-        Ui.PanelSeparator { width: parent.width }
-
-        Column {
-          width: parent.width
-          spacing: Commons.Style.space(6)
-
-          SectionLabel { text: "SCALE" }
-
-          Grid {
-            id: scaleGrid
-            width: parent.width
-            columns: panel.monitorService.scaleValues.length
-            spacing: Commons.Style.space(3)
-            readonly property real cellWidth: columns > 0
-              ? (width - spacing * (columns - 1)) / columns : 0
-
-            Repeater {
-              model: panel.monitorService.scaleValues
-              delegate: ScaleButton {
-                required property string modelData
-                required property int index
-                width: scaleGrid.cellWidth
-                scaleValue: modelData
-                scaleIndex: index
-              }
-            }
-          }
+        ChoiceRow { section: "scale"; caption: "SCALE"; perLine: options.length }
+        ChoiceRow {
+          section: "resolution"; caption: "RESOLUTION"; perLine: Math.min(3, options.length || 1)
+          value: panel.mode?.current.replace("x", "×") || ""
         }
-
-        Ui.PanelSeparator {
-          width: parent.width
-          visible: panel.monitorService.displays.length > 1
+        ChoiceRow {
+          section: "refresh"; caption: "REFRESH RATE"; perLine: 4
+          value: panel.mode ? Math.round(panel.mode.refreshRate) + " Hz" : ""
         }
-
+        Ui.PanelSeparator { width: parent.width; visible: displays.visible }
         Column {
+          id: displays
           width: parent.width
           spacing: Commons.Style.space(5)
           visible: panel.monitorService.displays.length > 1
-
           SectionLabel { text: "DISPLAYS" }
-
           Repeater {
             model: panel.monitorService.displays
-            delegate: DisplayRow {
-              required property var modelData
-              required property int index
-              width: contentColumn.width
-              display: modelData
-              rowIndex: index
-            }
+            delegate: DisplayRow { width: contentColumn.width }
           }
         }
       }
     }
   }
 
-  component SectionLabel: Text {
-    color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-      panel.bar.foreground.g, panel.bar.foreground.b, 0.58)
-      : Commons.Color.foreground
-    font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-    font.pixelSize: Commons.Style.font.caption
-    font.letterSpacing: 1.2
-    font.weight: Font.Medium
-    renderType: Text.NativeRendering
-  }
-
-  component PanelButton: Rectangle {
-    id: button
-    property string label: ""
-    signal clicked()
-    readonly property bool hovered: buttonMouse.containsMouse
-    implicitHeight: Commons.Style.space(28)
-    radius: panel.controlRadius
-    color: hovered ? panel.controlHoverFillColor : panel.controlFillColor
-    border.width: panel.controlBorderWidth
-    border.color: hovered ? panel.controlHoverBorderColor
-      : panel.controlBorderColor
-
-    Behavior on color { ColorAnimation { duration: 100 } }
-    Behavior on border.color { ColorAnimation { duration: 100 } }
-
+  component SectionLabel: Item {
+    property alias text: caption.text
+    property alias value: reading.text
+    property alias color: caption.color
+    width: parent.width; height: Commons.Style.space(15)
     Text {
-      anchors.centerIn: parent
-      text: button.label
-      color: button.hovered ? panel.controlAccent : panel.controlForeground
-      font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-      font.pixelSize: Commons.Style.font.caption
+      id: caption
+      x: -head.bearing
+      color: panel.controlMutedHigh; font.family: panel.family
+      font.pixelSize: Commons.Style.font.caption; font.letterSpacing: 1
       renderType: Text.NativeRendering
     }
-
-    MouseArea {
-      id: buttonMouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onClicked: button.clicked()
-    }
-  }
-
-  component IconAction: Ui.CursorSurface {
-    id: action
-    property string icon: ""
-    property string tooltip: ""
-    signal clicked()
-    implicitWidth: Commons.Style.space(28)
-    implicitHeight: Commons.Style.space(28)
-    radius: panel.controlRadius
-    foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-    accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
-
-    Presentation.IconText {
-      anchors.centerIn: parent
-      text: action.icon
-      color: action.foreground
-      font.pixelSize: Commons.Style.font.body
-    }
-
-    MouseArea {
-      id: actionMouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onContainsMouseChanged: action.hasCursor = containsMouse
-      onClicked: action.clicked()
-    }
-
-    Presentation.ShibumiPanelToolTip {
-      panel: panel
-      visible: action.tooltip !== "" && actionMouse.containsMouse
-      text: action.tooltip
-    }
-  }
-
-  component ScaleButton: Rectangle {
-    id: scaleButton
-    required property string scaleValue
-    required property int scaleIndex
-    readonly property bool activeScale: panel.monitorService.normalizeScale(
-      panel.monitorService.monitorScale) === panel.monitorService.normalizeScale(scaleValue)
-    readonly property bool keyboardFocused: panel.cursorActive
-      && panel.cursorSection === "scale" && panel.cursorIndex === scaleIndex
-    readonly property bool hovered: scaleMouse.containsMouse
-    readonly property bool highlighted: keyboardFocused || hovered
-    implicitHeight: Commons.Style.space(30)
-    radius: panel.controlRadius
-    color: activeScale ? panel.controlActiveFillColor
-      : highlighted ? panel.controlHoverFillColor : panel.controlFillColor
-    border.width: panel.controlBorderWidth
-    border.color: activeScale || highlighted ? panel.controlAccent
-      : panel.controlBorderColor
-
-    Behavior on color { ColorAnimation { duration: 100 } }
-    Behavior on border.color { ColorAnimation { duration: 100 } }
-
     Text {
-      anchors.centerIn: parent
-      text: scaleButton.scaleValue + "x"
-      color: scaleButton.activeScale || scaleButton.highlighted
-        ? panel.controlAccent : panel.controlForeground
-      font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-      font.pixelSize: Commons.Style.font.caption
-      font.weight: scaleButton.activeScale ? Font.DemiBold : Font.Normal
-      renderType: Text.NativeRendering
+      id: reading
+      anchors.right: parent.right; anchors.rightMargin: -head.bearing
+      color: panel.controlForeground; font.family: panel.family
+      font.pixelSize: Commons.Style.font.body; renderType: Text.NativeRendering
     }
+  }
 
-    MouseArea {
-      id: scaleMouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onContainsMouseChanged: if (containsMouse) {
-        panel.cursorActive = true
-        panel.cursorSection = "scale"
-        panel.cursorIndex = scaleButton.scaleIndex
+  component ChoiceRow: Column {
+    id: row
+    required property string section
+    required property int perLine
+    property alias caption: label.text
+    property alias value: label.value
+    readonly property var options: panel.choices(section)
+    visible: options.length > 1
+    width: parent.width; spacing: Commons.Style.space(5)
+    SectionLabel { id: label }
+    Grid {
+      width: parent.width; columns: row.perLine; spacing: Commons.Style.space(5)
+      Repeater {
+        model: row.options
+        delegate: Presentation.PanelAction {
+          id: choice
+          required property var modelData
+          required property int index
+          panel: panel
+          width: (parent.width - parent.spacing * (row.perLine - 1)) / row.perLine
+          label: row.section === "scale" ? modelData + "x" : row.section === "refresh"
+            ? modelData.label : modelData.replace("x", "×")
+          current: panel.isCurrent(row.section, modelData)
+          readonly property bool marked: panel.cursorActive && panel.cursorSection === row.section && panel.cursorIndex === index
+          onMarkedChanged: if (marked) panel.ensureVisible(choice)
+          onHoveredChanged: if (hovered) panel.select(row.section, index)
+          onClicked: {
+            panel.select(row.section, index)
+            panel.activate(row.section, index)
+          }
+          Rectangle {
+            visible: choice.marked; color: panel.controlAccent
+            width: parent.width / 2; height: 2
+            anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
+          }
+        }
       }
-      onClicked: panel.monitorService.setScale(scaleButton.scaleValue)
     }
   }
 
-  component DisplayRow: Rectangle {
-    id: displayRow
-    required property var display
-    required property int rowIndex
-    readonly property bool enabledDisplay: display && display.enabled === true
-    readonly property bool focusedDisplay: display && display.focused === true
-    readonly property bool canToggle: display
-      && panel.monitorService.displayToggleAvailable
-      && (!enabledDisplay || panel.monitorService.enabledDisplayCount > 1)
-    readonly property bool keyboardFocused: panel.cursorActive
-      && panel.cursorSection === "displays" && panel.cursorIndex === rowIndex
-    readonly property bool hovered: displayMouse.containsMouse && canToggle
-    readonly property bool highlighted: keyboardFocused || hovered
-    implicitHeight: Commons.Style.space(36)
-    radius: panel.controlRadius
-    color: focusedDisplay ? panel.controlActiveFillColor
-      : highlighted ? panel.controlHoverFillColor : panel.controlFillColor
-    border.width: panel.controlBorderWidth
-    border.color: focusedDisplay || highlighted ? panel.controlAccent
-      : panel.controlBorderColor
-    opacity: canToggle ? 1 : 0.45
-
-    Behavior on color { ColorAnimation { duration: 100 } }
-    Behavior on border.color { ColorAnimation { duration: 100 } }
-    onKeyboardFocusedChanged: if (keyboardFocused) panel.ensureVisible(displayRow)
-
-    Row {
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.leftMargin: Commons.Style.space(8)
-      anchors.rightMargin: Commons.Style.space(8)
+  component DisplayRow: Item {
+    id: row
+    required property var modelData
+    required property int index
+    readonly property bool marked: panel.cursorActive && panel.cursorSection === "displays" && panel.cursorIndex === index
+    onMarkedChanged: if (marked) panel.ensureVisible(row)
+    height: Commons.Style.space(28)
+    Presentation.PanelGlyph {
+      width: head.slot; height: parent.height; text: "monitor"
+      color: row.marked ? panel.controlAccent : panel.controlForeground
+    }
+    Text {
+      x: head.textX; width: Math.max(0, detail.x - x - head.gutter)
       anchors.verticalCenter: parent.verticalCenter
-      spacing: Commons.Style.space(7)
-
-      Presentation.IconText {
-        anchors.verticalCenter: parent.verticalCenter
-        text: "monitor"
-        color: displayRow.focusedDisplay || displayRow.highlighted
-          ? panel.controlAccent : panel.controlForeground
-        font.pixelSize: Commons.Style.font.body
-        fill: 1
-      }
-
-      Column {
-        width: parent.width - x - stateIcon.width - parent.spacing
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 0
-
-        Text {
-          width: parent.width
-          text: String(displayRow.display.name || "Display")
-          color: displayRow.focusedDisplay || displayRow.highlighted
-            ? panel.controlAccent : panel.controlForeground
-          font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-          font.pixelSize: Commons.Style.font.body
-          font.weight: displayRow.focusedDisplay ? Font.DemiBold : Font.Normal
-          elide: Text.ElideRight
-          renderType: Text.NativeRendering
-        }
-
-        Text {
-          width: parent.width
-          text: displayRow.focusedDisplay ? "Focused"
-            : displayRow.enabledDisplay ? "Enabled" : "Disabled"
-          color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-            panel.bar.foreground.g, panel.bar.foreground.b, 0.55)
-            : Commons.Color.foreground
-          font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-          font.pixelSize: Commons.Style.font.caption
-          renderType: Text.NativeRendering
-        }
-      }
-
-      Presentation.IconText {
-        id: stateIcon
-        anchors.verticalCenter: parent.verticalCenter
-        text: displayRow.enabledDisplay ? "check_circle" : "radio_button_unchecked"
-        color: displayRow.enabledDisplay
-          ? panel.controlAccent : panel.controlForeground
-        font.pixelSize: Commons.Style.font.body
-        fill: displayRow.enabledDisplay ? 1 : 0
-      }
+      text: row.modelData.name || "Display"; textFormat: Text.PlainText; elide: Text.ElideRight
+      color: row.marked ? panel.controlAccent : panel.controlForeground
+      font.family: panel.family; font.pixelSize: Commons.Style.font.body
+      renderType: Text.NativeRendering
     }
-
+    Text {
+      id: detail
+      anchors.right: parent.right; anchors.rightMargin: -head.bearing
+      anchors.verticalCenter: parent.verticalCenter
+      text: [panel.specs(row.modelData), row.modelData.focused ? "Focused"
+        : !row.modelData.enabled ? "Disabled" : ""].filter(Boolean).join(" · ")
+      color: panel.controlMutedHigh; font.family: panel.family
+      font.pixelSize: Commons.Style.font.caption; renderType: Text.NativeRendering
+    }
     MouseArea {
-      id: displayMouse
       anchors.fill: parent
       hoverEnabled: true
-      enabled: displayRow.canToggle
-      cursorShape: displayRow.canToggle ? Qt.PointingHandCursor : Qt.ArrowCursor
-      onContainsMouseChanged: if (containsMouse) {
-        panel.cursorActive = true
-        panel.cursorSection = "displays"
-        panel.cursorIndex = displayRow.rowIndex
-      }
-      onClicked: panel.monitorService.toggleDisplay(
-        displayRow.display.name, displayRow.enabledDisplay)
+      enabled: panel.monitorService.displayToggleAvailable && (!row.modelData.enabled || panel.monitorService.enabledDisplayCount > 1)
+      cursorShape: Qt.PointingHandCursor
+      onContainsMouseChanged: if (containsMouse) panel.select("displays", row.index)
+      onClicked: panel.activate("displays", row.index)
     }
   }
 }

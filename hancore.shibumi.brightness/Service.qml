@@ -56,6 +56,7 @@ Item {
   readonly property bool mirrorEnabled: bridge.mirrorEnabled
   readonly property string monitorScale: bridge.monitorScale
   readonly property var displays: bridge.displays
+  readonly property var modeDisplay: bridge.modeDisplay
   readonly property int enabledDisplayCount: bridge.enabledDisplayCount
   readonly property bool displayToggleAvailable: bridge.displayToggleAvailable
   readonly property var scaleValues: ["1", "1.25", "1.6", "2", "3", "4"]
@@ -123,6 +124,7 @@ Item {
   function previewBrightness(value) { return bridge.previewBrightness(value) }
   function showBrightnessOsd(value) { return bridge.showBrightnessOsd(value) }
   function setScale(value) { return bridge.setScale(value) }
+  function setResolution(name, mode) { return bridge.setResolution(name, mode) }
   function setTextSize(value) { return bridge.setTextSize(value) }
   function adjustTextSize(delta) { return bridge.adjustTextSize(delta) }
   function toggleDisplay(name, enabled) {
