@@ -512,6 +512,7 @@ ShibumiPanel {
           Keys.onEnterPressed: panel.managing = true
           Presentation.PanelGlyph {
             width: head.slot; height: parent.height; text: "person"
+            font.pixelSize: Commons.Style.font.iconLarge
             color: panel.controlForeground
           }
           Text {
@@ -534,6 +535,7 @@ ShibumiPanel {
             id: arrow
             anchors.right: parent.right; width: head.slot; height: parent.height
             text: "chevron_right"; inkAlignment: Text.AlignRight; color: panel.controlMutedHigh
+            font.pixelSize: Commons.Style.font.display
           }
           MouseArea {
             id: footerMouse
