@@ -227,7 +227,7 @@ for v2_edge_contract in \
   'x: root.desktopEdgeInset' \
   'x: root.width - root.desktopEdgeInset' \
   'y: root.atTop ? root.height - 1 : 0' \
-  ': Math.max(0, root.width - 2 * root.desktopEdgeInset)'; do
+  'width: Math.max(0, root.width - 2 * root.desktopEdgeInset)'; do
   rg -Fq "$v2_edge_contract" hancore.shibumi.bar/styles/shibumi/RunChrome.qml \
     || fail "V2 open-edge contour contract drifted: $v2_edge_contract"
 done
@@ -560,12 +560,16 @@ for negative_space_contract in \
   'readonly property real connectedDepth: 5 * connectedReveal' \
   'x: root.connectedCenterX + root.connectedCurveHalfWidth' \
   'x: root.connectedCenterX - root.connectedCurveHalfWidth' \
-  'root.connectedCenterX - 12 - x' \
-  'root.connectedCenterX + 12' \
+  'readonly property real centerX: root.connectedCenterX - x' \
+  'PathLine { x: connectedInset.width; y: connectedInset.baselineY }' \
+  '&& root.shellStyle !== "notch" && !root.connectedPanelActive' \
   'the fill itself owns the negative-space'; do
   rg -Fq "$negative_space_contract" "$run_chrome" \
     || fail "V2 connected bar cutout drifted: $negative_space_contract"
 done
+if rg -q 'layer\.' "$run_chrome"; then
+  fail "panel-facing bar border must render directly, without a layer"
+fi
 if awk '/V2.s connected popover contract:/{seen=1} seen && /color: root.bar.background/{found=1} END{exit !found}' \
     "$run_chrome"; then
   fail "V2 connected notch is painted with bar color instead of transparent"
