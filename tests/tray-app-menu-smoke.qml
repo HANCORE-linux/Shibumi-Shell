@@ -46,6 +46,8 @@ ShellRoot {
     id: fakeOwner
     property bool trayAppMenuOpen: true
     property int closeCount: 0
+    property var tabDirections: []
+    function switchPanel(direction) { tabDirections = tabDirections.concat([direction]) }
     function close() {
       closeCount++
       trayAppMenuOpen = false
@@ -99,6 +101,8 @@ ShellRoot {
           Qt.exit(1)
           return
         }
+        panel.focusTarget.tabRequested(1); panel.focusTarget.tabRequested(-1)
+        if (fakeOwner.tabDirections.join() !== "1,-1") { console.error("tray app menu Tab routing"); Qt.exit(1); return }
         phase = 1
         panel.closeMenu()
         interval = 40

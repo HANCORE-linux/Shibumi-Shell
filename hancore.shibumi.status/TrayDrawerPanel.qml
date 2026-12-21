@@ -100,6 +100,7 @@ ShibumiPanel {
     id: keyCatcher
     anchors.fill: parent
     onCloseRequested: panel.closePanel()
+    onTabRequested: direction => panel.ownerWidget.switchPanel(direction)
 
       Column {
         id: contentColumn

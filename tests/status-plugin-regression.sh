@@ -147,6 +147,7 @@ rg -Fq 'source: String(trayDelegate.modelData.icon || "")' "$tray_view" \
   || fail "pinned tray items must render their application icon"
 tray_panel="$repo_root/hancore.shibumi.status/TrayDrawerPanel.qml"
 tray_menu="$repo_root/hancore.shibumi.status/TrayAppMenuPanel.qml"
+rg -Fq 'onTabRequested: direction => panel.ownerWidget.switchPanel(direction)' "$tray_panel" || fail 'tray drawer Tab routing missing'
 rg -q 'pinnedCount \* Commons\.Style\.space\(18\)' "$tray_view" \
   || fail "pinned tray cells do not match the V1 18px geometry"
 [[ $(rg -c 'Commons\.Style\.space\(14\)' "$tray_view") -eq 2 ]] \

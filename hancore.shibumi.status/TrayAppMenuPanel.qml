@@ -94,6 +94,7 @@ ShibumiPanel {
     id: keyCatcher
     anchors.fill: parent
     onCloseRequested: panel.closeMenu()
+    onTabRequested: direction => panel.ownerWidget.switchPanel(direction)
 
     Column {
       id: menuColumn
