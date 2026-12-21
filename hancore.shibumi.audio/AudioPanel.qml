@@ -168,7 +168,10 @@ ShibumiPanel {
     Flickable {
       id: scroller
       anchors.fill: parent
+      anchors.leftMargin: -outputSlider.knobSize
+      anchors.rightMargin: -outputSlider.knobSize
       clip: true
+      flickableDirection: Flickable.VerticalFlick
       contentWidth: width
       contentHeight: contentColumn.implicitHeight
       boundsBehavior: Flickable.StopAtBounds
@@ -176,7 +179,8 @@ ShibumiPanel {
 
       Column {
         id: contentColumn
-        width: scroller.width
+        x: outputSlider.knobSize
+        width: scroller.width - 2 * x
         spacing: Commons.Style.space(8)
 
         Presentation.PanelHead {
@@ -221,9 +225,8 @@ ShibumiPanel {
               text: !panel.hasOutput ? "—" : panel.outputMuted ? "Muted" : panel.outputPercent
             }
           }
-          Ui.PanelSlider {
+          Presentation.PanelSlider {
             id: outputSlider
-            width: parent.width
             bar: panel.bar
             maximum: 1
             value: panel.hasOutput ? panel.outputVolume : 0
@@ -269,9 +272,8 @@ ShibumiPanel {
               onClicked: panel.feedback(panel.audioBackend.toggleInputMute())
             }
           }
-          Ui.PanelSlider {
+          Presentation.PanelSlider {
             id: inputSlider
-            width: parent.width
             bar: panel.bar
             maximum: 1
             value: panel.inputVolume
@@ -283,8 +285,7 @@ ShibumiPanel {
             onMoved: function(value) { panel.feedback(panel.audioBackend.setInputVolume(value)) }
           }
           Rectangle {
-            x: inputSlider.knobSize / 2
-            width: parent.width - inputSlider.knobSize
+            width: parent.width
             height: Commons.Style.space(4)
             radius: height / 2
             color: panel.controlFillColor
@@ -436,15 +437,13 @@ ShibumiPanel {
       text: Math.round(Number(streamRow.node.volume) * 100) + "%"
     }
 
-    Ui.PanelSlider {
+    Presentation.PanelSlider {
       id: streamSlider
       objectName: "audioStreamSlider"
       onDraggingChanged: {
         panel.streamDragging = dragging
         if (!dragging) panel.scheduleRefresh()
       }
-      anchors.left: parent.left
-      anchors.right: parent.right
       anchors.bottom: parent.bottom
       bar: panel.bar
       maximum: 1

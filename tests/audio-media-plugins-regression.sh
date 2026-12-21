@@ -223,7 +223,8 @@ rg -q 'enabled: root\.active && root\.peakMonitoringEnabled' \
 if rg -q 'ShibumiSlider \{' "$audio_panel"; then
   fail "audio panel still exposes the thick legacy slider presentation"
 fi
-[[ $(rg -c 'Ui\.PanelSlider \{' "$audio_panel") -eq 3 ]] \
+[[ $(rg -c 'Presentation\.PanelSlider \{' "$audio_panel") -eq 3 ]] \
+  && rg -q '^Ui\.PanelSlider \{' "$repo_root/hancore.shibumi.state/lib/presentation/PanelSlider.qml" \
   || fail "output, input, and application rows must share the thin PanelSlider"
 rg -q 'contentWidth: fittedContentWidth\(280\)' \
   "$audio_panel" \

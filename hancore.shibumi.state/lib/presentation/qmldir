@@ -12,6 +12,7 @@ PanelGlyph 1.0 PanelGlyph.qml
 PanelHead 1.0 PanelHead.qml
 PanelHeading 1.0 PanelHeading.qml
 PanelSelection 1.0 PanelSelection.qml
+PanelSlider 1.0 PanelSlider.qml
 PanelSwitch 1.0 PanelSwitch.qml
 PillSurface 1.0 PillSurface.qml
 ShibumiPanelToolTip 1.0 ShibumiPanelToolTip.qml
