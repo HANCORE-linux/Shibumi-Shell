@@ -143,7 +143,7 @@ ShellRoot {
           && telemetry.gpuTelemetry === cpu.gpu, "shared scoped owner identity mismatch")
         root.check(!cpu.gpu.probeEnabled && !telemetry.thermal.probeEnabled
           && !storage.storage.runtimeProbesEnabled, "fixture probe suppression lost")
-        root.check(telemetry.system.cpuPanelConsumers === 0 && telemetry.system.cpuModel === "" && telemetry.system.loadAverage.length === 0, "detail probe before panel demand")
+        root.check(telemetry.system.cpuPanelConsumers === 0 && telemetry.system.cpuModel === "" && telemetry.system.threadUsage.length === 0 && telemetry.system.uptimeMinutes < 0, "detail probe before panel demand")
         root.check(telemetry.system.memoryPanelConsumers === 0 && !telemetry.system.memoryHardwareRead
           && !telemetry.system.memoryHardwareReady && telemetry.system.memoryHardwareInfo === "", "memory hardware read before panel demand")
         cpu.gpu.parse("sysfs||61|0|0\nstatus|ok")
@@ -157,24 +157,24 @@ ShellRoot {
         root.panels = items.map(function(item) { return item.panelItem })
         root.check(cpu.gpu.consumers === 3 && telemetry.system.cpuConsumers === 1
           && telemetry.system.memoryConsumers === 1 && storage.storage.consumers === 1
-          && telemetry.thermal.consumers === 1, "open panel/widget leases unbalanced")
+          && telemetry.thermal.consumers === 2, "open panel/widget leases unbalanced")
         if (!telemetry.system.memoryHardwareReady) {
           root.check(root.ticks - root.detailReadStartedTick < 25, "Memory panel real udev read did not complete after acquire(memoryPanel)")
           return
         }
         const cpuPanel = root.panels[0]
         // Exercise the lazy FileView path, not synthetic parser success calls.
-        if (telemetry.system.cpuModel.length === 0 || telemetry.system.loadAverage.length !== 3) {
+        if (telemetry.system.cpuModel.length === 0 || telemetry.system.uptimeMinutes < 0 || !telemetry.system.threadUsage.length) {
           root.check(root.ticks - root.detailReadStartedTick < 25,
             "CPU panel real /proc read missing after acquire(cpuPanel): model="
-              + JSON.stringify(telemetry.system.cpuModel) + " load=" + JSON.stringify(telemetry.system.loadAverage))
+              + JSON.stringify(telemetry.system.cpuModel) + " uptime=" + telemetry.system.uptimeMinutes)
           return
         }
         console.log("252_CPU_PROC_READ", "ticks", root.ticks - root.detailReadStartedTick,
-          "model", telemetry.system.cpuModel, "load", JSON.stringify(telemetry.system.loadAverage))
+          "model", telemetry.system.cpuModel, "threads", telemetry.system.threadUsage.length)
         root.check(cpuPanel.cpuModelText === telemetry.system.cpuModel
-          && cpuPanel.loadAverageText === telemetry.system.loadAverage.map(value => value.toFixed(2)).join(" / ")
-          && telemetry.system.cpuPanelConsumers === 1 && !cpuPanel.gpuUsageView.visible, "CPU model/load or initially hidden GPU row missing")
+          && cpuPanel.threads.length === telemetry.system.threadUsage.length && cpuPanel.temperature === 55
+          && telemetry.system.cpuPanelConsumers === 1 && !cpuPanel.gpuUsageView.visible, "CPU detail or initially hidden GPU row missing")
         cpu.gpu.parse("sysfs||61|0|0\nstatus|ok")
         root.check(cpu.gpu.available && !cpuPanel.gpuUsageView.visible, "GPU without reported utilization stayed visible")
         cpu.gpu.parse("sysfs|0|61|0|0\nstatus|ok")
@@ -189,7 +189,6 @@ ShellRoot {
         root.check(cpuPanel.gpuUsageView.visible && cpuPanel.gpuUsageView.percent === 0, "observed GPU row disappeared at idle")
         items[0].close(); items[0].open(); root.panels[0] = items[0].panelItem
         root.check(root.panels[0] && root.panels[0].gpuUsageView.visible, "idle GPU missing on panel reopen")
-        telemetry.system.parseLoad("invalid"); root.check(telemetry.system.loadAverage.length === 0, "invalid load accepted")
         root.firstGpu = cpu.gpu
         items[0].bar = replacementBar
         cpu.shell = null; telemetry.shell = null; storage.shell = null

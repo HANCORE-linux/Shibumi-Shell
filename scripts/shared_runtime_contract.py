@@ -109,6 +109,7 @@ PRESENTATION_IMPORTERS = frozenset({
     "hancore.shibumi.control-center/WidgetModuleTile.qml",
     "hancore.shibumi.control-center/WorkspaceMarkerPreviewCard.qml",
     "hancore.shibumi.cpu/BarWidget.qml",
+    "hancore.shibumi.cpu/CpuPanel.qml",
     "hancore.shibumi.gpu/BarWidget.qml",
     "hancore.shibumi.gpu/GpuPanel.qml",
     "hancore.shibumi.media/BarWidget.qml",

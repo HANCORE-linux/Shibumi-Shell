@@ -52,7 +52,7 @@ Ui.Panel {
   readonly property color renderedPillFillColor: cpuPill.renderedFillColor
   readonly property real renderedPillFillOpacity: cpuPill.v1FillOpacity
   readonly property int percent: telemetry ? telemetry.cpuPercent : 0
-  readonly property var history: telemetry ? telemetry.cpuHistory : []
+  readonly property var history: telemetry ? telemetry.cpuHistory.slice(-30) : []
   property url panelSource: Qt.resolvedUrl("CpuPanel.qml")
   property var acquiredTelemetry: null
   readonly property var panelItem: panelLoader.item
@@ -77,6 +77,7 @@ Ui.Panel {
       bar: Qt.binding(function() { return root.bar }),
       ownerWidget: root,
       systemTelemetry: Qt.binding(function() { return root.telemetry }),
+      thermalTelemetry: Qt.binding(function() { return root.telemetryService?.thermal ?? null }),
       gpuTelemetry: Qt.binding(function() { return root.gpuTelemetry })
     })
   }

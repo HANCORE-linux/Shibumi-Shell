@@ -473,10 +473,12 @@ for header_action_owner in \
     || fail "$header_action_owner lost its local header tooltip"
 done
 
-# These exact V1 panels deliberately use their original unframed text close
-# affordance instead of the later NetworkPanel 28px icon-button chrome.
+for telemetry_panel in hancore.shibumi.cpu/CpuPanel.qml; do
+  rg -Fq 'Presentation.PanelHead {' "$telemetry_panel" \
+    || fail "$telemetry_panel does not use the shared panel head"
+done
+
 for v1_text_close_owner in \
-  hancore.shibumi.cpu/CpuPanel.qml \
   hancore.shibumi.memory/MemoryPanel.qml; do
   rg -Fq 'text: "\u2715"' "$v1_text_close_owner" \
     || fail "$v1_text_close_owner lost the original V1 text close affordance"

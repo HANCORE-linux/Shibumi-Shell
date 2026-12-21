@@ -153,9 +153,9 @@ for plugin in memory cpu; do
     "$repo_root/hancore.shibumi.$plugin/${plugin^}Panel.qml" \
     || fail "$plugin panel bypasses its owner action"
 done
-rg -Fq 'text: gpuUsage.visible ? "CPU · GPU" : "CPU"' \
+rg -Fq 'title: panel.cpuModelText' \
   "$repo_root/hancore.shibumi.cpu/CpuPanel.qml" \
-  || fail "CPU panel heading does not follow GPU row visibility"
+  || fail "CPU panel heading does not show the processor model"
 rg -q 'visible: panel\.gpuTelemetry && panel\.gpuTelemetry\.available' \
   "$repo_root/hancore.shibumi.cpu/CpuPanel.qml" \
   || fail "CPU panel does not gate GPU data on a real telemetry backend"
