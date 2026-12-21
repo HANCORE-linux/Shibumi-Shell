@@ -5,6 +5,7 @@ Item {
   id: head
   required property var panel
   property alias icon: glyph.text
+  property alias iconFamily: glyph.font.family
   property alias title: heading.text
   property alias status: detail.text
   default property alias actions: trailing.data

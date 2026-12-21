@@ -65,10 +65,8 @@ ShibumiPanel {
   }
 
   function dayLabel(dateString, index) {
-    if (index === 0) return "Today"
-    if (index === 1) return "Tomorrow"
     const date = new Date(String(dateString || "") + "T00:00:00")
-    if (isNaN(date.getTime())) return String(dateString || "")
+    if (isNaN(date.getTime())) return ["Today", "Tomorrow"][index] || "—"
     return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][date.getDay()]
   }
 
@@ -76,7 +74,7 @@ ShibumiPanel {
     if (!day) return ""
     const minimum = useImperial ? day.minF : day.minC
     const maximum = useImperial ? day.maxF : day.maxC
-    return minimum + "°/" + maximum + "°" + (useImperial ? "F" : "C")
+    return minimum + "° / " + maximum + "°"
   }
 
   function feelsText() {
@@ -305,57 +303,40 @@ ShibumiPanel {
       }
     }
 
-      Column {
-        id: contentColumn
-        width: parent.width
-        spacing: 8
+    Column {
+      id: contentColumn
+      width: parent.width
+      spacing: 8
 
-      Item {
-        width: parent.width
-        height: 24
+      Presentation.PanelHead {
+        id: head
+        panel: panel
+        icon: panel.weatherService?.loaded && panel.weatherService.icon
+          ? panel.weatherService.icon : "\ue33d"
+        iconFamily: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+        title: panel.displayLocation || "Automatic"
+        status: panel.weatherService?.description || "—"
 
-        Presentation.PanelHeading {
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          text: "Weather"
-          color: panel.controlForeground
-          font.family: panel.bar ? panel.bar.fontFamily
-            : Commons.Style.font.family
-          font.pixelSize: 13
-          font.letterSpacing: 2
-          font.weight: Font.Medium
-          renderType: Text.NativeRendering
+        Presentation.PanelAction {
+          panel: panel
+          icon: "location_on"
+          label: "Change weather location"
+          current: panel.editingLocation
+          enabled: !panel.savingLocation
+          onClicked: panel.startEditingLocation()
         }
-
-        Text {
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          visible: panel.shellStyle === "shibumi"
-          text: "\u2715"
-          color: closeMouse.containsMouse
-            ? panel.controlAccent : panel.controlMuted
-          font.family: panel.bar ? panel.bar.fontFamily
-            : Commons.Style.font.family
-          font.pixelSize: 12
-          renderType: Text.NativeRendering
-          Behavior on color { ColorAnimation { duration: 120 } }
-
-          MouseArea {
-            id: closeMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: panel.closePanel()
-          }
+        Presentation.PanelAction {
+          panel: panel
+          enabled: !panel.weatherService?.refreshing
+          icon: enabled ? "refresh" : "sync"
+          label: enabled ? "Refresh" : "Refreshing…"
+          onClicked: panel.refresh()
         }
-
-        IconAction {
-          icon: "close"
-          tooltip: "Close"
-          visible: panel.shellStyle !== "shibumi"
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          onClicked: panel.closePanel()
+        Presentation.PanelAction {
+          panel: panel
+          width: height
+          label: panel.ownerWidget.unitSuffix
+          onClicked: panel.ownerWidget.toggleUnit()
         }
       }
 
@@ -370,364 +351,230 @@ ShibumiPanel {
         height: 36
 
         Text {
+          id: temperature
           anchors.left: parent.left
+          anchors.leftMargin: -firstDigit.tightBoundingRect.x
+          anchors.right: readings.left
+          anchors.rightMargin: head.gutter
           anchors.verticalCenter: parent.verticalCenter
-          text: panel.weatherService && panel.weatherService.loaded
+          text: panel.weatherService?.loaded
             ? panel.ownerWidget.temperature + panel.ownerWidget.unitSuffix : "—"
+          textFormat: Text.PlainText
           color: panel.controlAccent
-          font.family: panel.bar ? panel.bar.fontFamily
-            : Commons.Style.font.family
+          font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
           font.pixelSize: 26
+          minimumPixelSize: Commons.Style.font.body
+          fontSizeMode: Text.HorizontalFit
           font.weight: Font.Medium
           renderType: Text.NativeRendering
+          TextMetrics {
+            id: firstDigit
+            font: temperature.font
+            text: temperature.text.charAt(0)
+            renderType: Text.NativeRendering
+          }
         }
-
-        Text {
-          width: parent.width * 0.55
+        Row {
+          id: readings
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
-          text: panel.weatherService
-            ? panel.weatherService.description : ""
-          color: panel.controlForeground
-          font.family: panel.bar ? panel.bar.fontFamily
-            : Commons.Style.font.family
-          font.pixelSize: 11
-          horizontalAlignment: Text.AlignRight
-          wrapMode: Text.WordWrap
-          renderType: Text.NativeRendering
+          spacing: Commons.Style.space(14)
+          Reading { caption: "FEELS"; value: panel.feelsText() }
+          Reading {
+            caption: "HUMID."
+            value: panel.weatherService && panel.weatherService.humidity !== ""
+              ? panel.weatherService.humidity + "%" : ""
+          }
+          Reading { caption: "WIND"; captionInset: head.bearing; value: panel.windText() }
         }
       }
 
       Column {
+        id: locationEditor
         width: parent.width
+        height: visible ? implicitHeight : 0
+        visible: panel.editingLocation
         spacing: 4
 
-        Item {
-          id: locationDisplay
+        Row {
           width: parent.width
-          height: visible ? 24 : 0
-          visible: !panel.editingLocation
-          activeFocusOnTab: true
-          Accessible.role: Accessible.Button
-          Accessible.name: "Change weather location"
+          height: 28
+          spacing: 4
 
-          Keys.onReturnPressed: panel.startEditingLocation()
-          Keys.onEnterPressed: panel.startEditingLocation()
-          Keys.onSpacePressed: panel.startEditingLocation()
-
-          Rectangle {
-            id: locationHoverSurface
-            x: -4
-            width: parent.width + 8
+          TextField {
+            id: locationField
+            maximumLength: WeatherLocationModel.maximumQueryLength()
+            width: parent.width - saveLocationAction.width
+              - autoLocationAction.width - parent.spacing * 2
             height: parent.height
-            radius: panel.controlRadius
-            color: locationDisplay.activeFocus
-              || locationMouse.containsMouse
-              ? panel.controlHoverFillColor : "transparent"
-            border.width: locationDisplay.activeFocus
-              ? panel.controlBorderWidth : 0
-            border.color: panel.controlAccent
-          }
-
-          Text {
-            width: parent.width * 0.4
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Location"
-            color: panel.controlMutedHigh
+            enabled: !panel.savingLocation
+            placeholderText: "Search city"
+            color: panel.controlForeground
+            placeholderTextColor: panel.controlMuted
+            selectionColor: panel.controlAccent
+            selectedTextColor: panel.primaryTextColor
+            selectByMouse: true
+            leftPadding: 4
+            rightPadding: 4
+            topPadding: 3
+            bottomPadding: 3
             font.family: panel.bar ? panel.bar.fontFamily
               : Commons.Style.font.family
             font.pixelSize: 11
-            renderType: Text.NativeRendering
-          }
-          Text {
-            anchors.left: parent.left
-            anchors.leftMargin: parent.width * 0.4
-            anchors.right: locationEditIcon.left
-            anchors.rightMargin: 6
-            anchors.verticalCenter: parent.verticalCenter
-            text: panel.displayLocation !== ""
-              ? panel.displayLocation : "Automatic"
-            color: locationMouse.containsMouse || locationDisplay.activeFocus
-              ? panel.controlAccent : panel.controlForeground
-            font.family: panel.bar ? panel.bar.fontFamily
-              : Commons.Style.font.family
-            font.pixelSize: 11
-            elide: Text.ElideRight
-            renderType: Text.NativeRendering
+
+            background: Rectangle {
+              radius: panel.controlRadius
+              color: locationField.activeFocus
+                ? panel.controlHoverFillColor : panel.controlFillColor
+              border.width: panel.controlBorderWidth
+              border.color: locationField.activeFocus
+                ? panel.controlHoverBorderColor : panel.controlBorderColor
+
+              Behavior on color { ColorAnimation { duration: 100 } }
+              Behavior on border.color { ColorAnimation { duration: 100 } }
+            }
+
+            onTextChanged: {
+              if (!panel.editingLocation || panel.savingLocation) return
+              panel.locationSuggestions = []
+              panel.suggestionIndex = 0
+              panel.locationError = ""
+              geocodeDebounce.restart()
+            }
+
+            Keys.onPressed: function(event) {
+              if (event.key === Qt.Key_Escape) {
+                panel.cancelEditingLocation()
+                event.accepted = true
+              } else if (event.key === Qt.Key_Down) {
+                if (panel.suggestionIndex
+                    < panel.locationSuggestions.length - 1)
+                  panel.suggestionIndex++
+                event.accepted = true
+              } else if (event.key === Qt.Key_Up) {
+                if (panel.suggestionIndex > 0) panel.suggestionIndex--
+                event.accepted = true
+              } else if (event.key === Qt.Key_Return
+                  || event.key === Qt.Key_Enter) {
+                if (panel.locationInputReady) panel.commitLocation()
+                event.accepted = true
+              }
+            }
           }
 
-          Presentation.IconText {
-            id: locationEditIcon
-            anchors.right: parent.right
-            anchors.rightMargin: 4
-            anchors.verticalCenter: parent.verticalCenter
-            text: "edit_location_alt"
-            color: locationMouse.containsMouse || locationDisplay.activeFocus
-              ? panel.controlAccent : panel.controlMutedHigh
-            font.pixelSize: 14
+          Presentation.PanelAction {
+            id: saveLocationAction
+            panel: panel
+            Keys.onEscapePressed: panel.cancelEditingLocation()
+            width: 28
+            height: parent.height
+            icon: "check"
+            label: "Save weather location"
+            enabled: panel.locationCanCommit
+            onClicked: panel.commitLocation()
           }
 
-          MouseArea {
-            id: locationMouse
-            anchors.fill: locationHoverSurface
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: panel.startEditingLocation()
+          Presentation.PanelAction {
+            id: autoLocationAction
+            panel: panel
+            Keys.onEscapePressed: panel.cancelEditingLocation()
+            width: 48
+            height: parent.height
+            label: "AUTO"
+            Accessible.name: "Use automatic weather location"
+            enabled: !panel.savingLocation
+            onClicked: panel.clearLocation()
           }
         }
 
         Column {
-          id: locationEditor
           width: parent.width
           height: visible ? implicitHeight : 0
-          visible: panel.editingLocation
-          spacing: 4
+          visible: !panel.savingLocation
+            && panel.locationSuggestions.length > 0
+          spacing: 0
 
-          Row {
-            width: parent.width
-            height: 28
-            spacing: 4
+          Repeater {
+            model: panel.locationSuggestions
 
-            TextField {
-              id: locationField
-              maximumLength: WeatherLocationModel.maximumQueryLength()
-              width: parent.width - saveLocationAction.width
-                - autoLocationAction.width - parent.spacing * 2
-              height: parent.height
-              enabled: !panel.savingLocation
-              placeholderText: "Search city"
-              color: panel.controlForeground
-              placeholderTextColor: panel.controlMuted
-              selectionColor: panel.controlAccent
-              selectedTextColor: panel.primaryTextColor
-              selectByMouse: true
-              leftPadding: 4
-              rightPadding: 4
-              topPadding: 3
-              bottomPadding: 3
-              font.family: panel.bar ? panel.bar.fontFamily
-                : Commons.Style.font.family
-              font.pixelSize: 11
+            delegate: Rectangle {
+              id: suggestion
+              required property var modelData
+              required property int index
 
-              background: Rectangle {
-                radius: panel.controlRadius
-                color: locationField.activeFocus
-                  ? panel.controlHoverFillColor : panel.controlFillColor
-                border.width: panel.controlBorderWidth
-                border.color: locationField.activeFocus
-                  ? panel.controlHoverBorderColor : panel.controlBorderColor
+              width: parent.width
+              height: 28
+              radius: panel.controlRadius
+              color: index === panel.suggestionIndex
+                ? panel.controlHoverFillColor : "transparent"
+              border.width: index === panel.suggestionIndex
+                ? panel.controlBorderWidth : 0
+              border.color: panel.controlHoverBorderColor
 
-                Behavior on color { ColorAnimation { duration: 100 } }
-                Behavior on border.color { ColorAnimation { duration: 100 } }
+              Text {
+                id: suggestionName
+                width: 104
+                anchors.left: parent.left
+                anchors.leftMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                textFormat: Text.PlainText
+                text: String(suggestion.modelData.name || "")
+                color: suggestion.index === panel.suggestionIndex
+                  ? panel.controlAccent : panel.controlForeground
+                font.family: panel.bar ? panel.bar.fontFamily
+                  : Commons.Style.font.family
+                font.pixelSize: 11
+                elide: Text.ElideRight
+                renderType: Text.NativeRendering
               }
 
-              onTextChanged: {
-                if (!panel.editingLocation || panel.savingLocation) return
-                panel.locationSuggestions = []
-                panel.suggestionIndex = 0
-                panel.locationError = ""
-                geocodeDebounce.restart()
+              Text {
+                anchors.left: suggestionName.right
+                anchors.leftMargin: 8
+                anchors.right: parent.right
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                textFormat: Text.PlainText
+                text: String(suggestion.modelData.description || "")
+                color: panel.controlMutedHigh
+                font.family: panel.bar ? panel.bar.fontFamily
+                  : Commons.Style.font.family
+                font.pixelSize: 10
+                elide: Text.ElideRight
+                renderType: Text.NativeRendering
               }
 
-              Keys.onPressed: function(event) {
-                if (event.key === Qt.Key_Escape) {
-                  panel.cancelEditingLocation()
-                  event.accepted = true
-                } else if (event.key === Qt.Key_Down) {
-                  if (panel.suggestionIndex
-                      < panel.locationSuggestions.length - 1)
-                    panel.suggestionIndex++
-                  event.accepted = true
-                } else if (event.key === Qt.Key_Up) {
-                  if (panel.suggestionIndex > 0) panel.suggestionIndex--
-                  event.accepted = true
-                } else if (event.key === Qt.Key_Return
-                    || event.key === Qt.Key_Enter) {
-                  if (panel.locationInputReady) panel.commitLocation()
-                  event.accepted = true
-                }
+              MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onEntered: panel.suggestionIndex = suggestion.index
+                onClicked: panel.pickSuggestion(suggestion.modelData)
               }
             }
-
-            PanelButton {
-              id: saveLocationAction
-              width: 28
-              height: parent.height
-              label: panel.savingLocation ? "…" : "✓"
-              accessibleName: "Save weather location"
-              enabled: panel.locationCanCommit
-              onClicked: panel.commitLocation()
-            }
-
-            PanelButton {
-              id: autoLocationAction
-              width: 48
-              height: parent.height
-              label: "AUTO"
-              accessibleName: "Use automatic weather location"
-              enabled: !panel.savingLocation
-              onClicked: panel.clearLocation()
-            }
-          }
-
-          Column {
-            width: parent.width
-            height: visible ? implicitHeight : 0
-            visible: !panel.savingLocation
-              && panel.locationSuggestions.length > 0
-            spacing: 0
-
-            Repeater {
-              model: panel.locationSuggestions
-
-              delegate: Rectangle {
-                id: suggestion
-                required property var modelData
-                required property int index
-
-                width: parent.width
-                height: 28
-                radius: panel.controlRadius
-                color: index === panel.suggestionIndex
-                  ? panel.controlHoverFillColor : "transparent"
-                border.width: index === panel.suggestionIndex
-                  ? panel.controlBorderWidth : 0
-                border.color: panel.controlHoverBorderColor
-
-                Text {
-                  id: suggestionName
-                  width: 104
-                  anchors.left: parent.left
-                  anchors.leftMargin: 8
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: String(suggestion.modelData.name || "")
-                  color: suggestion.index === panel.suggestionIndex
-                    ? panel.controlAccent : panel.controlForeground
-                  font.family: panel.bar ? panel.bar.fontFamily
-                    : Commons.Style.font.family
-                  font.pixelSize: 11
-                  elide: Text.ElideRight
-                  renderType: Text.NativeRendering
-                }
-
-                Text {
-                  anchors.left: suggestionName.right
-                  anchors.leftMargin: 8
-                  anchors.right: parent.right
-                  anchors.rightMargin: 8
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: String(suggestion.modelData.description || "")
-                  color: panel.controlMutedHigh
-                  font.family: panel.bar ? panel.bar.fontFamily
-                    : Commons.Style.font.family
-                  font.pixelSize: 10
-                  elide: Text.ElideRight
-                  renderType: Text.NativeRendering
-                }
-
-                MouseArea {
-                  anchors.fill: parent
-                  hoverEnabled: true
-                  cursorShape: Qt.PointingHandCursor
-                  onEntered: panel.suggestionIndex = suggestion.index
-                  onClicked: panel.pickSuggestion(suggestion.modelData)
-                }
-              }
-            }
-          }
-
-          Text {
-            width: parent.width
-            visible: panel.savingLocation || geocodeProc.running
-              || panel.locationError !== ""
-            text: panel.savingLocation ? "Saving location…"
-              : geocodeProc.running ? "Searching…" : panel.locationError
-            color: panel.locationError !== ""
-              ? panel.controlAccent : panel.controlMutedHigh
-            font.family: panel.bar ? panel.bar.fontFamily
-              : Commons.Style.font.family
-            font.pixelSize: 10
-            elide: Text.ElideRight
-            renderType: Text.NativeRendering
           }
         }
 
-        Row {
+        Text {
           width: parent.width
-          visible: panel.feelsText() !== ""
-
-          Text {
-            width: parent.width * 0.4
-            text: "Feels like"
-            color: panel.controlMutedHigh
-            font.family: panel.bar ? panel.bar.fontFamily
-              : Commons.Style.font.family
-            font.pixelSize: 11
-            renderType: Text.NativeRendering
-          }
-          Text {
-            text: panel.feelsText()
-            color: panel.controlForeground
-            font.family: panel.bar ? panel.bar.fontFamily
-              : Commons.Style.font.family
-            font.pixelSize: 11
-            renderType: Text.NativeRendering
-          }
-        }
-
-        Row {
-          width: parent.width
-          visible: panel.weatherService
-            && panel.weatherService.humidity !== ""
-
-          Text {
-            width: parent.width * 0.4
-            text: "Humidity"
-            color: panel.controlMutedHigh
-            font.family: panel.bar ? panel.bar.fontFamily
-              : Commons.Style.font.family
-            font.pixelSize: 11
-            renderType: Text.NativeRendering
-          }
-          Text {
-            text: panel.weatherService
-              ? panel.weatherService.humidity + "%" : ""
-            color: panel.controlForeground
-            font.family: panel.bar ? panel.bar.fontFamily
-              : Commons.Style.font.family
-            font.pixelSize: 11
-            renderType: Text.NativeRendering
-          }
-        }
-
-        Row {
-          width: parent.width
-          visible: panel.windText() !== ""
-
-          Text {
-            width: parent.width * 0.4
-            text: "Wind"
-            color: panel.controlMutedHigh
-            font.family: panel.bar ? panel.bar.fontFamily
-              : Commons.Style.font.family
-            font.pixelSize: 11
-            renderType: Text.NativeRendering
-          }
-          Text {
-            text: panel.windText()
-            color: panel.controlForeground
-            font.family: panel.bar ? panel.bar.fontFamily
-              : Commons.Style.font.family
-            font.pixelSize: 11
-            renderType: Text.NativeRendering
-          }
+          visible: panel.savingLocation || geocodeProc.running
+            || panel.locationError !== ""
+          text: panel.savingLocation ? "Saving location…"
+            : geocodeProc.running ? "Searching…" : panel.locationError
+          color: panel.locationError !== ""
+            ? panel.controlAccent : panel.controlMutedHigh
+          font.family: panel.bar ? panel.bar.fontFamily
+            : Commons.Style.font.family
+          font.pixelSize: 10
+          elide: Text.ElideRight
+          renderType: Text.NativeRendering
         }
       }
 
       Rectangle {
         width: parent.width
         height: 1
+        visible: forecastColumn.visible
         color: panel.dividerColor
       }
 
@@ -759,9 +606,10 @@ ShibumiPanel {
             height: 24
 
             Text {
-              width: 66
+              width: 42
               anchors.left: parent.left
               anchors.verticalCenter: parent.verticalCenter
+              textFormat: Text.PlainText
               text: panel.dayLabel(forecastRow.modelData.date,
                 forecastRow.index)
               color: panel.controlForeground
@@ -772,9 +620,11 @@ ShibumiPanel {
               renderType: Text.NativeRendering
             }
 
-            Text {
+            Presentation.PanelGlyph {
+              width: head.slot; height: parent.height
+              inkAlignment: 0
               anchors.left: parent.left
-              anchors.leftMargin: 76
+              anchors.leftMargin: 44
               anchors.verticalCenter: parent.verticalCenter
               text: panel.weatherService.glyphForCode(
                 forecastRow.modelData.code, false)
@@ -782,14 +632,16 @@ ShibumiPanel {
               font.family: panel.bar ? panel.bar.fontFamily
                 : Commons.Style.font.family
               font.pixelSize: 14
-              renderType: Text.NativeRendering
             }
 
             Text {
-              width: 76
               anchors.left: parent.left
-              anchors.leftMargin: 106
+              anchors.leftMargin: 72
+              anchors.right: parent.right
+              anchors.rightMargin: 48
+              horizontalAlignment: Text.AlignRight
               anchors.verticalCenter: parent.verticalCenter
+              textFormat: Text.PlainText
               text: panel.dayRange(forecastRow.modelData)
               color: panel.controlForeground
               font.family: panel.bar ? panel.bar.fontFamily
@@ -800,11 +652,11 @@ ShibumiPanel {
             }
 
             Text {
-              width: 76
+              width: 38
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
               text: Math.round(Number(forecastRow.modelData.rain || 0))
-                + "% rain"
+                + "%"
               color: panel.controlMutedHigh
               font.family: panel.bar ? panel.bar.fontFamily
                 : Commons.Style.font.family
@@ -815,166 +667,31 @@ ShibumiPanel {
           }
         }
       }
-
-      Rectangle {
-        width: parent.width
-        height: 1
-        visible: forecastColumn.visible
-        color: panel.dividerColor
-      }
-
-      Row {
-        width: parent.width
-        height: 28
-        spacing: 6
-
-        Rectangle {
-          width: (parent.width - parent.spacing) / 2
-          height: parent.height
-          radius: panel.controlRadius
-          color: panel.weatherService && panel.weatherService.refreshing
-            ? panel.controlActiveFillColor
-            : refreshMouse.containsMouse
-              ? panel.controlPrimaryHoverColor : panel.controlAccent
-
-          Text {
-            anchors.centerIn: parent
-            text: panel.weatherService && panel.weatherService.refreshing
-              ? "Refreshing\u2026" : "Refresh"
-            color: panel.primaryTextColor
-            font.family: panel.bar ? panel.bar.fontFamily
-              : Commons.Style.font.family
-            font.pixelSize: 11
-            renderType: Text.NativeRendering
-          }
-
-          MouseArea {
-            id: refreshMouse
-            anchors.fill: parent
-            enabled: !(panel.weatherService
-              && panel.weatherService.refreshing)
-            hoverEnabled: true
-            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: panel.refresh()
-          }
-        }
-
-        Rectangle {
-          width: (parent.width - parent.spacing) / 2
-          height: parent.height
-          radius: panel.controlRadius
-          color: unitMouse.containsMouse
-            ? panel.controlHoverFillColor : panel.controlFillColor
-          border.width: panel.controlBorderWidth
-          border.color: unitMouse.containsMouse
-            ? panel.controlHoverBorderColor : panel.controlBorderColor
-
-          Text {
-            anchors.centerIn: parent
-            text: panel.useImperial ? "metric" : "imperial"
-            color: unitMouse.containsMouse
-              ? panel.controlAccent : panel.controlForeground
-            font.family: panel.bar ? panel.bar.fontFamily
-              : Commons.Style.font.family
-            font.pixelSize: 11
-            renderType: Text.NativeRendering
-          }
-
-          MouseArea {
-            id: unitMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: panel.ownerWidget.toggleUnit()
-          }
-        }
-      }
     }
   }
 
-  component IconAction: Ui.CursorSurface {
-    id: action
-    property string icon: ""
-    property string tooltip: ""
-    signal clicked()
-    implicitWidth: Commons.Style.space(28)
-    implicitHeight: Commons.Style.space(28)
-    radius: panel.controlRadius
-    foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-    accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
-
-    Presentation.IconText {
-      anchors.centerIn: parent
-      text: action.icon
-      color: action.foreground
-      font.pixelSize: Commons.Style.font.body
-    }
-
-    MouseArea {
-      id: actionMouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onContainsMouseChanged: action.hasCursor = containsMouse
-      onClicked: action.clicked()
-    }
-
-    Presentation.ShibumiPillToolTip {
-      panel: panel
-      visible: action.tooltip !== "" && actionMouse.containsMouse
-      text: action.tooltip
-    }
-  }
-
-  component PanelButton: Rectangle {
-    id: button
-
-    property string label: ""
-    property string accessibleName: label
-    signal clicked()
-    readonly property bool hovered: buttonMouse.containsMouse && enabled
-    readonly property bool highlighted: hovered || activeFocus
-
-    activeFocusOnTab: enabled
-    radius: panel.controlRadius
-    color: highlighted
-      ? panel.controlHoverFillColor : panel.controlFillColor
-    border.width: panel.controlBorderWidth
-    border.color: highlighted
-      ? panel.controlHoverBorderColor : panel.controlBorderColor
-    opacity: enabled ? 1 : 0.42
-    Accessible.role: Accessible.Button
-    Accessible.name: accessibleName
-
-    Behavior on color { ColorAnimation { duration: 100 } }
-    Behavior on border.color { ColorAnimation { duration: 100 } }
-
-    Keys.onReturnPressed: if (enabled) button.clicked()
-    Keys.onEnterPressed: if (enabled) button.clicked()
-    Keys.onSpacePressed: if (enabled) button.clicked()
-    Keys.onEscapePressed: panel.cancelEditingLocation()
-
+  component Reading: Column {
+    required property string caption
+    required property string value
+    property real captionInset: 0
+    visible: value !== ""
     Text {
-      anchors.centerIn: parent
-      width: parent.width - 8
-      text: button.label
-      color: button.highlighted
-        ? panel.controlAccent : panel.controlForeground
-      font.family: panel.bar ? panel.bar.fontFamily
-        : Commons.Style.font.family
+      height: Commons.Style.space(14)
+      leftPadding: parent.captionInset
+      text: parent.caption
+      color: panel.controlMutedHigh
+      font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
       font.pixelSize: Commons.Style.font.caption
-      horizontalAlignment: Text.AlignHCenter
-      elide: Text.ElideRight
       renderType: Text.NativeRendering
     }
-
-    MouseArea {
-      id: buttonMouse
-      anchors.fill: parent
-      enabled: button.enabled
-      hoverEnabled: true
-      cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-      onClicked: button.clicked()
+    Text {
+      height: Commons.Style.space(16)
+      text: parent.value
+      textFormat: Text.PlainText
+      color: panel.controlForeground
+      font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+      font.pixelSize: Commons.Style.font.bodySmall
+      renderType: Text.NativeRendering
     }
   }
 }
