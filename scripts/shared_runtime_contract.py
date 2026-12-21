@@ -115,6 +115,7 @@ PRESENTATION_IMPORTERS = frozenset({
     "hancore.shibumi.media/BarWidget.qml",
     "hancore.shibumi.media/MediaPanel.qml",
     "hancore.shibumi.memory/BarWidget.qml",
+    "hancore.shibumi.memory/MemoryPanel.qml",
     "hancore.shibumi.network/BarWidget.qml",
     "hancore.shibumi.network/NetworkPanel.qml",
     "hancore.shibumi.power-profile/BarWidget.qml",

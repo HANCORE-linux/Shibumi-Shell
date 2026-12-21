@@ -18,7 +18,9 @@ Scope {
   property int memoryPanelConsumers: 0
   property bool memoryHardwareRead: false
   property bool memoryHardwareReady: false
-  property string memoryHardwareInfo: ""
+  property string memoryType: ""
+  property string memorySpeed: ""
+  readonly property string memoryHardwareInfo: memorySpeed ? memoryType + " · " + memorySpeed : ""
   readonly property bool active: cpuConsumers > 0 || memoryConsumers > 0 || cpuPanelConsumers > 0
   readonly property int intervalMs: 2000
 
@@ -33,6 +35,8 @@ Scope {
   property int memFreeMiB: 0
   property int memBuffersMiB: 0
   property int memCachedMiB: 0
+  property int swapTotalMiB: -1
+  property int swapUsedMiB: -1
   property bool memorySampleReady: false
   property bool sweepOwnerActive: true
   readonly property bool memorySweepRunning: Local.MemorySweep.busy
@@ -135,6 +139,7 @@ Scope {
     let free = 0
     let buffers = 0
     let cached = 0
+    let swap = -1, swapFree = -1
     const lines = String(text || "").split("\n")
     for (let i = 0; i < lines.length; i++) {
       const parts = lines[i].trim().split(/\s+/)
@@ -146,6 +151,8 @@ Scope {
       else if (parts[0] === "MemFree:") free = value
       else if (parts[0] === "Buffers:") buffers = value
       else if (parts[0] === "Cached:") cached = value
+      else if (parts[0] === "SwapTotal:") swap = value
+      else if (parts[0] === "SwapFree:") swapFree = value
     }
     if (total > 0) {
       memTotalMiB = Math.round(total / 1024)
@@ -153,6 +160,9 @@ Scope {
       memFreeMiB = Math.round(free / 1024)
       memBuffersMiB = Math.round(buffers / 1024)
       memCachedMiB = Math.round(cached / 1024)
+      const validSwap = swapFree >= 0 && swapFree <= swap
+      swapTotalMiB = validSwap ? Math.round(swap / 1024) : -1
+      swapUsedMiB = validSwap ? Math.round((swap - swapFree) / 1024) : -1
     }
     memorySampleReady = total > 0 && available >= 0 && available <= total
   }
@@ -187,7 +197,8 @@ Scope {
   }
 
   function parseMemoryHardware(text) {
-    memoryHardwareInfo = ""
+    memoryType = ""
+    memorySpeed = ""
     const input = String(text || "")
     if (input.length > 131072) return
     // systemd's internal udev database: accept only these E: properties.
@@ -217,7 +228,10 @@ Scope {
       if (!rate) return
       speed = Math.min(speed, rate)
     }
-    if (type && isFinite(speed)) memoryHardwareInfo = type + " · " + speed + " MT/s"
+    if (type && isFinite(speed)) {
+      memoryType = type
+      memorySpeed = speed + " MT/s"
+    }
   }
 
   function parseCpuModel(text) {
@@ -272,7 +286,7 @@ Scope {
     preload: false
     printErrors: false
     onLoaded: { root.parseMemoryHardware(text()); root.memoryHardwareReady = true }
-    onLoadFailed: { root.memoryHardwareInfo = ""; root.memoryHardwareReady = true }
+    onLoadFailed: { root.parseMemoryHardware(""); root.memoryHardwareReady = true }
   }
 
   FileView {

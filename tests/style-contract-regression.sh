@@ -473,17 +473,9 @@ for header_action_owner in \
     || fail "$header_action_owner lost its local header tooltip"
 done
 
-for telemetry_panel in hancore.shibumi.cpu/CpuPanel.qml; do
+for telemetry_panel in hancore.shibumi.cpu/CpuPanel.qml hancore.shibumi.memory/MemoryPanel.qml; do
   rg -Fq 'Presentation.PanelHead {' "$telemetry_panel" \
     || fail "$telemetry_panel does not use the shared panel head"
-done
-
-for v1_text_close_owner in \
-  hancore.shibumi.memory/MemoryPanel.qml; do
-  rg -Fq 'text: "\u2715"' "$v1_text_close_owner" \
-    || fail "$v1_text_close_owner lost the original V1 text close affordance"
-  rg -q 'id: closeMouse' "$v1_text_close_owner" \
-    || fail "$v1_text_close_owner V1 close affordance is not interactive"
 done
 
 for refresh_action_owner in \

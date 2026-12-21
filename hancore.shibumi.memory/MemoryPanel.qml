@@ -3,12 +3,18 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Commons as Commons
 import qs.Ui as Ui
+import "../hancore.shibumi.state/lib/presentation" as Presentation
 
 ShibumiPanel {
   id: panel
 
   required property var ownerWidget
   required property var telemetry
+  readonly property bool ready: telemetry?.memorySampleReady === true
+  readonly property int cache: ready ? telemetry.memCachedMiB + telemetry.memBuffersMiB : 0
+  readonly property color cacheColor: Qt.tint(controlFillColor, Qt.rgba(controlAccent.r, controlAccent.g, controlAccent.b, 0.55))
+  readonly property color freeColor: controlBorderColor
+  function size(mib) { return Number((mib / 1024).toFixed(1)) + " GiB" }
   property bool sweepVisible: false
   property string sweepOwnerError: ""
   property bool sweepWasRunning: false
@@ -53,7 +59,10 @@ ShibumiPanel {
   Ui.PanelKeyCatcher {
     id: keyCatcher
     anchors.fill: parent
-    onCloseRequested: panel.ownerWidget.close()
+    onCloseRequested: {
+      if (panel.sweepVisible) panel.sweepVisible = false
+      else panel.ownerWidget.close()
+    }
     onTabRequested: function(direction) { panel.ownerWidget.switchPanel(direction) }
 
     Column {
@@ -61,14 +70,24 @@ ShibumiPanel {
       width: parent.width
       spacing: 8
 
+      Presentation.PanelHead {
+        id: head
+        panel: panel; visible: !panel.sweepVisible
+        iconFamily: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+        icon: "󰍛"
+        title: panel.ready ? [panel.size(panel.telemetry.memTotalMiB), panel.telemetry.memoryType].filter(Boolean).join(" ") : "Memory"
+        status: panel.telemetry?.memorySpeed || ""
+        value: panel.ready ? memoryRing.percent + "%" : "—"
+      }
       Item {
+        visible: panel.sweepVisible
         width: parent.width
         height: 24
 
         Text {
           anchors.left: parent.left
           anchors.verticalCenter: parent.verticalCenter
-          text: panel.sweepVisible ? "MEMORY / SWEEP" : "MEMORY"
+          text: "MEMORY / SWEEP"
           color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
           font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
           font.pixelSize: 13
@@ -104,7 +123,7 @@ ShibumiPanel {
         id: hardwareInfo
         width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText
         text: panel.telemetry ? panel.telemetry.memoryHardwareInfo : ""
-        visible: text.length > 0
+        visible: panel.sweepVisible && text.length > 0
         color: panel.controlMutedHigh; renderType: Text.NativeRendering
         font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
         font.pixelSize: Commons.Style.font.caption
@@ -113,8 +132,7 @@ ShibumiPanel {
       Rectangle {
         width: parent.width
         height: 1
-        color: panel.bar ? Qt.rgba(panel.bar.foreground.r, panel.bar.foreground.g,
-          panel.bar.foreground.b, 0.18) : Commons.Color.popups.border
+        color: panel.dividerColor
       }
 
       Row {
@@ -139,24 +157,13 @@ ShibumiPanel {
           width: parent.width - memoryRing.width - parent.spacing
           anchors.verticalCenter: parent.verticalCenter
           columns: 2; columnSpacing: Commons.Style.space(8); rowSpacing: Commons.Style.space(8)
-          MemoryStatRow { width: (parent.width - parent.columnSpacing) / 2; label: "Usage"; value: memoryRing.percent + "%"; bar: panel.bar }
-          MemoryStatRow {
-            width: (parent.width - parent.columnSpacing) / 2
-            label: "Used"
-            value: (panel.telemetry ? panel.telemetry.memUsedGiB : 0).toFixed(1) + " GiB"
-            bar: panel.bar
-          }
-          MemoryStatRow {
-            width: (parent.width - parent.columnSpacing) / 2
-            label: "Available"
-            value: ((panel.telemetry ? panel.telemetry.memAvailableMiB : 0) / 1024).toFixed(1) + " GiB"
-            bar: panel.bar
-          }
-          MemoryStatRow {
-            width: (parent.width - parent.columnSpacing) / 2
-            label: "Total"
-            value: (panel.telemetry ? panel.telemetry.memTotalGiB : 0).toFixed(1) + " GiB"
-            bar: panel.bar
+          Presentation.PanelStat { panel: panel; label: "Used"; value: panel.ready ? panel.gib(panel.telemetry.memUsedMiB) : "—" }
+          Presentation.PanelStat { panel: panel; label: "Available"; value: panel.ready ? panel.gib(panel.telemetry.memAvailableMiB) : "—" }
+          Presentation.PanelStat { panel: panel; label: "Cache"; value: panel.ready ? panel.gib(panel.cache) : "—" }
+          Presentation.PanelStat {
+            panel: panel; label: "Swap"
+            value: panel.ready && panel.telemetry.swapTotalMiB >= 0
+              ? (panel.telemetry.swapUsedMiB / 1024).toFixed(1) + " / " + panel.size(panel.telemetry.swapTotalMiB) : "—"
           }
         }
       }
@@ -168,6 +175,40 @@ ShibumiPanel {
         color: panel.dividerColor
       }
 
+      Column {
+        visible: !panel.sweepVisible && panel.ready
+        width: parent.width; spacing: Commons.Style.space(6)
+        SweepLabel { x: -head.bearing; text: "BREAKDOWN"; font.letterSpacing: 1; color: panel.controlMutedHigh }
+        Rectangle {
+          id: breakdown
+          width: parent.width; height: Commons.Style.space(8); radius: height / 2
+          color: panel.freeColor
+          // MemAvailable is an estimate, not MemFree + cache. Scale the three
+          // readings together rather than inventing a free value by subtraction.
+          readonly property real sum: panel.ready ? panel.telemetry.memUsedMiB + panel.cache + panel.telemetry.memFreeMiB : 0
+          readonly property real unit: sum > 0 ? width / sum : 0
+          Rectangle {
+            height: parent.height; radius: parent.radius
+            topRightRadius: width < parent.width ? 0 : radius; bottomRightRadius: topRightRadius
+            width: used.width + panel.cache * breakdown.unit
+            color: panel.cacheColor
+          }
+          Rectangle {
+            id: used
+            height: parent.height; radius: parent.radius
+            topRightRadius: width < parent.width ? 0 : radius; bottomRightRadius: topRightRadius
+            width: panel.ready ? panel.telemetry.memUsedMiB * breakdown.unit : 0
+            color: panel.controlAccent
+          }
+        }
+        Row {
+          spacing: Commons.Style.space(14)
+          Key { ink: panel.controlAccent; label: "Used" }
+          Key { ink: panel.cacheColor; label: "Cache" }
+          Key { ink: panel.freeColor; label: "Free" }
+        }
+        Rectangle { width: parent.width; height: 1; color: panel.dividerColor }
+      }
       Column {
         visible: panel.sweepVisible
         width: parent.width
@@ -271,30 +312,15 @@ ShibumiPanel {
     MouseArea { id: actionMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: action.triggered() }
   }
 
-  component MemoryStatRow: Item {
+  component Key: Row {
+    id: key
     required property string label
-    required property string value
-    required property var bar
-    implicitHeight: valueText.height + Commons.Style.space(3) + labelText.height
-
-    Text {
-      id: labelText
-      y: valueText.height + Commons.Style.space(3); width: parent.width
-      text: parent.label.toUpperCase()
-      color: parent.bar ? Qt.rgba(parent.bar.foreground.r, parent.bar.foreground.g,
-        parent.bar.foreground.b, 0.65) : Commons.Color.foreground
-      font.family: parent.bar ? parent.bar.fontFamily : Commons.Style.font.family
-      font.pixelSize: Commons.Style.font.caption
-      renderType: Text.NativeRendering
+    required property color ink
+    spacing: Commons.Style.space(5)
+    Rectangle {
+      anchors.verticalCenter: parent.verticalCenter
+      width: Commons.Style.space(8); height: width; radius: 2; color: key.ink
     }
-    Text {
-      id: valueText
-      width: parent.width
-      text: parent.value
-      color: parent.bar ? parent.bar.foreground : Commons.Color.foreground
-      font.family: parent.bar ? parent.bar.fontFamily : Commons.Style.font.family
-      font.pixelSize: Commons.Style.font.subtitle
-      renderType: Text.NativeRendering
-    }
+    SweepLabel { text: key.label; color: panel.controlMutedHigh; font.pixelSize: Commons.Style.font.caption }
   }
 }
