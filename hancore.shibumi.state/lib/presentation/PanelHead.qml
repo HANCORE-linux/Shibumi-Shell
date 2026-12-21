@@ -4,6 +4,7 @@ import qs.Commons as Commons
 Item {
   id: head
   required property var panel
+  property alias leading: mark.sourceComponent
   property alias icon: glyph.text
   property alias iconFamily: glyph.font.family
   property alias title: heading.text
@@ -19,8 +20,14 @@ Item {
   width: parent.width
   implicitHeight: Math.max(actionsRow.height, heading.height + detail.height)
 
+  Loader {
+    id: mark
+    anchors.verticalCenter: parent.verticalCenter
+    width: head.slot; height: width
+  }
   PanelGlyph {
     id: glyph
+    visible: !mark.sourceComponent
     width: head.slot; height: parent.height
     font.pixelSize: Commons.Style.font.heading
     color: head.panel.controlAccent

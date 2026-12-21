@@ -450,7 +450,6 @@ for tooltip_owner in \
 done
 
 for header_action_owner in \
-  hancore.shibumi.ai/AiUsagePanel.qml \
   hancore.shibumi.control-center/ControlCenterPanel.qml \
   hancore.shibumi.media/MediaPanel.qml \
   hancore.shibumi.status/TrayDrawerPanel.qml \
@@ -464,7 +463,7 @@ for header_action_owner in \
     || fail "$header_action_owner lost the 28px header action height"
   header_tooltip=Panel
   case "$header_action_owner" in
-    hancore.shibumi.ai/AiUsagePanel.qml|hancore.shibumi.control-center/ControlCenterPanel.qml|hancore.shibumi.media/MediaPanel.qml)
+    hancore.shibumi.control-center/ControlCenterPanel.qml|hancore.shibumi.media/MediaPanel.qml)
       header_tooltip=Pill ;;
   esac
   rg -q "Presentation\\.Shibumi${header_tooltip}ToolTip \\{" \
@@ -473,13 +472,12 @@ for header_action_owner in \
 done
 
 for telemetry_panel in hancore.shibumi.cpu/CpuPanel.qml hancore.shibumi.memory/MemoryPanel.qml \
-  hancore.shibumi.update-center/UpdateCenterPanel.qml; do
+  hancore.shibumi.update-center/UpdateCenterPanel.qml hancore.shibumi.ai/AiUsagePanel.qml; do
   rg -Fq 'Presentation.PanelHead {' "$telemetry_panel" \
     || fail "$telemetry_panel does not use the shared panel head"
 done
 
 for refresh_action_owner in \
-  hancore.shibumi.ai/AiUsagePanel.qml \
   hancore.shibumi.bluetooth/BluetoothPanel.qml \
   hancore.shibumi.brightness/BrightnessPanel.qml \
   hancore.shibumi.network/NetworkPanel.qml; do
@@ -495,11 +493,6 @@ for workspace_heading_contract in \
     || fail "workspace heading drifted from V1: $workspace_heading_contract"
 done
 
-for unclipped_header in hancore.shibumi.ai/AiUsagePanel.qml; do
-  awk '/id: header/{seen=1} seen && /height: Commons.Style.space\(28\)/{found=1; exit} END{exit !found}' \
-    "$unclipped_header" \
-    || fail "$unclipped_header header is shorter than its 28px actions"
-done
 [[ $(rg -Fc 'Presentation.PanelSwitch {' hancore.shibumi.update-center/UpdateCenterPanel.qml) -eq 2 ]] \
   || fail 'Update Center badge preferences must use shared switches'
 

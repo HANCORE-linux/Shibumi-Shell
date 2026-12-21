@@ -496,11 +496,8 @@ Item {
 
   function usagePercent(provider) {
     if (!provider || provider.ready === false) return -1
-    const primary = displayPercent(provider, provider.rateLimitPercent)
-    const secondary = displayPercent(provider, provider.secondaryRateLimitPercent)
-    if (isFinite(primary) && primary >= 0) return Math.round(primary)
-    if (isFinite(secondary) && secondary >= 0) return Math.round(secondary)
-    return -1
+    const headline = bindingWindow(provider)
+    return headline ? Math.round(headline.percent) : -1
   }
 
   function providerHasCurrentData(provider) {

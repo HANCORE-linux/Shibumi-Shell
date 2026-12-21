@@ -352,20 +352,18 @@ rg -q 'providerReportsFiveHour' "$service" \
 rg -q 'displayPercent' "$service" \
   || fail "AI service lost provider percentage normalization"
 panel="$repo_root/hancore.shibumi.ai/AiUsagePanel.qml"
-rg -Fq 'text: panel.provider ? panel.providerHeading(panel.provider)' "$panel" \
+rg -Fq 'title: panel.provider ? panel.providerHeading(panel.provider)' "$panel" \
   || fail "AI panel lost the selected-provider heading"
-rg -q 'font\.pixelSize: Commons\.Style\.font\.subtitle' "$panel" \
-  || fail "AI panel heading does not retain the V1 13px role"
+rg -Fq 'Math.round(panel.headline.percent)' "$panel" \
+  || fail "AI panel heading lost the binding limit"
 rg -q 'color: selected \? panel\.controlActiveFillColor' "$panel" \
   || fail "AI provider tabs bypass shared V1 active tokens"
 rg -q 'component ModelUsageRow: Item' "$panel" \
   || fail "AI panel lost OpenCode model rows"
 rg -q 'providerEmptyStateText' "$panel" \
   || fail "AI panel does not render the provider no-current-data/auth state"
-rg -q 'implicitWidth: Commons\.Style\.space\(28\)' "$panel" \
-  || fail "AI header actions lost NetworkPanel geometry"
 rg -q 'Presentation\.ShibumiPillToolTip' "$panel" \
-  || fail "AI header actions lost panel-local tooltips"
+  || fail "AI model rows lost panel-local tooltips"
 rg -q 'renderType: Text\.NativeRendering' "$panel" \
   || fail "AI panel text does not request native rendering"
 if rg -q 'rgba\([^\n]*urgent[^\n]*0\.22' "$panel"; then
