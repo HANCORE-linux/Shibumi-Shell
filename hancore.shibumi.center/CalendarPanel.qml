@@ -41,6 +41,7 @@ ShibumiPanel {
   }
 
   Component.onCompleted: resetToToday()
+  onOpenChanged: if (open) resetToToday()
 
   Ui.PanelKeyCatcher {
     id: keyCatcher
