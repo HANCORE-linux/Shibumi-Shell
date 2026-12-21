@@ -205,7 +205,7 @@ for submenu_contract in 'id: rootMenuOpener' \
   'menu: panel.open ? panel.rootMenu : null' \
   'id: submenuOpener' 'entry.updateLayout()' \
   'Math.max(menuColumn.implicitHeight, rootMenuImplicitHeight)' \
-  'panel.pushSubmenu(menuEntry.modelData)' 'panel.popSubmenu()'; do
+  'pushSubmenu(entry)' 'if (!panel.popSubmenu()) panel.closeMenu()'; do
   rg -Fq "$submenu_contract" "$tray_menu" \
     || fail "tray app menu lost current Quickshell submenu lifecycle: $submenu_contract"
 done

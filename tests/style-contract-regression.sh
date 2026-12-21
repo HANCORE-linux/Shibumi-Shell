@@ -452,7 +452,6 @@ done
 for header_action_owner in \
   hancore.shibumi.control-center/ControlCenterPanel.qml \
   hancore.shibumi.media/MediaPanel.qml \
-  hancore.shibumi.status/TrayAppMenuPanel.qml \
   hancore.shibumi.workspaces/WorkspacePanelContent.qml; do
   rg -q 'component IconAction: Ui\.CursorSurface' "$header_action_owner" \
     || fail "$header_action_owner bypasses NetworkPanel header chrome"
@@ -471,7 +470,7 @@ for header_action_owner in \
 done
 
 for panel in hancore.shibumi.cpu/CpuPanel.qml hancore.shibumi.memory/MemoryPanel.qml \
-  hancore.shibumi.status/TrayDrawerPanel.qml \
+  hancore.shibumi.status/TrayDrawerPanel.qml hancore.shibumi.status/TrayAppMenuPanel.qml \
   hancore.shibumi.update-center/UpdateCenterPanel.qml hancore.shibumi.ai/AiUsagePanel.qml; do
   rg -Fq 'Presentation.PanelHead {' "$panel" \
     || fail "$panel does not use the shared panel head"

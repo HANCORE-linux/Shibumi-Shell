@@ -23,6 +23,10 @@ ShibumiPanel {
   readonly property string appName: ownerWidget
     && typeof ownerWidget.trayItemName === "function"
       ? ownerWidget.trayItemName(trayItem) : "App Menu"
+  readonly property string family: bar ? bar.fontFamily : Commons.Style.font.family
+  readonly property var entries: currentMenuChildren.values
+  property var selected: null
+  readonly property int cursorIndex: entries.indexOf(selected)
 
   // Share the drawer's popout owner. A separate owner makes the coordinator
   // close the status group while this menu is still opening.
@@ -40,7 +44,7 @@ ShibumiPanel {
   }
 
   function closeMenu() {
-    closeSubmenus()
+    menuStack = []
     ownerWidget.closeTrayAppMenu()
   }
 
@@ -56,34 +60,66 @@ ShibumiPanel {
 
   function popSubmenu() {
     if (menuStack.length <= 1) return false
+    const child = currentMenu
     menuStack = menuStack.slice(0, -1)
+    selected = child
+    Qt.callLater(reveal)
     return true
-  }
-
-  function closeSubmenus() {
-    menuStack = []
   }
 
   function stripMnemonic(value) {
     return String(value || "").replace(/_([^_])/, "$1")
   }
 
+  function selectable(entry) { return entry && entry.enabled && !entry.isSeparator }
+
+  function activate(entry, submenuOnly) {
+    if (!selectable(entry)) return
+    if (entry.hasChildren) pushSubmenu(entry)
+    else if (!submenuOnly) {
+      entry.triggered()
+      closeMenu()
+    }
+  }
+
+  function reveal() {
+    const row = rows.itemAt(cursorIndex)
+    if (row) scroll.contentY = Math.max(0, Math.min(row.y,
+      Math.max(scroll.contentY, row.y + row.height - scroll.height)))
+  }
+
+  function moveCursor(delta) {
+    const n = entries.length
+    for (let i = 1; i <= n; i++) {
+      const entry = entries[(cursorIndex + delta * i + n) % n]
+      if (selectable(entry)) {
+        selected = entry
+        reveal()
+        return
+      }
+    }
+    selected = null
+  }
+
+  function ensureSelection() {
+    if (cursorIndex < 0 || !selectable(selected)) moveCursor(1)
+    else reveal()
+  }
+
+  onEntriesChanged: Qt.callLater(ensureSelection)
+  onMenuStackChanged: { selected = null; scroll.contentY = 0; Qt.callLater(ensureSelection) }
   onOpenChanged: resetMenuStack()
   onRootMenuChanged: resetMenuStack()
   Component.onCompleted: resetMenuStack()
 
   Item {
     visible: false
-    width: 0
-    height: 0
-
     QsMenuOpener {
       // Keep the DBusMenuHandle referenced for the complete panel lifetime.
       // Releasing it while switching to a child destroys that child's tree.
       id: rootMenuOpener
       menu: panel.open ? panel.rootMenu : null
     }
-
     QsMenuOpener {
       id: submenuOpener
       menu: panel.menuStack.length > 1 ? panel.currentMenu : null
@@ -93,230 +129,114 @@ ShibumiPanel {
   Ui.PanelKeyCatcher {
     id: keyCatcher
     anchors.fill: parent
-    onCloseRequested: panel.closeMenu()
+    onCloseRequested: { if (!panel.popSubmenu()) panel.closeMenu() }
     onTabRequested: direction => panel.ownerWidget.switchPanel(direction)
+    onMoveRequested: (dx, dy) => {
+      if (dy) panel.moveCursor(dy)
+      else if (dx < 0) panel.popSubmenu()
+      else if (dx > 0) panel.activate(panel.entries[panel.cursorIndex], true)
+    }
+    onActivateRequested: panel.activate(panel.entries[panel.cursorIndex], false)
 
-    Column {
+    Item {
       id: menuColumn
-      width: parent.width
-      spacing: Commons.Style.space(1)
+      anchors.fill: parent
+      implicitHeight: scroll.y + Math.min(list.implicitHeight, Commons.Style.space(390))
       onImplicitHeightChanged: {
         if (panel.menuStack.length <= 1)
           panel.rootMenuImplicitHeight = implicitHeight
       }
-
-      Item {
-        width: parent.width
-        height: Commons.Style.space(28)
-
-        Image {
-          id: appIcon
-          anchors.left: parent.left
-          anchors.leftMargin: Commons.Style.space(6)
-          anchors.verticalCenter: parent.verticalCenter
-          visible: String(panel.trayItem ? panel.trayItem.icon || "" : "") !== ""
-          source: panel.trayItem ? String(panel.trayItem.icon || "") : ""
-          sourceSize.width: Commons.Style.space(16)
-          sourceSize.height: Commons.Style.space(16)
-          width: visible ? Commons.Style.space(16) : 0
-          height: Commons.Style.space(16)
-          fillMode: Image.PreserveAspectFit
-          smooth: true
-        }
-
-        Presentation.PanelHeading {
-          anchors.left: appIcon.right
-          anchors.leftMargin: appIcon.visible ? Commons.Style.space(8) : 0
-          anchors.right: panel.shellStyle === "shibumi"
-            ? closeText.left : closeAction.left
-          anchors.rightMargin: Commons.Style.space(8)
-          anchors.verticalCenter: parent.verticalCenter
-          text: panel.appName !== "" ? panel.appName : "App Menu"
-          color: panel.controlForeground
-          font.family: panel.bar ? panel.bar.fontFamily
-            : Commons.Style.font.family
-          elide: Text.ElideRight
-        }
-
-        Text {
-          id: closeText
-          anchors.right: parent.right
-          anchors.rightMargin: Commons.Style.space(6)
-          anchors.verticalCenter: parent.verticalCenter
-          visible: panel.shellStyle === "shibumi"
-          text: "\u2715"
-          color: closeMouse.containsMouse
-            ? panel.controlAccent : panel.controlMuted
-          font.family: panel.bar ? panel.bar.fontFamily
-            : Commons.Style.font.family
-          font.pixelSize: 12
-          renderType: Text.NativeRendering
-          Behavior on color { ColorAnimation { duration: 120 } }
-
-          MouseArea {
-            id: closeMouse
-            anchors.fill: parent
-            anchors.margins: -6
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: panel.closeMenu()
+      Presentation.PanelHead {
+        id: head
+        panel: panel; singleLine: true; title: panel.appName || "App Menu"
+        icon: "apps"
+        leading: panel.trayItem?.icon ? appMark : null
+        Component {
+          id: appMark
+          Item {
+            Image {
+              anchors.verticalCenter: parent.verticalCenter
+              source: String(panel.trayItem?.icon || "")
+              width: 16; height: 16; sourceSize: Qt.size(16, 16); fillMode: Image.PreserveAspectFit
+            }
           }
         }
-
-        IconAction {
-          id: closeAction
-          anchors.right: parent.right
-          anchors.rightMargin: Commons.Style.space(6)
-          anchors.verticalCenter: parent.verticalCenter
-          visible: panel.shellStyle !== "shibumi"
-          icon: "close"
-          tooltip: "Close"
-          onClicked: panel.closeMenu()
-        }
       }
-
+      Rectangle { y: head.height + 6; width: parent.width; height: 1; color: panel.dividerColor }
       Rectangle {
-        width: parent.width
-        height: 1
-        color: panel.dividerColor
-      }
-
-      Rectangle {
+        id: back
         visible: panel.menuStack.length > 1
-        width: parent.width
-        height: visible ? Commons.Style.space(24) : 0
+        y: head.height + 12; width: parent.width; height: visible ? Commons.Style.space(28) : 0
         radius: panel.controlRadius
-        color: backMouse.containsMouse
-          ? panel.controlHoverFillColor : "transparent"
-
-        Text {
-          anchors.left: parent.left
-          anchors.leftMargin: Commons.Style.space(8)
-          anchors.verticalCenter: parent.verticalCenter
-          text: "\u2039  back"
-          color: panel.controlMutedHigh
-          font.family: panel.bar ? panel.bar.fontFamily
-            : Commons.Style.font.family
-          font.pixelSize: Commons.Style.font.bodySmall
-          renderType: Text.NativeRendering
+        color: backMouse.containsMouse ? panel.controlHoverFillColor : "transparent"
+        Presentation.PanelGlyph {
+          width: head.slot; height: parent.height; text: "chevron_left"
+          font.pixelSize: Commons.Style.font.iconLarge; color: panel.controlMutedHigh
         }
-
+        MenuLabel { text: panel.stripMnemonic(panel.currentMenu?.text); color: panel.controlMutedHigh }
+        Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: panel.dividerColor }
         MouseArea {
           id: backMouse
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
+          anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
           onClicked: panel.popSubmenu()
         }
       }
-
-      Rectangle {
-        visible: panel.menuStack.length > 1
-        width: parent.width
-        height: visible ? 1 : 0
-        color: panel.dividerColor
-      }
-
-      Repeater {
-        model: panel.currentMenuChildren
-
-        delegate: Item {
-          id: menuEntry
-          required property var modelData
-
-          width: menuColumn.width
-          height: modelData.isSeparator
-            ? Commons.Style.space(7) : Commons.Style.space(26)
-
-          Rectangle {
-            visible: menuEntry.modelData.isSeparator
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width
-            height: 1
-            color: panel.dividerColor
-          }
-
-          Rectangle {
-            visible: !menuEntry.modelData.isSeparator
-            anchors.fill: parent
-            radius: panel.controlRadius
-            color: entryMouse.containsMouse && menuEntry.modelData.enabled
-              ? panel.controlActiveFillColor : "transparent"
-            Behavior on color { ColorAnimation { duration: 100 } }
-
-            Text {
-              id: checkMark
-              anchors.left: parent.left
-              anchors.leftMargin: Commons.Style.space(6)
-              anchors.verticalCenter: parent.verticalCenter
-              width: Commons.Style.space(12)
-              text: menuEntry.modelData.checkState === Qt.Checked ? "\u2713" : ""
-              color: panel.controlAccent
-              font.family: panel.bar ? panel.bar.fontFamily
-                : Commons.Style.font.family
-              font.pixelSize: Commons.Style.font.bodySmall
-              renderType: Text.NativeRendering
-            }
-
-            Image {
-              id: entryIcon
-              anchors.left: checkMark.right
-              anchors.leftMargin: Commons.Style.space(2)
-              anchors.verticalCenter: parent.verticalCenter
-              visible: String(menuEntry.modelData.icon || "") !== ""
-              source: String(menuEntry.modelData.icon || "")
-              sourceSize.width: Commons.Style.space(14)
-              sourceSize.height: Commons.Style.space(14)
-              width: visible ? Commons.Style.space(14) : 0
-              height: Commons.Style.space(14)
-              fillMode: Image.PreserveAspectFit
-              smooth: true
-            }
-
-            Text {
-              anchors.left: entryIcon.right
-              anchors.leftMargin: Commons.Style.space(6)
-              anchors.right: submenuArrow.left
-              anchors.rightMargin: Commons.Style.space(4)
-              anchors.verticalCenter: parent.verticalCenter
-              text: panel.stripMnemonic(menuEntry.modelData.text)
-              color: menuEntry.modelData.enabled
-                ? panel.controlForeground
-                : Commons.Util.alpha(panel.controlForeground, 0.35)
-              font.family: panel.bar ? panel.bar.fontFamily
-                : Commons.Style.font.family
-              font.pixelSize: Commons.Style.font.bodySmall
-              elide: Text.ElideRight
-              renderType: Text.NativeRendering
-            }
-
-            Text {
-              id: submenuArrow
-              anchors.right: parent.right
-              anchors.rightMargin: Commons.Style.space(8)
-              anchors.verticalCenter: parent.verticalCenter
-              visible: menuEntry.modelData.hasChildren
-              text: "\u203a"
-              color: panel.controlMutedHigh
-              font.family: panel.bar ? panel.bar.fontFamily
-                : Commons.Style.font.family
-              font.pixelSize: Commons.Style.font.heading
-              renderType: Text.NativeRendering
-            }
-
-            MouseArea {
-              id: entryMouse
-              anchors.fill: parent
-              enabled: menuEntry.modelData.enabled
-              hoverEnabled: true
-              cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-              onClicked: {
-                if (menuEntry.modelData.hasChildren) {
-                  panel.pushSubmenu(menuEntry.modelData)
-                } else {
-                  menuEntry.modelData.triggered()
-                  panel.closeMenu()
+      Flickable {
+        id: scroll
+        y: back.y + back.height; width: parent.width; height: Math.max(0, parent.height - y)
+        contentHeight: list.implicitHeight; clip: true
+        interactive: contentHeight > height; boundsBehavior: Flickable.StopAtBounds
+        Column {
+          id: list
+          width: scroll.width
+          Repeater {
+            id: rows
+            model: panel.currentMenuChildren
+            delegate: Rectangle {
+              id: menuEntry
+              required property var modelData
+              required property int index
+              readonly property bool separator: modelData.isSeparator
+              readonly property bool checked: !separator && modelData.checkState === Qt.Checked
+              width: list.width
+              height: Commons.Style.space(separator ? 7 : 26)
+              radius: panel.controlRadius
+              enabled: !!panel.selectable(modelData)
+              onEnabledChanged: Qt.callLater(panel.ensureSelection)
+              color: enabled && panel.cursorIndex === index ? panel.controlActiveFillColor : "transparent"
+              Rectangle {
+                visible: menuEntry.separator; anchors.verticalCenter: parent.verticalCenter
+                width: parent.width; height: 1; color: panel.dividerColor
+              }
+              Image {
+                visible: !menuEntry.separator
+                anchors.verticalCenter: parent.verticalCenter
+                source: String(menuEntry.modelData.icon || "")
+                x: menuEntry.checked ? head.textX - width - 2 : 0
+                width: menuEntry.checked ? 12 : 14; height: width
+                sourceSize: Qt.size(14, 14); fillMode: Image.PreserveAspectFit
+              }
+              Loader {
+                active: menuEntry.checked
+                width: head.slot; height: parent.height
+                sourceComponent: Presentation.PanelGlyph { text: "check"; color: panel.controlAccent }
+              }
+              MenuLabel {
+                visible: !menuEntry.separator; text: panel.stripMnemonic(menuEntry.modelData.text)
+                color: menuEntry.enabled ? panel.controlForeground : Commons.Util.alpha(panel.controlForeground, 0.35)
+              }
+              Loader {
+                active: !menuEntry.separator && menuEntry.modelData.hasChildren
+                anchors.right: parent.right; width: head.slot; height: parent.height
+                sourceComponent: Presentation.PanelGlyph {
+                  text: "chevron_right"; inkAlignment: Text.AlignRight; color: panel.controlMutedHigh
+                  font.pixelSize: Commons.Style.font.iconLarge
                 }
+              }
+              MouseArea {
+                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onPositionChanged: panel.selected = menuEntry.modelData
+                onClicked: panel.activate(menuEntry.modelData, false)
               }
             }
           }
@@ -325,37 +245,10 @@ ShibumiPanel {
     }
   }
 
-  component IconAction: Ui.CursorSurface {
-    id: action
-    property string icon: ""
-    property string tooltip: ""
-    signal clicked()
-    implicitWidth: Commons.Style.space(28)
-    implicitHeight: Commons.Style.space(28)
-    radius: panel.controlRadius
-    foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-    accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
-
-    Presentation.IconText {
-      anchors.centerIn: parent
-      text: action.icon
-      color: action.foreground
-      font.pixelSize: Commons.Style.font.body
-    }
-
-    MouseArea {
-      id: actionMouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onContainsMouseChanged: action.hasCursor = containsMouse
-      onClicked: action.clicked()
-    }
-
-    Presentation.ShibumiPanelToolTip {
-      panel: panel
-      visible: action.tooltip !== "" && actionMouse.containsMouse
-      text: action.tooltip
-    }
+  component MenuLabel: Text {
+    x: head.textX; width: Math.max(0, parent.width - x - head.slot)
+    anchors.verticalCenter: parent.verticalCenter
+    font.family: panel.family; font.pixelSize: Commons.Style.font.bodySmall
+    textFormat: Text.PlainText; maximumLineCount: 1; elide: Text.ElideRight
   }
 }

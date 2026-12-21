@@ -9,6 +9,7 @@ Item {
   property alias iconFamily: glyph.font.family
   property alias title: heading.text
   property alias status: detail.text
+  property bool singleLine: false
   property string value: ""
   default property alias actions: trailing.data
   // Rows span the same content width: leading slot, text column, trailing edge.
@@ -47,7 +48,8 @@ Item {
     Text {
       id: detail
       leftPadding: head.bearing
-      width: parent.width; height: Commons.Style.space(14)
+      visible: !head.singleLine
+      width: parent.width; height: visible ? Commons.Style.space(14) : 0
       font.family: heading.font.family; font.pixelSize: Commons.Style.font.caption
       color: head.panel.controlMutedHigh
       textFormat: Text.PlainText; maximumLineCount: 1; elide: Text.ElideRight
