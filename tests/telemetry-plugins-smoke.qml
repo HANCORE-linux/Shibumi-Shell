@@ -199,7 +199,7 @@ ShellRoot {
   }
 
   // Keep real panels alive while closed, without acquiring telemetry.
-  Item { id: waterOwner; property bool opened: false; property bool gpuActivitySeen: true
+  Item { id: waterOwner; property bool opened: false
     property int temperatureC: 62; property string sourceLabel: "CPU"; property string temperatureUnit: "metric"; property string selectedSource: "cpu"
     function temperatureText(value) { return value + "°C" }
   }
@@ -279,32 +279,32 @@ ShellRoot {
 
       if (root.gpuSelectionPhase === 0) {
         if (gpu.availableGpus.length !== 2
-            || gpu.selectedDeviceId !== "pci:0000:03:00.0"
-            || gpu.selectedGpu.utilization !== 17
-            || !gpu.setGpuDevice("pci:0000:04:00.0")
+            || gpu.selectedDeviceId !== "pci:0000:04:00.0"
+            || gpu.selectedGpu.utilization !== 73
+            || !gpu.setGpuDevice("pci:0000:03:00.0")
             || fakeState.lastGroup !== "G:hancore.shibumi.gpu"
             || fakeState.lastKey !== "device"
-            || fakeState.lastValue !== "pci:0000:04:00.0")
+            || fakeState.lastValue !== "pci:0000:03:00.0")
           return root.fail("automatic GPU source or persistence")
         gpu.settings = ({
-          displayMode: "icon", device: "pci:0000:04:00.0"
+          displayMode: "icon", device: "pci:0000:03:00.0"
         })
         root.gpuSelectionPhase = 1
         return
       }
       if (root.gpuSelectionPhase === 1) {
-        if (gpu.selectedDeviceId !== "pci:0000:04:00.0"
-            || gpu.selectedGpu.name !== "AMD Radeon RX 7900 XTX"
-            || gpu.selectedGpu.utilization !== 73
+        if (gpu.selectedDeviceId !== "pci:0000:03:00.0"
+            || gpu.selectedGpu.name !== "AMD Ryzen 9 7950X Integrated Graphics"
+            || gpu.selectedGpu.utilization !== 17
             || gpu.configuredDeviceMissing)
-          return root.fail("dedicated GPU source selection")
+          return root.fail("integrated GPU source selection")
         gpu.settings = ({ displayMode: "icon", device: "pci:missing" })
         root.gpuSelectionPhase = 2
         return
       }
       if (root.gpuSelectionPhase === 2) {
         if (!gpu.configuredDeviceMissing
-            || gpu.selectedDeviceId !== "pci:0000:03:00.0")
+            || gpu.selectedDeviceId !== "pci:0000:04:00.0")
           return root.fail("missing GPU automatic fallback")
         if (gpu.setGpuDevice("pci:missing"))
           return root.fail("unavailable GPU source accepted")

@@ -178,7 +178,7 @@ ShellRoot {
         cpu.gpu.parse("sysfs||61|0|0\nstatus|ok")
         root.check(cpu.gpu.available && !cpuPanel.gpuUsageView.visible, "GPU without reported utilization stayed visible")
         cpu.gpu.parse("sysfs|0|61|0|0\nstatus|ok")
-        root.check(!cpuPanel.gpuUsageView.visible, "zero-utilization GPU stayed visible")
+        root.check(cpuPanel.gpuUsageView.visible && cpuPanel.gpuUsageView.percent === 0, "idle GPU ring missing before activity")
         cpu.gpu.parse("sysfs|42|61|0|0\nstatus|ok")
         root.check(cpuPanel.gpuUsageView.visible && cpuPanel.gpuUsageView.percent === 42, "GPU utilization did not restore its row")
         cpu.gpu.parse("device|pci:0000:03:00.0|sysfs|-1|-1|-1|8192|Intel GPU|xe||card2\nstatus|ok")
@@ -188,7 +188,7 @@ ShellRoot {
         cpu.gpu.parse("sysfs|0|61|0|0\nstatus|ok")
         root.check(cpuPanel.gpuUsageView.visible && cpuPanel.gpuUsageView.percent === 0, "observed GPU row disappeared at idle")
         items[0].close(); items[0].open(); root.panels[0] = items[0].panelItem
-        root.check(root.panels[0] && root.panels[0].gpuUsageView.visible, "GPU activity latch lost on panel reopen")
+        root.check(root.panels[0] && root.panels[0].gpuUsageView.visible, "idle GPU missing on panel reopen")
         telemetry.system.parseLoad("invalid"); root.check(telemetry.system.loadAverage.length === 0, "invalid load accepted")
         root.firstGpu = cpu.gpu
         items[0].bar = replacementBar
@@ -212,7 +212,7 @@ ShellRoot {
       } else if (root.phase === 5) {
         if (!cpu.ready || !telemetry.ready || !storage.ready) return
         root.samePanels()
-        root.check(!root.panels[0].gpuUsageView.visible, "GPU activity latch leaked to replacement owner")
+        root.check(!root.panels[0].gpuUsageView.visible, "GPU visible before replacement owner's first sample")
         root.check(cpu.gpu !== root.firstGpu && cpu.gpu.consumers === 3
           && root.panels[0].gpuTelemetry === cpu.gpu
           && root.panels[0].acquiredGpuTelemetry === cpu.gpu && telemetry.system.cpuPanelConsumers === 1

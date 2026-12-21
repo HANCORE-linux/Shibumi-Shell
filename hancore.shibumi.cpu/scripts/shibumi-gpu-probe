@@ -82,9 +82,11 @@ probe_nvidia() {
 
   local nvidia_bin output summary slot name version util temp used total id
   nvidia_bin=$(command -v nvidia-smi 2>/dev/null) || return 0
-  output=$("$nvidia_bin" \
-    --query-gpu=pci.bus_id,name,driver_version,utilization.gpu,temperature.gpu,memory.used,memory.total \
-    --format=csv,noheader,nounits -i "$1" 2>/dev/null) || return 0
+  local query=("$nvidia_bin"
+    '--query-gpu=pci.bus_id,name,driver_version,utilization.gpu,temperature.gpu,memory.used,memory.total'
+    '--format=csv,noheader,nounits')
+  # Prefer a single slot to avoid polling sleeping peers. Some drivers reject -i.
+  output=$("${query[@]}" -i "$1" 2>/dev/null) || output=$("${query[@]}" 2>/dev/null) || return 0
 
   while IFS= read -r summary; do
     # Anchor the five trailing fields; names can contain commas.

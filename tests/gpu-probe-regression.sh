@@ -47,6 +47,10 @@ if grep -Eq '^(proc|counter)\|' <<<"$nvidia_output"; then
   fail "NVIDIA probe still emits process details"
 fi
 
+retry=$(env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$nvidia_sys" SHIBUMI_TEST_REJECT_SHORT=1 \
+  SHIBUMI_TEST_QUERY_LOG="$fixture_root/retry" "$helper")
+[[ $retry == "$nvidia_output" && $(grep -c ' -i ' "$fixture_root/retry") == 2 ]] \
+  || fail 'rejected NVIDIA slot query lost or mixed up devices'
 rm "$second/driver/0000:02:00.0"
 decimal_output=$(env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$nvidia_sys" \
   SHIBUMI_TEST_NVIDIA_DECIMAL=1 "$helper")

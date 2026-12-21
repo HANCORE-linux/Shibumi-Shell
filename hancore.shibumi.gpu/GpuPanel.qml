@@ -281,9 +281,8 @@ ShibumiPanel {
           id: automaticChoice
           sourceId: "auto"
           label: "Automatic"
-          detail: panel.devices.length > 0
-            ? String(panel.devices[0].name || "First available GPU")
-            : "First available GPU"
+          detail: panel.gpuTelemetry && panel.gpuTelemetry.defaultDevice
+            ? panel.gpuTelemetry.defaultDevice.name : "First available GPU"
           metric: "AUTO"
           cursorIndex: 0
           selected: panel.ownerWidget

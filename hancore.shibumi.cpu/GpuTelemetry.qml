@@ -21,7 +21,8 @@ Scope {
   property bool probeFailed: false
   readonly property bool available: backend !== ""
   readonly property int deviceCount: Array.isArray(devices) ? devices.length : 0
-  readonly property var defaultDevice: deviceCount > 0 ? devices[0] : null
+  readonly property var defaultDevice: deviceCount > 0 ? devices.reduce(
+    (best, card) => card.memoryTotalMiB > best.memoryTotalMiB ? card : best) : null
   readonly property int intervalMs: 1500
   readonly property int probeTimeoutSeconds: 2
 
@@ -73,7 +74,7 @@ Scope {
 
   function publishDevices(rows) {
     devices = rows
-    applySummary(rows.length > 0 ? rows[0] : null)
+    applySummary(defaultDevice)
   }
 
   function parse(output) {

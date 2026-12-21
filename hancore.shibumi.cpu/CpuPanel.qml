@@ -129,7 +129,7 @@ ShibumiPanel {
             id: gpuUsage
             anchors.fill: parent
             visible: panel.gpuTelemetry && panel.gpuTelemetry.available
-              && panel.gpuTelemetry.utilization >= 0 && panel.ownerWidget.gpuActivitySeen === true
+              && panel.gpuTelemetry.utilization >= 0
             percent: panel.gpuTelemetry ? panel.gpuTelemetry.utilization : 0
             readonly property color panelBackground: panel.surfaceOverrideEnabled ? panel.surfaceColorOverride
               : panel.shibumiTokens ? panel.shibumiTokens.panelBackground : Commons.Color.popups.background

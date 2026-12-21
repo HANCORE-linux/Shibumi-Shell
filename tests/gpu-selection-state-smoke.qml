@@ -138,9 +138,10 @@ ShellRoot {
 
       if (!root.fixtureParsed) {
         cpuService.gpu.parse([
-          "device|pci:0000:03:00.0|sysfs|17|49|0|0|"
+          // With neither total known, Automatic keeps the first device.
+          "device|pci:0000:03:00.0|sysfs|17|49|-1|-1|"
             + "AMD Ryzen 9 7950X Integrated Graphics|amdgpu|6.14.2|card0",
-          "device|pci:0000:04:00.0|sysfs|73|61|4096|16384|"
+          "device|pci:0000:04:00.0|sysfs|73|61|-1|-1|"
             + "AMD Radeon RX 7900 XTX|amdgpu|6.14.2|card1",
           "status|ok"
         ].join("\n"))

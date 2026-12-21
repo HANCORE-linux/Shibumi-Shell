@@ -28,8 +28,7 @@ Ui.Panel {
     setting("device", "auto"))
   readonly property var availableGpus: gpu && Array.isArray(gpu.devices)
     ? gpu.devices : []
-  readonly property var automaticGpu: availableGpus.length > 0
-    ? availableGpus[0] : gpu && gpu.available ? gpu : null
+  readonly property var automaticGpu: gpu ? gpu.defaultDevice : null
   readonly property var configuredGpu: configuredDeviceId === "auto"
     ? automaticGpu : gpuForDevice(configuredDeviceId)
   readonly property var selectedGpu: configuredGpu || automaticGpu

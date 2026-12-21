@@ -119,9 +119,8 @@ ShellRoot {
       ].join("\n"))
       const dedicatedGpu = cpu.gpu.deviceForId("pci:0000:04:00.0")
       root.check(cpu.gpu.deviceCount === 2
-        && cpu.gpu.defaultDevice.name
-          === "AMD Ryzen 9 7950X Integrated Graphics"
-        && cpu.gpu.utilization === 17
+        && cpu.gpu.defaultDevice === dedicatedGpu
+        && cpu.gpu.utilization === 73
         && dedicatedGpu !== null
         && dedicatedGpu.name === "AMD Radeon RX 7900 XTX"
         && dedicatedGpu.utilization === 73
