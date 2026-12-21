@@ -1277,8 +1277,11 @@ rg -Fq 'objectName: "networkQrAction:" + panel.entryKey(panel.shareable)' \
 rg -Fq 'label: "QR Code"' \
   "$repo_root/hancore.shibumi.network/NetworkPanel.qml" \
   || fail "native head does not label its QR action"
-rg -Fq 'Accessible.onPressAction: button.activate()' \
+rg -Fq 'component PanelButton: Presentation.PanelAction' \
   "$repo_root/hancore.shibumi.network/NetworkPanel.qml" \
+  || fail "native panel buttons do not inherit the shared action"
+rg -Fq 'Accessible.onPressAction: activate()' \
+  "$repo_root/hancore.shibumi.state/lib/presentation/PanelAction.qml" \
   || fail "native panel actions have no assistive press route"
 rg -Fq 'onTextKey: function(text) { panel.handleTextKey(text) }' \
   "$repo_root/hancore.shibumi.network/NetworkPanel.qml" \
