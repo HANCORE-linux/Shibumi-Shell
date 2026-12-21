@@ -1175,9 +1175,9 @@ rg -Fq 'function qrShareEligible(' "$native_model" \
   || fail "secured QR action lacks persisted-profile eligibility"
 rg -Fq 'adapter.savedProfileCatalogAvailable !== true' "$service" \
   || fail "secured QR secret dispatch accepts an incomplete profile catalog"
-rg -Fq 'onClicked: panel.activateQrButton(networkRow.modelData)' \
+rg -Fq 'onClicked: panel.activateQrButton(panel.shareable)' \
   "$repo_root/hancore.shibumi.network/NetworkPanel.qml" \
-  || fail "adjacent QR button bypasses explicit gesture activation"
+  || fail "head QR button bypasses explicit gesture activation"
 if rg -q 'nmcli|omarchy|subprocess|shell=True|/bin/(sh|bash)' \
     "$qr_secret_helper"; then
   fail "Wi-Fi QR secret helper crosses its exact D-Bus boundary"
@@ -1271,12 +1271,12 @@ rg -Fq 'endTrafficConsumer(root)' "$widget" \
   || fail "Ethernet bar does not release demand-driven telemetry"
 rg -Fq 'id: trafficRetry' "$widget" \
   || fail "Ethernet telemetry has no transient authority retry"
-rg -Fq 'objectName: "networkQrAction:" + networkRow.key' \
+rg -Fq 'objectName: "networkQrAction:" + panel.entryKey(panel.shareable)' \
   "$repo_root/hancore.shibumi.network/NetworkPanel.qml" \
-  || fail "native connected row has no adjacent Shibumi QR action"
+  || fail "native head has no connected-network QR action"
 rg -Fq 'label: "QR Code"' \
   "$repo_root/hancore.shibumi.network/NetworkPanel.qml" \
-  || fail "native connected row does not label its adjacent QR action"
+  || fail "native head does not label its QR action"
 rg -Fq 'Accessible.onPressAction: button.activate()' \
   "$repo_root/hancore.shibumi.network/NetworkPanel.qml" \
   || fail "native panel actions have no assistive press route"

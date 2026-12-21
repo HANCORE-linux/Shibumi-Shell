@@ -207,12 +207,16 @@ ShellRoot {
     function formatSpeed(value) { return String(value) }
   }
 
-  Network.NetworkPanel {
-    id: panel
-    anchorItem: owner
-    bar: fakeBar
-    ownerWidget: owner
-    networkService: service
+  Window {
+    visible: true
+    width: 420; height: 720
+    Network.NetworkPanel {
+      id: panel
+      anchorItem: owner
+      bar: fakeBar
+      ownerWidget: owner
+      networkService: service
+    }
   }
 
   Timer {
@@ -222,7 +226,6 @@ ShellRoot {
     onTriggered: {
       if (root.phase === 2) {
         const secure = service.networks[0]
-        panel.expandedKey = secure.entryKey
         const qr = root.findNamed(panel,
           "networkQrAction:" + secure.entryKey)
         const keyCatcher = root.findNamed(
@@ -244,6 +247,37 @@ ShellRoot {
             || !service.qrOwner.commitSavedSecret(service.qrRequestToken)
             || !qrCanvas.visible)
           return root.fail("explicit QR secret did not commit after clean result")
+        service.qrOwner.close()
+        const rows = []
+        for (let i = 0; i < 30; ++i)
+          rows.push(Object.assign({}, secure, { entryKey: "protected:" + i,
+            connected: false, canConnectWithPsk: true, canShare: false }))
+        service.networks = rows
+        root.phase = 3
+        return
+      }
+      if (root.phase === 3) {
+        const row = root.findNamed(panel, "networkPrimaryAction:protected:29").parent
+        service.busy = true
+        service.actionSsid = "Other"
+        if (row.actionRunning) return root.fail("unrelated profile displayed progress")
+        service.actionSsid = service.networks[29].ssid
+        if (!row.actionRunning) return root.fail("pending network lost progress")
+        service.busy = false
+        if (row.actionRunning) return root.fail("completed action retained progress")
+        panel.cursorIndex = 28
+        panel.moveCursor(1)
+        panel.activateCursor()
+        root.phase = 4
+        return
+      }
+      if (root.phase === 4) {
+        const field = panel.credentialEditor
+        let viewport = field
+        while (viewport && viewport.contentY === undefined) viewport = viewport.parent
+        if (!viewport || panel.passwordKey !== "protected:29"
+            || field.mapToItem(viewport, 0, field.height).y > viewport.height + 1)
+          return root.fail("last network editor opened below the list viewport")
         console.log("network native panel smoke passed")
         Qt.exit(0)
         return
@@ -254,18 +288,9 @@ ShellRoot {
           "networkPrimaryAction:" + connected.entryKey)
         const qr = root.findNamed(panel,
           "networkQrAction:" + connected.entryKey)
-        if (!primary || !qr || qr.parent !== primary.parent
-            || primary.parent.children.indexOf(primary)
-              >= primary.parent.children.indexOf(qr)
+        if (!primary || !qr || qr.parent === primary.parent
             || qr.visible !== true || qr.label !== "QR Code")
-          return root.fail("QR Code was not placed beside Disconnect"
-            + " primary=" + !!primary + " qr=" + !!qr
-            + " sibling=" + !!(primary && qr && qr.parent === primary.parent)
-            + " ordered=" + !!(primary && qr
-              && primary.parent.children.indexOf(primary)
-                < primary.parent.children.indexOf(qr))
-            + " visible=" + !!(qr && qr.visible)
-            + " label=" + (qr ? qr.label : "missing"))
+          return root.fail("QR Code must be available independently of the connected row")
         const keyCatcher = root.findNamed(
           panel, "shibumiNetworkPanelKeyCatcher")
         if (!qr.activeFocusOnTab || !keyCatcher
@@ -371,7 +396,6 @@ ShellRoot {
         return root.fail("exact saved profile confirmation was not routed")
       panel.savedOnly = false
       root.connectedForLayout = available[0]
-      panel.toggleExpanded(root.connectedForLayout)
       root.phase = 1
     }
   }
