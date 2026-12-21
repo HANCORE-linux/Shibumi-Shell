@@ -15,6 +15,11 @@ ShibumiPanel {
   readonly property var provider: aiService ? aiService.selectedProvider : null
   readonly property string providerId: provider?.providerId ?? ""
   readonly property string family: bar ? bar.fontFamily : Commons.Style.font.family
+  readonly property bool canManage: !!aiService?.accountCommands && aiService.supportsAccounts(provider)
+  property bool managing: false
+  onProviderIdChanged: managing = false
+  onCanManageChanged: if (!canManage) managing = false
+  onManagingChanged: if (!managing) keyCatcher.forceActiveFocus()
   readonly property int renderedProviderCount: providerTabs.count
   readonly property var limitWindows: aiService ? aiService.limitWindows(provider) : []
   readonly property var headline: aiService ? aiService.bindingWindow(provider) : null
@@ -49,7 +54,7 @@ ShibumiPanel {
   onOpenChanged: if (open) {
     nowMs = Date.now()
     if (aiService && typeof aiService.panelOpened === "function") aiService.panelOpened()
-  }
+  } else managing = false
   property Timer presentationClock: Timer {
     id: panelClock
     interval: 30000; repeat: true; running: panel.open
@@ -88,7 +93,7 @@ ShibumiPanel {
   open: ownerWidget.opened
   focusTarget: keyCatcher
   contentWidth: fittedContentWidth(Commons.Style.space(380))
-  contentHeight: fittedContentHeight(contentColumn.implicitHeight,
+  contentHeight: fittedContentHeight(accountPage.item?.desiredHeight ?? contentColumn.implicitHeight,
     Commons.Style.space(640))
 
   function moveProvider(direction) {
@@ -154,15 +159,25 @@ ShibumiPanel {
   Ui.PanelKeyCatcher {
     id: keyCatcher
     anchors.fill: parent
-    onCloseRequested: panel.ownerWidget.close()
+    onCloseRequested: {
+      if (panel.managing) panel.managing = false
+      else panel.ownerWidget.close()
+    }
     onTabRequested: function(direction) { panel.ownerWidget.switchPanel(direction) }
-    onMoveRequested: function(dx, _dy) { if (dx !== 0) panel.moveProvider(dx) }
+    onMoveRequested: function(dx, _dy) { if (dx !== 0 && !panel.managing) panel.moveProvider(dx) }
     onTextKey: function(text) {
       if (text.toLowerCase() === "r" && panel.aiService) panel.aiService.refreshAll(true)
     }
 
+    Loader {
+      id: accountPage
+      active: panel.managing
+      anchors.fill: parent
+      sourceComponent: AccountsPage { panel: panel; onBack: panel.managing = false }
+    }
     Flickable {
       id: scroller
+      visible: !panel.managing
       anchors.fill: parent
       contentWidth: width
       contentHeight: contentColumn.implicitHeight
@@ -381,7 +396,8 @@ ShibumiPanel {
           DetailRow { label: "OTHER ACCOUNTS"; value: ""; textSize: Commons.Style.font.caption }
           Repeater {
             id: accountRepeater
-            model: panel.provider ? panel.provider.otherAccounts || [] : []
+            // Preserve the read-only view on hosts without account commands.
+            model: panel.canManage ? [] : (panel.provider?.accounts ?? []).slice(0, 16).filter(a => !a.active)
             Column {
               id: accountRow
               required property var modelData
@@ -481,6 +497,48 @@ ShibumiPanel {
             required property var modelData
             width: contentColumn.width
             entry: modelData
+          }
+        }
+        Rectangle { visible: panel.canManage; width: parent.width; height: 1; color: panel.dividerColor }
+        Item {
+          id: footer
+          visible: panel.canManage
+          width: parent.width; height: Commons.Style.space(24)
+          activeFocusOnTab: true
+          Accessible.role: Accessible.Button; Accessible.name: "Accounts"
+          Accessible.onPressAction: panel.managing = true
+          Keys.onSpacePressed: panel.managing = true
+          Keys.onReturnPressed: panel.managing = true
+          Keys.onEnterPressed: panel.managing = true
+          Presentation.PanelGlyph {
+            width: head.slot; height: parent.height; text: "person"
+            color: panel.controlForeground
+          }
+          Text {
+            id: accountsLabel
+            x: head.textX; leftPadding: head.bearing; height: parent.height; verticalAlignment: Text.AlignVCenter
+            text: "Accounts"; font.family: panel.family; font.pixelSize: Commons.Style.font.bodySmall
+            color: footerMouse.containsMouse || footer.activeFocus ? panel.controlAccent : panel.controlForeground
+          }
+          Text {
+            anchors.left: accountsLabel.right; anchors.leftMargin: head.gutter; anchors.right: arrow.left
+            height: parent.height; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignRight
+            text: {
+              const rows = panel.provider?.accounts ?? [], active = rows.find(a => a.active)
+              return !active ? "Add account" : active.label + (rows.length > 1 ? " · " + (rows.length - 1) + " more" : "")
+            }
+            textFormat: Text.PlainText; elide: Text.ElideRight
+            font.family: panel.family; font.pixelSize: Commons.Style.font.caption; color: panel.controlMutedHigh
+          }
+          Presentation.PanelGlyph {
+            id: arrow
+            anchors.right: parent.right; width: head.slot; height: parent.height
+            text: "chevron_right"; inkAlignment: Text.AlignRight; color: panel.controlMutedHigh
+          }
+          MouseArea {
+            id: footerMouse
+            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+            onClicked: panel.managing = true
           }
         }
       }

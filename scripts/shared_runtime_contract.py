@@ -74,6 +74,7 @@ PRESENTATION_MODULE_FILES = frozenset({
     "ShibumiPillToolTip.qml",
 })
 PRESENTATION_IMPORTERS = frozenset({
+    "hancore.shibumi.ai/AccountsPage.qml",
     "hancore.shibumi.ai/AiUsagePanel.qml",
     "hancore.shibumi.ai/BarWidget.qml",
     "hancore.shibumi.audio/AudioPanel.qml",

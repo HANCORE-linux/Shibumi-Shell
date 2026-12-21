@@ -96,11 +96,14 @@ ShellRoot {
   }
 
   function otherAccountsContract() {
+    // Legacy hosts retain the read-only rows regardless of the runner's PATH.
+    agentsService.accountChecked = true
+    agentsService.accountCommands = false
     const saved = agentsService.agentRecords.claude, raw = JSON.parse(codexStatusRecord(true, true))
     raw.id = "claude"; raw.name = "Claude Code"; raw.tierLabel = "Team"
     const windows = values => values.map((percent, i) => ({label: i ? "Weekly" : "Session (5-hour)", percent: percent, resetsAt: ""}))
     raw.limits = windows([0.23, 0.61])
-    const active = {active: true, label: "Work", plan: "Team", limits: raw.limits}
+    const active = {id: "work", active: true, label: "Work", plan: "Team", limits: raw.limits}
     const other = {active: false, label: "Personal", plan: "Pro", limits: windows([0, 0.92]), email: "private@example.test", id: "secret-id", usageStatusText: "secret-status"}
     let stage = 0, baseline = ""
     function next() {
@@ -114,7 +117,9 @@ ShellRoot {
         const texts = nodes.filter(n => "text" in n).map(n => String(n.text))
         const geometry = JSON.stringify(rows.slice(0, 2).map(n => [n.width, n.height, n.mapToItem(emptyAgentsPanel, 0, 0).y]))
         if (!stage) baseline = geometry
-        console.log("464_ACCOUNTS", JSON.stringify({stage: stage, model: p.otherAccounts, names: names.length, rows: rows.length, compact: compact.length, geometry: geometry}))
+        console.log("464_ACCOUNTS", JSON.stringify({stage: stage, accounts: p.accounts.length, names: names.length, rows: rows.length, compact: compact.length, geometry: geometry}))
+        if (stage >= 2 && (p.accounts[0].id !== "work" || !p.accounts[0].active
+            || p.accounts[1].id !== "secret-id" || p.accounts[1].active)) return root.fail("missing account targets")
         if (geometry !== baseline || names.length !== (stage < 2 ? 0 : stage - 1) || rows.length !== [2, 2, 4, 5][stage]
             || texts.some(t => /private@|secret-id|secret-status/.test(t)) || p.tierLabel !== "Team"
             || agentsService.limitWindows(p).map(w => w.percent).join() !== "23,61"
@@ -125,11 +130,11 @@ ShellRoot {
         if (++stage < 4) return next()
         raw.accounts = Array.from({length: 20}, () => Object.assign({}, other, {label: "x".repeat(600), plan: "y".repeat(600), limits: windows(Array(16).fill(0))}))
         agentsService.applyAgentRecord("claude", JSON.stringify(raw))
-        const bounded = agentsService.providerFor("claude").otherAccounts
-        if (bounded.length !== 16 || !bounded.every(a => a.label.length === 512 && a.plan.length === 512 && a.limits.length === 6 && !a.email && !a.id)) return root.fail("account bounds")
+        const bounded = agentsService.providerFor("claude").accounts
+        if (bounded.length !== 20 || !bounded.every(a => a.label.length === 512 && a.plan.length === 512 && a.limits.length === 6 && !a.email && !a.usageStatusText)) return root.fail("account bounds")
         raw.accounts = [Object.assign({}, other, {limits: windows([2])}), Object.assign({}, other, {limits: windows(Array(17).fill(0))}), null]
         agentsService.applyAgentRecord("claude", JSON.stringify(raw))
-        if (agentsService.providerFor("claude").otherAccounts.length) return root.fail("invalid account limits")
+        if (agentsService.providerFor("claude").accounts.length) return root.fail("invalid account limits")
         agentsService.agentRecords.claude = saved; agentsService.providerRevision++; genericProbe.start()
       }) })
     }
