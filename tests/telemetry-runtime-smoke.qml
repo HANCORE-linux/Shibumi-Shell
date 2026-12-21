@@ -192,7 +192,11 @@ ShellRoot {
         root.firstGpu = cpu.gpu
         items[0].bar = replacementBar
         cpu.shell = null; telemetry.shell = null; storage.shell = null
-        root.phase++
+        // A queued timer tick can precede the owners' Qt.callLater unloads.
+        root.phase = -1
+        Qt.callLater(() => root.phase = 4)
+      } else if (root.phase === -1) {
+        return
       } else if (root.phase === 4) {
         root.samePanels()
         root.check(root.panels[0].gpuUsageView && !root.panels[0].gpuUsageView.visible

@@ -226,7 +226,8 @@ ShibumiPanel {
     readonly property int percent: panel.usage(drive)
     readonly property bool selected: panel.ownerWidget.selectedSource === source && percent >= 0
     readonly property bool hovered: drivePointer.containsMouse
-    width: parent.width; implicitHeight: Commons.Style.space(56)
+    readonly property bool mounted: drive?.mountedVolumes !== 0
+    width: parent.width; implicitHeight: Commons.Style.space(mounted ? 56 : 43)
     radius: panel.controlRadius
     color: selected ? panel.controlActiveFillColor
       : hovered ? panel.controlHoverFillColor : panel.controlFillColor
@@ -292,6 +293,7 @@ ShibumiPanel {
       }
     }
     Rectangle {
+      visible: row.mounted
       x: head.gutter; width: parent.width - 2 * x
       anchors.bottom: parent.bottom; anchors.bottomMargin: Commons.Style.space(7)
       height: Commons.Style.space(5); radius: height / 2
