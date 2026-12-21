@@ -451,8 +451,7 @@ done
 
 for header_action_owner in \
   hancore.shibumi.control-center/ControlCenterPanel.qml \
-  hancore.shibumi.media/MediaPanel.qml \
-  hancore.shibumi.workspaces/WorkspacePanelContent.qml; do
+  hancore.shibumi.media/MediaPanel.qml; do
   rg -q 'component IconAction: Ui\.CursorSurface' "$header_action_owner" \
     || fail "$header_action_owner bypasses NetworkPanel header chrome"
   rg -q 'implicitWidth: Commons\.Style\.space\(28\)' "$header_action_owner" \
@@ -471,6 +470,7 @@ done
 
 for panel in hancore.shibumi.cpu/CpuPanel.qml hancore.shibumi.memory/MemoryPanel.qml \
   hancore.shibumi.status/TrayDrawerPanel.qml hancore.shibumi.status/TrayAppMenuPanel.qml \
+  hancore.shibumi.workspaces/WorkspacePanelContent.qml \
   hancore.shibumi.update-center/UpdateCenterPanel.qml hancore.shibumi.ai/AiUsagePanel.qml; do
   rg -Fq 'Presentation.PanelHead {' "$panel" \
     || fail "$panel does not use the shared panel head"
@@ -482,14 +482,6 @@ for refresh_action_owner in \
   hancore.shibumi.network/NetworkPanel.qml; do
   rg -q 'icon: .*"refresh"|\? "sync" : "refresh"' "$refresh_action_owner" \
     || fail "$refresh_action_owner lost the shared refresh/rescan icon contract"
-done
-
-for workspace_heading_contract in \
-  'font.pixelSize: 13' \
-  'font.letterSpacing: 2'; do
-  rg -Fq "$workspace_heading_contract" \
-    hancore.shibumi.workspaces/WorkspacePanelContent.qml \
-    || fail "workspace heading drifted from V1: $workspace_heading_contract"
 done
 
 [[ $(rg -Fc 'Presentation.PanelSwitch {' hancore.shibumi.update-center/UpdateCenterPanel.qml) -eq 2 ]] \

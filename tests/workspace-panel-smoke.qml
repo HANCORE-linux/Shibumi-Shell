@@ -61,6 +61,8 @@ ShellRoot {
     property string shellStyle: "shibumi"
     property real controlRadius: 10
     property real controlBorderWidth: 1
+    property color controlForeground: fakeBar.foreground
+    property color dividerColor: controlBorderColor
     property color controlFillColor: "#181818"
     property color controlHoverFillColor: "#223344"
     property color controlActiveFillColor: "#284866"
@@ -99,8 +101,15 @@ ShellRoot {
           || !controller.activateCursor() || workspaceState.focusCount !== 1
           || owner.opened)
         return root.fail("panel keyboard action contract")
-      console.log("workspace panel smoke passed")
-      Qt.quit()
+      workspaceState.entries = []
+      Qt.callLater(function() {
+        const empty = panel.focusTarget.children.find(child => child.text === "No workspaces")
+        if (panel.renderedRowCount || !empty || !empty.visible || empty.height <= 0
+            || empty.y + empty.height > panel.height)
+          return root.fail("missing or collapsed empty workspace message")
+        console.log("workspace panel smoke passed")
+        Qt.quit()
+      })
     }
   }
 }
