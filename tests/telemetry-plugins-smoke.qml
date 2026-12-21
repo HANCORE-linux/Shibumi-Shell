@@ -242,7 +242,8 @@ ShellRoot {
       const batteryRing = rings(batteryWaterPanel)[0]
       if (batteryRing.plasmaAnimating !== open) return root.fail("plasma escaped panel-open guard")
       ringPower.charging = false
-      if (batteryRing.animating !== open || batteryRing.plasmaAnimating) return root.fail("discharge wave/plasma escaped its cost guard")
+      batteryRing.percent = 5
+      if (batteryRing.animating !== open || batteryRing.plasmaAnimating !== open) return root.fail("discharge wave/plasma escaped its cost guard")
       ringPower.charging = true
     }
     console.log("PANEL_WATER_COST", JSON.stringify(states))

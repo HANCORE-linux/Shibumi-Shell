@@ -8,6 +8,7 @@ Item {
   property alias iconFamily: glyph.font.family
   property alias title: heading.text
   property alias status: detail.text
+  property string value: ""
   default property alias actions: trailing.data
   // Rows span the same content width: leading slot, text column, trailing edge.
   readonly property int gutter: Commons.Style.space(6)
@@ -16,7 +17,7 @@ Item {
   // Native caption and body faces differ by a raster pixel at the edges.
   readonly property real bearing: 1 / (Window.window?.devicePixelRatio ?? 1)
   width: parent.width
-  implicitHeight: Math.max(trailing.height, heading.height + detail.height)
+  implicitHeight: Math.max(actionsRow.height, heading.height + detail.height)
 
   PanelGlyph {
     id: glyph
@@ -26,7 +27,7 @@ Item {
   }
   Column {
     x: head.textX
-    width: Math.max(0, trailing.x - x - Commons.Style.space(4))
+    width: Math.max(0, actionsRow.x - x - Commons.Style.space(4))
     anchors.verticalCenter: parent.verticalCenter
     PanelHeading {
       id: heading
@@ -47,8 +48,19 @@ Item {
     }
   }
   Row {
-    id: trailing
+    id: actionsRow
     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-    spacing: Commons.Style.space(4)
+    spacing: Commons.Style.space(8)
+    Row { id: trailing; anchors.verticalCenter: parent.verticalCenter; spacing: Commons.Style.space(4) }
+    Loader {
+      active: head.value !== ""
+      visible: active
+      anchors.verticalCenter: parent.verticalCenter
+      sourceComponent: PanelGlyph {
+        text: head.value; inkAlignment: Text.AlignRight
+        font.family: heading.font.family; font.pixelSize: Commons.Style.font.display
+        font.weight: Font.DemiBold; color: head.panel.controlAccent
+      }
+    }
   }
 }

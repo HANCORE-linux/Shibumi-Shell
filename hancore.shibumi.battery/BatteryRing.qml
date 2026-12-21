@@ -10,7 +10,7 @@ Item {
   required property color accent
   property bool panelOpen: false
   property bool waves: true
-  property bool plasma: false
+  property int limit: 0
   readonly property bool water: true
   readonly property bool animating: liquid.animating || arcClock.running
   readonly property bool plasmaAnimating: arcClock.running
@@ -30,7 +30,17 @@ Item {
     panelOpen: root.panelOpen; waves: root.waves
   }
 
-  function repaint() { if (panelOpen && plasma && percent >= 10 && bolts) bolts.requestPaint() }
+  Rectangle {
+    visible: root.limit > 0 && root.limit < 100
+    width: 2; height: 7; color: root.brightInk
+    anchors.horizontalCenter: parent.horizontalCenter
+    transform: Rotation {
+      origin.x: 1; origin.y: root.height / 2
+      angle: root.limit * 3.6
+    }
+  }
+
+  function repaint() { if (panelOpen && bolts) bolts.requestPaint() }
   onForegroundChanged: repaint()
   onAccentChanged: repaint()
 
@@ -53,7 +63,8 @@ Item {
   Timer {
     id: arcClock
     interval: 160; repeat: true
-    running: root.panelOpen && root.plasma && root.percent >= 10
+    running: root.panelOpen
+    triggeredOnStart: true
     onTriggered: {
       const next = []
       for (let i = 0; i < 5; i++) {
@@ -66,18 +77,17 @@ Item {
       bolts.requestPaint()
     }
   }
-  onPanelOpenChanged: { if (!panelOpen) arcs = []; repaint() }
-  onPlasmaChanged: { if (!plasma) arcs = []; repaint() }
+  onPanelOpenChanged: if (!panelOpen) arcs = []
 
   Canvas {
     id: bolts
     anchors.fill: parent
-    visible: root.panelOpen && root.plasma && root.percent >= 10
+    visible: root.panelOpen
     readonly property real radius: width / 2 - 4.5
 
     onVisibleChanged: if (visible) requestPaint()
     onPaint: {
-      if (!root.panelOpen || !root.plasma || root.percent < 10) return
+      if (!root.panelOpen) return
       const ctx = getContext("2d"), center = width / 2, r = radius
       ctx.clearRect(0, 0, width, height)
       ctx.save()

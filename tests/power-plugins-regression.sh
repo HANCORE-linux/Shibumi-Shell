@@ -179,7 +179,7 @@ rg -Fq "printf 'health\\\\t%s\\\\n'" \
 rg -q 'panel\.powerState\.batteryHealthText' \
   "$repo_root/hancore.shibumi.battery/BatteryPanel.qml" \
   || fail "battery panel does not render the shared health fallback"
-rg -q 'width: primaryStats\.width' \
+rg -Fq 'width: (parent.width - parent.columnSpacing) / 2' \
   "$repo_root/hancore.shibumi.battery/BatteryPanel.qml" \
   || fail "battery information rows can collapse to zero width"
 

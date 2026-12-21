@@ -20,6 +20,39 @@ function parseKeyValue(raw) {
   return result
 }
 
+// Kernel pack quantities are micro-units, except temp (tenths °C) and the
+// end threshold (%). Never combine charge and energy in the same estimate.
+function packDetails(info, charging) {
+  function positive(key) {
+    var n = Number(info[key])
+    return isFinite(n) && n > 0 ? n : NaN
+  }
+  function decimal(n) { return n > 0 && n < 0.05 ? "<0.1" : String(Number(n.toFixed(1))) }
+  var now = positive("energy-now"), full = positive("energy-full")
+  var volts = positive("voltage-now") / 1e6
+  var current = Math.abs(Number(info["current-now"]))
+  var amps = isFinite(current) && current ? current / 1e6 : NaN
+  var power = positive("power-now") || volts * current
+  var temp = Number(info.temp)
+  var threshold = String(info.threshold || "")
+  var helperEnd = Number(threshold.split("-").pop().replace("%", ""))
+  var end = Number(info["charge-control-end-threshold"] ?? helperEnd)
+  var limit = end > 0 && end < 100 ? end : 0
+  var hours = (full * limit / 100 - now) / power
+  if (!isFinite(hours))
+    hours = (positive("charge-full") * limit / 100 - positive("charge-now")) / current
+  return {
+    limit: limit,
+    threshold: !limit ? "" : helperEnd === limit ? threshold : limit + "%",
+    eta: charging && limit && hours > 0 && isFinite(hours) ? duration(Math.ceil(hours * 60) * 60) : "",
+    partial: !!now && !full,
+    energy: now ? decimal(now / 1e6) + (full ? " / " + decimal(full / 1e6) : "") + " Wh" : "",
+    size: full ? decimal(full / 1e6) + " Wh" : parseFloat(info.size) > 0 ? info.size : "",
+    electrical: [volts ? decimal(volts) + " V" : "", amps ? decimal(amps) + " A" : ""].filter(Boolean).join(" · "),
+    temperature: isFinite(temp) && temp !== 0 ? decimal(temp / 10) + " °C" : ""
+  }
+}
+
 function parseProfiles(raw) {
   var profiles = []
   var activeProfile = ""
