@@ -237,6 +237,7 @@ Scope {
   function parseCpuModel(text) {
     const match = /^(?:model name|Hardware)\s*:\s*([^\r\n]{1,256})/m.exec(text)
     cpuModel = match ? match[1].replace(/\((R|TM)\)/gi, "").replace(/^\d+\w+ Gen\s+/, "")
+      .replace(/^(?:AMD|Intel)\s+/i, "")
       .replace(/\s+(?:\d+-Core Processor|Processor|@|with Radeon|w\/ Radeon).*$/i, "")
       .replace(/\bCPU\b/g, "").replace(/\s+/g, " ").trim() : ""
     const cores = new Set()
