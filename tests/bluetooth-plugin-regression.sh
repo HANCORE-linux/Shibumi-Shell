@@ -211,10 +211,8 @@ fi
   || fail "Bluetooth adapter must keep exactly the five bounded lifecycle timers"
 rg -q 'id: heroPowerToggle' "$panel" \
   || fail "Bluetooth radio toggle is not grouped with adapter status"
-if sed -n '/id: headerActions/,/^        }/p' "$panel" \
-    | rg -q 'PowerToggle'; then
-  fail "Bluetooth radio toggle must not split refresh and close actions"
-fi
+rg -Fq 'enabled: panel.bluetoothService.adapterAvailable' "$panel" \
+  || fail "Bluetooth radio toggle lacks an adapter guard"
 rg -Fq 'const current = rowAt(index)' "$panel" \
   || fail "Bluetooth section boundaries do not guard transient model rows"
 rg -Fq 'connected ? "\uE1A8" : "\uE1A7"' "$widget" \

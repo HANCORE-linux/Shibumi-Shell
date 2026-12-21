@@ -9,6 +9,7 @@ Item {
   property alias status: detail.text
   default property alias actions: trailing.data
   // Rows span the same content width: leading slot, text column, trailing edge.
+  readonly property int gutter: Commons.Style.space(6)
   readonly property int slot: Commons.Style.space(20)
   readonly property int textX: slot + Commons.Style.space(6)
   // Native caption and body faces differ by a raster pixel at the edges.

@@ -199,87 +199,35 @@ ShibumiPanel {
       width: parent.width
       spacing: Commons.Style.space(10)
 
-      Row {
-        width: parent.width
-        spacing: Commons.Style.space(4)
+      Presentation.PanelHead {
+        id: head
+        panel: panel
+        title: "Bluetooth"
+        status: panel.heroStatus()
+        icon: !panel.bluetoothService.radioEnabled ? "\uE1A9"
+          : panel.bluetoothService.connectedCount > 0 ? "\uE1A8" : "\uE1A7"
 
-        Presentation.PanelHeading {
-          width: parent.width - headerActions.width - parent.spacing
-          anchors.verticalCenter: parent.verticalCenter
-          text: "Bluetooth"
-          color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-          font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+        Presentation.PanelAction {
+          panel: panel
+          icon: panel.bluetoothService.discovering ? "sync" : "refresh"
+          label: "Scan for devices"
+          enabled: panel.bluetoothService.adapterAvailable && panel.bluetoothService.radioEnabled
+          onClicked: panel.bluetoothService.restartDiscovery()
         }
-
-        Row {
-          id: headerActions
-          spacing: Commons.Style.space(4)
-
-          IconAction {
-            icon: panel.bluetoothService.discovering ? "sync" : "refresh"
-            tooltip: "Scan for devices"
-            enabled: panel.bluetoothService.radioEnabled
-            onClicked: panel.bluetoothService.restartDiscovery()
-          }
-
-          IconAction {
-            icon: "close"
-            tooltip: "Close"
-            onClicked: panel.ownerWidget.close()
-          }
-        }
-      }
-
-      Ui.PanelSeparator { width: parent.width }
-
-      Row {
-        width: parent.width
-        spacing: Commons.Style.space(10)
-
-        Presentation.IconText {
-          anchors.verticalCenter: parent.verticalCenter
-          text: !panel.bluetoothService.radioEnabled ? "\uE1A9"
-            : panel.bluetoothService.connectedCount > 0
-              ? "\uE1A8" : "\uE1A7"
-          color: panel.bar ? panel.bar.urgent : Commons.Color.accent
-          opacity: panel.bluetoothService.radioEnabled ? 1 : 0.45
-          font.pixelSize: Commons.Style.font.display
-          fill: 1
-        }
-
-        Column {
-          width: parent.width - x - heroPowerToggle.width - parent.spacing
-          anchors.verticalCenter: parent.verticalCenter
-          spacing: Commons.Style.space(2)
-
-          Text {
-            width: parent.width
-            text: "Bluetooth"
-            color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-            font.pixelSize: Commons.Style.font.title
-            font.weight: Font.DemiBold
-            elide: Text.ElideRight
-            renderType: Text.NativeRendering
-          }
-
-          Text {
-            width: parent.width
-            text: panel.heroStatus()
-            color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-              panel.bar.foreground.g, panel.bar.foreground.b, 0.56)
-              : Commons.Color.foreground
-            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-            font.pixelSize: Commons.Style.font.caption
-            font.letterSpacing: 1.1
-            elide: Text.ElideRight
-            renderType: Text.NativeRendering
-          }
-        }
-
-        PowerToggle {
+        Presentation.PanelSwitch {
           id: heroPowerToggle
+          panel: panel
           anchors.verticalCenter: parent.verticalCenter
+          enabled: panel.bluetoothService.adapterAvailable
+          checked: enabled && panel.bluetoothService.radioEnabled
+          label: checked ? "Turn Bluetooth off" : "Turn Bluetooth on"
+          onToggled: panel.bluetoothService.toggleBluetooth()
+
+          Presentation.ShibumiPanelToolTip {
+            panel: panel
+            visible: heroPowerToggle.containsMouse && heroPowerToggle.enabled
+            text: heroPowerToggle.label
+          }
         }
       }
 
@@ -288,7 +236,7 @@ ShibumiPanel {
       Text {
         width: parent.width
         visible: !panel.bluetoothService.radioEnabled
-        text: "Bluetooth is off"
+        text: panel.bluetoothService.adapterAvailable ? "Bluetooth is off" : "No Bluetooth adapter"
         color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
           panel.bar.foreground.g, panel.bar.foreground.b, 0.48)
           : Commons.Color.foreground
@@ -300,7 +248,8 @@ ShibumiPanel {
 
       Flickable {
         id: deviceFlick
-        width: parent.width
+        x: -head.gutter
+        width: parent.width + 2 * head.gutter
         height: panel.bluetoothService.radioEnabled
           ? Math.min(deviceColumn.implicitHeight, Commons.Style.space(400)) : 0
         visible: panel.bluetoothService.radioEnabled
@@ -360,93 +309,6 @@ ShibumiPanel {
     renderType: Text.NativeRendering
   }
 
-  component IconAction: Ui.CursorSurface {
-    id: action
-    property string icon: ""
-    property string tooltip: ""
-    signal clicked()
-    implicitWidth: Commons.Style.space(28)
-    implicitHeight: Commons.Style.space(28)
-    radius: panel.controlRadius
-    foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-    accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
-    opacity: enabled ? 1 : 0.35
-
-    Presentation.IconText {
-      anchors.centerIn: parent
-      text: action.icon
-      color: action.foreground
-      font.pixelSize: Commons.Style.font.body
-    }
-
-    MouseArea {
-      id: actionMouse
-      anchors.fill: parent
-      enabled: action.enabled
-      hoverEnabled: true
-      cursorShape: action.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-      onContainsMouseChanged: action.hasCursor = containsMouse
-      onClicked: action.clicked()
-    }
-
-    Presentation.ShibumiPanelToolTip {
-      panel: panel
-      visible: action.tooltip !== "" && actionMouse.containsMouse
-      text: action.tooltip
-    }
-  }
-
-  component PowerToggle: Item {
-    id: powerToggle
-    implicitWidth: Commons.Style.space(46)
-    implicitHeight: Commons.Style.space(28)
-
-    Rectangle {
-      anchors.centerIn: parent
-      width: Commons.Style.space(42)
-      height: Commons.Style.space(20)
-      radius: height / 2
-      color: panel.bluetoothService.radioEnabled && panel.bar
-        ? Qt.rgba(panel.bar.urgent.r, panel.bar.urgent.g,
-          panel.bar.urgent.b, 0.18)
-        : panel.controlFillColor
-      border.width: panel.controlBorderWidth
-      border.color: panel.bluetoothService.radioEnabled && panel.bar
-        ? panel.bar.urgent : panel.controlBorderColor
-
-      Rectangle {
-        anchors.verticalCenter: parent.verticalCenter
-        x: panel.bluetoothService.radioEnabled
-          ? parent.width - width - Commons.Style.space(3) : Commons.Style.space(3)
-        width: Commons.Style.space(14)
-        height: width
-        radius: width / 2
-        color: panel.bluetoothService.radioEnabled && panel.bar
-          ? panel.bar.urgent : panel.bar ? Qt.rgba(panel.bar.foreground.r,
-            panel.bar.foreground.g, panel.bar.foreground.b, 0.55)
-            : Commons.Color.foreground
-        Behavior on x {
-          NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-        }
-      }
-    }
-
-    MouseArea {
-      id: powerMouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onClicked: panel.bluetoothService.toggleBluetooth()
-    }
-
-    Presentation.ShibumiPanelToolTip {
-      panel: panel
-      visible: powerMouse.containsMouse
-      text: panel.bluetoothService.radioEnabled
-        ? "Turn Bluetooth off" : "Turn Bluetooth on"
-    }
-  }
-
   component DeviceEntry: Column {
     id: entryItem
     required property var entry
@@ -461,7 +323,8 @@ ShibumiPanel {
 
     SectionLabel {
       visible: entryItem.sectionStart
-      width: parent.width
+      x: head.gutter - head.bearing
+      width: parent.width - 2 * x
       text: panel.sectionLabel(entryItem.entry.section)
     }
 
@@ -476,59 +339,41 @@ ShibumiPanel {
       foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
       accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
 
-      Row {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: Commons.Style.space(8)
-        anchors.rightMargin: Commons.Style.space(8)
+      Presentation.PanelGlyph {
+        x: head.gutter
+        width: head.slot; height: parent.height
+        text: entryItem.connected ? "\uE1A8" : "\uE1A7"
+        color: entryItem.connected ? panel.controlAccent : deviceSurface.foreground
+        font.pixelSize: Commons.Style.font.heading
+      }
+
+      Column {
+        x: head.gutter + head.textX
+        width: parent.width - x - forgetAction.width - head.gutter
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Commons.Style.space(8)
 
-        Presentation.IconText {
-          anchors.verticalCenter: parent.verticalCenter
-          text: entryItem.connected ? "\uE1A8" : "\uE1A7"
-          color: entryItem.connected && panel.bar
-            ? panel.bar.urgent : deviceSurface.foreground
-          font.pixelSize: Commons.Style.font.heading
-          fill: 1
+        Text {
+          width: parent.width; height: Commons.Style.space(18)
+          text: panel.bluetoothService.deviceLabel(entryItem.device) || "Device"
+          textFormat: Text.PlainText
+          color: deviceSurface.foreground
+          font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+          font.pixelSize: Commons.Style.font.body
+          font.weight: entryItem.connected ? Font.DemiBold : Font.Normal
+          verticalAlignment: Text.AlignVCenter
+          elide: Text.ElideRight
+          renderType: Text.NativeRendering
         }
-
-        Column {
-          width: parent.width - x - forgetAction.width - parent.spacing
-          anchors.verticalCenter: parent.verticalCenter
-          spacing: 0
-
-          Text {
-            width: parent.width
-            text: panel.bluetoothService.deviceLabel(entryItem.device) || "Device"
-            color: deviceSurface.foreground
-            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-            font.pixelSize: Commons.Style.font.body
-            font.weight: entryItem.connected ? Font.DemiBold : Font.Normal
-            elide: Text.ElideRight
-            renderType: Text.NativeRendering
-          }
-
-          Text {
-            width: parent.width
-            text: panel.statusText(entryItem.entry)
-            color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-              panel.bar.foreground.g, panel.bar.foreground.b, 0.56)
-              : Commons.Color.foreground
-            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-            font.pixelSize: Commons.Style.font.caption
-            elide: Text.ElideRight
-            renderType: Text.NativeRendering
-          }
-        }
-
-        IconAction {
-          id: forgetAction
-          visible: entryItem.forgettable
-            && (deviceMouse.containsMouse || entryItem.selected)
-          icon: "delete"
-          tooltip: "Forget device"
-          onClicked: panel.forget(entryItem.entry)
+        Text {
+          width: parent.width; height: Commons.Style.space(14)
+          leftPadding: head.bearing
+          text: panel.statusText(entryItem.entry)
+          color: panel.controlMutedHigh
+          font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+          font.pixelSize: Commons.Style.font.caption
+          verticalAlignment: Text.AlignVCenter
+          elide: Text.ElideRight
+          renderType: Text.NativeRendering
         }
       }
 
@@ -545,6 +390,37 @@ ShibumiPanel {
           panel.actionFocused = false
         }
         onClicked: panel.primaryAction(entryItem.entry)
+      }
+      MouseArea {
+        id: forgetAction
+        visible: entryItem.forgettable && (entryItem.selected || deviceMouse.containsMouse)
+        width: Commons.Style.space(28); height: width
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: panel.forget(entryItem.entry)
+
+        Rectangle {
+          anchors.fill: parent
+          visible: forgetAction.containsMouse || (entryItem.selected && panel.actionFocused)
+          color: panel.controlHoverFillColor
+          border.width: panel.controlBorderWidth
+          border.color: panel.controlBorderColor
+          radius: panel.controlRadius
+        }
+        Presentation.PanelGlyph {
+          width: parent.width - head.gutter; height: parent.height
+          inkAlignment: Text.AlignRight
+          text: "delete"
+          color: forgetAction.containsMouse || (entryItem.selected && panel.actionFocused)
+            ? panel.controlAccent : panel.controlForeground
+        }
+        Presentation.ShibumiPanelToolTip {
+          panel: panel
+          visible: forgetAction.containsMouse
+          text: "Forget device"
+        }
       }
     }
   }
