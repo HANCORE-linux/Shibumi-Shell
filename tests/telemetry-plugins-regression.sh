@@ -173,9 +173,9 @@ if rg -Fq 'visible: root.gpu && root.gpu.available' "$gpu_widget"; then
   fail "active GPU widget still collapses to 0x0 without a telemetry backend"
 fi
 for panel_contract in \
-  'label: "Maker"' \
-  'label: "Device"' \
-  'label: "Load"' \
+  'panel.makerLabel(panel.selectedGpu)' \
+  'title: panel.selectedGpu?.name' \
+  'value: panel.loadKnown ? panel.selectedGpu.utilization' \
   'label: "Temperature"' \
   'label: "VRAM"'; do
   rg -Fq "$panel_contract" "$gpu_panel" \

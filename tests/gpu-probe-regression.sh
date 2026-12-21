@@ -190,6 +190,6 @@ rx=$(env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$amd_sys" SHIBUMI_GP
 echo 0 >"$hw/temp1_input"
 mkfifo "$amd_igpu/gpu_busy_percent"
 bounded=$(env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$amd_sys" timeout 2 "$helper")
-[[ $bounded == *'|sysfs|73|61|-1|16384|'*'status|ok' ]] || fail 'one blocked GPU lost its peer'
+[[ $bounded == *'|sysfs|73|61|-1|16384|'*$'partial\nstatus|ok' ]] || fail 'one blocked GPU lost its peer'
 
 printf 'GPU probe regression passed\n'

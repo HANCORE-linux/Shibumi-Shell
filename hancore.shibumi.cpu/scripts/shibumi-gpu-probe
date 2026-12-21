@@ -255,4 +255,5 @@ if (( found == 0 )); then
   (( failed )) && exit 1
   printf 'none|0|0|0|0\n'
 fi
+(( failed )) && printf 'partial\n'
 printf 'status|ok\n'

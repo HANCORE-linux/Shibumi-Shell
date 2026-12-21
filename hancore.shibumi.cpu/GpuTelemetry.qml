@@ -21,8 +21,9 @@ Scope {
   property bool probeFailed: false
   readonly property bool available: backend !== ""
   readonly property int deviceCount: Array.isArray(devices) ? devices.length : 0
-  readonly property var defaultDevice: deviceCount > 0 ? devices.reduce(
-    (best, card) => card.memoryTotalMiB > best.memoryTotalMiB ? card : best) : null
+  readonly property var defaultDevice: !deviceCount ? null
+    : devices[0].retained ? devices[0] : devices.reduce(
+      (best, card) => card.memoryTotalMiB > best.memoryTotalMiB ? card : best)
   readonly property int intervalMs: 1500
   readonly property int probeTimeoutSeconds: 2
 
@@ -134,8 +135,13 @@ Scope {
     }
 
     if (rows.length > 0) {
+      // A timed-out worker is not an unplug. Keep the last automatic
+      // sample alongside live peers until a complete inventory arrives.
+      const previous = defaultDevice
+      const retain = lines.includes("partial") && previous && !rows.some(d => d.id === previous.id)
+      if (retain) rows.unshift(Object.assign({}, previous, { retained: true }))
       publishDevices(rows)
-      probeFailed = false
+      probeFailed = !!retain
       return
     }
     if (deviceRecordSeen) {

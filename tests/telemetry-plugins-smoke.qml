@@ -321,8 +321,8 @@ ShellRoot {
             || !temperature.opened
             || !temperature.panelLoaded || !temperature.panelItem) return
         if (gpu.panelItem.sourceChoiceCount !== 3
-            || gpu.panelItem.sourceCursor !== 2
-            || !gpu.panelItem.moveSourceCursor(0, 1)
+            || gpu.panelItem.sourceCursor !== 1
+            || !gpu.panelItem.moveSourceCursor(0, -1)
             || gpu.panelItem.sourceCursor !== 0)
           return root.fail("GPU source keyboard cursor")
         cpuService.gpu.parse([
@@ -333,7 +333,7 @@ ShellRoot {
           "status|ok"
         ].join("\n"))
         const readings = root.gpuTexts(gpu.panelItem, false)
-        if (!["Sapphire · AMD", "SAPPHIRE · 0000:04:00.0", "Hotspot", "73°C", "Power", "48 W", "Fan", "1240 RPM · 32%"]
+        if (!["Sapphire · AMD", "SAPPHIRE · 0000:04:00.0", "HOTSPOT", "73°C", "POWER", "48 W", "FAN", "1240 RPM · 32%", "DRIVER", "6.14.2"]
             .every(text => readings.includes(text))) return root.fail("GPU identity or sensor rows")
         if (gpu.panelItem.sourceCursor !== 0
             || !gpu.panelItem.activateSourceCursor()
@@ -355,11 +355,16 @@ ShellRoot {
             || fakeState.lastValue !== "imperial")
           return root.fail("temperature unit keyboard navigation")
         gpu.settings = ({displayMode: "full", device: "auto"})
-        cpuService.gpu.parse("device|pci:0000:03:00.0|sysfs|-1|-1|-1|8192|Intel GPU|xe||card2\nstatus|ok")
+        const peer = "device|pci:0000:03:00.0|sysfs|-1|-1|-1|8192|Intel GPU|xe||card2\n"
+        cpuService.gpu.parse(peer + "partial\nstatus|ok")
+        if (cpuService.gpu.utilization !== 75 || gpu.selectedDeviceId !== "pci:0000:04:00.0"
+            || !cpuService.gpu.probeFailed || cpuService.gpu.devices.length !== 2)
+          return root.fail("partial probe displaced automatic card")
+        cpuService.gpu.parse(peer + "status|ok")
         cpuService.gpu.parse("")
         const texts = root.gpuTexts(gpu.panelItem, false)
-        if (texts[texts.indexOf("Load") + 1] !== "--" || texts.includes("VRAM")
-            || ["Fan", "Hotspot", "Power"].some(text => texts.includes(text))
+        if (gpu.panelItem.loadKnown || !texts.includes("--") || texts.includes("VRAM")
+            || ["FAN", "HOTSPOT", "POWER", "DRIVER", "TEMPERATURE"].some(text => texts.includes(text))
             || !texts.includes("Last GPU refresh failed · showing previous sample")
             || !root.gpuTexts(gpu.panelItem.anchorItem, true).includes("--")
             || fakeBar.tooltip !== "Intel GPU · -- · --")

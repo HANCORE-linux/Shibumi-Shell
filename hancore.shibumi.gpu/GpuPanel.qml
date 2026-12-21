@@ -12,9 +12,13 @@ ShibumiPanel {
   required property var gpuTelemetry
   readonly property var selectedGpu: ownerWidget
     ? ownerWidget.selectedGpu : null
-  readonly property var devices: gpuTelemetry
-    && Array.isArray(gpuTelemetry.devices) ? gpuTelemetry.devices : []
-  readonly property bool selectorVisible: devices.length > 1
+  readonly property var devices: {
+    const cards = gpuTelemetry?.devices || []
+    const first = gpuTelemetry?.defaultDevice
+    return first ? [first].concat(cards.filter(card => card.id !== first.id)) : cards
+  }
+  readonly property bool loadKnown: selectedGpu?.utilization >= 0
+  readonly property bool selectorVisible: devices.length > 0
     || (ownerWidget && ownerWidget.configuredDeviceId !== "auto")
   readonly property int sourceChoiceCount: devices.length + 1
   readonly property string deviceSignature: devices.map(function(device) {
@@ -132,7 +136,7 @@ ShibumiPanel {
       : hovered ? panel.controlHoverFillColor : panel.controlFillColor
     border.width: cursorSelected
       ? Math.max(1, panel.controlBorderWidth) : panel.controlBorderWidth
-    border.color: activeFocus || cursorSelected ? panel.bar.foreground
+    border.color: activeFocus || (cursorSelected && !selected) ? panel.bar.foreground
       : selected ? panel.controlAccent
       : hovered ? panel.controlHoverBorderColor : panel.controlBorderColor
     activeFocusOnTab: true
@@ -160,10 +164,9 @@ ShibumiPanel {
       Column {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width - metricText.width - parent.spacing
-        spacing: Commons.Style.space(1)
-
         Text {
-          width: parent.width
+          width: parent.width; height: Commons.Style.space(17)
+          verticalAlignment: Text.AlignVCenter; textFormat: Text.PlainText
           text: choice.label
           color: choice.selected ? panel.controlAccent : panel.bar.foreground
           font.family: panel.bar.fontFamily
@@ -173,7 +176,8 @@ ShibumiPanel {
         }
 
         Text {
-          width: parent.width
+          width: parent.width; height: Commons.Style.space(14)
+          verticalAlignment: Text.AlignVCenter; textFormat: Text.PlainText
           text: choice.detail
           color: panel.bar.foreground
           opacity: 0.56
@@ -183,8 +187,9 @@ ShibumiPanel {
         }
       }
 
-      Text {
+      Presentation.PanelGlyph {
         id: metricText
+        inkAlignment: Text.AlignRight
         anchors.verticalCenter: parent.verticalCenter
         text: choice.metric
         color: choice.selected ? panel.controlAccent : panel.controlMutedHigh
@@ -223,14 +228,11 @@ ShibumiPanel {
         width: sourceViewport.width
         spacing: Commons.Style.space(10)
 
-      Presentation.PanelHeading {
-        layoutFont: Qt.font({family: panel.bar.fontFamily,
-          pixelSize: Commons.Style.font.heading, weight: Font.Medium})
-        text: !panel.selectedGpu ? "GPU · UNAVAILABLE"
-          : panel.selectedGpu.chipMaker ? "GPU · " + panel.selectedGpu.chipMaker.toUpperCase()
-          : "GPU"
-        color: panel.bar.foreground
-        font.family: panel.bar.fontFamily
+      Presentation.PanelHead {
+        panel: panel; iconFamily: panel.bar.fontFamily; icon: "󰢮"
+        title: panel.selectedGpu?.name || "GPU"
+        status: panel.selectedGpu ? panel.makerLabel(panel.selectedGpu) : "Unavailable"
+        value: panel.loadKnown ? panel.selectedGpu.utilization + "%" : "--"
       }
 
       Rectangle {
@@ -263,6 +265,56 @@ ShibumiPanel {
         elide: Text.ElideRight
       }
 
+      Row {
+        width: parent.width; spacing: Commons.Style.space(16)
+        WaterRing {
+          id: loadRing
+          anchors.verticalCenter: parent.verticalCenter
+          percent: panel.loadKnown ? panel.selectedGpu.utilization : 0
+          panelOpen: panel.open; waves: panel.loadKnown
+          foreground: panel.controlForeground; accent: panel.controlAccent
+          onWavesChanged: if (!waves) { displayedPercent = 0; repaint() }
+        }
+        Grid {
+          readonly property var card: panel.selectedGpu
+          anchors.verticalCenter: parent.verticalCenter
+          width: parent.width - loadRing.width - parent.spacing
+          columns: 2; columnSpacing: Commons.Style.space(8); rowSpacing: Commons.Style.space(8)
+          Presentation.PanelStat {
+            panel: panel; label: "Temperature"; visible: value !== ""
+            value: parent.card?.temperatureC > 0 ? parent.card.temperatureC + "°C" : ""
+          }
+          Presentation.PanelStat {
+            panel: panel; label: "Hotspot"; visible: value !== ""
+            value: parent.card?.hotspotC >= 0 ? parent.card.hotspotC + "°C" : ""
+          }
+          Presentation.PanelStat {
+            panel: panel; label: "VRAM"; visible: value !== ""
+            value: parent.card?.memoryTotalMiB > 0 && parent.card.memoryUsedMiB >= 0
+              ? (parent.card.memoryUsedMiB / 1024).toFixed(1) + " / "
+                + (parent.card.memoryTotalMiB / 1024).toFixed(1) + " GiB" : ""
+          }
+          Presentation.PanelStat {
+            panel: panel; label: "Power"; visible: value !== ""
+            value: parent.card?.powerW >= 0 ? parent.card.powerW + " W" : ""
+          }
+          Presentation.PanelStat {
+            panel: panel; label: "Fan"; visible: value !== ""
+            value: panel.fanLabel(parent.card)
+          }
+          Presentation.PanelStat {
+            panel: panel; label: "Driver"; visible: value !== ""
+            value: parent.card?.driverVersion || ""
+          }
+        }
+      }
+
+      Rectangle {
+        visible: panel.selectorVisible
+        width: parent.width; height: 1
+        color: panel.controlBorderColor
+      }
+
       Column {
         id: sourceSelector
         visible: panel.selectorVisible
@@ -270,7 +322,7 @@ ShibumiPanel {
         height: visible ? implicitHeight : 0
         spacing: Commons.Style.space(6)
 
-        Text {
+        Presentation.PanelGlyph {
           width: parent.width
           text: "BAR SOURCE"
           color: panel.bar.foreground
@@ -285,7 +337,7 @@ ShibumiPanel {
           sourceId: "auto"
           label: "Automatic"
           detail: panel.gpuTelemetry && panel.gpuTelemetry.defaultDevice
-            ? panel.gpuTelemetry.defaultDevice.name : "First available GPU"
+            ? panel.gpuTelemetry.defaultDevice.name.toUpperCase() : "First available GPU"
           metric: "AUTO"
           cursorIndex: 0
           selected: panel.ownerWidget
@@ -322,94 +374,7 @@ ShibumiPanel {
           }
         }
       }
-
-      Rectangle {
-        visible: panel.selectorVisible
-        width: parent.width
-        height: visible ? 1 : 0
-        color: panel.controlBorderColor
       }
-
-      Metric {
-        label: "Device"
-        value: panel.selectedGpu
-          ? String(panel.selectedGpu.name || "Unknown GPU") : "--"
-        valueColor: panel.bar.foreground
-      }
-      Metric {
-        label: "Maker"
-        value: panel.makerLabel(panel.selectedGpu)
-        valueColor: panel.bar.foreground
-      }
-
-      Rectangle {
-        width: parent.width
-        height: 1
-        color: panel.controlBorderColor
-      }
-
-      Metric {
-        label: "Load"
-        value: panel.selectedGpu && panel.selectedGpu.utilization >= 0
-          ? panel.selectedGpu.utilization + "%" : "--"
-      }
-      Metric {
-        label: "Temperature"
-        value: panel.selectedGpu && panel.selectedGpu.temperatureC > 0
-          ? panel.selectedGpu.temperatureC + "°C" : "--"
-      }
-      Metric {
-        visible: panel.selectedGpu && panel.selectedGpu.hotspotC >= 0
-        label: "Hotspot"
-        value: visible ? panel.selectedGpu.hotspotC + "°C" : ""
-      }
-      Metric {
-        visible: panel.selectedGpu && panel.selectedGpu.powerW >= 0
-        label: "Power"
-        value: visible ? panel.selectedGpu.powerW + " W" : ""
-      }
-      Metric {
-        visible: value !== ""
-        label: "Fan"
-        value: panel.fanLabel(panel.selectedGpu)
-      }
-      Metric {
-        visible: panel.selectedGpu && panel.selectedGpu.memoryTotalMiB > 0
-          && panel.selectedGpu.memoryUsedMiB >= 0
-        label: "VRAM"
-        value: panel.selectedGpu
-          ? panel.selectedGpu.memoryUsedMiB + " / "
-            + panel.selectedGpu.memoryTotalMiB + " MiB" : ""
-      }
-      }
-    }
-  }
-
-  component Metric: Row {
-    required property string label
-    required property string value
-    property color valueColor: panel.bar.urgent
-    width: content.width
-    height: Math.max(metricLabel.implicitHeight, metricValue.implicitHeight)
-
-    Text {
-      id: metricLabel
-      width: parent.width * 0.26
-      text: parent.label
-      color: panel.bar.foreground
-      opacity: 0.62
-      font.family: panel.bar.fontFamily
-      font.pixelSize: Commons.Style.font.body
-    }
-    Text {
-      id: metricValue
-      width: parent.width * 0.74
-      horizontalAlignment: Text.AlignRight
-      text: parent.value
-      color: parent.valueColor
-      font.family: panel.bar.fontFamily
-      font.pixelSize: Commons.Style.font.body
-      wrapMode: Text.WordWrap
     }
   }
 }
