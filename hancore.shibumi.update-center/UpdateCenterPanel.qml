@@ -21,6 +21,31 @@ ShibumiPanel {
     ThemesTab { updateService: panel.updateService; panel: panel }
   }
 
+  // A refresh error can leave an earlier, counted snapshot in place.
+  readonly property var packageCount: {
+    const state = updateService.packageState.state
+    return state === "current" || state === "updates" ? updateService.packageCount : null
+  }
+  readonly property bool allThemesOffline: updateService.themeState.total > 0 && updateService.themeState.reachable === 0
+  readonly property var themeCount: {
+    const state = updateService.themeState
+    return state.checkedEpoch > 0 && !allThemesOffline && (!state.degraded || state.themes.length > 0)
+      ? updateService.themeCount : null
+  }
+
+  function checkLabel() {
+    if (activeTab === "packages") {
+      const state = updateService.packageState
+      if (packageCount === null && (state.state !== "loading" || updateService.packageError))
+        return "package check unavailable"
+      return Model.checkedLabel(state.checkedEpoch).toLowerCase()
+    }
+    const state = updateService.themeState
+    if (state.degraded || allThemesOffline || (themeCount === null && updateService.themeError))
+      return "theme check incomplete"
+    return Model.checkedLabel(state.checkedEpoch).toLowerCase()
+  }
+
   readonly property var widgetPreferences: {
     const config = stateService && stateService.config
       ? stateService.config : ({})
@@ -74,12 +99,16 @@ ShibumiPanel {
         icon: "\udb81\udeb0"; iconFamily: panel.fontFamily
         title: "Updates"
         status: {
-          const service = panel.updateService, p = service.packageCount, t = service.themeCount
-          const state = panel.activeTab === "packages" ? service.packageState : service.themeState
+          const p = panel.packageCount ?? "—", t = panel.themeCount ?? "—"
           return p + (p === 1 ? " package" : " packages") + " · " + t + (t === 1 ? " theme" : " themes")
-            + " · " + Model.checkedLabel(state.checkedEpoch).toLowerCase()
+            + " · " + panel.checkLabel()
         }
-        value: panel.ownerWidget.updateCount > 99 ? "99+" : String(panel.ownerWidget.updateCount)
+        value: {
+          const partial = panel.packageCount === null || panel.themeCount === null
+          const count = partial ? (panel.packageCount ?? panel.themeCount) : panel.ownerWidget.updateCount
+          if (partial && !count) return "—"
+          return count > 99 ? "99+" : String(count)
+        }
       }
 
       Row {
@@ -92,8 +121,8 @@ ShibumiPanel {
             required property string modelData
             width: (tabs.width - tabs.spacing) / 2
             panel: panel
-            text: (modelData === "packages" ? "Packages (" + panel.updateService.packageCount
-              : "Themes (" + panel.updateService.themeCount) + ")"
+            text: (modelData === "packages" ? "Packages (" + (panel.packageCount ?? "—")
+              : "Themes (" + (panel.themeCount ?? "—")) + ")"
             selected: panel.activeTab === modelData
             onClicked: panel.activeTab = modelData
           }
