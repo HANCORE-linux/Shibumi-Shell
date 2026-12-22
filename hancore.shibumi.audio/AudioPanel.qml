@@ -360,21 +360,23 @@ ShibumiPanel {
     readonly property var activeNode: sourceDevice
       ? panel.audioBackend?.sourceSnapshot : panel.audioBackend?.sinkSnapshot
     readonly property bool current: panel.sameNode(node, activeNode)
-    width: contentColumn.width
+    x: -head.gutter
+    width: contentColumn.width + 2 * head.gutter
     height: Commons.Style.space(24)
     radius: panel.controlRadius
     color: deviceMouse.containsMouse ? panel.controlHoverFillColor : "transparent"
 
     Rectangle {
       anchors.verticalCenter: parent.verticalCenter
+      x: head.gutter
       width: Commons.Style.space(7); height: width
       radius: width / 2
       color: deviceRow.current ? panel.controlAccent : "transparent"
       border.color: deviceRow.current ? panel.controlAccent : panel.controlMutedHigh
     }
     Text {
-      x: head.textX
-      width: parent.width - x
+      x: head.gutter + head.textX
+      width: parent.width - x - head.gutter
       anchors.verticalCenter: parent.verticalCenter
       text: panel.audioBackend.nodeLabel(deviceRow.node)
       textFormat: Text.PlainText

@@ -182,15 +182,16 @@ ShibumiPanel {
       Rectangle {
         id: back
         visible: panel.menuStack.length > 1
-        y: head.height + 12; width: parent.width; height: visible ? Commons.Style.space(28) : 0
+        x: -head.gutter; width: parent.width + 2 * head.gutter
+        y: head.height + 12; height: visible ? Commons.Style.space(28) : 0
         radius: panel.controlRadius
         color: backMouse.containsMouse ? panel.controlHoverFillColor : "transparent"
         Presentation.PanelGlyph {
-          width: head.slot; height: parent.height; text: "chevron_left"
+          x: head.gutter; width: head.slot; height: parent.height; text: "chevron_left"
           font.pixelSize: Commons.Style.font.iconLarge; color: panel.controlMutedHigh
         }
         MenuLabel { text: panel.stripMnemonic(panel.currentMenu?.text); color: panel.controlMutedHigh }
-        Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: panel.dividerColor }
+        Rectangle { x: head.gutter; y: parent.height - 1; width: menuColumn.width; height: 1; color: panel.dividerColor }
         MouseArea {
           id: backMouse
           anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -199,7 +200,8 @@ ShibumiPanel {
       }
       Flickable {
         id: scroll
-        y: back.y + back.height; width: parent.width; height: Math.max(0, parent.height - y)
+        x: back.x; width: back.width
+        y: back.y + back.height; height: Math.max(0, parent.height - y)
         contentHeight: list.implicitHeight; clip: true
         interactive: contentHeight > height; boundsBehavior: Flickable.StopAtBounds
         Column {
@@ -222,18 +224,18 @@ ShibumiPanel {
               color: enabled && panel.cursorIndex === index ? panel.controlActiveFillColor : "transparent"
               Rectangle {
                 visible: menuEntry.separator; anchors.verticalCenter: parent.verticalCenter
-                width: parent.width; height: 1; color: panel.dividerColor
+                x: head.gutter; width: menuColumn.width; height: 1; color: panel.dividerColor
               }
               Image {
                 visible: !menuEntry.separator
                 anchors.verticalCenter: parent.verticalCenter
                 source: String(menuEntry.modelData.icon || "")
-                x: menuEntry.checked ? head.textX - width - 2 : 0
+                x: head.gutter + (menuEntry.checked ? head.textX - width - 2 : 0)
                 width: menuEntry.checked ? 12 : 14; height: width
                 sourceSize: Qt.size(14, 14); fillMode: Image.PreserveAspectFit
               }
               Loader {
-                active: menuEntry.checked
+                x: head.gutter; active: menuEntry.checked
                 width: head.slot; height: parent.height
                 sourceComponent: Presentation.PanelGlyph { text: "check"; color: panel.controlAccent }
               }
@@ -243,7 +245,8 @@ ShibumiPanel {
               }
               Loader {
                 active: !menuEntry.separator && menuEntry.modelData.hasChildren
-                anchors.right: parent.right; width: head.slot; height: parent.height
+                anchors.right: parent.right; anchors.rightMargin: head.gutter
+                width: head.slot; height: parent.height
                 sourceComponent: Presentation.PanelGlyph {
                   text: "chevron_right"; inkAlignment: Text.AlignRight; color: panel.controlMutedHigh
                   font.pixelSize: Commons.Style.font.iconLarge
@@ -262,7 +265,7 @@ ShibumiPanel {
   }
 
   component MenuLabel: Text {
-    x: head.textX; width: Math.max(0, parent.width - x - head.slot)
+    x: head.gutter + head.textX; width: Math.max(0, menuColumn.width - head.textX - head.slot)
     anchors.verticalCenter: parent.verticalCenter
     font.family: panel.family; font.pixelSize: Commons.Style.font.bodySmall
     textFormat: Text.PlainText; maximumLineCount: 1; elide: Text.ElideRight
