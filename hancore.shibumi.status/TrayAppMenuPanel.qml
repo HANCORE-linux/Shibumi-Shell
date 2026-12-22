@@ -86,8 +86,9 @@ ShibumiPanel {
 
   function moveCursor(delta) {
     const n = entries.length
+    const start = cursorIndex < 0 && delta < 0 ? 0 : cursorIndex
     for (let i = 1; i <= n; i++) {
-      const entry = entries[(cursorIndex + delta * i + n) % n]
+      const entry = entries[(start + delta * i + n) % n]
       if (selectable(entry)) {
         selected = entry
         reveal()

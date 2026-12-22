@@ -396,7 +396,7 @@ Item {
     if (trayView.drawerCount <= 0 && trayBarWidgets.length === 0) return false
     closeChild(updateWidget)
     closeNotificationPanel()
-    closeChild(trayWidget)
+    closeTrayAppMenu()
     trayDrawerOpen = true
     return true
   }
