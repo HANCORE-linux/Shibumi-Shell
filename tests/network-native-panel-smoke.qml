@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import "network" as Network
+import qs.Commons as Commons
 
 ShellRoot {
   id: root
@@ -27,6 +28,15 @@ ShellRoot {
     Qt.exit(1)
   }
 
+  function knob(item, size = 0) {
+    if (item.label === "Wi-Fi" && item.trackHeight) size = item.trackHeight - 2 * item.knobInset
+    if (size && item.width === size && item.height === size && item.color !== undefined) return item
+    for (const child of item.children || []) {
+      const found = knob(child, size)
+      if (found) return found
+    }
+    return null
+  }
   function findNamed(item, name) {
     if (!item) return null
     if (item.objectName === name) return item
@@ -226,6 +236,9 @@ ShellRoot {
     repeat: true
     onTriggered: {
       if (root.phase === 2) {
+        const thumb = root.knob(panel)
+        if (Commons.Style.selectedColorToken !== "#fafcfb" || !thumb || !Qt.colorEqual(thumb.color, Commons.Color.background))
+          return root.fail("literal selected-color masked the Wi-Fi knob")
         const secure = service.networks[0]
         const qr = root.findNamed(panel,
           "networkQrAction:" + secure.entryKey)
@@ -401,6 +414,7 @@ ShellRoot {
         return root.fail("exact saved profile confirmation was not routed")
       panel.savedOnly = false
       root.connectedForLayout = available[0]
+      Commons.Color.loadShell('[controls]\nselected-color = "#fafcfb"')
       root.phase = 1
     }
   }
