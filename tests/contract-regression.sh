@@ -2,6 +2,7 @@
 
 set -euo pipefail
 export QT_FORCE_STDERR_LOGGING=1
+unset QT_QPA_PLATFORMTHEME
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 source "$repo_root/tests/lib/baselines.sh"
