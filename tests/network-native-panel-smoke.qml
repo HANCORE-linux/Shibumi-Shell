@@ -55,7 +55,8 @@ ShellRoot {
     id: owner
     property bool opened: true
     function close() { opened = false }
-    function switchPanel(_direction) { return false }
+    property int direction: 0
+    function switchPanel(step) { direction = step; return true }
   }
 
   QtObject {
@@ -296,6 +297,8 @@ ShellRoot {
         if (!qr.activeFocusOnTab || !keyCatcher
             || !panel.focusQrAction(1))
           return root.fail("QR Code action lost keyboard reachability")
+        keyCatcher.tabRequested(1)
+        if (owner.direction !== 1) return root.fail("QR intercepted panel Tab")
         keyCatcher.textKey("q", Qt.NoModifier)
         const qrCanvas = root.findNamed(panel, "shibumiNetworkQrCanvas")
         if (!qrCanvas || qrCanvas.visible || service.qrSecretCalls !== 0)
@@ -388,8 +391,10 @@ ShellRoot {
       panel.runPrimary(catalogOnly)
       if (service.catalogConnectCalls !== 1)
         return root.fail("catalog-only Connect was not routed")
-      panel.requestForget(nativeProfile)
-      panel.requestForget(nativeProfile)
+      panel.cursorIndex = saved.indexOf(nativeProfile)
+      panel.focusTarget.deleteRequested()
+      if (service.forgetCalls || !panel.pendingForgetKey) return root.fail("keyboard Forget confirmation")
+      panel.focusTarget.deleteRequested()
       panel.requestForget(catalogOnly)
       panel.requestForget(catalogOnly)
       if (service.forgetCalls !== 2)

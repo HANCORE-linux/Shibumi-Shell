@@ -497,10 +497,8 @@ ShibumiPanel {
       })
     }
     onCloseRequested: panel.ownerWidget.close()
-    onTabRequested: function(direction) {
-      if (!panel.focusQrAction(direction))
-        panel.ownerWidget.switchPanel(direction)
-    }
+    onTabRequested: direction => panel.ownerWidget.switchPanel(direction)
+    onDeleteRequested: panel.requestForget(panel.displayNetworks[panel.cursorIndex])
     onMoveRequested: function(_dx, dy) {
       if (dy !== 0) panel.moveCursor(dy)
     }
@@ -531,6 +529,8 @@ ShibumiPanel {
             spacing: Commons.Style.space(6)
             PanelButton {
               id: qrButton
+              Keys.onTabPressed: panel.ownerWidget.switchPanel(1)
+              Keys.onBacktabPressed: panel.ownerWidget.switchPanel(-1)
               objectName: "networkQrAction:" + panel.entryKey(panel.shareable)
               visible: !!panel.shareable
               icon: "qr_code"; label: "QR Code"
