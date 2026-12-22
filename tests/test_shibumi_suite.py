@@ -3356,6 +3356,10 @@ class SuiteLifecycleTests(unittest.TestCase):
 
     def test_profile_excludes_stock_widgets_and_keeps_third_party_extras(self) -> None:
         base = json.loads(self.defaults.read_text(encoding="utf-8"))
+        extra = {"id": "local.extra", "data": [1, False]}
+        base["bar"]["layout"].update(centerBegin=["omarchy.indicators", extra],
+                                     centerEnd=[extra, {"id": "omarchy.elsewhen"}],
+                                     tray=["omarchy.clock"])
         profile = self.suite.profile("default")
         result = apply_profile(
             base, profile, self.suite.plugins, self.paths.plugin_dir
@@ -3367,6 +3371,9 @@ class SuiteLifecycleTests(unittest.TestCase):
         }
 
         self.assertIn("local.extra", layout_ids)
+        for section in ("centerBegin", "centerEnd"):
+            self.assertEqual(result["bar"]["layout"][section], [extra])
+        self.assertEqual(result["bar"]["layout"]["tray"], ["omarchy.clock"])
         self.assertFalse(
             any(plugin_id.startswith("omarchy.") for plugin_id in layout_ids)
         )

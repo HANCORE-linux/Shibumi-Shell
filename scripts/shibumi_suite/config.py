@@ -317,6 +317,10 @@ def retained_layout(config: dict[str, Any]) -> dict[str, Any] | None:
     return copy.deepcopy(layout)
 
 
+def _without_stock(entries: list[Any]) -> list[Any]:
+    return [entry for entry in entries if not entry_id(entry).startswith(OMARCHY_PLUGIN_PREFIX)]
+
+
 def apply_profile(
     config: dict[str, Any],
     profile: ProfileSpec,
@@ -344,6 +348,11 @@ def apply_profile(
                 continue  # Deferred drawer data is not our visible presentation.
             saved_layout[region] = [entry for entry in saved_layout[region]
                 if entry_id(entry) in plugins or entry_id(entry) in enabled_widgets]
+    elif result["bar"].get("id") != profile.active_bar:
+        layout = result["bar"]["layout"]
+        for section in ("centerBegin", "centerEnd"):
+            if section in layout:
+                layout[section] = _without_stock(layout[section])
     existing_entries: dict[str, Any] = {}
     for region in native_sections(result["bar"]["layout"]):
         for entry in result["bar"]["layout"][region]:
@@ -551,6 +560,10 @@ def remove_suite(
             restored_layout[region] = entries
         for section in NATIVE_SECTIONS:
             if section not in REGIONS and section in filtered_layout:
+                # Undo fresh activation's stock filtering only for an unchanged
+                # split center. Keep explicit native edits and tray authoritative.
+                if section != "tray" and filtered_layout[section] == _without_stock(restored_layout[section]):
+                    continue
                 restored_layout[section] = copy.deepcopy(filtered_layout[section])
         restored["layout"] = restored_layout
         result["bar"] = restored
