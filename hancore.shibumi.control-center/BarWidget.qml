@@ -115,11 +115,20 @@ Ui.Panel {
     font.family: launcherGlyph.font.family
     font.pixelSize: launcherGlyph.font.pixelSize * 64
   }
-  readonly property real iconWidth: !tokens || !tokens.inkSpacing ? 16
-    : launcherConfig.icon === "shibumi" ? 18 : launcherMetrics.tightBoundingRect.width / 64
-  readonly property real logoWidth: iconMode ? iconWidth
-    : shibumiWordmark ? Math.ceil(shibumiMetrics.advanceWidth)
-      : archWordmark ? archWordmarkWidth : Math.round(logoHeight * wordmarkAspect)
+  readonly property bool inkSpacing: !!tokens?.inkSpacing
+  // Keep the artwork at its original size. Only the horizontal V2 slot
+  // excludes the outside bearings (including the SVG and PNG margins).
+  readonly property real iconWidth: !inkSpacing ? 16
+    : launcherConfig.icon === "shibumi" ? 18 * 20 / 24 : launcherMetrics.tightBoundingRect.width / 64
+  readonly property real wordWidth: shibumiWordmark ? (inkSpacing ? word.implicitWidth : Math.ceil(shibumiMetrics.advanceWidth))
+    : archWordmark ? archWordmarkWidth : Math.round(logoHeight * wordmarkAspect)
+  readonly property real wordLeft: !inkSpacing ? 0
+    : shibumiWordmark ? shibumiMetrics.tightBoundingRect.x / 64
+    : archWordmark ? archWordLeftPad + (archWordLogoWidth - archLogo.advance.width) / 2 : 0
+  readonly property real logoWidth: iconMode ? iconWidth : !inkSpacing ? wordWidth
+    : shibumiWordmark ? shibumiMetrics.tightBoundingRect.width / 64
+    : archWordmark ? wordWidth - wordLeft - archWordRightPad
+    : hyprlandWordmark || omacomWordmark ? wordWidth : wordWidth * 649 / 656
   property url panelSource: Qt.resolvedUrl("ControlCenterPanel.qml")
   property var pluginUpdateServiceOverride: null
   readonly property var activePluginUpdateService:
@@ -141,9 +150,9 @@ Ui.Panel {
     id: shibumiMetrics
     text: "SHIBUMI"
     font.family: root.bar ? root.bar.fontFamily : "monospace"
-    font.pixelSize: 11
+    font.pixelSize: root.inkSpacing ? 11 * 64 : 11
     font.weight: Font.Medium
-    font.letterSpacing: 1.2
+    font.letterSpacing: root.inkSpacing ? 1.2 * 64 : 1.2
   }
 
   function injectPanel(item) {
@@ -379,8 +388,11 @@ Ui.Panel {
 
   Item {
     visible: !root.iconMode
-    anchors.centerIn: parent
-    width: root.logoWidth
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.left: parent.left
+    anchors.leftMargin: root.inkSpacing ? root.logoPadding / 2 - root.wordLeft
+      : Math.round(parent.width / 2) - Math.round(width / 2)
+    width: root.wordWidth
     height: root.logoHeight
 
     Item {
@@ -425,6 +437,7 @@ Ui.Panel {
 
     Presentation.IconText {
       barText: true
+      id: word
       visible: root.shibumiWordmark
       anchors.centerIn: parent
       text: "SHIBUMI"
@@ -446,7 +459,9 @@ Ui.Panel {
 
   Item {
     visible: root.iconMode
-    anchors.centerIn: parent
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.left: parent.left
+    anchors.leftMargin: (root.inkSpacing ? parent.width / 2 : Math.round(parent.width / 2)) - width / 2
     width: root.stockOmarchyHost ? 18 : 16
     height: root.tokens ? root.tokens.pillHeight : 24
 
@@ -455,7 +470,9 @@ Ui.Panel {
       visible: !root.stockOmarchyHost
         && root.launcherConfig.icon !== "shibumi"
       anchors.centerIn: parent
-      anchors.horizontalCenterOffset: root.iconXOffset(root.launcherConfig.icon)
+      anchors.horizontalCenterOffset: root.inkSpacing
+        ? Math.round(width / 2) - root.iconWidth / 2 - launcherMetrics.tightBoundingRect.x / 64
+        : root.iconXOffset(root.launcherConfig.icon)
       anchors.verticalCenterOffset: root.iconYOffset(root.launcherConfig.icon)
       text: root.iconGlyph(root.launcherConfig.icon)
       color: root.widgetInk
