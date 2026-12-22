@@ -8,7 +8,7 @@ by this evidence.
 
 ## Current pinned host
 
-The 0.2.10 preparation pins official Omarchy 4.6.1 source and Agents contracts,
+The 0.2.10 release pins official Omarchy 4.6.1 source and Agents contracts,
 the installed 4.6.1-1 package gate, and
 the forward reference to the same release, 9cf54d39. These pins are not
 physical release acceptance. The historical Beta.13 physical host acceptance

@@ -406,6 +406,16 @@ class PackageReleaseTests(unittest.TestCase):
             "settingsStorageVersion": 1,
             "payloadDigest": "d0730c3cf5a3abd9429f315627087d0c724c98adaf55650607f58ca30fe5bc7d",
         }
+        expected["source-0.2.9"] = {
+            **expected["public-0.2.9"],
+            "sourceRevisions": ["46619f6a5f119cd6d431e34fdc1e25f1d3bc0e53", "1786b02584156b3a8a3c8c94a828de1d0aa1a767"],
+        }
+        expected["public-0.2.10"] = {
+            "suiteVersion": "0.2.10",
+            "sourceRevisions": ["package:0.2.10"],
+            "settingsStorageVersion": 1,
+            "payloadDigest": "f2588b91e55b09ab6d91d8f67525c35fa4596a445b68f9fe04572118ac858a88",
+        }
         self.assertEqual(set(states), set(expected))
         for identity_id, pinned in expected.items():
             with self.subTest(identity=identity_id):
@@ -426,16 +436,9 @@ class PackageReleaseTests(unittest.TestCase):
                     digest.update(b"\0")
                 self.assertEqual(digest.hexdigest(), state["payloadDigest"])
 
-        # The published package pin binds its archive, not an unbumped candidate.
-        published = tempfile.TemporaryDirectory(prefix="shibumi-published-0.2.9-")
-        self.addCleanup(published.cleanup)
-        archive = subprocess.check_output(["git", "--no-replace-objects", "-C", str(ROOT), "archive",
-            "46619f6a5f119cd6d431e34fdc1e25f1d3bc0e53", "--", "contracts/plugin-suite-v1.json", *Suite.load(ROOT).plugins])
-        with tarfile.open(fileobj=io.BytesIO(archive)) as stream:
-            stream.extractall(published.name, filter="data")
-        suite = Suite.load(Path(published.name))
+        suite = Suite.load(ROOT)
         current_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        current_id = "public-0.2.9"
+        current_id = "public-0.2.10"
         self.assertEqual(states[current_id]["suiteVersion"], current_version)
         current_plugin_digests = {
             plugin_id: spec.payload_digest()
