@@ -31,6 +31,6 @@ pkgbase = shibumi-shell
 	optdepends = nvidia-utils: NVIDIA GPU telemetry
 	optdepends = git: source-checkout diagnostics and migration
 	source = shibumi-shell-0.2.11.tar.gz::https://github.com/HANCORE-linux/Shibumi-Shell/releases/download/v0.2.11/shibumi-shell-0.2.11.tar.gz
-	sha256sums = SKIP
+	sha256sums = 04fc81b1896ba2a499f6ace07c99dc26d36dbc442ebd4b65bf68e8d1933db4fe
 
 pkgname = shibumi-shell
