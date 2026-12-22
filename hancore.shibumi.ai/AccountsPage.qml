@@ -11,6 +11,7 @@ Column {
   readonly property var accounts: panel.provider?.accounts ?? []
   property string removing: ""
   property bool naming: false
+  readonly property bool editing: name.activeFocus
   property string error: ""
   signal back()
   readonly property real desiredHeight: head.height + 1 + add.height + 3 * spacing
@@ -26,7 +27,8 @@ Column {
       return
     }
     removing = ""; error = ""; naming = false; name.clear()
-    panel.focusTarget.forceActiveFocus()
+    if (kind === "add") panel.ownerWidget.close()
+    else panel.focusTarget.forceActiveFocus()
   }
 
   Presentation.PanelHead {

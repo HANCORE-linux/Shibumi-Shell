@@ -614,6 +614,7 @@ Item {
     })
     agentRecords[expectedId] = record
     providerRevision++
+    if (expectedId === accountProvider && waitingForRecord) checkAccountResult()
   }
 
   function expireAgentRecords(nowMs) {
@@ -665,6 +666,32 @@ Item {
   property string accountErrorFor: ""
   property string accountProvider: ""
   readonly property bool accountBusy: accountProvider !== ""
+  property string accountKind: ""
+  property string accountTarget: ""
+  property bool waitingForRecord: false
+
+  function finishAccount(failed) {
+    accountDeadline.stop()
+    if (failed) accountErrorFor = accountProvider
+    waitingForRecord = false
+    accountTarget = ""
+    accountKind = ""
+    accountProvider = ""
+  }
+
+  function checkAccountResult() {
+    const accounts = agentRecords[accountProvider]?.accounts
+    if (!accounts) return
+    const match = accounts.find(a => a.id === accountTarget)
+    if (accountKind === "use" ? match?.active : !match) finishAccount(false)
+  }
+
+  readonly property Timer accountDeadline: Timer {
+    // Bound the UI wait, not the command moving login files. A successful
+    // command may outpace the collector; a late record is not a failure.
+    interval: root.waitingForRecord ? 45000 : 10000
+    onTriggered: root.finishAccount(!root.waitingForRecord)
+  }
 
   function supportsAccounts(provider) {
     return serviceActive && runtimeProbesEnabled && agentsBackendActive && !!provider
@@ -690,9 +717,18 @@ Item {
       else if (kind === "remove") argv = [accountCommands.remove, "--yes", "--agent", providerId, target]
       else return false
     }
-    accountProvider = providerId
     accountErrorFor = ""
-    accountProcess.command = ["bash", "-c", 'exec "$@" >/dev/null 2>&1', "account", ...argv]
+    const command = ["bash", "-c", 'exec "$@" >/dev/null 2>&1', "account", ...argv]
+    if (kind === "add") {
+      // The launcher becomes the interactive terminal, not a short-lived helper.
+      Quickshell.execDetached(command)
+      return true
+    }
+    accountProvider = providerId
+    accountKind = kind
+    accountTarget = target
+    accountDeadline.restart()
+    accountProcess.command = command
     accountProcess.running = true
     return true
   }
@@ -702,20 +738,22 @@ Item {
     stdout: StdioCollector { id: accountProbe }
     onExited: function(code, status) {
       if (!root.accountBusy) {
+        if (root.accountChecked) return
         root.accountChecked = true
         const names = accountProbe.text.trim().split("\n")
         if (code === 0 && status === 0 && names.length === 4)
           root.accountCommands = {use: names[0], remove: names[1], add: names[2], terminal: names[3]}
         return
       }
-      if (code !== 0 || status !== 0) root.accountErrorFor = root.accountProvider
-      // Also watch for the host's asynchronous usage rewrite after the
-      // terminal opens or the command returns. No sign-in polling.
-      for (let i = 0; i < agentReaders.count; i++) {
-        const reader = agentReaders.objectAt(i)
-        if (reader.modelData === root.accountProvider && reader.path) reader.reload()
+      if (code !== 0 || status !== 0) {
+        root.finishAccount(true)
+        return
       }
-      root.accountProvider = ""
+      // FileView may see the write before exit or after the host's
+      // background updater finishes. An unrelated refresh isn't success.
+      root.waitingForRecord = true
+      accountDeadline.restart()
+      root.checkAccountResult()
     }
   }
 

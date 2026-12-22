@@ -135,7 +135,28 @@ ShellRoot {
         raw.accounts = [Object.assign({}, other, {limits: windows([2])}), Object.assign({}, other, {limits: windows(Array(17).fill(0))}), null]
         agentsService.applyAgentRecord("claude", JSON.stringify(raw))
         if (agentsService.providerFor("claude").accounts.length) return root.fail("invalid account limits")
-        agentsService.agentRecords.claude = saved; agentsService.providerRevision++; genericProbe.start()
+        raw.accounts = [active, other]
+        agentsService.applyAgentRecord("claude", JSON.stringify(raw))
+        agentsService.accountCommands = {use: "/usr/bin/true", terminal: "/usr/bin/true", add: "fixture"}
+        emptyPanelOwner.opened = true
+        emptyAgentsPanel.focusTarget.textKey("a", Qt.NoModifier)
+        const page = root.descendants(emptyAgentsPanel).find(n => typeof n.act === "function")
+        if (!page) return root.fail("Accounts shortcut")
+        agentsService.waitingForRecordChanged.connect(function returned() {
+          agentsService.waitingForRecordChanged.disconnect(returned)
+          Qt.callLater(function() {
+            agentsService.applyAgentRecord("claude", JSON.stringify(raw))
+            if (!agentsService.accountBusy) return root.fail("old record released account guard")
+            other.active = true; active.active = false
+            agentsService.applyAgentRecord("claude", JSON.stringify(raw))
+            if (agentsService.accountBusy) return root.fail("new active account did not settle")
+            page.act("add", "Fixture")
+            if (emptyPanelOwner.opened || agentsService.accountBusy) return root.fail("sign-in retained panel or busy state")
+            agentsService.accountCommands = false
+            agentsService.agentRecords.claude = saved; agentsService.providerRevision++; genericProbe.start()
+          })
+        })
+        page.act("use", other.id)
       }) })
     }
     next()

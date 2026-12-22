@@ -159,6 +159,7 @@ ShibumiPanel {
   Ui.PanelKeyCatcher {
     id: keyCatcher
     anchors.fill: parent
+    blocked: accountPage.item?.editing ?? false
     onCloseRequested: {
       if (panel.managing) panel.managing = false
       else panel.ownerWidget.close()
@@ -166,6 +167,7 @@ ShibumiPanel {
     onTabRequested: function(direction) { panel.ownerWidget.switchPanel(direction) }
     onMoveRequested: function(dx, _dy) { if (dx !== 0 && !panel.managing) panel.moveProvider(dx) }
     onTextKey: function(text) {
+      if (text.toLowerCase() === "a" && footer.visible) panel.managing = true
       if (text.toLowerCase() === "r" && panel.aiService) panel.aiService.refreshAll(true)
     }
 
