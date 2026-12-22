@@ -29,7 +29,7 @@ Canvas {
   Timer {
     id: clock
     interval: 50
-    running: root.water && root.panelOpen && (root.waves || root.bubbles)
+    running: root.animationActive && (root.percent > 0 || root.displayedPercent > 0)
     repeat: true
     onTriggered: {
       root.waveFrame = (root.waveFrame + 1) % 72

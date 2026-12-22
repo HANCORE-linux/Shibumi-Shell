@@ -230,7 +230,12 @@ ShellRoot {
     for (const open of [false, true, false]) {
       waterOwner.opened = open
       // Closing must also stop an in-flight level transition.
-      if (open) waterRings.forEach(ring => ring.percent = 75)
+      if (open) {
+        const ring = rings(cpuWaterPanel)[0]
+        ring.percent = 0; ring.displayedPercent = 0
+        if (ring.animating) return root.fail("empty water ring still ticking")
+        waterRings.forEach(ring => ring.percent = 75)
+      }
       const running = waterRings.map(ring => ring.animating)
       states.push({open: open, running: running})
       if (!waterRings.every(ring => ring.panelOpen === open && ring.animating === open))

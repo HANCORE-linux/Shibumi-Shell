@@ -12,8 +12,8 @@ Item {
   property bool waves: true
   property int limit: 0
   readonly property bool water: true
-  readonly property bool animating: liquid.animating || arcClock.running
-  readonly property bool plasmaAnimating: arcClock.running
+  readonly property bool animating: liquid.animating || plasmaAnimating
+  readonly property bool plasmaAnimating: panelOpen
   readonly property int waveFrame: liquid.waveFrame
   readonly property real physicalPixel: 1 / Math.max(1, Screen.devicePixelRatio)
   readonly property color lightAccent: Qt.tint(accent, Qt.rgba(foreground.r, foreground.g, foreground.b, 0.55))
@@ -60,24 +60,29 @@ Item {
     return points
   }
 
-  Timer {
-    id: arcClock
-    interval: 160; repeat: true
-    running: root.panelOpen
-    triggeredOnStart: true
-    onTriggered: {
-      const next = []
-      for (let i = 0; i < 5; i++) {
-        const angle = Math.random() * Math.PI * 2
-        const x = Math.cos(angle) * 1.6
-        next.push({ points: root.jag([0, 0.45], [x, 0.45 + Math.sin(angle) * 1.6]), flicker: 0.7 + Math.random() * 0.3 })
-      }
-      root.arcs = next
-      root.arcFrame = (root.arcFrame + 1) % 45
-      bolts.requestPaint()
+  function stepArcs() {
+    const next = []
+    for (let i = 0; i < 5; i++) {
+      const angle = Math.random() * Math.PI * 2
+      const x = Math.cos(angle) * 1.6
+      next.push({ points: jag([0, 0.45], [x, 0.45 + Math.sin(angle) * 1.6]), flicker: 0.7 + Math.random() * 0.3 })
     }
+    arcs = next
+    arcFrame = (arcFrame + 1) % 12
+    repaint()
   }
-  onPanelOpenChanged: if (!panelOpen) arcs = []
+
+  onWaveFrameChanged: if (panelOpen && waveFrame % 3 === 0) stepArcs()
+  onPanelOpenChanged: {
+    if (panelOpen) stepArcs()
+    else arcs = []
+  }
+  // At zero charge the liquid stops. Never run two clocks together.
+  Timer {
+    interval: 150; repeat: true
+    running: root.plasmaAnimating && !liquid.animating
+    onTriggered: root.stepArcs()
+  }
 
   Canvas {
     id: bolts
@@ -109,7 +114,7 @@ Item {
         ctx.lineWidth = root.physicalPixel; ctx.stroke()
       }
       const coreY = center + r * 0.45
-      const halo = r * (0.155 + 0.005 * Math.sin(root.arcFrame * 160 / 3600 * Math.PI * 4))
+      const halo = r * (0.155 + 0.005 * Math.sin(root.arcFrame / 12 * Math.PI * 2))
       ctx.beginPath(); ctx.arc(center, coreY, halo, 0, Math.PI * 2)
       ctx.shadowBlur = r * 0.033
       ctx.shadowColor = Qt.rgba(glow.r, glow.g, glow.b, 0.35)
