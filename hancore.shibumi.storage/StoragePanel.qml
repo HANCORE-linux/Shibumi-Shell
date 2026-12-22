@@ -85,13 +85,44 @@ ShibumiPanel {
     return null
   }
 
+  // Track the path, not an inventory index that can change on hotplug.
+  property string cursorSource: ""
+  readonly property var cursorDrive: driveForSource(cursorSource || ownerWidget.selectedSource)
+  readonly property int cursorIndex: cursorDrive ? storage.drives.indexOf(cursorDrive) + 1 : 0
+
+  function cursorRow() {
+    return cursorIndex ? driveRows.itemAt(cursorIndex - 1) : rootRow
+  }
+
+  function revealCursor() {
+    if (!open || inDetails || !cursorSource) return
+    const row = cursorRow()
+    if (!row) return
+    const y = row.mapToItem(content, 0, 0).y
+    viewport.contentY = Math.max(0, Math.min(y, Math.max(viewport.contentY, y + row.height - viewport.height)))
+  }
+
+  function moveCursor(dy) {
+    if (!dy || inDetails) return
+    const count = driveCount + 1
+    const next = (cursorIndex + dy + count) % count
+    cursorSource = next ? storage.drives[next - 1].path : "root"
+    revealCursor()
+  }
+
+  onOpenChanged: cursorSource = ""
+  onCursorIndexChanged: if (cursorSource) Qt.callLater(revealCursor)
+
   function showInfo(source) {
     detailSource = driveForSource(source) ? source : "root"
     activeView = "info"
   }
 
   onDetailDriveChanged: if (inDetails && detailSource !== "root" && !detailDrive) activeView = "drives"
-  onActiveViewChanged: viewport.contentY = 0
+  onInDetailsChanged: {
+    viewport.contentY = 0
+    if (!inDetails && cursorSource) Qt.callLater(revealCursor)
+  }
 
   function detailRows() {
     const drive = detailDrive
@@ -121,6 +152,11 @@ ShibumiPanel {
     onCloseRequested: {
       if (panel.inDetails) panel.activeView = "drives"
       else panel.ownerWidget.close()
+    }
+    onMoveRequested: (dx, dy) => panel.moveCursor(dy)
+    onActivateRequested: if (!panel.inDetails) panel.cursorRow()?.choose()
+    onTextKey: text => {
+      if (!panel.inDetails && text.toLowerCase() === "i") panel.showInfo(panel.cursorDrive?.path || "root")
     }
     onTabRequested: function(direction) {
       panel.ownerWidget.switchPanel(direction)
@@ -160,7 +196,7 @@ ShibumiPanel {
           visible: !panel.inDetails
           width: parent.width; height: visible ? implicitHeight : 0
           spacing: panel.driveGroupSpacing
-          DriveRow { drive: null }
+          DriveRow { id: rootRow; drive: null }
           Text {
             width: parent.width; visible: text !== ""
             text: panel.storage?.inventoryLoading ? "Scanning drives …"
@@ -171,6 +207,7 @@ ShibumiPanel {
             font.family: panel.family; font.pixelSize: Commons.Style.font.body
           }
           Repeater {
+            id: driveRows
             model: panel.driveCount
             delegate: DriveRow {
               required property int index
@@ -226,6 +263,7 @@ ShibumiPanel {
     readonly property int percent: panel.usage(drive)
     readonly property bool selected: panel.ownerWidget.selectedSource === source && percent >= 0
     readonly property bool hovered: drivePointer.containsMouse
+    readonly property bool current: !!panel.cursorSource && source === (panel.cursorDrive?.path || "root")
     readonly property bool mounted: drive?.mountedVolumes !== 0
     width: parent.width; implicitHeight: Commons.Style.space(mounted ? 56 : 43)
     radius: panel.controlRadius
@@ -233,13 +271,18 @@ ShibumiPanel {
       : hovered ? panel.controlHoverFillColor : panel.controlFillColor
     border.width: panel.controlBorderWidth
     border.color: selected || activeFocus ? panel.controlAccent
+      : current ? panel.controlForeground
       : hovered ? panel.controlHoverBorderColor : panel.controlBorderColor
     Behavior on color { ColorAnimation { duration: 120 } }
     activeFocusOnTab: percent >= 0
     Accessible.role: Accessible.Button
     Accessible.name: "Show " + panel.driveName(drive) + " in the storage bar"
     Accessible.onPressAction: choose()
-    function choose() { if (percent >= 0) panel.ownerWidget.setStorageSource(source) }
+    function choose() {
+      if (percent < 0) return
+      if (panel.cursorSource) panel.cursorSource = source
+      panel.ownerWidget.setStorageSource(source)
+    }
     Keys.onReturnPressed: choose()
     Keys.onEnterPressed: choose()
     Keys.onSpacePressed: choose()

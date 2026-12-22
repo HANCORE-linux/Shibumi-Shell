@@ -95,7 +95,7 @@ for selection_contract in \
   'Accessible.name: "LSBLK INFO"' \
   'panel.detailRows()' \
   'String(panel.detailDrive.volumes.length)' \
-  'DriveRow { drive: null }' \
+  'DriveRow { id: rootRow; drive: null }' \
   'drivePointer.containsMouse' \
   'panel.controlHoverFillColor' \
   'panel.controlBorderWidth' \

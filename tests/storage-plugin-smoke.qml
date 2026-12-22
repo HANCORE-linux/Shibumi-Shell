@@ -253,7 +253,11 @@ ShellRoot {
         storageWidget.settings = ({
           displayMode: "full", source: "/dev/nvme0n1"
         })
-        storagePanel.showInfo("/dev/nvme0n1")
+        storagePanel.focusTarget.moveRequested(0, 1)
+        storagePanel.focusTarget.moveRequested(0, 1)
+        storagePanel.focusTarget.activateRequested(0)
+        if (fakeOwner.selectedSource !== "/dev/nvme0n1") return root.fail("drive key selection")
+        storagePanel.focusTarget.textKey("i", Qt.NoModifier)
         if (storagePanel.activeView !== "info"
             || !storagePanel.detailDrive
             || storagePanel.detailDrive.path !== "/dev/nvme0n1"
