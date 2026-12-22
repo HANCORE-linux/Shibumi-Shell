@@ -18,8 +18,9 @@ ShibumiPanel {
     return first ? [first].concat(cards.filter(card => card.id !== first.id)) : cards
   }
   readonly property bool loadKnown: selectedGpu?.utilization >= 0
-  readonly property bool selectorVisible: devices.length > 0
-    || (ownerWidget && ownerWidget.configuredDeviceId !== "auto")
+  readonly property bool intel: selectedGpu?.driverName === "xe" || selectedGpu?.driverName === "i915"
+  readonly property bool selectorVisible: devices.length > 1 || (!!ownerWidget
+    && ownerWidget.configuredDeviceId !== "auto" && ownerWidget.configuredDeviceId !== gpuTelemetry?.defaultDevice?.id)
   readonly property int sourceChoiceCount: devices.length + 1
   readonly property string deviceSignature: devices.map(function(device) {
     return String(device.id || "")
@@ -114,6 +115,21 @@ ShibumiPanel {
   property Connections ownerConnections: Connections {
     target: panel.ownerWidget
     function onConfiguredDeviceIdChanged() { panel.syncSourceCursor() }
+  }
+
+  component ClockRow: Item {
+    required property string label
+    required property string value
+    visible: value !== ""
+    width: parent.width; height: Commons.Style.space(18)
+    Presentation.PanelGlyph {
+      height: parent.height; text: parent.label.toUpperCase(); color: panel.controlMutedHigh
+      font.family: panel.bar.fontFamily; font.pixelSize: Commons.Style.font.caption
+    }
+    Presentation.PanelGlyph {
+      anchors.right: parent.right; height: parent.height; inkAlignment: Text.AlignRight
+      text: parent.value; color: panel.controlForeground; font.family: panel.bar.fontFamily
+    }
   }
 
   component DeviceChoice: Rectangle {
@@ -266,7 +282,7 @@ ShibumiPanel {
       }
 
       Row {
-        width: parent.width; spacing: Commons.Style.space(16)
+        width: parent.width; spacing: Commons.Style.space(panel.intel ? 18 : 16)
         WaterRing {
           id: loadRing
           anchors.verticalCenter: parent.verticalCenter
@@ -279,7 +295,15 @@ ShibumiPanel {
           readonly property var card: panel.selectedGpu
           anchors.verticalCenter: parent.verticalCenter
           width: parent.width - loadRing.width - parent.spacing
-          columns: 2; columnSpacing: Commons.Style.space(8); rowSpacing: Commons.Style.space(8)
+          columns: panel.intel ? 1 : 2
+          columnSpacing: Commons.Style.space(8); rowSpacing: panel.intel ? 0 : Commons.Style.space(8)
+          ClockRow {
+            label: "Clock"
+            value: panel.intel && (parent.card?.suspended || parent.card?.utilization === 0) ? "idle"
+              : parent.card?.clockMHz > 0 ? parent.card.clockMHz + " MHz" : ""
+          }
+          ClockRow { label: "Max clock"; value: parent.card?.maxClockMHz > 0 ? parent.card.maxClockMHz + " MHz" : "" }
+          ClockRow { label: "Memory"; value: parent.card?.sharedMemory ? "shared" : "" }
           Presentation.PanelStat {
             panel: panel; label: "Temperature"; visible: value !== ""
             value: parent.card?.temperatureC > 0 ? parent.card.temperatureC + "°C" : ""

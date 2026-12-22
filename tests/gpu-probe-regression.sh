@@ -163,6 +163,32 @@ if grep -Eq '^(proc|counter)\|' <<<"$intel_output"; then
   fail "Intel probe still emits process details"
 fi
 
+intel_sample() { env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$intel_sys" "$helper"; }
+xe=$intel_pci/tile0/gt0
+mkdir -p "$xe"/{gtidle,freq0} "$intel_pci/power"
+echo 123456789 >"$xe/gtidle/idle_residency_ms"
+echo 0 >"$xe/freq0/act_freq"; echo 900 >"$xe/freq0/cur_freq"; echo 2500 >"$xe/freq0/max_freq"
+[[ $(intel_sample) =~ \|123456789\|[0-9]{13}\|900\|2500 ]] || fail 'xe residency or zero actual clock fallback'
+rm "$xe/freq0/act_freq"
+[[ $(intel_sample) =~ \|123456789\|[0-9]{13}\|900\|2500 ]] || fail 'xe clock fallback'
+i915=$intel_sys/class/drm/card0/gt/gt0
+mkdir -p "$i915" "$intel_sys/bus/pci/drivers/i915"
+ln -sfn "$intel_sys/bus/pci/drivers/i915" "$intel_pci/driver"
+echo 4321 >"$i915/rc6_residency_ms"
+echo 700 >"$i915/rps_act_freq_mhz"; echo 1800 >"$i915/rps_max_freq_mhz"
+[[ $(intel_sample) =~ \|4321\|[0-9]{13}\|700\|1800 ]] || fail 'i915 GT values'
+echo 0 >"$i915/rps_act_freq_mhz"; echo 850 >"$i915/rps_cur_freq_mhz"
+[[ $(intel_sample) =~ \|4321\|[0-9]{13}\|850\|1800 ]] || fail 'i915 zero actual clock fallback'
+echo suspended >"$intel_pci/power/runtime_status"
+# A read would block and lose the card to the per-card deadline.
+rm "$xe"/gtidle/* "$xe"/freq0/* "$i915"/*
+mkfifo "$xe/gtidle/idle_residency_ms" "$xe"/freq0/{act_freq,cur_freq,max_freq} \
+  "$i915"/{rc6_residency_ms,rps_act_freq_mhz,rps_max_freq_mhz}
+for driver in i915 xe; do
+  ln -sfn "$intel_sys/bus/pci/drivers/$driver" "$intel_pci/driver"
+  [[ $(intel_sample) == *'|-1|-1|idle|-1'* ]] || fail "suspended $driver"
+done
+
 mv "$amd_sys/class/drm/card0" "$amd_sys/class/drm/card2"
 mv "$amd_sys/class/drm/card1" "$amd_sys/class/drm/card10"
 mv "$amd_dgpu/hwmon/hwmon0/"{temp1_input,temp2_input}

@@ -7,6 +7,7 @@ Scope {
 
   property int consumers: 0
   property bool probeEnabled: true
+  property int samplingSession: 0
   property string helperPath: String(Qt.resolvedUrl(
     "scripts/shibumi-gpu-probe")).replace("file://", "")
   property var devices: []
@@ -35,7 +36,12 @@ Scope {
 
   function release() {
     consumers = Math.max(0, consumers - 1)
-    if (consumers === 0) probe.running = false
+    if (consumers === 0) stopProbe()
+  }
+
+  function stopProbe() {
+    probe.running = false
+    samplingSession++
   }
 
   function refresh() {
@@ -87,6 +93,7 @@ Scope {
       const misses = (old.misses || 0) + 1
       if (misses >= 3) continue
       const sample = Object.assign({}, old, { retained: true, misses })
+      if (old.idleMs >= 0) sample.utilization = -1
       if (old === defaultDevice) rows.unshift(sample)
       else rows.push(sample)
     }
@@ -98,6 +105,26 @@ Scope {
     const rows = []
     retainMissing(rows)
     publishDevices(rows)
+  }
+
+  function readIntel(card, fields) {
+    // Identify the Intel host bridge's integrated graphics function, not
+    // every Arc board without a VRAM sensor. Fields 17–20 are optional.
+    card.sharedMemory = card.id === "pci:0000:00:02.0" && card.memoryTotalMiB <= 0
+    card.suspended = fields[19] === "idle"
+    card.clockMHz = nonNegativeInteger(fields[19])
+    card.maxClockMHz = nonNegativeInteger(fields[20])
+    card.idleMs = nonNegativeInteger(fields[17])
+    if (card.idleMs < 0) return
+    card.sampleMs = nonNegativeInteger(fields[18])
+    card.session = samplingSession
+    card.utilization = -1
+    const last = deviceForId(card.id)
+    if (!last || last.retained || last.session !== samplingSession || last.sampleMs < 0
+        || last.driverName !== card.driverName || last.drmNode !== card.drmNode || last.name !== card.name) return
+    const elapsed = card.sampleMs - last.sampleMs, idle = card.idleMs - last.idleMs
+    if (elapsed > 0 && elapsed < intervalMs * 2 && idle >= 0)
+      card.utilization = Math.max(0, Math.round(100 * (1 - idle / elapsed)))
   }
 
   function parse(output) {
@@ -132,7 +159,7 @@ Scope {
         }
       }
       if (duplicate) continue
-      rows.push({
+      const card = {
         id: deviceId,
         backend: deviceBackend,
         utilization: boundedPercent(fields[3]),
@@ -150,7 +177,9 @@ Scope {
         powerW: nonNegativeInteger(fields[15]),
         hotspotC: nonNegativeInteger(fields[16]),
         available: true
-      })
+      }
+      if (card.driverName === "xe" || card.driverName === "i915") readIntel(card, fields)
+      rows.push(card)
     }
 
     if (rows.length > 0) {
@@ -207,7 +236,7 @@ Scope {
   }
 
   onProbeEnabledChanged: {
-    if (!probeEnabled) probe.running = false
+    if (!probeEnabled) stopProbe()
     else refresh()
   }
 

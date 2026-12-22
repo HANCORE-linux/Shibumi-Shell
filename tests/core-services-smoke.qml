@@ -109,6 +109,25 @@ ShellRoot {
       root.check(cpu.gpu.name === "Intel Arc A770"
         && cpu.gpu.driverName === "xe",
         "Intel model or driver parsing changed")
+      const sample = (idle, ms, load, driver = "xe", slot = "00:02.0") => {
+        cpu.gpu.parse("device|pci:0000:" + slot + "|sysfs|-1|-1|-1|-1|Intel|" + driver
+          + "||card0||Intel|-1|-1|-1|-1|" + idle + "|" + ms + "|900|2500\nstatus|ok")
+        root.check(cpu.gpu.utilization === load && cpu.gpu.defaultDevice.sharedMemory === (slot === "00:02.0"),
+          "Intel load or shared memory: " + ms)
+      }
+      sample(0, 1000, -1)
+      sample(1320, 2500, 12)
+      sample(3000, 4000, 0)
+      sample(3000, 5500, 100)
+      sample(1, 7000, -1)
+      sample(2, 17000, -1)
+      sample(3, 18500, -1, "i915")
+      sample(753, 20000, 50, "i915")
+      cpu.gpu.parse("")
+      sample(754, 21500, -1, "i915")
+      cpu.gpu.acquire(); cpu.gpu.release()
+      sample(755, 23000, -1, "i915")
+      sample(756, 24500, -1, "i915", "04:00.0")
 
       cpu.gpu.parse([
         "device|pci:0000:03:00.0|sysfs|17|49|0|0|"

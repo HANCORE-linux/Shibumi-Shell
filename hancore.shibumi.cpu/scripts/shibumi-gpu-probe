@@ -20,6 +20,12 @@ clean_field() {
 
 integer_field() {
   local value=${1:-}
+  # The common sysfs cases need neither decimal nor whitespace regexes.
+  [[ -n $value ]] || return 1
+  if [[ $value == +([0-9]) ]]; then
+    printf -v "$3" '%s' "$((10#$value))"
+    return 0
+  fi
   if [[ ${2:-} == round && $value =~ ^[[:space:]]*([0-9]+)\.([0-9]+)[[:space:]]*$ ]]; then
     printf -v "$3" '%s' "$((10#${BASH_REMATCH[1]} + (${BASH_REMATCH[2]:0:1} >= 5)))"
     return 0
@@ -40,7 +46,7 @@ normalize_pci_slot() {
   fi
   [[ $value =~ ^[[:xdigit:]]{4}:[[:xdigit:]]{2}:[[:xdigit:]]{2}\.[[:xdigit:]]$ ]] \
     || return 1
-  printf '%s' "$value"
+  slot=$value
 }
 
 emit_device() {
@@ -55,9 +61,9 @@ emit_device() {
   node=${10:-}
   (( util > 100 )) && util=100
   [[ -n $name ]] || name="$driver GPU"
-  printf '%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s\n' \
+  printf '%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s%s\n' \
     "$id" "$backend" "$util" "$temp" "$used" "$total" "$name" "$driver" "$version" "$node" \
-    "$maker" "$chip" "$rpm" "$fan" "$watts" "$hotspot"
+    "$maker" "$chip" "$rpm" "$fan" "$watts" "$hotspot" "$intel"
 }
 
 publish() {
@@ -165,7 +171,30 @@ read_hwmon() {
   done
 }
 
+read_intel() {
+  local gt idle=-1 clock=-1 maximum=-1 stamp
+  # Wall milliseconds include suspend. Actual clocks can drop to zero between frames.
+  stamp=${EPOCHREALTIME//[.,]/}
+  if [[ $driver == xe ]]; then
+    gt=$device/tile0/gt0
+    read_number "$gt/gtidle/idle_residency_ms" idle
+    read_number "$gt/freq0/act_freq" clock
+    (( clock > 0 )) || read_number "$gt/freq0/cur_freq" clock
+    read_number "$gt/freq0/max_freq" maximum
+  else
+    gt=${device%/device}/gt/gt0
+    read_number "$gt/rc6_residency_ms" idle
+    read_number "$gt/rps_act_freq_mhz" clock
+    (( clock > 0 )) || read_number "$gt/rps_cur_freq_mhz" clock
+    read_number "$gt/rps_max_freq_mhz" maximum
+  fi
+  if (( idle >= 0 || clock >= 0 || maximum > 0 )); then
+    intel="|$idle|${stamp%???}|$clock|$maximum"
+  fi
+}
+
 probe_drm() {
+  local intel=''
   local device card_node resolved slot id driver_path driver util temp raw
   local total_mib used_mib model='' model_line status='' vendor='' product='' dump='' pci_args=()
   local version maker='' chip='' rpm=-1 fan=-1 watts=-1 hotspot=-1
@@ -176,8 +205,7 @@ probe_drm() {
     card_node=${card_node##*/}
     resolved=$(readlink -f "$device" 2>/dev/null) || continue
     slot=${resolved##*/}
-    slot=$(normalize_pci_slot "$slot" 2>/dev/null || true)
-    [[ -n $slot ]] || continue
+    normalize_pci_slot "$slot" || continue
     id="pci:$slot"
     driver_path=$(readlink -f "$device/driver" 2>/dev/null) || continue
     driver=${driver_path##*/}
@@ -188,6 +216,7 @@ probe_drm() {
     identify_card
     [[ -r $device/power/runtime_status ]] && read -r status <"$device/power/runtime_status"
     if [[ $status == suspended ]]; then
+      [[ $driver == xe || $driver == i915 ]] && intel='|-1|-1|idle|-1'
       # Resolve cached PCI IDs offline; even lspci's config reads can wake a GPU.
       pci_args=(-F /dev/stdin)
       if [[ -n $vendor && -n $product ]]; then
@@ -196,6 +225,7 @@ probe_drm() {
       fi 2>/dev/null
     else
       [[ $driver == nvidia ]] && probe_nvidia "$slot"
+      [[ $driver == xe || $driver == i915 ]] && read_intel
       [[ -r $device/gpu_busy_percent ]] && read -r util <"$device/gpu_busy_percent"
       read_hwmon
       if read -r raw <"$device/mem_info_vram_used" && integer_field "$raw" exact raw; then
