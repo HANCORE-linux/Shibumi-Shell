@@ -127,7 +127,7 @@ reviewed Shibumi checkout, match these manifest `sourceRevision` values exactly:
 | `omarchy-agents-v4.6.1.json` | `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` | `SHIBUMI_AGENTS_OMARCHY_PATH` |
 | `omarchy-forward-compat-9cf54d39.json` | `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` | `SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH` |
 
-The 0.2.10 release records the installed Omarchy-repository Quickshell package above,
+The 0.2.11 release records the installed Omarchy-repository Quickshell package above,
 whose binary is `Quickshell 0.3.2 (revision 2b4501a282689792b62e94f3fb30d8f512324fe6, distributed by Omarchy)`.
 Historical Beta.16.5 fixtures used Arch `0.3.1-1`; their results are not relabeled.
 Reported edge `0.3.2-6` remains a separate validation variable.
