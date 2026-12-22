@@ -254,11 +254,26 @@ ShibumiPanel {
         x: -head.gutter
         width: parent.width + 2 * head.gutter
         readonly property real chrome: head.height + tabRow.height + 1 + 3 * contentColumn.spacing
-          + (footer.visible ? footer.height + 1 + 2 * contentColumn.spacing : 0)
-        height: notificationList.count > 0
-          ? Math.min(notificationList.contentHeight, 384, Math.max(0,
-              panel.fittedContentHeight(540, 540) - panel.fittedContentHeight(0) - chrome))
-          : emptyLabel.implicitHeight
+          + (footer.visible ? footer.height + contentColumn.spacing : 0)
+        readonly property real cap: Math.min(384, Math.max(0,
+          panel.fittedContentHeight(540, 540) - panel.fittedContentHeight(0) - chrome))
+        property real fitted: 384
+        height: notificationList.count ? Math.min(fitted, cap) : emptyLabel.implicitHeight
+        onCapChanged: Qt.callLater(fitRows)
+
+        // Measure the first page after delegate layout, not ListView's
+        // estimated contentHeight, which changes as mixed rows scroll.
+        function fitRows() {
+          let bottom = 0
+          for (let i = 0; i < notificationList.count; ++i) {
+            const row = notificationList.itemAtIndex(i)
+            if (!row) return
+            const next = bottom + (i ? notificationList.spacing : 0) + row.height
+            if (next > cap) break
+            bottom = next
+          }
+          fitted = bottom || cap
+        }
 
         ListView {
           id: notificationList
@@ -266,6 +281,9 @@ ShibumiPanel {
           visible: count > 0
           clip: true
           spacing: 6
+          cacheBuffer: 384
+          onCountChanged: Qt.callLater(listViewport.fitRows)
+          onAtYBeginningChanged: if (atYBeginning) Qt.callLater(listViewport.fitRows)
           boundsBehavior: Flickable.StopAtBounds
           model: panel.activeRows
 
@@ -288,6 +306,7 @@ ShibumiPanel {
 
             width: ListView.view ? ListView.view.width : 0
             height: rowContent.implicitHeight + 16
+            onHeightChanged: Qt.callLater(listViewport.fitRows)
             radius: panel.controlRadius
             color: rowHover.containsMouse
               ? panel.controlHoverFillColor : panel.controlFillColor
@@ -442,23 +461,18 @@ ShibumiPanel {
         }
       }
 
-      Divider { visible: footer.visible }
-      Item {
+      Presentation.PanelAction {
         id: footer
-        width: parent.width
-        height: clearAction.implicitHeight
+        panel: panel
+        x: listViewport.x; width: listViewport.width
+        height: 28
         visible: panel.showingRecent
           ? panel.recentCount > 0 && notificationService.pastClearAvailable === true
           : panel.pendingCount > 0
-        Presentation.PanelAction {
-          id: clearAction
-          panel: panel
-          anchors.right: parent.right
-          link: true
-          icon: "delete"
-          label: "Clear all"
-          onClicked: panel.clearActive()
-        }
+        label: "Clear all"
+        captionColor: panel.controlMutedHigh
+        captionSize: 11
+        onClicked: panel.clearActive()
       }
     }
   }

@@ -62,6 +62,15 @@ ShellRoot {
   readonly property var scopedStatus: scopedStatusLoader.item
   readonly property var scopedDiagnosticStatus: scopedDiagnosticStatusLoader.item
   property bool groupingPrepared: false
+  property bool checkedViewport: false
+  function notificationList(item) {
+    if (item instanceof ListView) return item
+    for (const child of item.children || []) {
+      const list = notificationList(child)
+      if (list) return list
+    }
+    return null
+  }
   property bool scopedServiceStarted: false
   property int scopedServicePhase: 0
   property int scopedStayAwakeChanges: 0
@@ -783,6 +792,19 @@ ShellRoot {
           notificationPanel.openNotification("past", notificationPanel.notificationService.pastModel.get(0).app)
           if (fakeNotifications.focusedApps.join() !== "Fixture" || status.notificationPanelOpen || fakeNotifications.dismissPendingCount !== 0) return root.fail("Recent focus/close invoked a Live action")
           status.open(); root.phaseTicks = 0; return
+        }
+        if (!root.checkedViewport) {
+          if (pendingNotifications.count === 3) {
+            for (let i = 3; i < 10; ++i)
+              pendingNotifications.append({ app: "Fixture", summary: "Row " + i, body: "Body" })
+            root.phaseTicks = 0; return
+          }
+          const list = root.notificationList(notificationPanel)
+          const row = list?.itemAt(1, list.height - 1)
+          if (!row || row.y + row.height !== list.height || list.height >= list.contentHeight)
+            return root.fail("notification viewport split a card")
+          pendingNotifications.remove(3, 7)
+          root.checkedViewport = true; root.phaseTicks = 0; return
         }
         if (notificationPanel.ownerWidget !== status
             || notificationPanel.notificationService

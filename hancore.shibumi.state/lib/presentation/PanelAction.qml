@@ -8,6 +8,8 @@ Rectangle {
   property string icon: ""
   property bool current: false
   property bool link: false
+  property color captionColor: link ? panel.controlMutedHigh : panel.controlForeground
+  property alias captionSize: caption.font.pixelSize
   readonly property bool iconOnly: !!icon && !link
   readonly property bool hovered: enabled && (mouse.containsMouse || activeFocus)
   signal clicked()
@@ -41,7 +43,7 @@ Rectangle {
     text: button.label
     textFormat: Text.PlainText
     color: button.current || button.hovered ? button.panel.controlAccent
-      : button.link ? button.panel.controlMutedHigh : button.panel.controlForeground
+      : button.captionColor
     font.family: button.panel.bar ? button.panel.bar.fontFamily : Commons.Style.font.family
     font.pixelSize: Commons.Style.font.caption
     horizontalAlignment: Text.AlignHCenter
