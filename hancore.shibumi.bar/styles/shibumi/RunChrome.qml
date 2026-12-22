@@ -32,6 +32,7 @@ Item {
   readonly property real desktopEdgeInset: shellStyle === "notch"
     ? notchShoulderInset
     : shellStyle === "fit" || shellStyle === "dock" ? cornerRadius : 0
+  readonly property color shellFill: bar.visualTokens.shellFill ?? bar.background
   readonly property color shellBorder:
     bar.visualTokens.shellBorder !== undefined
       ? bar.visualTokens.shellBorder : bar.visualTokens.islandBorder
@@ -96,7 +97,7 @@ Item {
       width: Math.max(0, Number(modelData.width || 0))
       height: root.height
       radius: Math.min(height / 2, root.bar.visualTokens.islandRadius)
-      color: root.bar.background
+      color: root.shellFill
       border.width: root.bar.visualTokens.pillBorderWidth
       border.color: root.bar.visualTokens.islandBorder
 
@@ -127,7 +128,7 @@ Item {
         ? root.cornerRadius : 0
       strokeColor: "transparent"
       strokeWidth: 0
-      fillColor: root.bar.background
+      fillColor: root.shellFill
       capStyle: ShapePath.FlatCap
       joinStyle: ShapePath.RoundJoin
       startX: topCompactPath.r
@@ -196,7 +197,7 @@ Item {
         ? root.cornerRadius : 0
       strokeColor: "transparent"
       strokeWidth: 0
-      fillColor: root.bar.background
+      fillColor: root.shellFill
       capStyle: ShapePath.FlatCap
       joinStyle: ShapePath.RoundJoin
       startX: bottomCompactPath.r
@@ -324,7 +325,7 @@ Item {
     ShapePath {
       strokeColor: "transparent"
       strokeWidth: 0
-      fillColor: root.bar.background
+      fillColor: root.shellFill
       startX: 0
       startY: 0
       PathLine { x: root.width; y: 0 }
@@ -375,7 +376,7 @@ Item {
     ShapePath {
       strokeColor: "transparent"
       strokeWidth: 0
-      fillColor: root.bar.background
+      fillColor: root.shellFill
       startX: root.cornerRadius
       startY: 0
       PathLine {
@@ -428,7 +429,7 @@ Item {
     ShapePath {
       strokeColor: "transparent"
       strokeWidth: 0
-      fillColor: root.bar.background
+      fillColor: root.shellFill
       capStyle: ShapePath.FlatCap
       joinStyle: ShapePath.RoundJoin
       startX: 0.5

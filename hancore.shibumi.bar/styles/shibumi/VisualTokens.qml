@@ -77,8 +77,9 @@ Item {
     ? stateService.selectedColor : Commons.Color.bar.active
   readonly property color mutedInk: sumi
   readonly property color pill: Qt.rgba(paper.r, paper.g, paper.b, 0.18)
-  readonly property color barBackground: Qt.rgba(paper.r, paper.g, paper.b,
-    frostEnabled ? 0.68 : 0.94)
+  readonly property color barBackground: Qt.rgba(paper.r, paper.g, paper.b, 0.94)
+  readonly property color shellFill: frostEnabled
+    ? Qt.rgba(paper.r, paper.g, paper.b, 0.68) : barBackground
   readonly property color panelBackground: Qt.rgba(paper.r, paper.g, paper.b, 0.94)
   readonly property color pillBorder: mix(paper, ink, 0.13)
   readonly property color islandBorder: mix(paper, ink, 0.16)
