@@ -91,7 +91,7 @@ Ui.Panel {
       / countQuantum) * countQuantum : 0
   TextMetrics {
     id: countInk
-    text: updateValue.text
+    text: root.trim ? updateValue.text.replace(/\d/g, "0") : updateValue.text
     font: Qt.font({ family: updateValue.font.family,
       pixelSize: updateValue.font.pixelSize * countPlacement.metricScale,
       weight: updateValue.font.weight, hintingPreference: Font.PreferNoHinting })

@@ -34,6 +34,12 @@ Row {
   property real opticalBias: anchors.horizontalCenterOffset
   readonly property var contents: Array.from(children).filter(item => item.visible)
   readonly property int metricScale: 64
+  // Keep the bearings of a digit slot stable without changing the painted value.
+  property bool digitSlots: trim
+  function metricText(item) {
+    const text = item && item.text !== undefined ? item.text : ""
+    return digitSlots ? text.replace(/\d/g, "0") : text
+  }
   function metricFont(item) {
     if (!item || item.font === undefined) return Qt.font({pixelSize: 1})
     const font = item.font
@@ -52,12 +58,12 @@ Row {
 
   TextMetrics {
     id: firstInk
-    text: root.first && root.first.text !== undefined ? root.first.text : ""
+    text: root.metricText(root.first)
     font: root.metricFont(root.first)
   }
   TextMetrics {
     id: lastInk
-    text: root.last && root.last.text !== undefined ? root.last.text : ""
+    text: root.metricText(root.last)
     font: root.metricFont(root.last)
   }
   transform: Translate {

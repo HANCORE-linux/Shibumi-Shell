@@ -100,6 +100,17 @@ ShellRoot {
       Item { width: 20; height: 16; readonly property real inkLeft: 3; readonly property real inkRight: 17 }
       Item { width: 30; height: 16; readonly property real inkLeft: 1; readonly property real inkRight: 28 }
     }
+    Repeater {
+      id: digits
+      model: 100
+      Presentation.InkRow {
+        required property int index
+        y: -40
+        inkGap: tokens.inkSpacing ? tokens.contentGap : -1
+        Item { width: 16; height: 16 }
+        Text { font.family: "monospace"; text: String(index).padStart(2, "0") + "%" }
+      }
+    }
     Item {
       id: preview
       width: 640; height: 70
@@ -221,6 +232,11 @@ ShellRoot {
           && tokens.textGap === 10 && tokens.iconGap === 12, "V2 ink spacing")
         root.check(pair.inkLeft === 0 && pair.inkRight === pair.width
           && pair.width === 14 + 5 + 27, "ink gap or outer bearing reservation")
+        for (let i = 1; i < digits.count; ++i) {
+          const row = digits.itemAt(i), reference = digits.itemAt(0)
+          root.check(row.implicitWidth === reference.implicitWidth && row.last.x === reference.last.x
+            && row.last.text === String(i).padStart(2, "0") + "%", "digit slot drift: " + i)
+        }
         root.check(workspaceWidget.workspacePadding === 11
           && workspaceWidget.workspaceCell(2).x - workspaceWidget.workspaceCell(1).x === 20,
           "rings padding or pitch")

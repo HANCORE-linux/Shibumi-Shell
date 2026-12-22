@@ -287,6 +287,7 @@ Ui.Panel {
     id: horizontalDisplayContent
 
     Presentation.InkRow {
+      digitSlots: false
       inkGap: root.tokens.inkSpacing ? root.tokens.contentGap : -1
       optical: false
       spacing: root.tokens.v2Shell === true

@@ -305,7 +305,7 @@ Ui.Panel {
           id: dateMetrics
           font.family: dateLabel.font.family
           font.pixelSize: dateLabel.font.pixelSize * 64
-          text: dateLabel.text
+          text: root.inkSpacing ? dateLabel.text.replace(/\d/g, "0") : dateLabel.text
         }
         Presentation.BarInk { id: datePlacement; target: dateLabel }
         Text {

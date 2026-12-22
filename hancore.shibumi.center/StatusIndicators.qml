@@ -41,7 +41,7 @@ Item {
   // Size the first active indicator even while its holder is still hidden.
   TextMetrics {
     id: timerMetrics
-    text: recordingText.text
+    text: root.trim ? recordingText.text.replace(/\d/g, "0") : recordingText.text
     font.family: recordingText.font.family
     font.pixelSize: recordingText.font.pixelSize * 64
   }

@@ -28,7 +28,7 @@ Ui.BarWidget {
     font.family: label.font.family
     font.pixelSize: label.font.pixelSize * 64
     font.letterSpacing: label.font.letterSpacing * 64
-    text: label.text
+    text: root.trim ? label.text.replace(/\d/g, "0") : label.text
   }
   implicitWidth: bar && bar.vertical ? bar.barSize
     : trim ? metrics.tightBoundingRect.width / 64 : label.implicitWidth
