@@ -79,6 +79,27 @@ Scope {
     applySummary(defaultDevice)
   }
 
+  // Allow two missed polls per card, even when full and partial failures
+  // alternate. Fresh rows have no misses; a complete inventory wins at once.
+  function retainMissing(rows) {
+    for (const old of devices) {
+      if (rows.some(card => card.id === old.id)) continue
+      const misses = (old.misses || 0) + 1
+      if (misses >= 3) continue
+      const sample = Object.assign({}, old, { retained: true, misses })
+      if (old === defaultDevice) rows.unshift(sample)
+      else rows.push(sample)
+    }
+  }
+
+  function failProbe() {
+    probeFailed = true
+    if (!deviceCount) return
+    const rows = []
+    retainMissing(rows)
+    publishDevices(rows)
+  }
+
   function parse(output) {
     const lines = String(output || "").trim().split("\n").filter(
       function(value) { return String(value || "").trim() !== "" })
@@ -86,10 +107,7 @@ Scope {
       const parts = String(value || "").split("|")
       return parts[0] === "status" && parts[1] === "ok"
     })
-    if (lines.length === 0 || !completed) {
-      probeFailed = true
-      return
-    }
+    if (!completed) return failProbe()
 
     const rows = []
     let noneReported = false
@@ -143,23 +161,13 @@ Scope {
         const last = deviceForId(card.id)
         if (last) card.selectionMiB = last.selectionMiB ?? last.memoryTotalMiB
       }
-      // A timed-out worker is not an unplug. Keep missing peers available
-      // for pinned selections, with the old automatic choice first if lost.
-      const missing = lines.includes("partial")
-        ? devices.filter(old => !rows.some(card => card.id === old.id)) : []
-      for (const old of missing) {
-        const sample = Object.assign({}, old, { retained: true })
-        if (old === defaultDevice) rows.unshift(sample)
-        else rows.push(sample)
-      }
+      const freshCount = rows.length
+      if (lines.includes("partial")) retainMissing(rows)
       publishDevices(rows)
-      probeFailed = missing.length > 0
+      probeFailed = rows.length > freshCount
       return
     }
-    if (deviceRecordSeen) {
-      probeFailed = true
-      return
-    }
+    if (deviceRecordSeen) return failProbe()
     if (noneReported) {
       publishDevices([])
       probeFailed = false
@@ -169,10 +177,7 @@ Scope {
     // Accept the original single-device protocol for compatibility with
     // staged older helpers during transactional upgrades.
     const fields = lines[0].split("|")
-    if (fields.length < 5 || fields[0] === "status") {
-      probeFailed = true
-      return
-    }
+    if (fields.length < 5 || fields[0] === "status") return failProbe()
     let legacyName = ""
     let legacyDriver = ""
     let legacyVersion = ""
@@ -184,10 +189,7 @@ Scope {
       legacyVersion = String(parts[3] || "").trim()
     }
     const legacyBackend = String(fields[0] || "").trim()
-    if (legacyBackend === "") {
-      probeFailed = true
-      return
-    }
+    if (legacyBackend === "") return failProbe()
     publishDevices([{
       id: "legacy:" + legacyBackend,
       backend: legacyBackend,
