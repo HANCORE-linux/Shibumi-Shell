@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Window
+import "InkMetrics.js" as InkMetrics
 
 // Paint coordinates only: never change the owning slot, advance or input box.
 QtObject {
@@ -9,21 +10,19 @@ QtObject {
   // Metrics only, never a painted font/texture scale. Small-size integer font
   // bounds can include a blank row; retain outline precision before snapping.
   readonly property int metricScale: 64
-  // PathText notifies height before invalidating its cached path. Sample after
-  // that notification stack, with both font and text settled, not in a binding
-  // to height that can retain a previous (even unscaled) outline indefinitely.
-  property string outlineText: ""
-  property font outlineFont
-  property real outlineHeight: 0
-  readonly property PathText outlinePath: PathText {
-    text: root.outlineText
-    font: root.outlineFont
-    onChanged: Qt.callLater(root.refreshOutlineHeight)
+  // On a miss use a fresh path with both inputs finalized. Reassigning an
+  // existing PathText can notify height before invalidating the old outline.
+  readonly property Component probe: Component {
+    TextMetrics {
+      id: metrics
+      property bool nativeInk
+      renderType: nativeInk ? Text.NativeRendering : Text.QtRendering
+      readonly property PathText outline: PathText { text: metrics.text; font: metrics.font }
+    }
   }
-  function refreshOutlineHeight() {
-    outlineHeight = outlineText !== "" ? outlinePath.height : 0
+  function measure(family, size, weight, italic, text, hint) {
+    return InkMetrics.measure(probe, family, size, weight, italic, text, hint)
   }
-  Component.onCompleted: Qt.callLater(refreshOutlineHeight)
   property Item axisItem: {
     // Embedded native widgets can retain a taller line box than their host.
     // Prefer the owning module slot's axis over that nested line box.
@@ -38,19 +37,26 @@ QtObject {
   readonly property real dpr: target.Window.window
     ? target.Window.window.devicePixelRatio : 1
   readonly property point origin: {
+    const localAxis = axisItem === target
     for (let item = target.parent; item; item = item.parent) {
-      void(item.x); void(item.y); void(item.width); void(item.height)
-      void(item.scale); void(item.rotation)
-      if (item.inkOffsetX !== undefined) void(item.inkOffsetX)
-      if (item.inkOffsetY !== undefined) void(item.inkOffsetY)
+      void(item.x); void(item.y)
+      const scale = item.scale, angle = item.rotation
+      if (scale !== 1 || angle !== 0) {
+        void(item.transformOrigin)
+        void(item.width); void(item.height)
+      }
+      if (!localAxis) {
+        if (item.inkOffsetX !== undefined) void(item.inkOffsetX)
+        if (item.inkOffsetY !== undefined) void(item.inkOffsetY)
+      }
     }
     return target.parent
       ? target.parent.mapToItem(null, target.x, target.y)
       : Qt.point(target.x, target.y)
   }
   readonly property real centerY: {
-    void(origin)
     if (!axisItem || axisItem === target || !target.parent) return target.height / 2
+    void(origin)
     const tokens = axisItem.bar ? axisItem.bar.visualTokens : null
     const pill = tokens && tokens.shellStyle === "shibumi"
     const height = pill ? Math.min(axisItem.height, tokens.pillHeight) : axisItem.height

@@ -121,29 +121,12 @@ Item {
   }
 
   FontMetrics { id: nativeFont; font: nativeInk.font }
-  BarInk {
-    id: placement
-    target: root
-    outlineText: nativeOutline.text
-    outlineFont: nativeOutline.font
-  }
-  TextMetrics {
-    id: nativeOutline
-    text: root.symbol ? root.nativeText
-      : root.barText ? placement.caption() : glyph.text
-    font: Qt.font({ family: root.symbol ? Commons.Style.font.family : glyph.font.family,
-      pixelSize: (root.symbol ? root.nativePixelSize : glyph.font.pixelSize) * placement.metricScale,
-      weight: root.symbol ? Font.Normal : glyph.font.weight,
-      italic: !root.symbol && glyph.font.italic,
-      hintingPreference: Font.PreferNoHinting })
-  }
-  // PathText contributes metrics only. Unlike tightBoundingRect's baseline
-  // envelope, its height excludes blank space below a raised glyph (e.g. FA).
-  readonly property rect nativeBounds: {
-    const bounds = nativeOutline.tightBoundingRect
-    return bounds.y + bounds.height === 0
-      ? Qt.rect(bounds.x, bounds.y, bounds.width, placement.outlineHeight) : bounds
-  }
+  BarInk { id: placement; target: root }
+  readonly property rect nativeBounds: placement.measure(
+    symbol ? Commons.Style.font.family : glyph.font.family,
+    (symbol ? nativePixelSize : glyph.font.pixelSize) * placement.metricScale,
+    symbol ? Font.Normal : glyph.font.weight, !symbol && glyph.font.italic,
+    symbol ? nativeText : barText ? placement.caption() : glyph.text).bounds
   readonly property bool inkAligned: root.optical && placement.enabled
     && root.symbolRotation === 0
   readonly property bool inkSpacing: !!(placement.axisItem && placement.axisItem.bar

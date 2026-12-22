@@ -59,6 +59,7 @@ PRESENTATION_MODULE_FILES = frozenset({
     "ControlCenterIconText.qml",
     "HostTokens.qml",
     "IconText.qml",
+    "InkMetrics.js",
     "InkRow.qml",
     "PacmanWorkspaceMarker.qml",
     "PanelAction.qml",
