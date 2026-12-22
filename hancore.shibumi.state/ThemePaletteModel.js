@@ -10,7 +10,8 @@ function parse(raw) {
   for (var i = 0; i < lines.length && i < MaxLines; i++) {
     var match = lines[i].match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*["']?(#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?)/)
     if (!match || !ColorPattern.test(match[2])) continue
-    values[String(match[1]).toLowerCase()] = match[2]
+    // Theme alpha trails RGB; Qt expects it before RGB.
+    values[String(match[1]).toLowerCase()] = match[2].slice(0, 7)
   }
   return {
     accent: values.accent || "",

@@ -43,6 +43,7 @@ ToolTip {
 
   contentItem: Text {
     text: root.text
+    textFormat: Text.PlainText
     color: root.resolvedTextColor
     font.family: root.resolvedFontFamily
     font.pixelSize: 12
