@@ -176,7 +176,6 @@ Ui.Panel {
         id: storageValue
         barText: true
         visible: root.valueVisible
-        width: visible ? implicitWidth : 0
         anchors.verticalCenter: parent.verticalCenter
         text: String(Math.min(100, root.selectedPercent)).padStart(2, "0") + "%"
         color: root.widgetInk
