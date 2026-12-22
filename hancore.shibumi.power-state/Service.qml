@@ -317,7 +317,7 @@ Item {
     generation: root.operationGeneration
     timeoutMs: root.commandTimeoutMs
     onCompleted: function(output, ok) {
-      root.batteryInfo = ok ? PowerModel.parseKeyValue(output) : ({})
+      if (ok) root.batteryInfo = PowerModel.parseKeyValue(output)
     }
     onSettled: if (root.detailRefreshPending) Qt.callLater(root.flushDetailRefresh)
   }

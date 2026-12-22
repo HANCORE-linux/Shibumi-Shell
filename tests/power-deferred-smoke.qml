@@ -83,6 +83,9 @@ ShellRoot {
         }
         root.check(slots.length === 4, "expected exactly four owned operation slots")
         root.slots = slots
+        slots[2].completed("cycles\t45\n", true)
+        slots[2].completed("", false)
+        root.check(power.batteryInfo.cycles === "45", "failed poll discarded battery details")
       }
       if (root.index === root.cases.length) {
         root.check(power.profileConsumers === 0 && power.detailConsumers === 0 && power.busyWorkers === 0,
