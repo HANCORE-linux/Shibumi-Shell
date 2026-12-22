@@ -285,6 +285,7 @@ ShibumiPanel {
     id: keyCatcher
     anchors.fill: parent
     blocked: panel.editingLocation
+    Keys.onEscapePressed: panel.editingLocation ? panel.cancelEditingLocation() : panel.closePanel()
     onReturnRequested: panel.startEditingLocation()
     onCloseRequested: panel.closePanel()
     onTabRequested: function(direction) {

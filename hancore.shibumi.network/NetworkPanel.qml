@@ -496,6 +496,7 @@ ShibumiPanel {
           panel.requestPanelKeyboardFocus(panel.credentialEditor)
       })
     }
+    Keys.onEscapePressed: panel.passwordKey ? panel.clearPassword() : panel.ownerWidget.close()
     onCloseRequested: panel.ownerWidget.close()
     onTabRequested: direction => panel.ownerWidget.switchPanel(direction)
     onDeleteRequested: panel.requestForget(panel.displayNetworks[panel.cursorIndex])
@@ -691,7 +692,9 @@ ShibumiPanel {
         Text {
           width: parent.width; visible: text !== ""; color: panel.controlAccent
           textFormat: Text.PlainText; wrapMode: Text.Wrap
-          text: panel.passwordKey ? "" : panel.credentialError || panel.networkService.profileError
+          text: panel.passwordKey ? "" : panel.credentialError
+            || (!panel.networkService.failureSsid ? panel.networkService.failureReason : "")
+            || panel.networkService.profileError
         }
       }
       Flickable {
@@ -1139,7 +1142,7 @@ ShibumiPanel {
       if (panel.actionFocusItem === button) panel.actionFocusItem = null
     }
 
-    Keys.onEscapePressed: keyCatcher.forceActiveFocus()
+    Keys.onEscapePressed: panel.passwordKey ? panel.clearPassword() : keyCatcher.forceActiveFocus()
   }
 
   component IconAction: Ui.CursorSurface {
