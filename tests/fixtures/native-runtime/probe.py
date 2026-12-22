@@ -823,10 +823,12 @@ with (BASE / "native.log").open("xb") as log:
               ["fixture.audio-provider"]["enabled"] is False,
             timeout=7)
 
+        style_serial = wait_status("native-runtime-probe", lambda value: True)["layoutSerial"]
         check(ipc("native-runtime-probe", "setShellStyle", "full") == (0, "queued"),
               "V2 provider Undo setup refused")
         wait_status("native-runtime-probe", lambda value:
-                    not value["stateWritePending"] and value["v2Mode"])
+                    not value["stateWritePending"] and not value["layoutBusy"]
+                    and value["v2Mode"] and value["layoutSerial"] > style_serial)
         v2_baseline = host_config()["bar"]
         check(ipc("native-runtime-probe", "toggleAudioProvider")
               == (0, "queued-without-native-mutation"),
