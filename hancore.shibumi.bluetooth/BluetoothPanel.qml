@@ -211,7 +211,7 @@ ShibumiPanel {
           panel: panel
           icon: panel.bluetoothService.discovering ? "sync" : "refresh"
           label: "Scan for devices"
-          enabled: panel.bluetoothService.adapterAvailable && panel.bluetoothService.radioEnabled
+          enabled: panel.bluetoothService.adapterAvailable && panel.bluetoothService.adapterEnabled
           onClicked: panel.bluetoothService.restartDiscovery()
         }
         Presentation.PanelSwitch {
