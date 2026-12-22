@@ -172,8 +172,20 @@ ShellRoot {
         root.check(rows().map(c => c.label).join() === "Time left,Power draw,Health,Battery size"
           && rows()[3].value === "50 Wh", "single-pack battery table")
         const ring = nodes.find(c => c.plasmaAnimating !== undefined)
-        ring.percent = 0; ring.displayedPercent = 0
-        root.check(ring.animating && ring.plasmaAnimating, "zero charge lost plasma clock")
+        const original = p.batteryInfo
+        for (const percent of [0, 5, 67, 100]) {
+          ring.percent = ring.displayedPercent = percent
+          battery.state = 1
+          root.check(ring.plasmaAnimating && ring.continuousInterval === 48, "charging clock " + percent)
+          p.batteryInfo = Object.assign({}, original, {state: "holding"})
+          root.check(p.batteryStatus === "Holding" && !ring.plasmaAnimating, "holding with charging backend")
+          p.batteryInfo = original
+          battery.state = 4
+          root.check(!ring.plasmaAnimating, "full battery plasma")
+          battery.state = 2
+          root.check(!ring.plasmaAnimating && !ring.continuousInterval && ring.animating === (percent > 0),
+            "discharging clock " + percent)
+        }
         p.batteryInfo = Object.assign({}, p.batteryInfo, {multiple: "1", "energy-now": 12500000,
           "energy-full": 50000000, cycles: "42", threshold: "50-90%", temp: "291"})
         root.check(rows().map(c => c.label).join() === "Time left,Power draw,Energy,Health (BATfixture),Charge cycles,Charge limit,Temperature"

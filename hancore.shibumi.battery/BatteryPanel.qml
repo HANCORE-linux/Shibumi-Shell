@@ -54,6 +54,7 @@ ShibumiPanel {
           id: batteryRing
           anchors.verticalCenter: parent.verticalCenter
           percent: panel.powerState.percent
+          charging: panel.powerState.charging && panel.info.state !== "holding"
           foreground: panel.controlForeground; accent: panel.controlAccent
           panelOpen: panel.open; waves: true
         }

@@ -4,17 +4,19 @@ import qs.Commons as Commons
 
 // Paint after the liquid on its canvas and clock, even at zero charge.
 WaterRing {
-  continuousInterval: 48
-  readonly property bool plasmaAnimating: animating
+  required property bool charging
+  continuousInterval: charging ? 48 : 0
+  readonly property bool plasmaAnimating: charging && animating
+  onChargingChanged: repaint()
   readonly property real physicalPixel: 1 / Math.max(1, Screen.devicePixelRatio)
   readonly property color lightAccent: Qt.tint(accent, Qt.rgba(foreground.r, foreground.g, foreground.b, 0.55))
   readonly property color brightInk: Qt.lighter(foreground, 1.12)
   property int arcFrame: 0
   width: Commons.Style.space(92)
-  onWaveFrameChanged: arcFrame = (arcFrame + 1) % 1440
+  onWaveFrameChanged: if (charging) arcFrame = (arcFrame + 1) % 1440
 
   onPaint: {
-    if (!panelOpen) return
+    if (!panelOpen || !charging) return
     const ctx = getContext("2d"), center = width / 2, r = center - 4.5
     const t = arcFrame * Math.PI / 720, glow = lightAccent, ink = brightInk
     ctx.save()
