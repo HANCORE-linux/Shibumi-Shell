@@ -225,6 +225,9 @@ python3 - "$tmpdir/hancore.shibumi.bar/Bar.qml" \
 import sys
 from pathlib import Path
 path, mode = Path(sys.argv[1]), sys.argv[2]
+# Feed the same two synthetic outputs to host accounting and the stub windows.
+path.write_text(path.read_text().replace('const values = Quickshell.screens || []',
+    'const values = barPanels.model || []'))
 controls = {
     'navigation-rollback': ('if (record.scheduled && live.restoreRevision !== record.restoreRevision) continue',
         'if (record.scheduled && (live !== record.scheduled || live.restoreRevision !== record.restoreRevision)) continue'),

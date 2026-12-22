@@ -128,6 +128,12 @@ TestCase {
         || defaults.presentation.v2ShellStyle !== "full")
       fail("invalid default presentation state")
 
+    const names = [" DP-1 ", "DP-1", false, "", "bad\nname", "x".repeat(129), "HDMI-A-1"]
+    if (!same(defaults.presentation.monitors, [])
+        || !same(Config.normalizePresentation({monitors: names}).monitors, ["DP-1", "HDMI-A-1"])
+        || Config.normalizedMonitors(Array.from({length: 40}, (_, i) => "DP-" + i)).length !== 32)
+      fail("monitor selection must be printable, unique and bounded")
+
     const absent = Config.normalize(null)
     if (!same(absent, defaults)) fail("missing state must use defaults")
 

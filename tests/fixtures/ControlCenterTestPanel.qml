@@ -419,7 +419,7 @@ Item {
     const presentationName = String(name || "")
     const preservePanel = [
       "accent", "border", "panelBorder", "frost", "shadow",
-      "radius", "shellStyle"
+      "radius", "shellStyle", "monitors"
     ].indexOf(presentationName) >= 0
     const preservePage = settings.restorePage
     const restoreBar = bar

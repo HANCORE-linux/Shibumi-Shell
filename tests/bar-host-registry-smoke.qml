@@ -81,7 +81,17 @@ ShellRoot {
     hostBar.moduleSlots = [first]; first.width = 20
     const windows = Array.from(hostBar.resources).find(item => "instances" in item && "delegate" in item)
     if (windows.instances.length !== 2 || hostBar.drawn()) fail("drawn must wait for two windows: " + windows.instances.length)
-    const [a, b] = windows.instances; if (!("presented" in a)) fail("bar window first-frame flag missing")
+    const saved = stateService.config
+    function select(names) {
+      stateService.config = Object.assign({}, saved, {presentation: {monitors: names}})
+      return windows.instances.filter(output => output.item).map(output => output.modelData.name).join()
+    }
+    if (select(["B"]) !== "B" || hostBar.validHostOutputCount !== 2
+        || select(["missing"]) !== "A,B" || select(["A", "missing"]) !== "A"
+        || select([]) !== "A,B") fail("monitor selection or disconnected fallback")
+    stateService.config = saved
+    const [a, b] = windows.instances.map(output => output.item)
+    if (!a || !b || !("presented" in a)) fail("bar window first-frame flag missing")
     a.presented = true; if (hostBar.drawn()) fail("second window needs its first frame")
     b.presented = true; if (!hostBar.drawn()) fail("presented windows not ready")
     b.presented = false; b.visible = false; if (hostBar.drawn()) fail("valid not-yet-visible window released cover")
@@ -755,7 +765,8 @@ ShellRoot {
       shibumi: stateService.config
     })
     outputWindowsEnabled: false
-    Component.onCompleted: Array.from(resources).find(item => "instances" in item && "delegate" in item).model = [{name:"A"}, {name:"B"}]
+    Component.onCompleted: Array.from(resources).find(item => "instances" in item && "delegate" in item).model =
+      ["A", "B"].map(name => ({name, width: 1920, height: 1080}))
   }
 
   Loader {

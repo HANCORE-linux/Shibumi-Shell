@@ -31,7 +31,8 @@ after display sleep or resume is the output/layer-window lifecycle above.
 Implemented:
 
 - `hancore.shibumi.bar/Bar.qml` keeps the native `Quickshell.screens` model in
-  `Variants` and creates one `BarPanel` per output.
+  `Variants` and loads one `BarPanel` per selected output, falling back to all
+  outputs when none of the saved names is connected.
 - `hancore.shibumi.bar/core/BarPanel.qml` rejects nameless and 0x0 placeholder
   screens.
 - `hancore.shibumi.bar/core/WindowRecovery.qml` handles `resourcesLost` and `closed`, retries the
@@ -129,7 +130,7 @@ bar recovery. The plugin must not add a second sleep inhibitor or lock owner.
    output. The other bar must remain usable and no stale surface, input region,
    tooltip, popout owner, drag target, or worker may remain.
 6. Test DPMS/display sleep, suspend/resume, and hibernate/resume. After every
-   cycle, require exactly one bar per real output, the same shell PID when the
+   cycle, require one bar per selected real output (all by default), the same PID when the
    compositor keeps it alive, valid panel routing, and no new QML/layer errors.
 7. If the compositor destroys and recreates `ShellScreen` objects, require a
    fresh delegate only for those outputs. If only the backing layer window is

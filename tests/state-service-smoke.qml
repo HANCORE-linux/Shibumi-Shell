@@ -137,6 +137,9 @@ ShellRoot {
         "nested selection request was not previewed independently")
       check(state.setPresentationSetting("radius", "small") && !state.setPresentationSetting("radius", "unsafe")
         && state.setPresentationSetting("shellStyle", "notch") && !state.setPresentationSetting("shellStyle", "unsafe")
+        && state.setPresentationSetting("monitors", ["DP-1", "DP-2"])
+        && !state.setPresentationSetting("monitors", ["bad\tname"])
+        && !state.setPresentationSetting("monitors", "DP-1")
         && state.setPresentationSetting("border", false) && state.setPresentationSetting("accent", "color06")
         && !state.setPresentationSetting("accent", "unsafe") && !state.setPresentationSetting("height", "minimal"), "presentation validation")
     }, function() {
@@ -144,6 +147,7 @@ ShellRoot {
         && state.config.presentation.radius === "small" && state.config.presentation.shellStyle === "notch"
         && state.config.presentation.v2ShellStyle === "notch" && !state.config.presentation.v2Border
         && state.config.presentation.v1Border && state.config.presentation.accent === "color06"
+        && state.config.presentation.monitors.join() === "DP-1,DP-2"
         && state.config.presentation.height === undefined, "presentation publication")
       check(state.setShellVariant("v1") && state.setPresentationSetting("border", false), "V1 variant queue")
     }, function() {

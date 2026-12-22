@@ -124,6 +124,9 @@ PanelWindow {
     ])
   }
 
+  // Unregister the cells while their drag session still has a live context.
+  function retireSurface() { barSurfaceLoader.active = false }
+
   Component.onCompleted: bar.registerLayoutSession(dragSession)
   Component.onDestruction: {
     if (typeof bar.releasePopoutsForScreen === "function")

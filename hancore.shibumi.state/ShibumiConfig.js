@@ -105,6 +105,7 @@ function defaultWidgetConfig() {
 
 function defaultPresentationConfig() {
   return {
+    monitors: [],
     border: true,
     v1Border: true,
     v2Border: true,
@@ -368,10 +369,23 @@ function normalizedPaletteId(value) {
   return PaletteIds.indexOf(candidate) !== -1 ? candidate : "color01"
 }
 
+function normalizedMonitors(value) {
+  if (!Array.isArray(value)) return []
+  var result = []
+  for (var i = 0; i < Math.min(value.length, 32); i++) {
+    var name = value[i]
+    if (typeof name !== "string" || name.length > 128 || !/^[ -~]+$/.test(name)) continue
+    name = name.trim()
+    if (name && !result.includes(name)) result.push(name)
+  }
+  return result
+}
+
 function normalizePresentation(value) {
   var result = defaultPresentationConfig()
   var v2Styles = ["full", "fit", "dock", "notch"]
   if (!isPlainObject(value)) return result
+  result.monitors = normalizedMonitors(value.monitors)
   if (typeof value.border === "boolean") result.border = value.border
   result.v1Border = typeof value.v1Border === "boolean"
     ? value.v1Border : result.border

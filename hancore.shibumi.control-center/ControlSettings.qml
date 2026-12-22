@@ -48,7 +48,7 @@ Item {
     const pageKeywords = {
       bars: "bars shell omarchy shibumi switch continuity layout v1 v2 "
         + "protect protection lock split gap slots divider separator "
-        + "full fit dock notch position "
+        + "full fit dock notch position monitors outputs "
         + "surface color accent border panel tooltip",
       plugins: "widgets modules plugins add install enable disable remove "
         + "delete provider active available",

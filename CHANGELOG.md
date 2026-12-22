@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Choose which monitors show the bar in Control Center → Bars. If none are connected, the bar appears on all available monitors.
 - On horizontal V2 bars, Calendar and Weather follow their widgets, and panel carets stay clear of rounded corners.
 - Every bar style and Shibumi panel follows Omarchy’s glassy background when blur is enabled. Frost no longer dims button text.
 

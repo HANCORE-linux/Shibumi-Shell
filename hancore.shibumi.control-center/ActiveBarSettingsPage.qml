@@ -14,6 +14,15 @@ Column {
   property bool motionActive: false
   property bool motionDetailOpen: false
 
+  readonly property var monitorNames: shibumiActive && mainSettingsVisible
+    ? controller.bar?.monitorNames || [] : []
+  readonly property var selectedMonitors: monitorNames.filter(name =>
+    controller.requestedStateConfig.presentation?.monitors?.includes(name))
+  function toggleMonitor(name) {
+    const next = selectedMonitors.includes(name)
+      ? selectedMonitors.filter(n => n !== name) : selectedMonitors.concat(name)
+    controller.setBarPresentation("monitors", !name || next.length === monitorNames.length ? [] : next)
+  }
   readonly property bool shibumiActive:
     controller.activeShell === "shibumi"
   readonly property bool v2Active:
@@ -118,7 +127,7 @@ Column {
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
       anchors.leftMargin: Commons.Style.space(12)
-      anchors.rightMargin: Commons.Style.space(12)
+      anchors.rightMargin: monitors.visible ? parent.width / 2 : Commons.Style.space(12)
       spacing: Commons.Style.space(3)
 
       Text {
@@ -140,6 +149,40 @@ Column {
       }
     }
 
+    Column {
+      id: monitors
+      visible: root.monitorNames.length > 1
+      anchors.right: parent.right
+      anchors.rightMargin: Commons.Style.space(12)
+      anchors.verticalCenter: parent.verticalCenter
+      width: barSurfaceSettings.width - anchors.rightMargin
+      spacing: Commons.Style.space(6)
+      SectionLabel { text: "SHOW BAR ON" }
+      Row {
+        id: monitorRow
+        width: parent.width
+        spacing: Commons.Style.space(6)
+        readonly property real unit: (width - spacing * root.monitorNames.length)
+          / root.monitorNames.reduce((sum, name) => sum + Math.max(4, name.length + 1), 4)
+        Repeater {
+          model: monitors.visible ? [""].concat(root.monitorNames) : []
+          CompactSettingChoice {
+            required property string modelData
+            width: monitorRow.unit * Math.max(4, modelData.length + 1)
+            fontSize: Commons.Style.font.caption * root.uiScale
+            horizontalPadding: Commons.Style.space(3)
+            controller: root.controller
+            label: modelData || "All"
+            selected: modelData ? root.selectedMonitors.includes(modelData) : !root.selectedMonitors.length
+            controlHeight: Commons.Style.space(28)
+            foreground: root.foreground
+            accent: root.accent
+            uiScale: root.uiScale
+            onClicked: root.toggleMonitor(modelData)
+          }
+        }
+      }
+    }
   }
 
   Row {

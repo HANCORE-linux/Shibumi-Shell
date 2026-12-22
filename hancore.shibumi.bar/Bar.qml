@@ -87,7 +87,12 @@ Item {
   readonly property bool startupAdmissionSatisfied: injectionComplete
     && (!suiteHostShell.scoped || suiteRuntimeReady)
     && nativeRegistryPrimeReady
-  readonly property int validHostOutputCount: countValidHostOutputs()
+  readonly property var monitorNames: validHostOutputNames()
+  readonly property int validHostOutputCount: monitorNames.length
+  readonly property var barMonitors: {
+    const saved = restoreStateService?.config?.presentation?.monitors || []
+    return saved.length ? monitorNames.filter(name => saved.includes(name)) : []
+  }
   property bool hostOutputPresenceObserved: false
   property bool hostOutputLossObserved: false
   property bool hostOutputReturnObserved: false
@@ -284,15 +289,15 @@ Item {
   property string controlCenterWidgetDetailGroup: ""
   property string controlCenterWidgetDetailPlugin: ""
 
-  function countValidHostOutputs() {
-    let count = 0
+  function validHostOutputNames() {
+    const names = []
     const values = Quickshell.screens || []
     for (let index = 0; index < values.length; index++) {
       const screen = values[index]
       if (screen && String(screen.name || "") !== ""
-          && Number(screen.width) > 0 && Number(screen.height) > 0) count++
+          && Number(screen.width) > 0 && Number(screen.height) > 0) names.push(screen.name)
     }
-    return count
+    return names
   }
 
   function copyWidgetIdSet(value) {
@@ -2459,7 +2464,9 @@ Item {
 
   function setLayoutEditing(enabled, screenName) {
     if (!mutationAdmissionReady) return false
-    const requested = String(screenName || "") || focusedOutputName()
+    let requested = String(screenName || "") || focusedOutputName()
+    if (barMonitors.length && monitorNames.includes(requested) && !barMonitors.includes(requested))
+      requested = barMonitors[0]
     let changed = false
     for (let index = 0; index < layoutSessions.length; index++) {
       const session = layoutSessions[index]
@@ -3641,7 +3648,7 @@ Item {
       const name = String(key || "")
       const allowed = [
         "accent", "border", "panelBorder", "frost", "shadow",
-        "radius", "shellStyle"
+        "radius", "shellStyle", "monitors"
       ]
       if (allowed.indexOf(name) < 0) return "invalid-key"
       const state = root.pluginService("hancore.shibumi.state")
@@ -3788,7 +3795,7 @@ Item {
 
   function drawn() {
     if (barHidden) return true
-    const panels = barPanels.instances.filter(panel => panel.validScreen)
+    const panels = barPanels.instances.map(output => output.item).filter(panel => panel?.validScreen)
     return panels.every(panel => panel.visible && panel.presented)
       && (GroupRegistry.NativeSections.every(section => layoutEntries(section).length === 0)
         || moduleSlots.some(slot => slot && slot.visible && slot.activeItem
@@ -3803,10 +3810,30 @@ Item {
       ? Quickshell.screens : []
 
     delegate: Component {
-      Core.BarPanel {
+      LazyLoader {
+        id: output
         required property var modelData
-        bar: root
-        screen: modelData
+        readonly property bool selected: !!modelData
+          && (!root.barMonitors.length || root.barMonitors.includes(modelData.name))
+        active: false
+        onSelectedChanged: {
+          // Move an open Control Center before retiring a still-connected bar.
+          // Physical unplug and ordinary restores stay strictly output-local.
+          if (!selected && item && root.monitorNames.includes(modelData?.name)) {
+            const id = "hancore.shibumi.control-center"
+            const owner = root.findPanelWidgetOnScreen(id, modelData.name)
+            root.cancelWidgetRestore(id, owner, modelData.name)
+            const target = root.barMonitors[0]
+            if (owner?.opened && target && !root.activePopoutForScreen(target))
+              root.scheduleWidgetRestore(id, owner.panelItem?.settingsPage || "bars", true, null, target)
+          }
+          if (!selected && item) item.retireSurface()
+          active = selected
+        }
+        component: Core.BarPanel {
+          bar: root
+          screen: output.modelData
+        }
       }
     }
   }

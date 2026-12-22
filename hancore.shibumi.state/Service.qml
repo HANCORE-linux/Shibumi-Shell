@@ -503,6 +503,10 @@ Item {
     let normalizedValue = value
     if (["border", "panelBorder", "shadow", "frost"].indexOf(name) >= 0) {
       if (typeof value !== "boolean") return false
+    } else if (name === "monitors") {
+      if (!Array.isArray(value) || value.length > 32) return false
+      normalizedValue = ShibumiConfig.normalizedMonitors(value)
+      if (normalizedValue.length !== value.length) return false
     } else if (name === "radius") {
       if (["large", "small"].indexOf(String(value || "")) < 0) return false
     } else if (name === "accent") {

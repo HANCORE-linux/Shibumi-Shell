@@ -39,6 +39,19 @@ normalized when they violate the schema. Setters accept queued changes; only
 matching file readback confirms persistence. Unknown fields in the State entry,
 including nested settings, survive ordinary settings writes.
 
+### Show bar on
+
+With multiple monitors, use **Bars → Show bar on** to select one or more.
+Selecting every monitor or clearing the last one returns to **All** (the
+initial setting). If none of your choices is connected, all monitors get a
+bar until a chosen one returns. Panel and edit requests from a monitor
+without a bar go to a monitor with one.
+
+State stores `presentation.monitors` as a list of output names. For example,
+`shibumi-suite` IPC accepts `setBarAppearance monitors ' ["DP-1","DP-2"]'`;
+use `' []'` for **All**. Keep the leading space inside the quotes so `qs ipc`
+passes the array as one argument.
+
 ### Glass and Frost
 
 Choose **Glassy** in Omarchy’s bar background settings, or run
