@@ -691,6 +691,8 @@ ShibumiPanel {
 
         Text {
           width: parent.width; visible: text !== ""; color: panel.controlAccent
+          font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+          font.pixelSize: Commons.Style.font.caption
           textFormat: Text.PlainText; wrapMode: Text.Wrap
           text: panel.passwordKey ? "" : panel.credentialError
             || (!panel.networkService.failureSsid ? panel.networkService.failureReason : "")
