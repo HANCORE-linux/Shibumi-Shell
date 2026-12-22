@@ -108,8 +108,8 @@ Column {
     if (errors > 0) parts.push(errors + (errors === 1 ? " error" : " errors"))
     if (warnings > 0)
       parts.push(warnings + (warnings === 1 ? " warning" : " warnings"))
-    if (passed > 0) parts.push(passed + " checks passed")
-    return parts.length > 0 ? parts.join("  ·  ") : "Not checked yet"
+    if (passed > 0) parts.push(passed + " passed")
+    return parts.length > 0 ? parts.join(" · ") : "Not checked yet"
   }
 
   function generatedLabel() {
@@ -325,7 +325,7 @@ Column {
 
         Text {
           width: parent.width
-          text: root.summaryLabel() + "  ·  " + root.generatedLabel()
+          text: root.summaryLabel() + " · " + root.generatedLabel()
           color: root.foreground
           opacity: 0.56
           elide: Text.ElideRight

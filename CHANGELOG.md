@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Both Control Center Health previews now match the Health page. The small card shows one bar per check and how many passed or need attention.
 - Choose which monitors show the bar in Control Center → Bars. If none are connected, the bar appears on all available monitors.
 - On horizontal V2 bars, Calendar and Weather follow their widgets, and panel carets stay clear of rounded corners.
 - Switch between Omarchy’s Opaque and Glass backgrounds in Bars; this replaces Frost. With blur enabled, Glass applies to every bar style and Shibumi panel. Full, Fit and Dock now share a Shadow toggle.

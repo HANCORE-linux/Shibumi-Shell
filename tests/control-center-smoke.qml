@@ -1621,6 +1621,7 @@ ShellRoot {
               || panel.settingsPage !== "health" || !panel.settingsPageItem)
             return root.fail("Health page did not instantiate")
           const health = panel.settingsPageItem
+          const hero = health.children.find(item => item.pageKey === "health")
 
           if (root.healthProjectionStep === 0) {
             if (panel.headerHealthErrorCount !== 1
@@ -1702,7 +1703,8 @@ ShellRoot {
 
           if (root.healthProjectionStep === 1) {
             const mixed = panel.healthService.report.checks
-            if (health.primaryChecks.length !== 6
+            if (!panel.findTextItem(hero, "6 of 6 open")
+                || health.primaryChecks.length !== 6
                 || health.attentionChecks.length !== 6
                 || panel.headerHealthErrorCount !== 3
                 || panel.headerHealthWarningCount !== 3
@@ -1744,7 +1746,8 @@ ShellRoot {
                 || panel.headerHealthWarningCount !== 0
                 || !panel.headerHealthPassed
                 || health.overallLabel() !== "Healthy"
-                || health.summaryLabel() !== "3 checks passed"
+                || health.summaryLabel() !== "3 passed"
+                || !panel.findTextItem(hero, "3 passed")
                 || panel.healthReport.overall !== "error"
                 || panel.healthReport.checks.length !== 5
                 || health.primaryChecks[0] !== realistic[0]
@@ -1774,6 +1777,8 @@ ShellRoot {
                 "Managed plugins", "Complete", "Primary detail"),
               root.healthCheck("runtime-errors", "ok", "unknown",
                 "Recent runtime errors", "None detected", "Primary detail"),
+              root.healthCheck("versions", "info", "shibumi",
+                "Versions", "0.2.10", "Version detail"),
               root.healthCheck("runtime-warnings-unknown", "warning", "unknown",
                 "Qt portal runtime warning", "1 warning", "External detail")
             ])
@@ -1785,7 +1790,8 @@ ShellRoot {
 
           if (root.healthProjectionStep === 3) {
             const oldGroupLabel = "1 runtime findings not attributed to Shibumi (Omarchy, Qt, third-party, unknown)"
-            if (health.primaryChecks.length !== 2
+            if (health.primaryChecks.length !== 3
+                || !panel.findTextItem(hero, "2 passed")
                 || health.attentionChecks.length !== 0
                 || !panel.headerHealthPassed
                 || health.overallLabel() !== "Healthy"
@@ -1878,7 +1884,8 @@ ShellRoot {
           }
 
           if (root.healthProjectionStep === 6) {
-            if (panel.headerHealthErrorCount !== 1
+            if (!panel.findTextItem(hero, "Action needed")
+                || panel.headerHealthErrorCount !== 1
                 || panel.headerHealthPassed
                 || health.overallLabel() !== "Action needed")
               return root.fail(
@@ -1896,6 +1903,7 @@ ShellRoot {
               || panel.headerHealthWarningCount !== 0
               || panel.headerHealthPassed
               || health.overallLabel() !== "Not checked"
+              || !panel.findTextItem(hero, "Not checked")
               || health.summaryLabel() !== "Not checked yet"
               || panel.findTextItem(panel, "HEALTH  ·  PASS"))
             return root.fail(

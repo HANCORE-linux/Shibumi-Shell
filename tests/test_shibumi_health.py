@@ -1224,7 +1224,7 @@ class HealthDiagnosticsTests(unittest.TestCase):
         self.assertEqual(warning["status"], "warning")
         self.assertEqual(warning["owner"], "shibumi")
         self.assertFalse(warning["issueEligible"])
-        self.assertEqual(warning["value"], "1 warning(s) in 1 sampled line(s)")
+        self.assertEqual(warning["value"], "1 warning in the recent log")
         self.assertIn("after the latest reload marker", warning["detail"])
         self.assertIn("Boot/hour rate: unavailable", warning["detail"])
         self.assertNotIn("runtime-errors", checks)
@@ -1245,6 +1245,7 @@ class HealthDiagnosticsTests(unittest.TestCase):
         self.assertEqual(error["status"], "error")
         self.assertEqual(error["owner"], "shibumi")
         self.assertTrue(error["issueEligible"])
+        self.assertEqual(error["value"], "1 error in the recent log")
         self.assertIn("Unable to assign [undefined] to QColor", error["detail"])
         self.assertNotIn("runtime-warnings", checks)
 
@@ -1315,7 +1316,7 @@ class HealthDiagnosticsTests(unittest.TestCase):
         check = self.by_id(self.run_health())["runtime-warnings"]
 
         self.assertEqual(check["owner"], "unknown")
-        self.assertEqual(check["value"], "20 warning(s) in 400 sampled line(s)")
+        self.assertEqual(check["value"], "20 warnings in the recent log")
         self.assertIn("reload boundary was not present", check["detail"])
         self.assertIn("Boot/hour rate: unavailable", check["detail"])
         self.assertIn("12 earlier matching warning(s) omitted", check["detail"])
@@ -1329,12 +1330,14 @@ class HealthDiagnosticsTests(unittest.TestCase):
             "TypeError from the previous configuration\n"
             "INFO Configuration Loaded\n"
             "TypeError in /home/test/Widget.qml\n"
+            "ReferenceError in /home/test/Widget.qml\n"
             "TypeError password token SSID private-value\n",
             encoding="utf-8",
         )
         payload = self.run_health()
         check = self.by_id(payload)["runtime-errors"]
         self.assertEqual(check["status"], "error")
+        self.assertEqual(check["value"], "2 errors in the recent log")
         self.assertIn("~/Widget.qml", check["detail"])
         self.assertNotIn("previous configuration", check["detail"])
         self.assertNotIn("private-value", check["detail"])

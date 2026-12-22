@@ -59,31 +59,20 @@ Item {
       { name: "Docker", provider: "Community", glyph: "deployed_code", enabled: false }
     ]
   }
-  readonly property var healthPreviewChecks: {
-    const report = controller && controller.healthReport
-      ? controller.healthReport : ({ checks: [] })
-    const checks = Array.isArray(report.checks) ? report.checks.slice() : []
-    checks.sort(function(left, right) {
-      const rank = { error: 0, warning: 1, ok: 2, healthy: 2 }
-      return (rank[String(left.status || "")] ?? 3)
-        - (rank[String(right.status || "")] ?? 3)
-    })
-    if (checks.length > 0) return checks.slice(0, 4)
-    return [
-      { label: "Shell runtime", value: "Responsive", status: "ok" },
-      { label: "Manifests", value: "24 / 24", status: "ok" },
-      { label: "Host contract", value: "Compatible", status: "ok" },
-      { label: "Configuration", value: "No errors", status: "ok" }
-    ]
+  readonly property bool healthFailed: semanticRoute === "health" && !!controller.healthFailure
+  readonly property var healthGroups: {
+    const groups = { error: [], warning: [], ok: [] }
+    if (semanticRoute === "health" && !healthFailed) {
+      for (const check of controller.healthPrimaryChecks) {
+        if (check.status !== "info") groups[check.status].push(check)
+      }
+    }
+    return groups
   }
-  readonly property int healthPreviewErrorCount:
-    healthPreviewChecks.filter(function(check) {
-      return String(check.status || "") === "error"
-    }).length
-  readonly property int healthPreviewWarningCount:
-    healthPreviewChecks.filter(function(check) {
-      return String(check.status || "") === "warning"
-    }).length
+  readonly property var healthPreviewChecks: healthGroups.error.concat(
+    healthGroups.warning, healthGroups.ok)
+  readonly property int healthPreviewErrorCount: healthFailed ? 1 : healthGroups.error.length
+  readonly property int healthPreviewWarningCount: healthGroups.warning.length
   readonly property string semanticRoute: {
     const route = String(routeId || "").split(":")[0]
     if (route === "quick" || route === "layout") return "bars"
@@ -455,8 +444,8 @@ Item {
 
   Rectangle {
     id: compactHealthCard
-    readonly property var check: root.healthPreviewChecks.length > 0
-      ? root.healthPreviewChecks[0] : ({})
+    readonly property int total: root.healthPreviewChecks.length
+    readonly property int openCount: root.healthPreviewErrorCount + root.healthPreviewWarningCount
     visible: root.compact && root.semanticRoute === "health"
     anchors.centerIn: parent
     width: Math.min(parent.width - 4, 116)
@@ -464,51 +453,47 @@ Item {
     radius: root.controller.controlRadius
     color: root.controller.controlFillColor
     border.width: root.controller.controlBorderWidth
-    border.color: String(check.status || "") === "error"
+    border.color: root.healthPreviewErrorCount > 0
       ? root.previewStatusColor("error")
       : root.controller.controlBorderColor
 
-    Row {
-      anchors.fill: parent
-      anchors.leftMargin: 7
-      anchors.rightMargin: 6
+    Column {
+      anchors.centerIn: parent
       spacing: 6
 
-      Text {
-        anchors.verticalCenter: parent.verticalCenter
-        width: 11
-        text: root.previewStatusGlyph(String(compactHealthCard.check.status || ""))
-        color: root.previewStatusColor(String(compactHealthCard.check.status || ""))
-        horizontalAlignment: Text.AlignHCenter
-        font.family: root.controller.marketFont
-        font.pixelSize: Commons.Style.font.body * 0.72
-        font.weight: Font.Bold
+      Item {
+        id: bars
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(compactHealthCard.width - 10, compactHealthCard.total * 10)
+        height: 14
+        readonly property real step: width / Math.max(1, compactHealthCard.total)
+
+        Repeater {
+          model: root.compact ? root.healthPreviewChecks : []
+          delegate: Rectangle {
+            required property int index
+            required property var modelData
+            width: bars.step * 0.7
+            x: (index + 0.5) * bars.step - width / 2
+            height: bars.height
+            radius: 2
+            color: root.previewStatusColor(modelData.status)
+            opacity: modelData.status === "ok" ? 0.55 : 1
+          }
+        }
       }
 
-      Column {
-        anchors.verticalCenter: parent.verticalCenter
-        width: parent.width - x
-        spacing: 0
-
-        Text {
-          width: parent.width
-          text: String(compactHealthCard.check.label || "Health check")
-          color: root.foreground
-          elide: Text.ElideRight
-          font.family: root.controller.marketFont
-          font.pixelSize: Commons.Style.font.caption * 0.68
-          font.weight: Font.DemiBold
-        }
-
-        Text {
-          width: parent.width
-          text: String(compactHealthCard.check.value || "")
-          color: root.foreground
-          opacity: 0.44
-          elide: Text.ElideRight
-          font.family: root.controller.marketFont
-          font.pixelSize: Commons.Style.font.caption * 0.56
-        }
+      Text {
+        anchors.horizontalCenter: parent.horizontalCenter
+        text: root.healthFailed ? "Action needed"
+          : !compactHealthCard.total ? "Not checked"
+          : compactHealthCard.openCount
+            ? compactHealthCard.openCount + " of " + compactHealthCard.total + " open"
+          : compactHealthCard.total + " passed"
+        color: root.foreground
+        font.family: root.controller.marketFont
+        font.pixelSize: Commons.Style.font.caption * 0.78
+        font.weight: Font.Medium
       }
     }
   }
@@ -794,12 +779,13 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         text: root.healthPreviewErrorCount > 0
           ? "ACTION NEEDED"
+          : !root.healthPreviewChecks.length ? "NOT CHECKED"
           : root.healthPreviewWarningCount > 0 ? "REVIEW" : "HEALTHY"
         color: root.healthPreviewErrorCount > 0
           ? root.previewStatusColor("error")
           : root.healthPreviewWarningCount > 0
             ? root.previewStatusColor("warning")
-            : root.previewStatusColor("ok")
+            : root.healthPreviewChecks.length ? root.previewStatusColor("ok") : root.foreground
         font.family: root.controller.marketFont
         font.pixelSize: Commons.Style.font.caption * 0.68
         font.weight: Font.Bold
@@ -807,7 +793,7 @@ Item {
     }
 
     Repeater {
-      model: root.healthPreviewChecks
+      model: root.compact ? [] : root.healthPreviewChecks.slice(0, 4)
 
       delegate: Rectangle {
         required property var modelData
