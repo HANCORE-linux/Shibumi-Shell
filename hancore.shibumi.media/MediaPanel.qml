@@ -16,6 +16,11 @@ ShibumiPanel {
   property bool spectrumEnabled: true
   property string focusSection: "controls"
   property int cursorIndex: 1
+  readonly property var availableControls: controls.children.filter(button => button.enabled)
+    .map(button => button.controlIndex)
+  onAvailableControlsChanged: {
+    if (focusSection === "controls" && !availableControls.includes(cursorIndex)) focusControls()
+  }
   property real currentPosition: 0
   readonly property real currentLength: player && player.lengthSupported === true
     ? Math.max(0, Number(player.length) || 0) : 0
@@ -106,12 +111,15 @@ ShibumiPanel {
   }
 
   function activateCursor() {
+    if (!open) return false
     if (focusSection === "sources") return selectSource(cursorIndex)
-    if (cursorIndex === -1) return controlAction("shuffle")
-    if (cursorIndex === 3) return controlAction("repeat")
-    if (cursorIndex === 0) return runAction("previous")
-    if (cursorIndex === 2) return runAction("next")
-    return runAction("playPause")
+    const button = controls.children.find(item => item.controlIndex === cursorIndex)
+    return active && button && button.enabled ? controlAction(button.action) : false
+  }
+
+  function focusControls() {
+    focusSection = "controls"
+    cursorIndex = availableControls.includes(1) ? 1 : (availableControls[0] ?? 1)
   }
 
   function moveCursor(dx, dy) {
@@ -120,14 +128,14 @@ ShibumiPanel {
         focusSection = "sources"
         cursorIndex = 0
       } else if (dx !== 0) {
-        cursorIndex = Math.max(-1, Math.min(3, cursorIndex + dx))
+        const next = availableControls.indexOf(cursorIndex) + dx
+        if (next >= 0 && next < availableControls.length) cursorIndex = availableControls[next]
       }
       return
     }
 
     if (dy < 0 && cursorIndex === 0) {
-      focusSection = "controls"
-      cursorIndex = 1
+      focusControls()
     } else if (dy !== 0 && sourcePlayers.length > 0) {
       cursorIndex = (cursorIndex + dy + sourcePlayers.length) % sourcePlayers.length
     }
@@ -212,8 +220,7 @@ ShibumiPanel {
   onSpectrumServiceChanged: syncSpectrumLease()
   onSourcePlayersChanged: {
     if (focusSection === "sources" && sourcePlayers.length <= 1) {
-      focusSection = "controls"
-      cursorIndex = 1
+      focusControls()
     } else if (focusSection === "sources") {
       cursorIndex = Math.max(0, Math.min(cursorIndex, sourcePlayers.length - 1))
     }
@@ -460,6 +467,7 @@ ShibumiPanel {
       }
 
       Row {
+        id: controls
         visible: panel.active
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: Commons.Style.space(8)

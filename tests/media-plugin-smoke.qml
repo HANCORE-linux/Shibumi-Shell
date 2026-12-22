@@ -550,6 +550,12 @@ ShellRoot {
         direct.invalid = !panel.directAction("seek", playerA, NaN, 1) && !panel.directAction("seek", playerB, 30, 2)
         panel.selectSource(1)
         direct.unsupported = !panel.shuffleControl.enabled && !panel.repeatControl.enabled && !panel.seekControl.enabled && !panel.directAction("shuffle", playerB) && !panel.directAction("repeat", playerB) && !panel.directAction("seek", playerB, 30, 2)
+        panel.moveCursor(-1, 0) // Neither previous nor shuffle is available on B.
+        if (panel.cursorIndex !== 1) return root.fail("cursor landed on disabled previous")
+        panel.moveCursor(1, 0)
+        playerB.canGoNext = false
+        if (panel.cursorIndex !== 1) return root.fail("cursor stayed on revoked next")
+        playerB.canGoNext = true
         playerB.shuffleSupported = true; playerB.loopSupported = true; playerB.canSeek = true
         panel.shuffleControl.clicked(); direct.selected = !panel.directAction("shuffle", playerA) && playerB.shuffle && playerA.shuffle && panel.directAction("repeat", playerB) && playerB.loopState === 1 && panel.directAction("seek", playerB, 50, 2) && playerB.position === 50
         playerB.uniqueId = 3; direct.stale = !panel.directAction("seek", playerB, 10, 2) && playerB.position === 50
