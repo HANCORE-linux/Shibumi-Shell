@@ -317,6 +317,7 @@
     {"source":"hancore.shibumi.bar/Bar.qml","kind":"token","value":"registeredWidgetComponent","count":2,"category":"hostIntegration","owner":"hancore.shibumi.bar","capability":"bar-host-routing"},
     {"source":"hancore.shibumi.bar/Bar.qml","kind":"token","value":"registeredWidgetSource","count":1,"category":"hostIntegration","owner":"hancore.shibumi.bar","capability":"bar-host-routing"},
     {"source":"hancore.shibumi.bar/core/WidgetSlot.qml","kind":"token","value":"registeredWidgetComponent","count":6,"category":"hostIntegration","owner":"hancore.shibumi.bar","capability":"bar-host-routing"},
+    {"source":"hancore.shibumi.bar/styles/shibumi/VisualTokens.qml","kind":"token","value":"Qt.createComponent","count":2,"category":"hostIntegration","owner":"hancore.shibumi.bar","capability":"bar-host-routing","reason":"Lazy glass only: the bar's fixed core/BlurProbe.qml and Quickshell.Region; neither target is configurable."},
     {"source":"hancore.shibumi.bar/services/HostWidgetResolver.qml","kind":"token","value":"Qt.createComponent","count":1,"category":"hostIntegration","owner":"hancore.shibumi.bar","capability":"bar-host-routing"},
     {"source":"hancore.shibumi.bar/services/HostWidgetResolver.qml","kind":"token","value":"entryPointUrl","count":6,"category":"hostIntegration","owner":"hancore.shibumi.bar","capability":"bar-host-routing"},
     {"source":"hancore.shibumi.brightness/Service.qml","kind":"token","value":"embed.resolveComponent","count":1,"category":"hostIntegration","owner":"hancore.shibumi.brightness","capability":"displays"},

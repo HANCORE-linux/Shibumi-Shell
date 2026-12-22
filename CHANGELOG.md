@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Every bar style and Shibumi panel follows Omarchy’s glassy background when blur is enabled. Frost no longer dims button text.
+
 ## [0.2.10] - 2026-12-22
 
 Validated on Omarchy 4.6.1 (package 4.6.1-1, source v4.6.1 at 9cf54d396; source contracts and isolated fixtures); forward reference 9cf54d39 (v4.6.1 itself).

@@ -106,7 +106,7 @@ done
 for bar_surface in \
     "$repo_root/hancore.shibumi.bar/styles/shibumi/BarSurface.qml"; do
   rg -Fq 'visible: true' "$bar_surface" \
-    || fail "V1/V2 chrome is not explicitly opaque in ${bar_surface#"$repo_root"/}"
+    || fail "V1/V2 chrome is not explicitly visible in ${bar_surface#"$repo_root"/}"
   if rg -q 'bar\.transparent' "$bar_surface"; then
     fail "bar surface still consumes stock transparency in ${bar_surface#"$repo_root"/}"
   fi

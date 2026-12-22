@@ -39,34 +39,31 @@ normalized when they violate the schema. Setters accept queued changes; only
 matching file readback confirms persistence. Unknown fields in the State entry,
 including nested settings, survive ordinary settings writes.
 
-### Frost and optional compositor blur
+### Glass and Frost
 
-**Bars → Frost** makes the V1 shell or V2 Notch translucent (alpha 0.68).
-It does not enable compositor blur. Full, Fit, and Dock retain their fixed
-shell shadows, which would mask the transparency, so they do not offer a
-Frost option. Notch remains shadowless. Saved Frost settings and panel
-surfaces remain unchanged.
+Choose **Glassy** in Omarchy’s bar background settings, or run
+`omarchy bar background glassy`. Shibumi follows `bar.background` in
+`shell.json`; there is no separate glass switch. Use `omarchy bar background
+opaque` to switch back. Omarchy’s clear setting (`none`) also leaves Shibumi
+in its usual non-glass appearance.
 
-For optional background blur on Hyprland 0.56, add the following to your own
-Lua configuration after the defaults. This enables global blur and applies a
-layer rule only to the `shibumi-bar` namespace. Enabling global blur affects
-every transparent window, not just layers with other blur rules. The alpha
-threshold below excludes the transparent area outside the shell from layer
-blur. Shibumi does not install or change compositor rules.
+With glass, the bar is 55% opaque and Shibumi panels are 75% opaque. This
+works at the top and bottom in V1 and in Full, Fit, Dock and Notch. V1 labels
+such as NET and BAT become stronger; muted VOL stays dim. Buttons, tooltips,
+dialogs, the drag preview and other plugins’ panels keep their usual colors.
 
-```lua
-hl.config({ decoration = { blur = { enabled = true } } })
-hl.layer_rule({
-    name = "shibumi-bar-blur",
-    match = { namespace = "^shibumi-bar$" },
-    blur = true,
-    ignore_alpha = 0.1,
-})
-```
+Shibumi asks Quickshell to blur only the visible surfaces, leaving the gaps
+between islands clear. No layer rule is needed. Shibumi does not install
+rules or enable global blur. If glass looks opaque, check
+`hyprctl getoption decoration:blur:enabled`. When Hyprland disables blur
+(for example on software rendering) or the option cannot be read, Shibumi
+keeps the normal fills. It checks again when you select glass or reload
+Hyprland’s configuration.
 
-The fields are defined in the [Hyprland 0.56 Lua rule parser](https://github.com/hyprwm/Hyprland/blob/36b2e0cfe0c6094dbc47bd42a437431315bb3087/src/config/lua/bindings/LuaBindingsConfigRules.cpp)
-and its [configuration example](https://github.com/hyprwm/Hyprland/blob/36b2e0cfe0c6094dbc47bd42a437431315bb3087/example/hyprland.lua).
-This optional compositor effect is separate from Frost's transparency.
+Glass hides the surface shadows and takes precedence over **Bars → Frost**.
+Both preferences are saved and take effect again when you leave glass.
+Frost alone makes the V1 or Notch shell 68% opaque without requesting blur.
+It does not fade button text or panel backgrounds.
 
 ### Appearance IPC
 

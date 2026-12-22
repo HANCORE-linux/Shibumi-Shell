@@ -298,7 +298,7 @@ Ui.Panel {
         anchors.verticalCenter: parent.verticalCenter
         text: "VOL"
         color: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
-          root.widgetInk.b, root.muted ? 0.25 : 0.68)
+          root.widgetInk.b, root.muted ? 0.25 : root.tokens.glassLabelAlpha || 0.68)
         font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
         font.pixelSize: root.tokens.labelSize
         font.letterSpacing: 0.5

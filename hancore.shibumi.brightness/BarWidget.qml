@@ -215,7 +215,7 @@ Ui.Panel {
         anchors.verticalCenter: parent.verticalCenter
         text: "BRI"
         color: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
-          root.widgetInk.b, 0.68)
+          root.widgetInk.b, root.tokens.glassLabelAlpha || 0.68)
         font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
         font.pixelSize: root.tokens.labelSize
         font.letterSpacing: 0.5
@@ -314,7 +314,7 @@ Ui.Panel {
         anchors.verticalCenter: parent.verticalCenter
         text: root.displayLabel
         color: root.tokens.v2Shell === true ? root.widgetInk
-          : Qt.rgba(root.widgetInk.r, root.widgetInk.g, root.widgetInk.b, 0.68)
+          : Qt.rgba(root.widgetInk.r, root.widgetInk.g, root.widgetInk.b, root.tokens.glassLabelAlpha || 0.68)
         font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
         font.pixelSize: root.tokens.labelSize
         font.letterSpacing: root.tokens.v2Shell === true ? 0 : 0.5

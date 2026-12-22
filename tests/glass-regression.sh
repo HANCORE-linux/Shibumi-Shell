@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tokens=hancore.shibumi.bar/styles/shibumi/VisualTokens.qml
+grep -Fq 'Qt.createComponent("../../core/BlurProbe.qml")' "$tokens"
+grep -Fq 'Qt.createComponent("Quickshell", "Region")' "$tokens"
+d=$(mktemp -d); trap 'rm -rf -- "$d"' EXIT
+mkdir -p "$d"/{bin,styles/shibumi,core,home,run}; chmod 700 "$d/run"
+cp -r "${OMARCHY_PATH:-/usr/share/omarchy}"/shell/{Commons,Ui} "$d/"
+cp "$tokens" "${tokens%/*}/RunChrome.qml" "$d/styles/shibumi/"
+cp hancore.shibumi.bar/core/BlurProbe.qml "$d/core/"
+printf '%s\n' '#!/bin/sh' '[ "$3" = decoration:blur:enabled ] || exit 1' \
+  'v=true; mkdir "$HOME/first" 2>/dev/null && v=false; echo "{\"option\":\"$3\",\"bool\":$v}"' > "$d/bin/hyprctl"
+chmod +x "$d/bin/hyprctl"
+cat > "$d/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import "styles/shibumi" as S
+ShellRoot {
+  FloatingWindow {
+    id: win
+    implicitWidth: 400; implicitHeight: 40
+    property var barConfig: ({background: "glassy"})
+    property var visualTokens: tokens
+    property var shell: ({ serviceFor: () => state })
+    property string position: "top"
+    QtObject {
+      id: state
+      property var config: ({presentation: {frost: true, shadow: true}})
+      property color selectedColor: "blue"
+    }
+    S.VisualTokens { id: tokens; bar: win }
+    S.RunChrome {
+      id: chrome
+      bar: win; width: 400; height: 32
+      runs: [{x: 0, width: 150}, {x: 180, width: 220}]
+    }
+    Timer {
+      property bool refreshed: false
+      interval: 25; running: true; repeat: true
+      onTriggered: {
+        if (tokens.blurProbe) return
+        if (!refreshed && !tokens.glass && !win.BackgroundEffect.blurRegion) { refreshed = true; tokens.refreshBlur(); return }
+        if (!refreshed || !tokens.glass) return Qt.exit(5)
+        stop()
+        function near(c, a) { return Math.abs(c.a - a) < 0.005 }
+        const parts = win.BackgroundEffect.blurRegion?.regions
+        if (parts?.length !== 60 || parts[0].x + parts[0].width >= parts[30].x || !near(chrome.shellFill, 0.55)
+            || !near(tokens.panelFill, 0.75) || tokens.glassLabelAlpha !== 0.92) return Qt.exit(1)
+        state.config = {presentation: {shellStyle: "notch", frost: true}}
+        if (Array.from(parts).filter(p => p.width > 0).length !== 32
+            || chrome.blurRows[0].x >= chrome.blurRows[31].x) return Qt.exit(2)
+        win.position = "bottom"
+        if (chrome.blurRows[0].y !== 31) return Qt.exit(3)
+        win.barConfig = {background: "none"}
+        if (tokens.glass || tokens.blurProbe || win.BackgroundEffect.blurRegion
+            || !near(chrome.shellFill, 0.68) || !near(tokens.barBackground, 0.94)
+            || !near(tokens.panelFill, 0.94)) return Qt.exit(4)
+        console.log("Glass regression passed")
+        Qt.quit()
+      }
+    }
+  }
+}
+QML
+env -i LANG=C.UTF-8 HOME="$d/home" XDG_RUNTIME_DIR="$d/run" PATH="$d/bin:/usr/bin" \
+  QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 8 qs -n -p "$d" --no-color 2>&1 | tee "$d/log"
+grep -q 'Glass regression passed' "$d/log"

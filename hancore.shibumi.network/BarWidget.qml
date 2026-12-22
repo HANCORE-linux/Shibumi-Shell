@@ -387,9 +387,8 @@ Ui.Panel {
         referencePixelSize: 12
         anchors.verticalCenter: parent.verticalCenter
         text: "NET"
-        color: root.mode === "none"
-          ? Qt.rgba(root.widgetInk.r, root.widgetInk.g, root.widgetInk.b, 0.7)
-          : Qt.rgba(root.widgetInk.r, root.widgetInk.g, root.widgetInk.b, 0.6)
+        color: Qt.rgba(root.widgetInk.r, root.widgetInk.g, root.widgetInk.b,
+          root.tokens.glassLabelAlpha || (root.mode === "none" ? 0.7 : 0.6))
         font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
         font.pixelSize: root.tokens.labelSize
         font.letterSpacing: 0.5

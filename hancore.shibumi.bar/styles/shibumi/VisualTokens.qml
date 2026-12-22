@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
+import Quickshell.Wayland
 import qs.Commons as Commons
 
 Item {
@@ -78,9 +80,54 @@ Item {
   readonly property color mutedInk: sumi
   readonly property color pill: Qt.rgba(paper.r, paper.g, paper.b, 0.18)
   readonly property color barBackground: Qt.rgba(paper.r, paper.g, paper.b, 0.94)
-  readonly property color shellFill: frostEnabled
-    ? Qt.rgba(paper.r, paper.g, paper.b, 0.68) : barBackground
   readonly property color panelBackground: Qt.rgba(paper.r, paper.g, paper.b, 0.94)
+  readonly property bool glassRequested: bar?.barConfig?.background === "glassy"
+  property var blurProbe: null
+  property bool blurEnabled: false
+  onGlassRequestedChanged: refreshBlur()
+  function refreshBlur() {
+    if (!glassRequested) {
+      blurEnabled = false
+      if (blurProbe) blurProbe.destroy()
+      blurProbe = null
+    } else if (blurProbe) blurProbe.pending = true
+    else blurProbe = Qt.createComponent("../../core/BlurProbe.qml").createObject(root, { tokens: root })
+  }
+  readonly property var regionType: glassRequested && blurEnabled
+    ? Qt.createComponent("Quickshell", "Region") : null
+  readonly property bool glass: regionType?.status === Component.Ready
+  readonly property real glassLabelAlpha: glass && !v2Shell ? 0.92 : 0
+  readonly property color shellFill: glass || frostEnabled
+    ? Qt.rgba(paper.r, paper.g, paper.b, glass ? 0.55 : 0.68) : barBackground
+  readonly property color panelFill: glass ? Qt.rgba(paper.r, paper.g, paper.b, 0.75) : panelBackground
+
+  // All three cubics have y controls at the endpoints. Invert 3t²−2t³ at the row edge.
+  function cubicX(fraction, a, b, end) {
+    const t = 0.5 - Math.sin(Math.asin(1 - 2 * fraction) / 3), s = 1 - t
+    return t * (3 * s * s * a + t * (3 * s * b + t * end))
+  }
+
+  // Reuse the window's scan lines across geometry changes and caret animation.
+  function updateBlur(window, owner, rows) {
+    if (!window) return
+    let area = window.BackgroundEffect.blurRegion
+    if (!rows?.length) {
+      window.BackgroundEffect.blurRegion = null
+      if (area) area.destroy()
+      return
+    }
+    if (!area) area = regionType.createObject(owner)
+    while (area.regions.length < rows.length) area.regions.push(regionType.createObject(area))
+    for (let i = 0; i < area.regions.length; ++i) {
+      const part = area.regions[i], r = rows[i]
+      if (!r) { part.width = 0; continue }
+      part.x = r.x; part.y = r.y
+      part.width = Math.max(0, r.width); part.height = r.height
+      part.radius = r.radius || 0
+      part.intersection = r.cut ? Intersection.Subtract : Intersection.Combine
+    }
+    window.BackgroundEffect.blurRegion = area
+  }
   readonly property color pillBorder: mix(paper, ink, 0.13)
   readonly property color islandBorder: mix(paper, ink, 0.16)
   readonly property color shellBorder: mix(paper, ink, 0.22)

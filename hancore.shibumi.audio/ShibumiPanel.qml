@@ -71,6 +71,21 @@ PanelWindow {
     : Commons.Border.surfaceSpec("popups", "border",
         Commons.Color.popups.border, Math.max(1, Commons.Style.space(2)))
 
+  readonly property bool glassCard: !surfaceOverrideEnabled && shibumiTokens?.glass === true
+  readonly property var blurRows: {
+    if (!glassCard || card.opacity <= 0 || !visible) return undefined
+    const rows = [{ x: card.x + 1, y: card.y + 1, width: card.width - 2,
+      height: card.height - 2, radius: card.radius }]
+    const c = connectedSurface
+    for (let i = 0; connectedSurfaceEnabled && i + 0.5 < c.caretDepth; ++i) {
+      const half = Math.floor(shibumiTokens.cubicX(1 - (i + 0.5) / c.caretDepth,
+        c.caretTipControl, c.caretTangentControl, c.caretHalfWidth))
+      rows.push({ x: c.resolvedScreenX - half, y: card.y + (c.pointsUp ? -i : card.height - 1 + i),
+        width: 2 * half, height: 1 })
+    }
+    return rows
+  }
+  onBlurRowsChanged: shibumiTokens?.updateBlur?.(root, root, blurRows)
   readonly property color renderedSurfaceColor: card.color
   readonly property real renderedSurfaceRadius: card.radius
   readonly property real renderedBorderWidth: Commons.Border.top(card.borderSpec)
@@ -405,7 +420,7 @@ PanelWindow {
     // Original V2 panels and their connected bar notch are shadowless.
     // Only the Shibumi/V1 presentation owns the optional panel shadow.
     visible: root.shibumiTokens && root.shibumiTokens.shadowEnabled
-      && root.shellStyle === "shibumi"
+      && root.shellStyle === "shibumi" && !root.glassCard
     opacity: card.opacity
     radius: card.radius
     blur: 8
@@ -452,7 +467,7 @@ PanelWindow {
     readonly property real topTipY: topBaseY - caretDepth
     readonly property color surfaceColor: root.surfaceOverrideEnabled
       ? root.surfaceColorOverride : root.shibumiTokens
-      ? root.shibumiTokens.panelBackground : Commons.Color.popups.background
+      ? root.shibumiTokens.panelFill ?? root.shibumiTokens.panelBackground : Commons.Color.popups.background
     readonly property color strokeColor: root.shibumiBorderWidth > 0
       ? root.surfaceOverrideEnabled ? root.surfaceBorderColorOverride
         : root.shibumiTokens ? root.shibumiTokens.panelBorder : "transparent"
@@ -565,9 +580,7 @@ PanelWindow {
     width: root.contentWidth
     height: root.contentHeight
     color: root.connectedSurfaceEnabled ? "transparent"
-      : root.surfaceOverrideEnabled ? root.surfaceColorOverride
-      : root.shibumiTokens ? root.shibumiTokens.panelBackground
-      : Commons.Color.popups.background
+      : connectedSurface.surfaceColor
     borderSpec: root.connectedSurfaceEnabled
       ? Commons.Border.flat("transparent", 0) : root.borderSpec
     padding: 0

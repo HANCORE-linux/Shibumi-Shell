@@ -3371,7 +3371,8 @@ Item {
     function onRawEvent(event) {
       if (root.shutdownPrepared) return
       var name = event ? String(event.name) : ""
-      if (name === "fullscreen" || name === "activewindowv2" || name === "moveworkspacev2") {
+      if (name === "configreloaded") root.visualTokens?.refreshBlur?.()
+      else if (name === "fullscreen" || name === "activewindowv2" || name === "moveworkspacev2") {
         Hyprland.refreshToplevels()
         Hyprland.refreshWorkspaces()
       } else if (name === "activespecial") {
