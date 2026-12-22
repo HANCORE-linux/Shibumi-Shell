@@ -356,7 +356,7 @@ PanelWindow {
       return Qt.point(px, py)
     }
 
-    function pressTargetAt(px, py) {
+    function pressTargetAt(px, py, button) {
       if (!root.anchorWindow || !root.anchorWindow.contentItem
           || !root.bar || !root.bar.clickTargets) return null
       const point = barPoint(px, py)
@@ -365,6 +365,8 @@ PanelWindow {
         const target = targets[i]
         if (!target || !target.triggerPress || target.visible === false
             || target.opacity === 0 || !target.mapToItem) continue
+        if (button !== undefined && target.acceptedButtons !== undefined
+            && !(target.acceptedButtons & button)) continue
         if (target.enabled === false || target.interactive === false || (target.clickDepth && target.clickDepth() < 0)) continue
         if (root.bar.targetBelongsToWindow
             && !root.bar.targetBelongsToWindow(target, root.anchorWindow))
@@ -378,7 +380,7 @@ PanelWindow {
     }
 
     function forwardBarClick(px, py, button) {
-      const target = pressTargetAt(px, py)
+      const target = pressTargetAt(px, py, button)
       if (!target) return false
       target.triggerPress(button)
       return true

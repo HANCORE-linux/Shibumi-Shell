@@ -260,7 +260,7 @@ ShellRoot {
     Item {
       id: currentTopTarget
       x: 360; y: 6; width: 24; height: 20
-      Item { id: nestedTarget; width: 24; height: 20; function clickDepth() { return 2 } function triggerPress(_button) {} }
+      Item { id: nestedTarget; property int acceptedButtons: Qt.RightButton; width: 24; height: 20; function clickDepth() { return 2 } function triggerPress(_button) {} }
       property int pressCount: 0
       function triggerPress(_button) { pressCount++ }
     }
@@ -402,6 +402,8 @@ ShellRoot {
       topBar.clickTargets = [nestedTarget, currentTopTarget]
       if (forwarder.acceptedButtons !== Qt.AllButtons || forwarder.pressTargetAt(372, 16) !== nestedTarget)
         return root.fail("nested target or non-left forwarding lost")
+      if (forwarder.pressTargetAt(372, 16, Qt.LeftButton) !== currentTopTarget)
+        return root.fail("right-only target swallowed left click")
       currentTopTarget.enabled = false
       if (forwarder.pressTargetAt(372, 16) !== null) return root.fail("disabled target forwarded")
       currentTopTarget.enabled = true; currentTopTarget.visible = false
