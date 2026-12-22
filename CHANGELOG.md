@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.2.10] - 2026-12-22
+
+Validated on Omarchy 4.6.1 (package 4.6.1-1, source v4.6.1 at 9cf54d396; source contracts and isolated fixtures); forward reference 9cf54d39 (v4.6.1 itself).
+
+Tested on real hardware with an Intel GPU only. AMD and NVIDIA readings are covered by tests with simulated cards; please report wrong values with the card model.
+
+### Added
+
+- Audio, Network, Bluetooth, Power, Battery, Brightness, Weather, Notifications, CPU, Memory, Temperature, GPU, Storage, Updates, AI, Workspaces and the tray share one head, one text column and one set of controls.
+- Media shows the cover as a record with the spectrum mirrored around it.
+- GPU: detects the card maker and model and shows load, memory, fan, power and hotspot where the driver reports them; Intel cards show load and clocks.
+- AI: the panel leads with the provider and its tightest limit, and Claude, Codex and Grok accounts are added, switched and removed on their own page.
+- Battery: pack readings and charge limit in one table; the ring shows bolts only while charging.
+- CPU shows a usage curve and per-thread bars, Memory a breakdown, Storage the used space of every mounted drive with keyboard access.
+- The tray opens apps from rows, scrolls long menus and walks submenus one level at a time.
+- Workspaces shows window icons and which workspaces are occupied.
+- The `shibumi-shell` package can update your installation after each `omarchy update`; off by default, enable it with `shibumi-shell update-hook enable`.
+
+### Changed
+
+- Opening and closing all panels takes about 19 % fewer CPU instructions than in 0.2.9, measured on one test setup; hidden rings and waves stop drawing.
+- The AI percentage in the bar now shows the tightest limit instead of the first one.
+- Host contracts are pinned to Omarchy 4.6.1.
+
+### Fixed
+
+- A changing number no longer moves the other widgets in the horizontal V2 styles as long as its icon and number of digits stay the same, and widget spacing follows the visible symbols.
+- The border between the bar and an open panel is one even line.
+- The screenshot picker reads the output folder from Omasnap's configuration file.
+- The update check of the `shibumi-shell` package asks the package repositories instead of the AUR.
+- An interrupted bar switch is recovered at the next switch, and a switch keeps settings changed while it was running.
+- An update that changes nothing no longer restarts the shell.
+- Uninstalling no longer leaves an empty Omarchy bar, and leaves a bar from another provider untouched.
+- Returning from `deactivate --keep-layout` keeps your own widget order.
+- Non-ASCII text in `shell.json` stays readable after Shibumi writes the file.
+- A damaged or oversized plugin manifest no longer affects the other plugins in the catalog.
+- Tab moves between panels from the tray and Network panels, and Escape cancels an edit before it closes a panel.
+
 ## [0.2.9] - 2026-12-09
 
 Validated on Omarchy 4.6.0 (package 4.6.0-1, source v4.6.0 at 1b37ae97a; source contracts and isolated fixtures); forward reference 1b37ae97 (v4.6.0 itself).
