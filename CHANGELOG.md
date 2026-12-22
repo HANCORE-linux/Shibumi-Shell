@@ -1,11 +1,28 @@
 # Changelog
 
-## Unreleased
+## [0.2.11] - 2026-12-23
 
-- Both Control Center Health previews now match the Health page. The small card shows one bar per check and how many passed or need attention.
-- Choose which monitors show the bar in Control Center → Bars. If none are connected, the bar appears on all available monitors.
-- On horizontal V2 bars, Calendar and Weather follow their widgets, and panel carets stay clear of rounded corners.
-- Switch between Omarchy’s Opaque and Glass backgrounds in Bars; this replaces Frost. With blur enabled, Glass applies to every bar style and Shibumi panel. Full, Fit and Dock now share a Shadow toggle.
+Validated on Omarchy 4.6.1 (package 4.6.1-1, source v4.6.1 at 9cf54d396; source contracts and isolated fixtures); forward reference 9cf54d39 (v4.6.1 itself).
+
+The monitor choice is tested with virtual monitors only; please report problems on real multi-monitor setups, also after plugging a monitor or waking from standby.
+
+### Added
+
+- Glass for V1, Full, Fit, Dock and Notch and for every Shibumi panel; it needs blur enabled in Hyprland and shows the normal background without it.
+- Switch between Opaque and Glass in Control Center → Bars; this sets Omarchy's own bar background, the same as `omarchy bar background opaque` or `glassy`.
+- Choose which monitors show the bar in Control Center → Bars; if none of them is connected, every monitor gets a bar.
+- Full, Fit and Dock share one Shadow switch, separate from V1; Glass disables the switch.
+
+### Changed
+
+- Frost is removed. Bars that used it now follow Omarchy's background setting; choose Glass for a translucent bar.
+- A bar background already set to `glassy` in Omarchy now also applies to Shibumi, which ignored it before.
+
+### Fixed
+
+- Calendar and Weather open at their widgets on horizontal V2 bars, or at the clock when the widget is hidden; panel tips stay clear of rounded corners.
+- Both Health previews in the Control Center show the same result as the Health page; the small card has one bar per check.
+- The Brightness panel no longer leaves a line under the last button the pointer touched.
 
 ## [0.2.10] - 2026-12-22
 
