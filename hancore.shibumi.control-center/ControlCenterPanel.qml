@@ -1219,7 +1219,7 @@ ShibumiPanel {
     // can disappear during the mutation.
     const presentationName = String(name || "")
     const preservePanel = [
-      "accent", "border", "panelBorder", "frost", "shadow",
+      "accent", "border", "panelBorder", "shadow", "v2Shadow",
       "radius", "shellStyle", "monitors"
     ].indexOf(presentationName) >= 0
     const state = stateService

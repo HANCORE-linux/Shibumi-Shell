@@ -13,43 +13,17 @@ Column {
   property bool v2Active: false
   property bool showSurface: true
   property bool showAccent: true
-  readonly property var effectOptions: v2Active
-    ? [
-        {
-          key: "border",
-          label: "Bar border",
-          detail: "Outline the V2 bar shell",
-          fallback: true
-        },
-        {
-          key: "panelBorder",
-          label: "Panels",
-          detail: "Outline connected panels and tooltips",
-          fallback: true
-        }
-      ].concat(String(controller.barPresentation.shellStyle || "") === "notch"
-        ? [{ key: "frost", label: "Frost", detail: "Translucent V2 shell", fallback: false }]
-        : [])
-    : [
-        {
-          key: "border",
-          label: "Border",
-          detail: "One pixel outline around V1 surfaces",
-          fallback: true
-        },
-        {
-          key: "frost",
-          label: "Frost",
-          detail: "Translucent V1 islands",
-          fallback: false
-        },
-        {
-          key: "shadow",
-          label: "Shadow",
-          detail: "Soft depth behind V1 surfaces",
-          fallback: false
-        }
-      ]
+  readonly property bool glassRequested: controller.bar?.barConfig?.background === "glassy"
+  readonly property var effectOptions: {
+    const options = [{ key: "border", label: "Border", detail: "Outline the bar" }]
+    if (v2Active)
+      options.push({ key: "panelBorder", label: "Panels", detail: "Outline connected panels and tooltips" })
+    if (!v2Active || controller.barPresentation.shellStyle !== "notch")
+      options.push({ key: "shadow", label: "Shadow", detail: "Soft depth behind the bar" })
+    options.push({ key: "opaque", label: "Opaque", detail: "Solid bar and panels" },
+      { key: "glass", label: "Glass", detail: "Blur the desktop behind the bar and panels" })
+    return options
+  }
   readonly property var radiusOptions: v2Active
     ? []
     : [
@@ -68,7 +42,7 @@ Column {
     { value: "foreground", label: "FG" }
   ]
   readonly property int previewEffectOptionCount:
-    showSurface && !v2Active ? effectOptions.length : 0
+    showSurface ? effectOptions.length : 0
   readonly property bool ready:
     effectRepeater.count === (showSurface ? effectOptions.length : 0)
     && radiusRepeater.count === (showSurface ? radiusOptions.length : 0)
@@ -85,60 +59,35 @@ Column {
   Row {
     id: effectRow
     width: parent.width
-    height: Commons.Style.space(root.v2Active ? 30 : 52)
-    spacing: Commons.Style.space(8)
+    height: Commons.Style.space(52)
+    spacing: Commons.Style.space(6)
     visible: root.showSurface
 
     Repeater {
       id: effectRepeater
       model: root.showSurface ? root.effectOptions : []
 
-      delegate: Loader {
-        id: effectLoader
-
+      delegate: SurfaceEffectChoice {
         required property var modelData
-        width: (parent.width
-          - parent.spacing * (root.effectOptions.length - 1))
+        readonly property string setting: root.v2Active && effectKey === "shadow" ? "v2Shadow" : effectKey
+        width: (effectRow.width - effectRow.spacing * (root.effectOptions.length - 1))
           / root.effectOptions.length
-        height: effectRow.height
-        sourceComponent: root.v2Active ? compactEffect : previewEffect
-
-        readonly property bool effectSelected:
-          root.controller.barPresentation[modelData.key] === undefined
-            ? modelData.fallback
-            : root.controller.barPresentation[modelData.key] === true
-
-        Component {
-          id: compactEffect
-
-          CompactSettingChoice {
-            controller: root.controller
-            label: effectLoader.modelData.label
-            selected: effectLoader.effectSelected
-            foreground: root.foreground
-            accent: root.accent
-            uiScale: root.uiScale
-            controlHeight: effectRow.height
-            onClicked: root.controller.setBarPresentation(
-              effectLoader.modelData.key, !selected)
-          }
-        }
-
-        Component {
-          id: previewEffect
-
-          SurfaceEffectChoice {
-            controller: root.controller
-            effectKey: effectLoader.modelData.key
-            label: effectLoader.modelData.label
-            detail: effectLoader.modelData.detail
-            selected: effectLoader.effectSelected
-            foreground: root.foreground
-            accent: root.accent
-            uiScale: root.uiScale
-            onClicked: root.controller.setBarPresentation(
-              effectLoader.modelData.key, !selected)
-          }
+        controller: root.controller
+        effectKey: modelData.key
+        label: modelData.label
+        detail: modelData.detail
+        foreground: root.foreground
+        accent: root.accent
+        uiScale: root.uiScale
+        enabled: effectKey !== "shadow" || !root.glassRequested
+        opacity: enabled ? 1 : 0.4
+        selected: effectKey === "glass" ? root.glassRequested
+          : effectKey === "opaque" ? !root.glassRequested
+          : root.controller.barPresentation[setting] ?? (setting !== "shadow")
+        onClicked: {
+          if (effectKey === "opaque" || effectKey === "glass")
+            root.controller.bar.setBarBackground(effectKey === "glass")
+          else root.controller.setBarPresentation(setting, !selected)
         }
       }
     }

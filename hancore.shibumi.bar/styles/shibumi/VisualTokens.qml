@@ -70,7 +70,7 @@ Item {
   readonly property bool panelBorderEnabled: v2Shell
     ? presentation.panelBorder !== false : borderEnabled
   readonly property bool shadowEnabled: presentation.shadow === true
-  readonly property bool frostEnabled: presentation.frost === true
+  readonly property bool v2ShadowEnabled: presentation.v2Shadow !== false
   readonly property color paper: Commons.Color.background
   readonly property color ink: Commons.Color.foreground
   readonly property color sumi: Commons.Color.muted
@@ -97,8 +97,7 @@ Item {
     ? Qt.createComponent("Quickshell", "Region") : null
   readonly property bool glass: regionType?.status === Component.Ready
   readonly property real glassLabelAlpha: glass && !v2Shell ? 0.92 : 0
-  readonly property color shellFill: glass || frostEnabled
-    ? Qt.rgba(paper.r, paper.g, paper.b, glass ? 0.55 : 0.68) : barBackground
+  readonly property color shellFill: glass ? Qt.rgba(paper.r, paper.g, paper.b, 0.55) : barBackground
   readonly property color panelFill: glass ? Qt.rgba(paper.r, paper.g, paper.b, 0.75) : panelBackground
 
   // All three cubics have y controls at the endpoints. Invert 3t²−2t³ at the row edge.

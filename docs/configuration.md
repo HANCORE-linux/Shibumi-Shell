@@ -24,8 +24,7 @@ unavailable rather than silently falling back. The settings include:
 - per-widget enabled state and appearance;
 - bar style and semantic accent;
 - V1 border, shadow, and Radius 12/6 settings;
-- V2 Bar border and Panels settings (Panels includes tooltip borders);
-- Frost transparency for V1 and V2 Notch;
+- V2 Border, Panels (including tooltip borders) and Shadow settings;
 - workspace mode and presentation;
 - G1 launcher identity;
 - image and media picker styles;
@@ -52,13 +51,12 @@ State stores `presentation.monitors` as a list of output names. For example,
 use `' []'` for **All**. Keep the leading space inside the quotes so `qs ipc`
 passes the array as one argument.
 
-### Glass and Frost
+### Opaque or Glass
 
-Choose **Glassy** in Omarchy’s bar background settings, or run
-`omarchy bar background glassy`. Shibumi follows `bar.background` in
-`shell.json`; there is no separate glass switch. Use `omarchy bar background
-opaque` to switch back. Omarchy’s clear setting (`none`) also leaves Shibumi
-in its usual non-glass appearance.
+Choose **Bars → Bar Surface → Opaque** or **Glass**. These tiles change
+Omarchy’s own `bar.background` in `shell.json`, just like `omarchy bar
+background opaque` or `omarchy bar background glassy`. Omarchy’s `none`
+shows as **Opaque**.
 
 With glass, the bar is 55% opaque and Shibumi panels are 75% opaque. This
 works at the top and bottom in V1 and in Full, Fit, Dock and Notch. V1 labels
@@ -73,10 +71,9 @@ rules or enable global blur. If glass looks opaque, check
 keeps the normal fills. It checks again when you select glass or reload
 Hyprland’s configuration.
 
-Glass hides the surface shadows and takes precedence over **Bars → Frost**.
-Both preferences are saved and take effect again when you leave glass.
-Frost alone makes the V1 or Notch shell 68% opaque without requesting blur.
-It does not fade button text or panel backgrounds.
+**Shadow** defaults off in V1 and on in Full, Fit and Dock. V1 and V2 keep
+separate choices. Notch has no shadow. **Glass** disables the Shadow tile
+without changing either preference.
 
 ### Appearance IPC
 
@@ -224,11 +221,9 @@ layout snapshots through the suite's continuity manager.
 - Native disable/removal of State deletes its entry. Use suite lifecycle
   commands; `uninstall --keep-settings` retains the complete dormant entry.
 
-`bar.transparent` belongs to the stock `omarchy.bar`. Shibumi V1 and V2 remain
-opaque regardless of that value and provide no transparency control. Suite
-install, update, activation, deactivation, and migration preserve an existing
-preference unchanged, so returning to `omarchy.bar` restores its previous
-transparent or opaque presentation.
+Shibumi ignores the legacy stock-bar field `bar.transparent`. Suite install,
+update, activation, deactivation and migration preserve it. Explicitly changing
+the background through Omarchy replaces that field with `bar.background`.
 
 ## Plugin installation and suite state
 

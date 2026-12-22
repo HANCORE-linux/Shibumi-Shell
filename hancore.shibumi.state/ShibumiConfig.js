@@ -111,7 +111,7 @@ function defaultPresentationConfig() {
     v2Border: true,
     panelBorder: true,
     shadow: false,
-    frost: false,
+    v2Shadow: true,
     radius: "large",
     accent: "color01",
     shellStyle: "shibumi",
@@ -394,7 +394,7 @@ function normalizePresentation(value) {
   if (typeof value.panelBorder === "boolean")
     result.panelBorder = value.panelBorder
   if (typeof value.shadow === "boolean") result.shadow = value.shadow
-  if (typeof value.frost === "boolean") result.frost = value.frost
+  if (typeof value.v2Shadow === "boolean") result.v2Shadow = value.v2Shadow
   if (["large", "small"].indexOf(String(value.radius || "")) !== -1)
     result.radius = String(value.radius)
   if (paletteIdValid(value.accent))

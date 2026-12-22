@@ -55,8 +55,12 @@ ShellRoot {
         if (chrome.blurRows[0].y !== 31) return Qt.exit(3)
         win.barConfig = {background: "none"}
         if (tokens.glass || tokens.blurProbe || win.BackgroundEffect.blurRegion
-            || !near(chrome.shellFill, 0.68) || !near(tokens.barBackground, 0.94)
+            || !near(chrome.shellFill, 0.94) || !near(tokens.barBackground, 0.94)
             || !near(tokens.panelFill, 0.94)) return Qt.exit(4)
+        state.config = {presentation: {shellStyle: "fit"}}
+        if (!tokens.v2ShadowEnabled || tokens.shadowEnabled) return Qt.exit(6)
+        state.config = {presentation: {shellStyle: "fit", v2Shadow: false, shadow: true}}
+        if (tokens.v2ShadowEnabled || !tokens.shadowEnabled) return Qt.exit(7)
         console.log("Glass regression passed")
         Qt.quit()
       }

@@ -501,7 +501,7 @@ Item {
   function setPresentationSetting(key, value) {
     const name = String(key || "")
     let normalizedValue = value
-    if (["border", "panelBorder", "shadow", "frost"].indexOf(name) >= 0) {
+    if (["border", "panelBorder", "shadow", "v2Shadow"].indexOf(name) >= 0) {
       if (typeof value !== "boolean") return false
     } else if (name === "monitors") {
       if (!Array.isArray(value) || value.length > 32) return false

@@ -2190,6 +2190,11 @@ Item {
     return -1
   }
 
+  function setBarBackground(glassy) {
+    if (!mutationAdmissionReady || typeof glassy !== "boolean") return
+    Quickshell.execDetached(["omarchy-bar", "background", glassy ? "glassy" : "opaque"])
+  }
+
   function run(command) {
     const text = String(command || "").trim()
     if (!text) return
@@ -3647,7 +3652,7 @@ Item {
     function setBarAppearance(key: string, valueJson: string): string {
       const name = String(key || "")
       const allowed = [
-        "accent", "border", "panelBorder", "frost", "shadow",
+        "accent", "border", "panelBorder", "shadow", "v2Shadow",
         "radius", "shellStyle", "monitors"
       ]
       if (allowed.indexOf(name) < 0) return "invalid-key"

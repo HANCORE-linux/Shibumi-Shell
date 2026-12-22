@@ -140,6 +140,7 @@ ShellRoot {
         && state.setPresentationSetting("monitors", ["DP-1", "DP-2"])
         && !state.setPresentationSetting("monitors", ["bad\tname"])
         && !state.setPresentationSetting("monitors", "DP-1")
+        && state.setPresentationSetting("v2Shadow", false) && !state.setPresentationSetting("frost", true)
         && state.setPresentationSetting("border", false) && state.setPresentationSetting("accent", "color06")
         && !state.setPresentationSetting("accent", "unsafe") && !state.setPresentationSetting("height", "minimal"), "presentation validation")
     }, function() {
@@ -148,6 +149,7 @@ ShellRoot {
         && state.config.presentation.v2ShellStyle === "notch" && !state.config.presentation.v2Border
         && state.config.presentation.v1Border && state.config.presentation.accent === "color06"
         && state.config.presentation.monitors.join() === "DP-1,DP-2"
+        && state.config.presentation.v2Shadow === false
         && state.config.presentation.height === undefined, "presentation publication")
       check(state.setShellVariant("v1") && state.setPresentationSetting("border", false), "V1 variant queue")
     }, function() {
@@ -241,6 +243,7 @@ ShellRoot {
       check(JSON.stringify(deep) === '{"leaf":[false,0,"Malmö"]}' && JSON.stringify(widgetDeep) === JSON.stringify(deep), "deep settings lost")
       const saved = document.plugins[0].shibumi
       check(JSON.stringify(saved.futureState) === JSON.stringify({nested: [false, "Malmö", {n: 0}]})
+        && saved.presentation.frost === true && !("frost" in state.config.presentation)
         && JSON.stringify(saved.presentation.futurePresentation) === JSON.stringify({v: [1, 2]})
         && saved.layoutProtection.futureVariant === true, "unknown nested settings lost")
       revisionBeforeExternalChange = state.revision

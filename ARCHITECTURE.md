@@ -465,9 +465,9 @@ barConfig
 `barConfig` is host-owned. Shibumi consumes supported fields and requests
 mutations through the host API; it must not maintain a competing `shell.json`
 representation. `bar.transparent` is exclusively the saved transparency
-preference of `omarchy.bar`. Shibumi V1 and V2 ignore it, render opaque, expose
-fixed-false compatibility facade values, and never create, remove, or rewrite
-the saved preference.
+preference of `omarchy.bar`. Shibumi V1 and V2 ignore it and expose fixed-false
+compatibility facade values. The background tiles call `omarchy-bar background`
+with `opaque` or `glassy`; Omarchy owns the write and legacy-field handling.
 
 ### Configuration and reset behavior
 

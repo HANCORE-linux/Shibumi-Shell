@@ -19,7 +19,8 @@ Rectangle {
 
   height: Commons.Style.space(52)
   activeFocusOnTab: true
-  Accessible.role: Accessible.CheckBox
+  Accessible.role: effectKey === "glass" || effectKey === "opaque"
+    ? Accessible.RadioButton : Accessible.CheckBox
   Accessible.name: label
   Accessible.description: detail
   Accessible.checked: selected
@@ -45,28 +46,12 @@ Rectangle {
       Commons.Style.space(52))
     height: Commons.Style.space(28)
 
-    Grid {
-      id: frostPattern
-
-      anchors.centerIn: sample
-      width: sample.width - Commons.Style.space(6)
-      height: sample.height - Commons.Style.space(4)
-      visible: root.effectKey === "frost"
-      columns: 4
-      rows: 2
-
-      Repeater {
-        model: 8
-
-        delegate: Rectangle {
-          required property int index
-          width: frostPattern.width / frostPattern.columns
-          height: frostPattern.height / frostPattern.rows
-          color: (index + Math.floor(index / frostPattern.columns)) % 2 === 0
-            ? Commons.Util.alpha(root.accent, 0.62)
-            : Commons.Util.alpha(root.foreground, 0.22)
-        }
-      }
+    Gradient {
+      id: glassGradient
+      orientation: Gradient.Horizontal
+      GradientStop { position: 0; color: Commons.Util.alpha(root.accent, 0.75) }
+      GradientStop { position: 0.55; color: Commons.Util.alpha(root.accent, 0.25) }
+      GradientStop { position: 1; color: Commons.Util.alpha(root.foreground, 0.4) }
     }
 
     RectangularShadow {
@@ -83,26 +68,15 @@ Rectangle {
       id: sample
 
       anchors.centerIn: parent
-      width: Math.min(parent.width, Commons.Style.space(44))
-      height: Commons.Style.space(15)
-      radius: height / 2
-      color: root.effectKey === "frost"
-        ? Commons.Util.alpha(root.controller.marketPanelRaised, 0.68)
-        : Commons.Util.alpha(root.foreground, 0.11)
-      border.width: root.effectKey === "border"
-        || root.effectKey === "frost" ? 1 : 0
+      readonly property bool card: root.effectKey === "panelBorder"
+      width: Math.min(parent.width, Commons.Style.space(card ? 26 : 44))
+      height: Commons.Style.space(card ? 21 : 15)
+      radius: card ? Commons.Style.space(4) : height / 2
+      gradient: root.effectKey === "glass" ? glassGradient : null
+      color: Commons.Util.alpha(root.foreground, root.effectKey === "opaque" ? 0.42 : 0.11)
+      border.width: card || root.effectKey === "border" || root.effectKey === "glass" ? 1 : 0
       border.color: root.selected
         ? root.accent : Commons.Util.alpha(root.foreground, 0.64)
-
-      Rectangle {
-        anchors.top: parent.top
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.topMargin: Commons.Style.space(2)
-        width: parent.width - Commons.Style.space(12)
-        height: 1
-        visible: root.effectKey === "frost"
-        color: Commons.Util.alpha(root.foreground, 0.46)
-      }
     }
   }
 

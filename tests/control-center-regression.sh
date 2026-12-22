@@ -354,7 +354,7 @@ rg -Fq 'function trackControlCenterWidgetDetail(groupId, pluginId)' \
 rg -Fq 'root.controller.restoreWidgetDetails(item)' \
   "$control_dir/ControlSettings.qml" \
   || fail "the rebuilt Icons page does not restore its selected widget"
-rg -Fq '"accent", "border", "panelBorder", "frost", "shadow"' \
+rg -Fq '"accent", "border", "panelBorder", "shadow", "v2Shadow"' \
   "$control_dir/ControlCenterPanel.qml" \
   || fail "bar presentation changes do not preserve the Control Center page"
 rg -Fq 'readonly property bool barsChildRouteActive:' \
@@ -1219,7 +1219,7 @@ for return_contract in \
 done
 
 for label in Status Battery \
-    'Bar border' 'Panels' Border Frost Shadow \
+    Panels Border Shadow Opaque Glass \
     'Radius 12' 'Radius 6'; do
   rg -Fq "label: \"$label\"" "$control_dir" \
     --glob '*.qml' --glob '*.js' \
@@ -1230,13 +1230,13 @@ for surface_contract in \
   'property bool v2Active: false' \
   'property bool showSurface: true' \
   'property bool showAccent: true' \
-  'readonly property var effectOptions: v2Active' \
+  'controller.barPresentation.shellStyle !== "notch"' \
   'readonly property var radiusOptions: v2Active' \
   'readonly property int previewEffectOptionCount:' \
-  'height: Commons.Style.space(root.v2Active ? 30 : 52)' \
-  'spacing: Commons.Style.space(8)' \
-  'controlHeight: effectRow.height' \
-  'sourceComponent: root.v2Active ? compactEffect : previewEffect' \
+  'height: Commons.Style.space(52)' \
+  'spacing: Commons.Style.space(6)' \
+  'enabled: effectKey !== "shadow" || !root.glassRequested' \
+  'root.controller.bar.setBarBackground(effectKey === "glass")' \
   'SurfaceEffectChoice {' \
   'uiScale: root.uiScale' \
   'effectRepeater.count === (showSurface ? effectOptions.length : 0)' \
@@ -1247,17 +1247,15 @@ for surface_contract in \
 done
 for effect_preview_contract in \
     'required property string effectKey' \
-    'Accessible.role: Accessible.CheckBox' \
+    'Accessible.RadioButton : Accessible.CheckBox' \
     'Accessible.checked: selected' \
-    'visible: root.effectKey === "frost"' \
-    'Commons.Util.alpha(root.controller.marketPanelRaised, 0.68)' \
+    'gradient: root.effectKey === "glass" ? glassGradient : null' \
     'visible: root.effectKey === "shadow"' \
-    'id: frostPattern' \
-    'root.effectKey === "border"' \
-    '|| root.effectKey === "frost" ? 1 : 0'; do
+    'root.effectKey === "panelBorder"' \
+    'root.effectKey === "border"'; do
   rg -Fq "$effect_preview_contract" \
     "$control_dir/SurfaceEffectChoice.qml" \
-    || fail "V1 surface-effect preview drifted: $effect_preview_contract"
+    || fail "surface-effect preview drifted: $effect_preview_contract"
 done
 rg -Fq 'v2Active: root.v2Active' \
   "$control_dir/ActiveBarSettingsPage.qml" \

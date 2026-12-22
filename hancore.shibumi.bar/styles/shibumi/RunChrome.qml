@@ -114,7 +114,7 @@ Item {
   RectangularShadow {
     anchors.fill: parent
     visible: root.shellStyle !== "shibumi" && root.shellStyle !== "notch"
-      && !root.bar.visualTokens.glass
+      && root.bar.visualTokens.v2ShadowEnabled && !root.bar.visualTokens.glass
     radius: root.shellStyle === "full" ? 0 : root.cornerRadius
     blur: 9
     spread: 0

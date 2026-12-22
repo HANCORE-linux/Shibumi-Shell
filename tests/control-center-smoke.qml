@@ -120,6 +120,8 @@ ShellRoot {
   QtObject {
     id: fakeBar
 
+    property var barConfig: ({background: "none"})
+    function setBarBackground(glassy) { barConfig = {background: glassy ? "glassy" : "opaque"} }
     property var shell: fakeShell
     property var layoutController: ({v2Mode: false})
     property bool vertical: false
@@ -1473,8 +1475,8 @@ ShellRoot {
           if (!panel || !panel.settingsPageReady
               || panel.settingsPage !== "bars"
               || !panel.settingsPageItem
-              || panel.settingsPageItem.surfaceEffectOptionCount !== 2
-              || panel.settingsPageItem.surfaceEffectPreviewCount !== 0
+              || panel.settingsPageItem.surfaceEffectOptionCount !== 5
+              || panel.settingsPageItem.surfaceEffectPreviewCount !== 5
               || panel.settingsPageItem.splitActionPreviewCount !== 0
               || panel.settingsPageItem.surfaceRadiusOptionCount !== 0
               || panel.settingsPageItem.layoutActionCount !== 3
@@ -1496,6 +1498,24 @@ ShellRoot {
               + " page-v2=" + (panel && panel.settingsPageItem
                 ? panel.settingsPageItem.v2Active : "missing")
               + " shell=" + (panel ? panel.activeShell : "missing"))
+          const effects = {}
+          function collect(item) {
+            if (item.effectKey) effects[item.effectKey] = item
+            for (const child of item.children) collect(child)
+          }
+          collect(panel.settingsPageItem)
+          if (!effects.opaque.selected || effects.glass.selected || !effects.shadow.enabled)
+            return root.fail("none did not show as Opaque")
+          effects.glass.clicked()
+          if (!effects.glass.selected || effects.opaque.selected || effects.shadow.enabled
+              || effects.shadow.opacity >= 1 || !effects.shadow.selected)
+            return root.fail("Glass did not suspend the saved V2 shadow")
+          effects.opaque.clicked()
+          if (fakeBar.barConfig.background !== "opaque" || !effects.shadow.enabled)
+            return root.fail("Opaque did not restore Shadow")
+          fakeBar.barConfig = {background: "glassy"}
+          if (!effects.glass.selected) return root.fail("external Glass change missed")
+          fakeBar.barConfig = {background: "none"}
           // Reproduce a lock click while the variant-switch restore still
           // owns the handoff. The lock mutation must neither restart nor
           // downgrade that stronger replacement-owner restore.
@@ -1517,8 +1537,8 @@ ShellRoot {
           fakeBar.pendingWidgetRestoreOwner = null
           fakeBar.pendingWidgetRestoreScreenName = ""
           panel.v2LayoutActive = false
-          if (panel.settingsPageItem.surfaceEffectOptionCount !== 3
-              || panel.settingsPageItem.surfaceEffectPreviewCount !== 3
+          if (panel.settingsPageItem.surfaceEffectOptionCount !== 4
+              || panel.settingsPageItem.surfaceEffectPreviewCount !== 4
               || panel.settingsPageItem.splitActionPreviewCount !== 2
               || panel.settingsPageItem.surfaceRadiusOptionCount !== 2
               || panel.settingsPageItem.layoutActionCount !== 3
@@ -1553,8 +1573,8 @@ ShellRoot {
         }
         if (panel.settingsPage !== "bars"
             || panel.settingsPageItem.motionDetailOpen
-            || panel.settingsPageItem.surfaceEffectOptionCount !== 3
-            || panel.settingsPageItem.surfaceEffectPreviewCount !== 3
+            || panel.settingsPageItem.surfaceEffectOptionCount !== 4
+            || panel.settingsPageItem.surfaceEffectPreviewCount !== 4
             || panel.settingsPageItem.splitActionPreviewCount !== 2
             || panel.settingsPageItem.surfaceRadiusOptionCount !== 2
             || panel.settingsPageItem.layoutActionCount !== 3
