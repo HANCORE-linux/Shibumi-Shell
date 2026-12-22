@@ -22,7 +22,7 @@ ShellRoot {
     Qt.exit(1)
     throw new Error(message)
   }
-  function manifest(id) { return {id: id, version: "0.2.9", kinds: ["service"]} }
+  function manifest(id) { return {id: id, version: "0.2.10", kinds: ["service"]} }
   component ScopedHost: QtObject {
     property string pluginId: ""
     function serviceFor(id) { root.check(false, "raw scoped lookup: " + id); return null }
@@ -43,7 +43,7 @@ ShellRoot {
   }
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.state"
-    implementationVersion: "0.2.9"
+    implementationVersion: "0.2.10"
     host: stateHost
     owner: state
     manifest: root.manifest("hancore.shibumi.state")
@@ -143,7 +143,7 @@ ShellRoot {
           && telemetry.gpuTelemetry === cpu.gpu, "shared scoped owner identity mismatch")
         root.check(!cpu.gpu.probeEnabled && !telemetry.thermal.probeEnabled
           && !storage.storage.runtimeProbesEnabled, "fixture probe suppression lost")
-        root.check(telemetry.system.cpuPanelConsumers === 0 && telemetry.system.cpuModel === "" && telemetry.system.loadAverage.length === 0, "detail probe before panel demand")
+        root.check(telemetry.system.cpuPanelConsumers === 0 && telemetry.system.cpuModel === "" && telemetry.system.threadUsage.length === 0 && telemetry.system.uptimeMinutes < 0, "detail probe before panel demand")
         root.check(telemetry.system.memoryPanelConsumers === 0 && !telemetry.system.memoryHardwareRead
           && !telemetry.system.memoryHardwareReady && telemetry.system.memoryHardwareInfo === "", "memory hardware read before panel demand")
         cpu.gpu.parse("sysfs||61|0|0\nstatus|ok")
@@ -157,39 +157,53 @@ ShellRoot {
         root.panels = items.map(function(item) { return item.panelItem })
         root.check(cpu.gpu.consumers === 3 && telemetry.system.cpuConsumers === 1
           && telemetry.system.memoryConsumers === 1 && storage.storage.consumers === 1
-          && telemetry.thermal.consumers === 1, "open panel/widget leases unbalanced")
+          && telemetry.thermal.consumers === 2, "open panel/widget leases unbalanced")
         if (!telemetry.system.memoryHardwareReady) {
           root.check(root.ticks - root.detailReadStartedTick < 25, "Memory panel real udev read did not complete after acquire(memoryPanel)")
           return
         }
         const cpuPanel = root.panels[0]
+        const buttons = item => Array.from(item.children || []).reduce((out, c) =>
+          out.concat(c.Accessible.role === Accessible.RadioButton ? [c] : buttons(c)), [])
+        const ranges = buttons(cpuPanel)
+        root.check(ranges.map(b => b.text).join() === "1m,3m,5m,10m" && ranges[2].Accessible.checked
+          && ranges.every(b => b.Accessible.name === b.text.replace("m", " m") && b.height >= 18), "CPU selection")
+        ranges[3].click()
+        root.check(cpuPanel.minutes === 10 && ranges[3].Accessible.checked, "CPU range switch")
         // Exercise the lazy FileView path, not synthetic parser success calls.
-        if (telemetry.system.cpuModel.length === 0 || telemetry.system.loadAverage.length !== 3) {
+        if (telemetry.system.cpuModel.length === 0 || telemetry.system.uptimeMinutes < 0 || !telemetry.system.threadUsage.length) {
           root.check(root.ticks - root.detailReadStartedTick < 25,
             "CPU panel real /proc read missing after acquire(cpuPanel): model="
-              + JSON.stringify(telemetry.system.cpuModel) + " load=" + JSON.stringify(telemetry.system.loadAverage))
+              + JSON.stringify(telemetry.system.cpuModel) + " uptime=" + telemetry.system.uptimeMinutes)
           return
         }
         console.log("252_CPU_PROC_READ", "ticks", root.ticks - root.detailReadStartedTick,
-          "model", telemetry.system.cpuModel, "load", JSON.stringify(telemetry.system.loadAverage))
+          "model", telemetry.system.cpuModel, "threads", telemetry.system.threadUsage.length)
         root.check(cpuPanel.cpuModelText === telemetry.system.cpuModel
-          && cpuPanel.loadAverageText === telemetry.system.loadAverage.map(value => value.toFixed(2)).join(" / ")
-          && telemetry.system.cpuPanelConsumers === 1 && !cpuPanel.gpuUsageView.visible, "CPU model/load or initially hidden GPU row missing")
+          && cpuPanel.threads.length === telemetry.system.threadUsage.length && cpuPanel.temperature === 55
+          && telemetry.system.cpuPanelConsumers === 1 && !cpuPanel.gpuUsageView.visible, "CPU detail or initially hidden GPU row missing")
         cpu.gpu.parse("sysfs||61|0|0\nstatus|ok")
         root.check(cpu.gpu.available && !cpuPanel.gpuUsageView.visible, "GPU without reported utilization stayed visible")
         cpu.gpu.parse("sysfs|0|61|0|0\nstatus|ok")
-        root.check(!cpuPanel.gpuUsageView.visible, "zero-utilization GPU stayed visible")
+        root.check(cpuPanel.gpuUsageView.visible && cpuPanel.gpuUsageView.percent === 0, "idle GPU ring missing before activity")
         cpu.gpu.parse("sysfs|42|61|0|0\nstatus|ok")
         root.check(cpuPanel.gpuUsageView.visible && cpuPanel.gpuUsageView.percent === 42, "GPU utilization did not restore its row")
+        cpu.gpu.parse("device|pci:0000:03:00.0|sysfs|-1|-1|-1|8192|Intel GPU|xe||card2\nstatus|ok")
+        root.check(!cpuPanel.gpuUsageView.visible && cpu.gpu.utilization === -1
+          && cpu.gpu.temperatureC === -1 && cpu.gpu.memoryUsedMiB === -1
+          && cpu.gpu.memoryTotalMiB === 8192, "unavailable GPU readings turned into idle values")
         cpu.gpu.parse("sysfs|0|61|0|0\nstatus|ok")
         root.check(cpuPanel.gpuUsageView.visible && cpuPanel.gpuUsageView.percent === 0, "observed GPU row disappeared at idle")
         items[0].close(); items[0].open(); root.panels[0] = items[0].panelItem
-        root.check(root.panels[0] && root.panels[0].gpuUsageView.visible, "GPU activity latch lost on panel reopen")
-        telemetry.system.parseLoad("invalid"); root.check(telemetry.system.loadAverage.length === 0, "invalid load accepted")
+        root.check(root.panels[0] && root.panels[0].gpuUsageView.visible, "idle GPU missing on panel reopen")
         root.firstGpu = cpu.gpu
         items[0].bar = replacementBar
         cpu.shell = null; telemetry.shell = null; storage.shell = null
-        root.phase++
+        // A queued timer tick can precede the owners' Qt.callLater unloads.
+        root.phase = -1
+        Qt.callLater(() => root.phase = 4)
+      } else if (root.phase === -1) {
+        return
       } else if (root.phase === 4) {
         root.samePanels()
         root.check(root.panels[0].gpuUsageView && !root.panels[0].gpuUsageView.visible
@@ -208,7 +222,7 @@ ShellRoot {
       } else if (root.phase === 5) {
         if (!cpu.ready || !telemetry.ready || !storage.ready) return
         root.samePanels()
-        root.check(!root.panels[0].gpuUsageView.visible, "GPU activity latch leaked to replacement owner")
+        root.check(!root.panels[0].gpuUsageView.visible, "GPU visible before replacement owner's first sample")
         root.check(cpu.gpu !== root.firstGpu && cpu.gpu.consumers === 3
           && root.panels[0].gpuTelemetry === cpu.gpu
           && root.panels[0].acquiredGpuTelemetry === cpu.gpu && telemetry.system.cpuPanelConsumers === 1

@@ -7,6 +7,7 @@ Scope {
 
   property int consumers: 0
   property bool probeEnabled: true
+  property int samplingSession: 0
   property string helperPath: String(Qt.resolvedUrl(
     "scripts/shibumi-gpu-probe")).replace("file://", "")
   property var devices: []
@@ -21,7 +22,10 @@ Scope {
   property bool probeFailed: false
   readonly property bool available: backend !== ""
   readonly property int deviceCount: Array.isArray(devices) ? devices.length : 0
-  readonly property var defaultDevice: deviceCount > 0 ? devices[0] : null
+  readonly property var defaultDevice: !deviceCount ? null
+    : devices[0].retained ? devices[0] : devices.reduce(
+      (best, card) => (card.selectionMiB ?? card.memoryTotalMiB)
+        > (best.selectionMiB ?? best.memoryTotalMiB) ? card : best)
   readonly property int intervalMs: 1500
   readonly property int probeTimeoutSeconds: 2
 
@@ -32,7 +36,12 @@ Scope {
 
   function release() {
     consumers = Math.max(0, consumers - 1)
-    if (consumers === 0) probe.running = false
+    if (consumers === 0) stopProbe()
+  }
+
+  function stopProbe() {
+    probe.running = false
+    samplingSession++
   }
 
   function refresh() {
@@ -41,11 +50,12 @@ Scope {
   }
 
   function boundedPercent(value) {
-    return Math.max(0, Math.min(100, parseInt(value) || 0))
+    return Math.min(100, nonNegativeInteger(value))
   }
 
   function nonNegativeInteger(value) {
-    return Math.max(0, parseInt(value) || 0)
+    // A missing reading is not a measured zero.
+    return /^\d+$/.test(String(value)) ? Number(value) : -1
   }
 
   function deviceForId(deviceId) {
@@ -72,7 +82,49 @@ Scope {
 
   function publishDevices(rows) {
     devices = rows
-    applySummary(rows.length > 0 ? rows[0] : null)
+    applySummary(defaultDevice)
+  }
+
+  // Allow two missed polls per card, even when full and partial failures
+  // alternate. Fresh rows have no misses; a complete inventory wins at once.
+  function retainMissing(rows) {
+    for (const old of devices) {
+      if (rows.some(card => card.id === old.id)) continue
+      const misses = (old.misses || 0) + 1
+      if (misses >= 3) continue
+      const sample = Object.assign({}, old, { retained: true, misses })
+      if (old.idleMs >= 0) sample.utilization = -1
+      if (old === defaultDevice) rows.unshift(sample)
+      else rows.push(sample)
+    }
+  }
+
+  function failProbe() {
+    probeFailed = true
+    if (!deviceCount) return
+    const rows = []
+    retainMissing(rows)
+    publishDevices(rows)
+  }
+
+  function readIntel(card, fields) {
+    // Identify the Intel host bridge's integrated graphics function, not
+    // every Arc board without a VRAM sensor. Fields 17–20 are optional.
+    card.sharedMemory = card.id === "pci:0000:00:02.0" && card.memoryTotalMiB <= 0
+    card.suspended = fields[19] === "idle"
+    card.clockMHz = nonNegativeInteger(fields[19])
+    card.maxClockMHz = nonNegativeInteger(fields[20])
+    card.idleMs = nonNegativeInteger(fields[17])
+    if (card.idleMs < 0) return
+    card.sampleMs = nonNegativeInteger(fields[18])
+    card.session = samplingSession
+    card.utilization = -1
+    const last = deviceForId(card.id)
+    if (!last || last.retained || last.session !== samplingSession || last.sampleMs < 0
+        || last.driverName !== card.driverName || last.drmNode !== card.drmNode || last.name !== card.name) return
+    const elapsed = card.sampleMs - last.sampleMs, idle = card.idleMs - last.idleMs
+    if (elapsed > 0 && elapsed < intervalMs * 2 && idle >= 0)
+      card.utilization = Math.max(0, Math.round(100 * (1 - idle / elapsed)))
   }
 
   function parse(output) {
@@ -82,10 +134,7 @@ Scope {
       const parts = String(value || "").split("|")
       return parts[0] === "status" && parts[1] === "ok"
     })
-    if (lines.length === 0 || !completed) {
-      probeFailed = true
-      return
-    }
+    if (!completed) return failProbe()
 
     const rows = []
     let noneReported = false
@@ -110,7 +159,7 @@ Scope {
         }
       }
       if (duplicate) continue
-      rows.push({
+      const card = {
         id: deviceId,
         backend: deviceBackend,
         utilization: boundedPercent(fields[3]),
@@ -121,19 +170,33 @@ Scope {
         driverName: String(fields[8] || "").trim(),
         driverVersion: String(fields[9] || "").trim(),
         drmNode: String(fields[10] || "").trim(),
+        maker: String(fields[11] || "").trim(),
+        chipMaker: String(fields[12] || "").trim(),
+        fanRpm: nonNegativeInteger(fields[13]),
+        fanPercent: nonNegativeInteger(fields[14]),
+        powerW: nonNegativeInteger(fields[15]),
+        hotspotC: nonNegativeInteger(fields[16]),
         available: true
-      })
+      }
+      if (card.driverName === "xe" || card.driverName === "i915") readIntel(card, fields)
+      rows.push(card)
     }
 
     if (rows.length > 0) {
+      // A sleeping card has no live VRAM reading. Rank it by its last
+      // known capacity without publishing that as a fresh measurement.
+      for (const card of rows) {
+        if (card.memoryTotalMiB >= 0) continue
+        const last = deviceForId(card.id)
+        if (last) card.selectionMiB = last.selectionMiB ?? last.memoryTotalMiB
+      }
+      const freshCount = rows.length
+      if (lines.includes("partial")) retainMissing(rows)
       publishDevices(rows)
-      probeFailed = false
+      probeFailed = rows.length > freshCount
       return
     }
-    if (deviceRecordSeen) {
-      probeFailed = true
-      return
-    }
+    if (deviceRecordSeen) return failProbe()
     if (noneReported) {
       publishDevices([])
       probeFailed = false
@@ -143,10 +206,7 @@ Scope {
     // Accept the original single-device protocol for compatibility with
     // staged older helpers during transactional upgrades.
     const fields = lines[0].split("|")
-    if (fields.length < 5 || fields[0] === "status") {
-      probeFailed = true
-      return
-    }
+    if (fields.length < 5 || fields[0] === "status") return failProbe()
     let legacyName = ""
     let legacyDriver = ""
     let legacyVersion = ""
@@ -158,10 +218,7 @@ Scope {
       legacyVersion = String(parts[3] || "").trim()
     }
     const legacyBackend = String(fields[0] || "").trim()
-    if (legacyBackend === "") {
-      probeFailed = true
-      return
-    }
+    if (legacyBackend === "") return failProbe()
     publishDevices([{
       id: "legacy:" + legacyBackend,
       backend: legacyBackend,
@@ -179,7 +236,7 @@ Scope {
   }
 
   onProbeEnabledChanged: {
-    if (!probeEnabled) probe.running = false
+    if (!probeEnabled) stopProbe()
     else refresh()
   }
 

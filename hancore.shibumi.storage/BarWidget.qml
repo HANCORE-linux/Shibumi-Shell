@@ -59,7 +59,9 @@ Ui.Panel {
   visible: root.storage && root.storage.available
 
   function syncStorageOwner() {
+    if (storage) storage.setInventoryConsumer(root, opened || configuredSource !== "root")
     if (acquiredStorage === storage) return
+    if (acquiredStorage) acquiredStorage.setInventoryConsumer(root, false)
     if (acquiredStorage) acquiredStorage.release()
     acquiredStorage = storage
     if (acquiredStorage) acquiredStorage.acquire()
@@ -103,9 +105,13 @@ Ui.Panel {
   }
 
   onStorageChanged: syncStorageOwner()
-  onOpenedChanged: syncPanelLoader()
+  onConfiguredSourceChanged: syncStorageOwner()
+  onOpenedChanged: { syncStorageOwner(); syncPanelLoader() }
   Component.onCompleted: syncStorageOwner()
-  Component.onDestruction: if (acquiredStorage) acquiredStorage.release()
+  Component.onDestruction: if (acquiredStorage) {
+    acquiredStorage.setInventoryConsumer(root, false)
+    acquiredStorage.release()
+  }
 
   Item {
     id: surface
@@ -134,8 +140,9 @@ Ui.Panel {
       optical: !root.bar || !root.bar.vertical
       anchors.centerIn: parent
       anchors.horizontalCenterOffset: root.compactIconOpticalOffset
-      readonly property real visibleContentWidth:
-        (storageIconSlot.visible ? storageIconSlot.width : 0)
+      inkGap: root.tokens.inkSpacing ? root.tokens.contentGap : -1
+      readonly property real visibleContentWidth: trim ? implicitWidth
+        : (storageIconSlot.visible ? storageIconSlot.width : 0)
         + (storageValue.visible ? storageValue.implicitWidth : 0)
         + spacing
       width: visibleContentWidth
@@ -169,7 +176,6 @@ Ui.Panel {
         id: storageValue
         barText: true
         visible: root.valueVisible
-        width: visible ? implicitWidth : 0
         anchors.verticalCenter: parent.verticalCenter
         text: String(Math.min(100, root.selectedPercent)).padStart(2, "0") + "%"
         color: root.widgetInk
@@ -179,7 +185,8 @@ Ui.Panel {
       }
     }
 
-    MouseArea {
+    Presentation.BarMouseArea {
+      bar: root.bar
       anchors.fill: parent
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
@@ -187,7 +194,7 @@ Ui.Panel {
         root.bar.showTooltip(surface,
           root.selectedLabel + " · " + root.selectedPercent + "%")
       onExited: if (root.bar) root.bar.hideTooltip(surface)
-      onClicked: root.toggle()
+      onActivated: { if (root.bar) root.bar.hideTooltip(surface); root.toggle() }
     }
   }
 

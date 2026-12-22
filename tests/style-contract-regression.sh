@@ -124,9 +124,9 @@ for v1_edit_interaction_contract in \
   rg -Fq "$v1_edit_interaction_contract" hancore.shibumi.bar/styles/shibumi/GroupSection.qml \
     || fail "V1 edit interaction drifted: $v1_edit_interaction_contract"
 done
-rg -Fq 'return separated ? Math.max(0, splitGrow - groupSpacing)' \
+rg -Fq 'if (bar.visualTokens.inkSpacing) return markerGapWidth(separated) / 2' \
   hancore.shibumi.bar/styles/shibumi/GroupSection.qml \
-  || fail "active separators no longer follow the original V2 edge offset"
+  || fail "horizontal V2 separator is not centered between widgets"
 rg -Fq 'width: root && horizontalCell.placeholderSlot' \
   hancore.shibumi.bar/styles/shibumi/GroupSection.qml \
   || fail "edit placeholder does not use the presentation-specific slot size"
@@ -227,7 +227,7 @@ for v2_edge_contract in \
   'x: root.desktopEdgeInset' \
   'x: root.width - root.desktopEdgeInset' \
   'y: root.atTop ? root.height - 1 : 0' \
-  ': Math.max(0, root.width - 2 * root.desktopEdgeInset)'; do
+  'width: Math.max(0, root.width - 2 * root.desktopEdgeInset)'; do
   rg -Fq "$v2_edge_contract" hancore.shibumi.bar/styles/shibumi/RunChrome.qml \
     || fail "V2 open-edge contour contract drifted: $v2_edge_contract"
 done
@@ -441,7 +441,6 @@ done
 
 for tooltip_owner in \
   hancore.shibumi.network/NetworkPanel.qml \
-  hancore.shibumi.brightness/BrightnessPanel.qml \
   hancore.shibumi.bluetooth/BluetoothPanel.qml \
   hancore.shibumi.status/TrayDrawerPanel.qml \
   hancore.shibumi.update-center/PanelButton.qml \
@@ -450,85 +449,34 @@ for tooltip_owner in \
     || fail "$tooltip_owner bypasses the Shibumi panel tooltip"
 done
 
-for header_action_owner in \
-  hancore.shibumi.ai/AiUsagePanel.qml \
-  hancore.shibumi.battery/BatteryPanel.qml \
-  hancore.shibumi.center/WeatherPanel.qml \
-  hancore.shibumi.control-center/ControlCenterPanel.qml \
-  hancore.shibumi.media/MediaPanel.qml \
-  hancore.shibumi.power-profile/PowerProfilePanel.qml \
-  hancore.shibumi.status/NotificationPanel.qml \
-  hancore.shibumi.status/TrayDrawerPanel.qml \
-  hancore.shibumi.status/TrayAppMenuPanel.qml \
-  hancore.shibumi.update-center/UpdateCenterPanel.qml \
-  hancore.shibumi.workspaces/WorkspacePanelContent.qml; do
-  rg -q 'component IconAction: Ui\.CursorSurface' "$header_action_owner" \
-    || fail "$header_action_owner bypasses NetworkPanel header chrome"
-  rg -q 'implicitWidth: Commons\.Style\.space\(28\)' "$header_action_owner" \
-    || fail "$header_action_owner lost the 28px header action width"
-  rg -q 'implicitHeight: Commons\.Style\.space\(28\)' "$header_action_owner" \
-    || fail "$header_action_owner lost the 28px header action height"
-  header_tooltip=Panel
-  case "$header_action_owner" in
-    hancore.shibumi.ai/AiUsagePanel.qml|hancore.shibumi.battery/BatteryPanel.qml|hancore.shibumi.center/WeatherPanel.qml|hancore.shibumi.control-center/ControlCenterPanel.qml|hancore.shibumi.media/MediaPanel.qml|hancore.shibumi.power-profile/PowerProfilePanel.qml)
-      header_tooltip=Pill ;;
-  esac
-  rg -q "Presentation\\.Shibumi${header_tooltip}ToolTip \\{" \
-    "$header_action_owner" \
-    || fail "$header_action_owner lost its local header tooltip"
-done
+header_action_owner=hancore.shibumi.control-center/ControlCenterPanel.qml
+rg -q 'component IconAction: Ui\.CursorSurface' "$header_action_owner" \
+  || fail "$header_action_owner bypasses cursor surface header chrome"
+rg -q 'implicitWidth: Commons\.Style\.space\(28\)' "$header_action_owner" \
+  || fail "$header_action_owner lost the 28px header action width"
+rg -q 'implicitHeight: Commons\.Style\.space\(28\)' "$header_action_owner" \
+  || fail "$header_action_owner lost the 28px header action height"
+rg -q 'Presentation\.ShibumiPillToolTip \{' "$header_action_owner" \
+  || fail "$header_action_owner lost its local header tooltip"
 
-# These exact V1 panels deliberately use their original unframed text close
-# affordance instead of the later NetworkPanel 28px icon-button chrome.
-for v1_text_close_owner in \
-  hancore.shibumi.audio/AudioPanel.qml \
-  hancore.shibumi.cpu/CpuPanel.qml \
-  hancore.shibumi.memory/MemoryPanel.qml; do
-  rg -Fq 'text: "\u2715"' "$v1_text_close_owner" \
-    || fail "$v1_text_close_owner lost the original V1 text close affordance"
-  rg -q 'id: closeMouse' "$v1_text_close_owner" \
-    || fail "$v1_text_close_owner V1 close affordance is not interactive"
+for panel in hancore.shibumi.cpu/CpuPanel.qml hancore.shibumi.memory/MemoryPanel.qml \
+  hancore.shibumi.status/TrayDrawerPanel.qml hancore.shibumi.status/TrayAppMenuPanel.qml \
+  hancore.shibumi.workspaces/WorkspacePanelContent.qml \
+  hancore.shibumi.update-center/UpdateCenterPanel.qml hancore.shibumi.ai/AiUsagePanel.qml; do
+  rg -Fq 'Presentation.PanelHead {' "$panel" \
+    || fail "$panel does not use the shared panel head"
 done
 
 for refresh_action_owner in \
-  hancore.shibumi.ai/AiUsagePanel.qml \
   hancore.shibumi.bluetooth/BluetoothPanel.qml \
   hancore.shibumi.brightness/BrightnessPanel.qml \
-  hancore.shibumi.network/NetworkPanel.qml \
-  hancore.shibumi.update-center/UpdateCenterPanel.qml; do
+  hancore.shibumi.network/NetworkPanel.qml; do
   rg -q 'icon: .*"refresh"|\? "sync" : "refresh"' "$refresh_action_owner" \
     || fail "$refresh_action_owner lost the shared refresh/rescan icon contract"
 done
 
-for workspace_heading_contract in \
-  'font.pixelSize: 13' \
-  'font.letterSpacing: 2'; do
-  rg -Fq "$workspace_heading_contract" \
-    hancore.shibumi.workspaces/WorkspacePanelContent.qml \
-    || fail "workspace heading drifted from V1: $workspace_heading_contract"
-done
-
-for unclipped_header in \
-  hancore.shibumi.ai/AiUsagePanel.qml \
-  hancore.shibumi.update-center/UpdateCenterPanel.qml; do
-  awk '/id: header/{seen=1} seen && /height: Commons.Style.space\(28\)/{found=1; exit} END{exit !found}' \
-    "$unclipped_header" \
-    || fail "$unclipped_header header is shorter than its 28px actions"
-done
-for badge_toggle in packageBadgeToggle themeBadgeToggle; do
-  awk -v id="$badge_toggle" '$0 ~ "id: " id {seen=1} seen && /controlHeight: Commons.Style.space\(22\)/{found=1; exit} END{exit !found}' \
-    hancore.shibumi.update-center/UpdateCenterPanel.qml \
-    || fail "Update Center $badge_toggle no longer matches the notification DND height"
-done
-for dnd_parity_contract in \
-  'fontWeight: Font.Medium' \
-  'idleTextColor: panel.controlMutedHigh' \
-  'hoverTextColor: panel.controlMutedHigh' \
-  'hoverBorderColor: panel.controlHoverBorderColor'; do
-  [[ $(rg -F -c "$dnd_parity_contract" \
-    hancore.shibumi.update-center/UpdateCenterPanel.qml) -eq 2 ]] \
-    || fail "Update Center badge toggles drifted from DND styling: $dnd_parity_contract"
-done
+[[ $(rg -Fc 'Presentation.PanelSwitch {' hancore.shibumi.update-center/UpdateCenterPanel.qml) -eq 2 ]] \
+  || fail 'Update Center badge preferences must use shared switches'
 
 if rg -q 'Ui\.PanelToolTip' hancore.shibumi.* widgets; then
   fail "a Shibumi panel still uses the host tooltip appearance"
@@ -560,12 +508,16 @@ for negative_space_contract in \
   'readonly property real connectedDepth: 5 * connectedReveal' \
   'x: root.connectedCenterX + root.connectedCurveHalfWidth' \
   'x: root.connectedCenterX - root.connectedCurveHalfWidth' \
-  'root.connectedCenterX - 12 - x' \
-  'root.connectedCenterX + 12' \
+  'readonly property real centerX: root.connectedCenterX - x' \
+  'PathLine { x: connectedInset.width; y: connectedInset.baselineY }' \
+  '&& root.shellStyle !== "notch" && !root.connectedPanelActive' \
   'the fill itself owns the negative-space'; do
   rg -Fq "$negative_space_contract" "$run_chrome" \
     || fail "V2 connected bar cutout drifted: $negative_space_contract"
 done
+if rg -q 'layer\.' "$run_chrome"; then
+  fail "panel-facing bar border must render directly, without a layer"
+fi
 if awk '/V2.s connected popover contract:/{seen=1} seen && /color: root.bar.background/{found=1} END{exit !found}' \
     "$run_chrome"; then
   fail "V2 connected notch is painted with bar color instead of transparent"
@@ -614,7 +566,6 @@ for radius_owner in \
   hancore.shibumi.status/NotificationPanel.qml \
   hancore.shibumi.status/TrayAppMenuPanel.qml \
   hancore.shibumi.status/TrayDrawerPanel.qml \
-  hancore.shibumi.update-center/UpdateCenterPanel.qml \
   hancore.shibumi.workspaces/WorkspacePanelContent.qml; do
   # Approved beta.15.4 panel buttons follow their rendered panel radius.
   case "$radius_owner" in

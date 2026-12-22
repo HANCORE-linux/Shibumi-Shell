@@ -15,18 +15,14 @@ ShibumiPanel {
   readonly property var barWidgetRows: widgetRows
   readonly property var drawerItems: trayBackend
     && Array.isArray(trayBackend.drawerItems) ? trayBackend.drawerItems : []
-  readonly property int attentionCount: {
-    let count = 0
-    for (let index = 0; index < drawerItems.length; index++) {
-      if (itemNeedsAttention(drawerItems[index])) count++
-    }
-    return count
-  }
+  readonly property int attentionCount: drawerItems.filter(itemNeedsAttention).length
+  readonly property string family: bar ? bar.fontFamily : Commons.Style.font.family
+  readonly property int rowCount: drawerItems.length + barWidgets.length
+  property int cursorIndex: 0
 
   owner: ownerWidget
   open: ownerWidget.trayDrawerOpen
   focusTarget: keyCatcher
-  // V1 contract: 328px outer card with 304px usable row width.
   padding: 12
   contentWidth: fittedContentWidth(328)
   contentHeight: fittedContentHeight(contentColumn.implicitHeight)
@@ -64,10 +60,6 @@ ShibumiPanel {
     return !!item && item.status === Status.NeedsAttention
   }
 
-  function itemHasMenu(item) {
-    return !!item && (item.hasMenu === true || item.menu)
-  }
-
   function togglePin(item) {
     const id = item ? String(item.id || "") : ""
     if (!id || !trayBackend || typeof trayBackend.togglePin !== "function")
@@ -76,13 +68,13 @@ ShibumiPanel {
     return true
   }
 
-  function openAppMenu(item, anchor, mouse) {
+  function openAppMenu(item, anchor) {
     if (!item || !anchor) return false
     if (ownerWidget && typeof ownerWidget.openTrayAppMenu === "function"
         && ownerWidget.openTrayAppMenu(item, anchor)) return true
     if (!trayBackend || typeof trayBackend.openTrayMenu !== "function")
       return false
-    trayBackend.openTrayMenu(item, anchor, mouse)
+    trayBackend.openTrayMenu(item, anchor, {x: anchor.width / 2, y: anchor.height / 2})
     return true
   }
 
@@ -93,310 +85,146 @@ ShibumiPanel {
     return true
   }
 
-  onDrawerItemsChanged: if (open && drawerItems.length === 0 && barWidgets.length === 0) closePanel()
-  onBarWidgetsChanged: if (open && drawerItems.length === 0 && barWidgets.length === 0) closePanel()
+  function selectedRow() {
+    return cursorIndex < appRows.count ? appRows.itemAt(cursorIndex)
+      : widgetRows.itemAt(cursorIndex - appRows.count)
+  }
+
+  function moveCursor(delta) {
+    if (!rowCount) return
+    cursorIndex = (cursorIndex + delta + rowCount) % rowCount
+    const row = selectedRow()
+    if (!row) return
+    scroll.contentY = Math.max(0, Math.min(row.y,
+      Math.max(scroll.contentY, row.y + row.height - scroll.height)))
+  }
+
+  onOpenChanged: if (open) { cursorIndex = 0; scroll.contentY = 0 }
+  onRowCountChanged: {
+    if (open && !rowCount) closePanel()
+    else if (cursorIndex >= rowCount) cursorIndex = Math.max(0, rowCount - 1)
+  }
 
   Ui.PanelKeyCatcher {
     id: keyCatcher
     anchors.fill: parent
     onCloseRequested: panel.closePanel()
+    onTabRequested: direction => panel.ownerWidget.switchPanel(direction)
+    onMoveRequested: (dx, dy) => { if (dy) panel.moveCursor(dy) }
+    onActivateRequested: panel.selectedRow()?.clicked()
+    onTextKey: text => {
+      const row = appRows.itemAt(panel.cursorIndex)
+      if (!row) return
+      if (text.toLowerCase() === "p") panel.togglePin(row.modelData)
+      if (text.toLowerCase() === "m") row.showMenu()
+    }
 
-      Column {
-        id: contentColumn
-        width: parent.width
-        spacing: 8
-
-      Item {
-        width: parent.width
-        height: 24
-
-        Presentation.PanelHeading {
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          text: "Tray Apps"
-          color: panel.controlForeground
-          font.family: panel.bar ? panel.bar.fontFamily
-            : Commons.Style.font.family
-          font.pixelSize: 13
-          font.letterSpacing: 2
-          font.weight: Font.Medium
-          renderType: Text.NativeRendering
-        }
-
-        Text {
-          anchors.right: panel.shellStyle === "shibumi"
-            ? closeText.left : closeAction.left
-          anchors.rightMargin: 12
-          anchors.verticalCenter: parent.verticalCenter
-          text: panel.drawerItems.length
-            + (panel.drawerItems.length === 1 ? " APP" : " APPS")
-            + (panel.attentionCount > 0
-              ? "  \u00b7  " + panel.attentionCount + " ATTENTION" : "")
-          color: panel.attentionCount > 0
-            ? panel.controlAccent : panel.controlMutedHigh
-          font.family: panel.bar ? panel.bar.fontFamily
-            : Commons.Style.font.family
-          font.pixelSize: 10
-          renderType: Text.NativeRendering
-        }
-
-        Text {
-          id: closeText
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          visible: panel.shellStyle === "shibumi"
-          text: "\u2715"
-          color: closeMouse.containsMouse
-            ? panel.controlAccent : panel.controlMuted
-          font.family: panel.bar ? panel.bar.fontFamily
-            : Commons.Style.font.family
-          font.pixelSize: 12
-          renderType: Text.NativeRendering
-          Behavior on color { ColorAnimation { duration: 120 } }
-
-          MouseArea {
-            id: closeMouse
-            anchors.fill: parent
-            anchors.margins: -6
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: panel.closePanel()
-          }
-        }
-
-        IconAction {
-          id: closeAction
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          visible: panel.shellStyle !== "shibumi"
-          icon: "close"
-          tooltip: "Close"
-          onClicked: panel.closePanel()
-        }
+    Item {
+      id: contentColumn
+      anchors.fill: parent
+      implicitHeight: scroll.y + Math.min(trayRows.implicitHeight, 320)
+      Presentation.PanelHead {
+        id: head
+        x: gutter; width: parent.width - 2 * x
+        panel: panel; icon: "apps"; title: "Tray"
+        value: String(panel.drawerItems.length)
+        status: value + (value === "1" ? " app" : " apps") + (panel.attentionCount
+          ? " · " + panel.attentionCount + (panel.attentionCount === 1 ? " needs" : " need") + " attention" : "")
       }
-
-      Rectangle {
-        width: parent.width
-        height: 1
-        color: panel.dividerColor
-      }
-
-      Item {
-        width: parent.width
-        height: Math.min(trayRows.implicitHeight, 320)
-
-        Flickable {
-          anchors.fill: parent
-          contentHeight: trayRows.implicitHeight
-          clip: true
-          interactive: contentHeight > height
-          boundsBehavior: Flickable.StopAtBounds
-
-          Column {
-            id: trayRows
-            width: parent.width
-            spacing: 6
-
-            Repeater {
-              model: panel.drawerItems
-
-              delegate: Item {
-                id: appRow
-                required property var modelData
-
-                readonly property string appName: panel.itemName(modelData)
-                readonly property string appDescription:
-                  panel.itemDescription(modelData, appName)
-                readonly property bool needsAttention:
-                  panel.itemNeedsAttention(modelData)
-                readonly property bool hasMenu: panel.itemHasMenu(modelData)
-                readonly property string statusDescription: needsAttention
-                  ? "\u26a0 "
-                    + (appDescription !== "" ? appDescription : "Needs attention")
-                  : appDescription
-                readonly property real cellWidth: 96
-
-                width: trayRows.width
-                height: 28
-
-                Rectangle {
-                  id: appButton
-                  anchors.left: parent.left
-                  anchors.verticalCenter: parent.verticalCenter
-                  width: appRow.cellWidth
-                  height: parent.height
-                  radius: panel.controlRadius
-                  color: activateMouse.containsMouse
-                    ? panel.controlHoverFillColor : panel.controlFillColor
-                  border.color: activateMouse.containsMouse
-                    ? panel.controlHoverBorderColor : panel.controlBorderColor
-                  border.width: panel.controlBorderWidth
-
-                  Image {
-                    id: appIcon
-                    anchors.left: parent.left
-                    anchors.leftMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    source: String(appRow.modelData.icon || "")
-                    sourceSize.width: 16
-                    sourceSize.height: 16
-                    width: 16
-                    height: 16
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                  }
-
-                  Text {
-                    anchors.left: appIcon.right
-                    anchors.leftMargin: 6
-                    anchors.right: parent.right
-                    anchors.rightMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: (appRow.needsAttention ? "\u26a0 " : "") + appRow.appName
-                    color: appRow.needsAttention || activateMouse.containsMouse
-                      ? panel.controlAccent : panel.controlForeground
-                    font.family: panel.bar ? panel.bar.fontFamily
-                      : Commons.Style.font.family
-                    font.pixelSize: 11
-                    font.weight: Font.Medium
-                    elide: Text.ElideRight
-                    renderType: Text.NativeRendering
-                  }
-
-                  Presentation.ShibumiPanelToolTip {
-                    panel: panel
-                    visible: activateMouse.containsMouse
-                    text: appRow.statusDescription !== ""
-                      ? appRow.appName + "\n" + appRow.statusDescription
-                      : appRow.appName
-                  }
-
-                  MouseArea {
-                    id: activateMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: function(mouse) {
-                      if (appRow.modelData.onlyMenu === true && appRow.hasMenu)
-                        panel.openAppMenu(appRow.modelData, appButton, mouse)
-                      else
-                        panel.activateApp(appRow.modelData)
-                    }
-                  }
+      Rectangle { x: head.x; y: head.height + 8; width: head.width; height: 1; color: panel.dividerColor }
+      Flickable {
+        id: scroll
+        y: head.height + 17; width: parent.width; height: Math.max(0, parent.height - y)
+        contentHeight: trayRows.implicitHeight
+        clip: true; interactive: contentHeight > height; boundsBehavior: Flickable.StopAtBounds
+        Column {
+          id: trayRows
+          width: scroll.width; spacing: 4
+          Repeater {
+            id: appRows
+            model: panel.drawerItems
+            delegate: DrawerRow {
+              id: appRow
+              readonly property bool attention: panel.itemNeedsAttention(modelData)
+              text: panel.itemName(modelData)
+              description: panel.itemDescription(modelData, text)
+              trailing: buttons; hasActions: true
+              function showMenu() { menuButton.activate() }
+              onClicked: {
+                if (modelData.onlyMenu && menuButton.enabled) showMenu()
+                else panel.activateApp(modelData)
+              }
+              Image {
+                id: appIcon
+                x: head.gutter; anchors.verticalCenter: parent.verticalCenter
+                source: String(appRow.modelData.icon || "")
+                width: 16; height: 16; sourceSize: Qt.size(16, 16); fillMode: Image.PreserveAspectFit
+              }
+              Presentation.PanelGlyph {
+                visible: appIcon.status !== Image.Ready
+                x: head.gutter; width: head.slot; height: parent.height
+                text: "apps"; color: panel.controlForeground
+              }
+              Rectangle {
+                visible: appRow.attention
+                x: appIcon.x + appIcon.width - 4; y: appIcon.y - 3
+                width: 8; height: 8; radius: 4; color: panel.controlAccent
+                border.width: 1; border.color: panel.renderedSurfaceColor
+              }
+              Row {
+                id: buttons
+                anchors.right: parent.right; anchors.rightMargin: head.gutter
+                anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                Presentation.PanelAction {
+                  panel: panel; label: "Pin"; icon: "push_pin"
+                  enabled: !!appRow.modelData.id
+                  onClicked: panel.togglePin(appRow.modelData)
                 }
-
-                Rectangle {
-                  id: pinButton
-                  anchors.left: appButton.right
-                  anchors.leftMargin: 8
-                  anchors.verticalCenter: parent.verticalCenter
-                  width: appRow.cellWidth
-                  height: parent.height
-                  radius: panel.controlRadius
-                  color: pinMouse.containsMouse
-                    ? panel.controlHoverFillColor : panel.controlFillColor
-                  border.color: pinMouse.containsMouse
-                    ? panel.controlHoverBorderColor : panel.controlBorderColor
-                  border.width: panel.controlBorderWidth
-
-                  Text {
-                    anchors.centerIn: parent
-                    text: "Pin"
-                    color: pinMouse.containsMouse
-                      ? panel.controlAccent : panel.controlForeground
-                    font.family: panel.bar ? panel.bar.fontFamily
-                      : Commons.Style.font.family
-                    font.pixelSize: 11
-                    renderType: Text.NativeRendering
-                  }
-
-                  MouseArea {
-                    id: pinMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: panel.togglePin(appRow.modelData)
-                  }
-                }
-
-                Rectangle {
+                Presentation.PanelAction {
                   id: menuButton
-                  anchors.left: pinButton.right
-                  anchors.leftMargin: 8
-                  anchors.verticalCenter: parent.verticalCenter
-                  width: appRow.cellWidth
-                  height: parent.height
-                  radius: panel.controlRadius
-                  color: !appRow.hasMenu ? "transparent"
-                    : menuMouse.containsMouse
-                      ? panel.controlHoverFillColor : panel.controlFillColor
-                  border.color: !appRow.hasMenu
-                    ? Commons.Util.alpha(panel.controlForeground, 0.10)
-                    : menuMouse.containsMouse
-                      ? panel.controlHoverBorderColor : panel.controlBorderColor
-                  border.width: panel.controlBorderWidth
-                  opacity: appRow.hasMenu ? 1 : 0.42
-
-                  Text {
-                    anchors.centerIn: parent
-                    text: appRow.hasMenu ? "AppMenu" : "No Menu"
-                    color: menuMouse.containsMouse && appRow.hasMenu
-                      ? panel.controlAccent : panel.controlForeground
-                    font.family: panel.bar ? panel.bar.fontFamily
-                      : Commons.Style.font.family
-                    font.pixelSize: 11
-                    renderType: Text.NativeRendering
-                  }
-
-                  MouseArea {
-                    id: menuMouse
-                    anchors.fill: parent
-                    enabled: appRow.hasMenu
-                    hoverEnabled: enabled
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: function(mouse) {
-                      panel.openAppMenu(appRow.modelData, menuButton, mouse)
-                    }
-                  }
+                  panel: panel; label: enabled ? "App menu" : "No menu"; icon: "menu"
+                  enabled: !!(appRow.modelData.hasMenu || appRow.modelData.menu)
+                  onClicked: panel.openAppMenu(appRow.modelData, menuButton)
                 }
               }
+              Presentation.ShibumiPanelToolTip {
+                panel: panel; visible: appRow.containsMouse
+                text: [appRow.text, appRow.description, appRow.attention ? "Needs attention" : ""].filter(Boolean).join("\n")
+                Component.onCompleted: contentItem.textFormat = Text.PlainText
+              }
             }
-
-            Presentation.PanelHeading {
-              visible: panel.barWidgets.length > 0
-              text: "Bar Widgets"
-              color: panel.controlMutedHigh
-              font.pixelSize: 10
-            }
-            Repeater {
-              id: widgetRows
-              model: panel.barWidgets
-              delegate: Ui.Button {
-                required property var modelData
-                width: trayRows.width
-                height: 28
-                text: modelData.displayName
-                iconText: modelData.widgetMetadata && modelData.widgetMetadata.iconText || "\uf12e"
-                leftAlign: true
-                horizontalPadding: 8
-                rightPadding: 24
-                fontSize: 11
-                radius: panel.controlRadius
-                foreground: panel.controlForeground
-                background: panel.controlFillColor
-                bordered: true
-                Text {
-                  anchors.right: parent.right
-                  anchors.rightMargin: 8
-                  anchors.verticalCenter: parent.verticalCenter
-                  text: "\u203a"
-                  color: panel.controlMutedHigh
-                }
-                onClicked: {
-                  const widget = modelData
-                  panel.closePanel()
-                  Qt.callLater(widget.openPanel)
-                }
+          }
+          Rectangle {
+            visible: appRows.count && widgetRows.count
+            x: head.gutter; width: parent.width - 2 * x; height: 1; color: panel.dividerColor
+          }
+          Presentation.PanelHeading {
+            visible: widgetRows.count > 0
+            x: head.gutter - head.bearing; text: "BAR WIDGETS"; color: panel.controlMutedHigh
+            font.family: panel.family; font.pixelSize: Commons.Style.font.caption
+          }
+          Repeater {
+            id: widgetRows
+            model: panel.barWidgets
+            delegate: DrawerRow {
+              id: widget
+              offset: appRows.count; text: modelData.displayName; trailing: arrow
+              onClicked: {
+                const target = modelData
+                panel.closePanel()
+                Qt.callLater(target.openPanel)
+              }
+              Presentation.PanelGlyph {
+                x: head.gutter; width: head.slot; height: parent.height
+                text: widget.modelData.widgetMetadata?.iconText || "\uf12e"
+                font.family: panel.family; font.pixelSize: Commons.Style.font.iconLarge
+                color: panel.controlForeground
+              }
+              Presentation.PanelGlyph {
+                id: arrow
+                anchors.right: parent.right; anchors.rightMargin: head.gutter
+                width: head.slot; height: parent.height; inkAlignment: Text.AlignRight
+                text: "chevron_right"; font.pixelSize: Commons.Style.font.display; color: panel.controlMutedHigh
               }
             }
           }
@@ -405,37 +233,45 @@ ShibumiPanel {
     }
   }
 
-  component IconAction: Ui.CursorSurface {
-    id: action
-    property string icon: ""
-    property string tooltip: ""
+  component DrawerRow: Rectangle {
+    id: row
+    required property var modelData
+    required property int index
+    required property string text
+    required property Item trailing
+    property string description: ""
+    property int offset: 0
+    property bool hasActions: false
+    readonly property bool selected: panel.cursorIndex === index + offset
+    readonly property alias containsMouse: mouse.containsMouse
     signal clicked()
-    implicitWidth: Commons.Style.space(28)
-    implicitHeight: Commons.Style.space(28)
+    width: trayRows.width; height: Commons.Style.space(description ? 40 : 32)
     radius: panel.controlRadius
-    foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-    accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
-
-    Presentation.IconText {
-      anchors.centerIn: parent
-      text: action.icon
-      color: action.foreground
-      font.pixelSize: Commons.Style.font.body
-    }
-
+    color: selected ? panel.controlActiveFillColor : containsMouse ? panel.controlHoverFillColor : "transparent"
+    border.width: selected ? panel.controlBorderWidth : 0; border.color: panel.controlAccent
     MouseArea {
-      id: actionMouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onContainsMouseChanged: action.hasCursor = containsMouse
-      onClicked: action.clicked()
+      id: mouse
+      width: row.hasActions ? row.trailing.x : row.width; height: parent.height
+      hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+      onPositionChanged: panel.cursorIndex = row.index + row.offset
+      onClicked: row.clicked()
     }
-
-    Presentation.ShibumiPanelToolTip {
-      panel: panel
-      visible: action.tooltip !== "" && actionMouse.containsMouse
-      text: action.tooltip
+    Column {
+      x: head.gutter + head.textX; width: Math.max(0, row.trailing.x - x - 6)
+      anchors.verticalCenter: parent.verticalCenter; spacing: 1
+      Text {
+        width: parent.width; height: Commons.Style.space(15); lineHeightMode: Text.FixedHeight; lineHeight: height
+        text: row.text; color: panel.controlForeground; font.family: panel.family
+        font.pixelSize: Commons.Style.font.body; verticalAlignment: Text.AlignVCenter
+        textFormat: Text.PlainText; maximumLineCount: 1; elide: Text.ElideRight
+      }
+      Text {
+        visible: !!row.description
+        width: parent.width; height: Commons.Style.space(13); lineHeightMode: Text.FixedHeight; lineHeight: height
+        text: row.description; color: panel.controlMutedHigh; font.family: panel.family
+        font.pixelSize: Commons.Style.font.caption; verticalAlignment: Text.AlignVCenter
+        textFormat: Text.PlainText; maximumLineCount: 1; elide: Text.ElideRight
+      }
     }
   }
 }

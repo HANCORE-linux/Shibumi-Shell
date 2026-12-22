@@ -31,6 +31,9 @@ ShellRoot {
     property string packageError: ""
     property string themeError: ""
     property string actionKind: ""
+    property string actionStatus: ""; property string actionError: ""
+    property bool currentThemeNeedsReapply: false
+    function currentTheme() { return null }
     property var packageState: ({
       state: "updates",
       checkedEpoch: Math.floor(Date.now() / 1000),
@@ -120,6 +123,20 @@ ShellRoot {
           && (!widget.opened || !widget.panelLoaded)) {
         return root.fail("widget or panel did not open")
       } else if (root.phase === 1) {
+        fakeUpdate.packageCount = 0
+        fakeUpdate.totalUpdateCount = 0
+        fakeUpdate.packageState = { state: "unavailable", packages: [], checkedEpoch: Math.floor(Date.now() / 1000) }
+        const items = [widget]
+        for (let i = 0; i < items.length; i++) items.push(...items[i].children)
+        const head = items.find(item => item.title === "Updates")
+        if (head?.value !== "—" || head.status !== "— packages · 0 themes · package check unavailable"
+            || !items.some(item => item.text === "Packages (—)"))
+          return root.fail("a failed repository scan was presented as a checked count")
+        fakeUpdate.themeState = Object.assign({}, fakeUpdate.themeState, { total: 1, reachable: 0,
+          themes: [{ name: "offline", state: "unreachable" }] })
+        head.panel.activeTab = "themes"
+        if (head.status !== "— packages · — themes · theme check incomplete" || !items.some(i => i.text === "Themes (—)"))
+          return root.fail("unreachable themes were presented as a checked count: " + head.status)
         fakeBar.activePopout = widget
         widget.close()
       } else if (root.phase === 2

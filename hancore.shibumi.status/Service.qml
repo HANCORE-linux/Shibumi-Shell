@@ -16,7 +16,7 @@ Item {
   SuiteRuntime.HostShell { id: suiteShell; host: root.shell }
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.status"
-    implementationVersion: "0.2.9"
+    implementationVersion: "0.2.10"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -194,9 +194,11 @@ Item {
     }
   }
 
+  // Direct recorder launches need discovery: they do not write Omarchy markers.
+  // Once found, pidwait and the marker watchers own recording completion.
   Timer {
     interval: 45000
-    running: root.runtimeProbesEnabled
+    running: root.runtimeProbesEnabled && !root.recording
     repeat: true
     triggeredOnStart: true
     onTriggered: root.refreshRecording()

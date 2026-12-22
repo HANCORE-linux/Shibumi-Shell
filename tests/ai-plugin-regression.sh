@@ -352,33 +352,31 @@ rg -q 'providerReportsFiveHour' "$service" \
 rg -q 'displayPercent' "$service" \
   || fail "AI service lost provider percentage normalization"
 panel="$repo_root/hancore.shibumi.ai/AiUsagePanel.qml"
-rg -Fq 'text: panel.provider ? panel.providerHeading(panel.provider)' "$panel" \
+rg -Fq 'title: panel.provider ? panel.providerHeading(panel.provider)' "$panel" \
   || fail "AI panel lost the selected-provider heading"
-rg -q 'font\.pixelSize: Commons\.Style\.font\.subtitle' "$panel" \
-  || fail "AI panel heading does not retain the V1 13px role"
+rg -Fq 'Math.round(panel.headline.percent)' "$panel" \
+  || fail "AI panel heading lost the binding limit"
 rg -q 'color: selected \? panel\.controlActiveFillColor' "$panel" \
   || fail "AI provider tabs bypass shared V1 active tokens"
 rg -q 'component ModelUsageRow: Item' "$panel" \
   || fail "AI panel lost OpenCode model rows"
 rg -q 'providerEmptyStateText' "$panel" \
   || fail "AI panel does not render the provider no-current-data/auth state"
-rg -q 'implicitWidth: Commons\.Style\.space\(28\)' "$panel" \
-  || fail "AI header actions lost NetworkPanel geometry"
 rg -q 'Presentation\.ShibumiPillToolTip' "$panel" \
-  || fail "AI header actions lost panel-local tooltips"
+  || fail "AI model rows lost panel-local tooltips"
 rg -q 'renderType: Text\.NativeRendering' "$panel" \
   || fail "AI panel text does not request native rendering"
 if rg -q 'rgba\([^\n]*urgent[^\n]*0\.22' "$panel"; then
   fail "AI panel reintroduced an ad-hoc active fill"
 fi
-if rg -q 'Process \{|FileView \{' "$widget" "$panel" \
+if rg -q 'Process \{|FileView \{' "$widget" "$panel" "$repo_root/hancore.shibumi.ai/AccountsPage.qml" \
     || rg -q 'Timer \{' "$widget"; then
   fail "AI screen-local views own provider workers"
 fi
 [[ $(rg -c 'Timer \{' "$panel") -eq 1 ]] && grep -Fq 'interval: 30000; repeat: true; running: panel.open' "$panel" \
   || fail "AI panel clock must be singular, bounded and open-only"
-[[ $(rg -c 'Process \{' "$service") -eq 2 ]] \
-  || fail "AI providers need one updater and one directory discovery owner"
+[[ $(rg -c 'Process \{' "$service") -eq 3 ]] \
+  || fail "AI needs one updater, one directory scan and one on-demand account command owner"
 [[ $(rg -c 'FileView \{' "$service") -eq 1 ]] \
   || fail "AI agents records need one reader delegate per discovered id"
 rg -q 'running: root\.runtimeProbesEnabled' "$service" \

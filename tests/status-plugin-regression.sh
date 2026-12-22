@@ -147,6 +147,7 @@ rg -Fq 'source: String(trayDelegate.modelData.icon || "")' "$tray_view" \
   || fail "pinned tray items must render their application icon"
 tray_panel="$repo_root/hancore.shibumi.status/TrayDrawerPanel.qml"
 tray_menu="$repo_root/hancore.shibumi.status/TrayAppMenuPanel.qml"
+rg -Fq 'onTabRequested: direction => panel.ownerWidget.switchPanel(direction)' "$tray_panel" || fail 'tray drawer Tab routing missing'
 rg -q 'pinnedCount \* Commons\.Style\.space\(18\)' "$tray_view" \
   || fail "pinned tray cells do not match the V1 18px geometry"
 [[ $(rg -c 'Commons\.Style\.space\(14\)' "$tray_view") -eq 2 ]] \
@@ -182,8 +183,8 @@ done
 rg -U -q 'Connections \{[^}]*target: root\.bar[^}]*onLayoutConfigChanged\(\)[^}]*root\.injectChildren\(\)' \
   "$status_widget" \
   || fail "embedded official widgets do not react to host layout settings"
-for tray_contract in 'text: "Tray Apps"' 'text: "Pin"' \
-  'text: appRow.hasMenu ? "AppMenu" : "No Menu"' \
+for tray_contract in 'title: "Tray"' 'label: "Pin"' \
+  'label: enabled ? "App menu" : "No menu"' \
   'trayBackend.togglePin' 'trayBackend.openTrayMenu'; do
   rg -Fq "$tray_contract" "$tray_panel" \
     || fail "tray drawer lost V1 presentation/action contract: $tray_contract"
@@ -204,7 +205,7 @@ for submenu_contract in 'id: rootMenuOpener' \
   'menu: panel.open ? panel.rootMenu : null' \
   'id: submenuOpener' 'entry.updateLayout()' \
   'Math.max(menuColumn.implicitHeight, rootMenuImplicitHeight)' \
-  'panel.pushSubmenu(menuEntry.modelData)' 'panel.popSubmenu()'; do
+  'pushSubmenu(entry)' 'if (!panel.popSubmenu()) panel.closeMenu()'; do
   rg -Fq "$submenu_contract" "$tray_menu" \
     || fail "tray app menu lost current Quickshell submenu lifecycle: $submenu_contract"
 done
@@ -253,7 +254,7 @@ rg -Fq 'notificationService.clearPast()' \
 rg -Fq 'notificationService.showHistory()' \
   "$repo_root/hancore.shibumi.status/NotificationPanel.qml" \
   || fail "V1 notification panel cannot open host-owned notification history"
-rg -Fq 'text: "Recent"' \
+rg -Fq 'first: "Recent"' \
   "$repo_root/hancore.shibumi.status/NotificationPanel.qml" \
   || fail "V1 notification panel has no recent-history action"
 rg -U -q 'id: tabRow\n[[:space:]]+visible: panel\.liveAvailable' \
@@ -268,15 +269,15 @@ rg -Fq 'paletteColor("color03"' \
 rg -Fq 'paletteColor("color04"' \
   "$repo_root/hancore.shibumi.status/NotificationPanel.qml" \
   || fail "V1 notification recent highlight does not use color04"
-rg -Fq 'text: "Live"' \
+rg -Fq 'second: "Live"' \
   "$repo_root/hancore.shibumi.status/NotificationPanel.qml" \
   || fail "V1 notification panel has no live tab"
 rg -Fq 'function selectTab(tab)' \
   "$repo_root/hancore.shibumi.status/NotificationPanel.qml" \
   || fail "V1 notification panel has no live/recent tab selection"
-recent_tab_line=$(rg -n 'text: "Recent"' \
+recent_tab_line=$(rg -n 'first: "Recent"' \
   "$repo_root/hancore.shibumi.status/NotificationPanel.qml" | head -1 | cut -d: -f1)
-live_tab_line=$(rg -n 'text: "Live"' \
+live_tab_line=$(rg -n 'second: "Live"' \
   "$repo_root/hancore.shibumi.status/NotificationPanel.qml" | head -1 | cut -d: -f1)
 (( recent_tab_line < live_tab_line )) \
   || fail "V1 notification tabs are not ordered Recent then Live"
@@ -296,8 +297,8 @@ rg -Fq 'popupModel' "$repo_root/hancore.shibumi.status/NotificationAdapter.qml" 
 if rg -U -q 'onLoaded: \{[^}]*root\.scheduleChildSync' "$status_widget"; then
   fail "loaded status children recursively reschedule their own loaders"
 fi
-rg -q 'interval: 45000' "$status_service" \
-  || fail "recording reconciliation lost its bounded fallback"
+rg -Uq 'interval: 45000\n    running: root\.runtimeProbesEnabled && !root\.recording' "$status_service" \
+  || fail "recording discovery fallback must stop once pidwait owns completion"
 rg -q 'running: root\.runtimeProbesEnabled && root\.recording' "$status_service" \
   || fail "recording elapsed work is not lifecycle bounded"
 if rg -q 'bar\.run' "$status_service"; then
@@ -310,4 +311,6 @@ rg -q 'launch\(\["omarchy-voxtype-model"\]\)' "$status_service" \
 rg -q 'launch\(\["omarchy-voxtype-config"\]\)' "$status_service" \
   || fail "Voxtype config action is not argument-vector based"
 
+rg -Fq 'sourceSize: Qt.size(width, height)' "$repo_root/hancore.shibumi.status/NotificationPanel.qml" \
+  || fail "notification icon provider lost display-size request"
 printf 'status plugin regression passed\n'

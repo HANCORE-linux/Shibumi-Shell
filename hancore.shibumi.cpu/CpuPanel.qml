@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Commons as Commons
 import qs.Ui as Ui
+import "../hancore.shibumi.state/lib/presentation" as Presentation
 
 ShibumiPanel {
   id: panel
@@ -10,9 +11,29 @@ ShibumiPanel {
   required property var ownerWidget
   required property var systemTelemetry
   required property var gpuTelemetry
-  readonly property string cpuModelText: cpuModelLabel.text
-  readonly property string loadAverageText: systemTelemetry && systemTelemetry.loadAverage.length === 3
-    ? systemTelemetry.loadAverage.map(value => value.toFixed(2)).join(" / ") : "—"
+  property var thermalTelemetry: null
+  readonly property string cpuModelText: systemTelemetry?.cpuModel || ""
+  readonly property int temperature: thermalTelemetry?.cpuTemperatureC ?? 0
+  readonly property int cores: systemTelemetry?.cpuCores ?? 0
+  readonly property var threads: open && systemTelemetry ? systemTelemetry.threadUsage : []
+  readonly property var windows: [1, 3, 5, 10]
+  property int windowIndex: 2
+  readonly property int minutes: windows[windowIndex]
+  readonly property int samples: minutes * 60000 / (systemTelemetry?.intervalMs ?? 2000)
+  readonly property var usage: open && systemTelemetry ? systemTelemetry.cpuHistory.slice(-samples) : []
+  readonly property string family: bar ? bar.fontFamily : Commons.Style.font.family
+
+  function uptime(minutes) {
+    if (!(minutes >= 0)) return "—"
+    const hours = Math.floor(minutes / 60)
+    if (hours >= 24) return Math.floor(hours / 24) + " d " + hours % 24 + " h"
+    return (hours ? hours + " h " : "") + minutes % 60 + " min"
+  }
+  function summary(values) {
+    if (!values.length) return "—"
+    const mean = values.reduce((sum, n) => sum + n, 0) / values.length
+    return "avg " + Math.round(100 * mean) + "% · peak " + Math.round(100 * Math.max(...values)) + "%"
+  }
   readonly property var gpuUsageView: gpuUsage
 
   owner: ownerWidget
@@ -22,6 +43,7 @@ ShibumiPanel {
   contentWidth: fittedContentWidth(320)
   contentHeight: fittedContentHeight(panelColumn.implicitHeight)
 
+  property var acquiredThermal: null
   property var acquiredGpuTelemetry: null
   property var acquiredSystemTelemetry: null
   function openMonitor() {
@@ -29,12 +51,18 @@ ShibumiPanel {
     if (accepted) owner.close()
     return accepted
   }
-  function syncGpuLease() {
+  function syncLeases() {
     const system = open ? systemTelemetry : null
     if (acquiredSystemTelemetry !== system) {
       if (acquiredSystemTelemetry) acquiredSystemTelemetry.release("cpuPanel")
       acquiredSystemTelemetry = system
       if (system) system.acquire("cpuPanel")
+    }
+    const thermal = open ? thermalTelemetry : null
+    if (acquiredThermal !== thermal) {
+      if (acquiredThermal) acquiredThermal.release()
+      acquiredThermal = thermal
+      if (thermal) thermal.acquire()
     }
     const next = open ? gpuTelemetry : null
     if (acquiredGpuTelemetry === next) return
@@ -42,11 +70,13 @@ ShibumiPanel {
     acquiredGpuTelemetry = next
     if (acquiredGpuTelemetry) acquiredGpuTelemetry.acquire()
   }
-  onGpuTelemetryChanged: syncGpuLease()
-  onSystemTelemetryChanged: syncGpuLease()
-  onOpenChanged: syncGpuLease()
-  Component.onCompleted: syncGpuLease()
+  onThermalTelemetryChanged: syncLeases()
+  onGpuTelemetryChanged: syncLeases()
+  onSystemTelemetryChanged: syncLeases()
+  onOpenChanged: syncLeases()
+  Component.onCompleted: syncLeases()
   Component.onDestruction: {
+    if (acquiredThermal) acquiredThermal.release()
     if (acquiredGpuTelemetry) acquiredGpuTelemetry.release()
     if (acquiredSystemTelemetry) acquiredSystemTelemetry.release("cpuPanel")
   }
@@ -62,60 +92,16 @@ ShibumiPanel {
       width: parent.width
       spacing: 8
 
-      Item {
-        width: parent.width
-        height: 24
-
-        Text {
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          text: gpuUsage.visible ? "CPU · GPU" : "CPU"
-          color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-          font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-          font.pixelSize: 13
-          font.letterSpacing: 2
-          font.weight: Font.Medium
-          renderType: Text.NativeRendering
-        }
-
-        Text {
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          text: "\u2715"
-          color: closeMouse.containsMouse
-            ? panel.controlAccent : panel.controlMuted
-          font.family: panel.bar ? panel.bar.fontFamily
-            : Commons.Style.font.family
-          font.pixelSize: 12
-          renderType: Text.NativeRendering
-
-          Behavior on color { ColorAnimation { duration: 120 } }
-
-          MouseArea {
-            id: closeMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: panel.ownerWidget.close()
-          }
-        }
+      Presentation.PanelHead {
+        id: head
+        panel: panel; iconFamily: panel.family; icon: "󰻠"
+        title: panel.cpuModelText || "CPU"
+        status: [panel.cores ? panel.cores + (panel.cores === 1 ? " core" : " cores") : "",
+          panel.threads.length ? panel.threads.length + (panel.threads.length === 1 ? " thread" : " threads") : ""]
+          .filter(Boolean).join(" · ")
+        value: panel.systemTelemetry ? cpuRing.percent + "%" : "—"
       }
-
-      Text {
-        id: cpuModelLabel
-        width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText
-        text: panel.systemTelemetry ? panel.systemTelemetry.cpuModel : ""
-        color: panel.controlMutedHigh; renderType: Text.NativeRendering
-        font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-        font.pixelSize: Commons.Style.font.caption
-      }
-
-      Rectangle {
-        width: parent.width
-        height: 1
-        color: panel.bar ? Qt.rgba(panel.bar.foreground.r, panel.bar.foreground.g,
-          panel.bar.foreground.b, 0.18) : Commons.Color.popups.border
-      }
+      Divider {}
 
       Row {
         width: parent.width
@@ -129,7 +115,7 @@ ShibumiPanel {
             id: gpuUsage
             anchors.fill: parent
             visible: panel.gpuTelemetry && panel.gpuTelemetry.available
-              && panel.ownerWidget.gpuActivitySeen === true
+              && panel.gpuTelemetry.utilization >= 0
             percent: panel.gpuTelemetry ? panel.gpuTelemetry.utilization : 0
             readonly property color panelBackground: panel.surfaceOverrideEnabled ? panel.surfaceColorOverride
               : panel.shibumiTokens ? panel.shibumiTokens.panelBackground : Commons.Color.popups.background
@@ -170,30 +156,86 @@ ShibumiPanel {
           width: parent.width - cpuDial.width - parent.spacing
           anchors.verticalCenter: parent.verticalCenter
           columns: 2; columnSpacing: Commons.Style.space(8); rowSpacing: Commons.Style.space(8)
-          Repeater {
-            model: gpuUsage.visible ? ["CPU", "GPU", "Load 1 min", "Load 5 / 15"]
-              : ["Usage", "Load 1 min", "Load 5 min", "Load 15 min"]
-            CpuStatRow {
-              required property int index; required property string modelData
-              width: (parent.width - parent.columnSpacing) / 2
-              label: modelData
-              value: index === 0 ? cpuRing.percent + "%"
-                : gpuUsage.visible && index === 1 ? panel.gpuTelemetry.utilization + "%"
-                : panel.systemTelemetry && panel.systemTelemetry.loadAverage.length === 3
-                  ? gpuUsage.visible ? index === 2 ? panel.systemTelemetry.loadAverage[0].toFixed(2)
-                    : panel.systemTelemetry.loadAverage.slice(1).map(value => value.toFixed(2)).join(" / ")
-                  : panel.systemTelemetry.loadAverage[index - 1].toFixed(2) : "—"
-              bar: panel.bar
-            }
+          Presentation.PanelStat {
+            panel: panel; label: "Temperature"
+            value: panel.temperature > 0 ? panel.temperature + "°C" : "—"
           }
+          Presentation.PanelStat {
+            panel: panel; label: "Clock"
+            value: panel.systemTelemetry?.clockMHz > 0 ? (panel.systemTelemetry.clockMHz / 1000).toFixed(1) + " GHz" : "—"
+          }
+          Presentation.PanelStat { panel: panel; label: "GPU"; value: gpuUsage.visible ? gpuUsage.percent + "%" : "—" }
+          Presentation.PanelStat { panel: panel; label: "Uptime"; value: panel.uptime(panel.systemTelemetry?.uptimeMinutes) }
         }
       }
 
-      Rectangle {
-        width: parent.width
-        height: 1
-        color: panel.dividerColor
+      Divider {}
+      Item {
+        width: parent.width; height: selector.height
+        Caption { text: "USAGE"; font.letterSpacing: 1 }
+        Presentation.PanelSelection {
+          id: selector
+          anchors.right: parent.right
+          panel: panel
+          labels: panel.windows.map(n => n + "m")
+          accessibleLabels: panel.windows.map(n => n + " m")
+          currentIndex: panel.windowIndex
+          onIndexSelected: index => panel.windowIndex = index
+        }
       }
+      Plot {
+        height: Commons.Style.space(44)
+        values: panel.usage
+        onPaint: {
+          if (!panel.open) return
+          const ctx = getContext("2d")
+          ctx.clearRect(0, 0, width, height)
+          if (!values.length) return
+          const step = width / (panel.samples - 1), left = width - (values.length - 1) * step
+          ctx.beginPath()
+          for (let i = 0; i < values.length; i++) {
+            const y = height - 1 - values[i] * (height - 2)
+            if (i) ctx.lineTo(left + i * step, y)
+            else { ctx.moveTo(left - 1, y); ctx.lineTo(left, y) }
+          }
+          ctx.strokeStyle = ink; ctx.lineWidth = 1.25; ctx.stroke()
+          ctx.lineTo(width, height); ctx.lineTo(left, height); ctx.closePath()
+          const fill = ctx.createLinearGradient(0, height, 0, 0)
+          fill.addColorStop(0, Qt.rgba(ink.r, ink.g, ink.b, 0.08))
+          fill.addColorStop(1, Qt.rgba(ink.r, ink.g, ink.b, 0.5))
+          ctx.fillStyle = fill; ctx.fill()
+        }
+      }
+      Item {
+        width: parent.width; height: Commons.Style.space(14)
+        Caption { x: -head.bearing; text: "−" + panel.minutes + " min" }
+        Caption { anchors.horizontalCenter: parent.horizontalCenter; text: panel.summary(panel.usage) }
+        Caption { anchors.right: parent.right; text: "now" }
+      }
+      Divider {}
+      Item {
+        width: parent.width; height: Commons.Style.space(14)
+        Caption { text: "THREADS"; font.letterSpacing: 1 }
+        Caption { anchors.right: parent.right; text: panel.threads.length || "—" }
+      }
+      Plot {
+        height: Commons.Style.space(30)
+        values: panel.threads
+        onPaint: {
+          if (!panel.open) return
+          const ctx = getContext("2d"), count = values.length
+          ctx.clearRect(0, 0, width, height)
+          if (!count) return
+          const gap = Math.min(2, width / count / 3), middle = count % 2 ? 0 : 2 * gap
+          const step = (width + gap - middle) / count
+          for (let i = 0; i < count; i++) {
+            const h = Math.max(2, height * values[i])
+            ctx.fillStyle = values[i] < 0 ? panel.controlMuted : ink
+            ctx.fillRect(i * step + (i >= count / 2 ? middle : 0), height - h, step - gap, h)
+          }
+        }
+      }
+      Divider {}
 
       Rectangle {
         width: parent.width
@@ -225,31 +267,19 @@ ShibumiPanel {
     }
   }
 
-  component CpuStatRow: Item {
-    required property string label
-    required property string value
-    required property var bar
-    implicitHeight: valueText.height + Commons.Style.space(3) + labelText.height
-
-    Text {
-      id: labelText
-      y: valueText.height + Commons.Style.space(3); width: parent.width
-      text: parent.label.toUpperCase()
-      color: parent.bar ? Qt.rgba(parent.bar.foreground.r, parent.bar.foreground.g,
-        parent.bar.foreground.b, 0.65) : Commons.Color.foreground
-      font.family: parent.bar ? parent.bar.fontFamily : Commons.Style.font.family
-      font.pixelSize: Commons.Style.font.caption
-      renderType: Text.NativeRendering
-    }
-    Text {
-      id: valueText
-      width: parent.width
-      text: parent.value
-      color: parent.bar ? parent.bar.foreground : Commons.Color.foreground
-      font.family: parent.bar ? parent.bar.fontFamily : Commons.Style.font.family
-      font.pixelSize: Commons.Style.font.subtitle
-      renderType: Text.NativeRendering
-    }
+  component Divider: Rectangle { width: parent.width; height: 1; color: panel.dividerColor }
+  component Caption: Text {
+    anchors.verticalCenter: parent.verticalCenter
+    color: panel.controlMutedHigh; font.family: panel.family; font.pixelSize: Commons.Style.font.caption
+    textFormat: Text.PlainText; renderType: Text.NativeRendering
+  }
+  component Plot: Canvas {
+    required property var values
+    readonly property color ink: panel.controlAccent
+    width: parent.width
+    onValuesChanged: if (panel.open) requestPaint()
+    onInkChanged: if (panel.open) requestPaint()
+    onVisibleChanged: if (visible && panel.open) requestPaint()
   }
 
 }

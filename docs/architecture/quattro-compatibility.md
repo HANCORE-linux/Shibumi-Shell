@@ -8,30 +8,30 @@ by this evidence.
 
 ## Current pinned host
 
-The 0.2.8 preparation pins official Omarchy 4.6.0 source and Agents contracts,
-the installed 4.6.0-1 package gate, and
-the forward reference to the same release, 1b37ae97. These pins are not
+The 0.2.10 release pins official Omarchy 4.6.1 source and Agents contracts,
+the installed 4.6.1-1 package gate, and
+the forward reference to the same release, 9cf54d39. These pins are not
 physical release acceptance. The historical Beta.13 physical host acceptance
 below applies to its recorded single-output Omarchy 4.0.3 setup:
 
 | Component | Observed value |
 | --- | --- |
-| Pinned Omarchy package reference | `omarchy 4.6.0-1`, `omarchy-settings 4.6.0-1` |
-| Release package target | `omarchy 4.6.0-1`, `omarchy-settings 4.6.0-1` |
-| Pinned official Omarchy source tag | `v4.6.0` (`1b37ae97a9c2f52ed8ad156182f6b6505175d10e`) |
-| Pinned source-parity revision | `1b37ae97a9c2f52ed8ad156182f6b6505175d10e` |
+| Pinned Omarchy package reference | `omarchy 4.6.1-1`, `omarchy-settings 4.6.1-1` |
+| Release package target | `omarchy 4.6.1-1`, `omarchy-settings 4.6.1-1` |
+| Pinned official Omarchy source tag | `v4.6.1` (`9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c`) |
+| Pinned source-parity revision | `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` |
 | Native catalog source-only reference | `v4.0.4` (`c668141e9c42b13c80c9ca4ea108e11708c5e8a5`, 183 shell files) |
-| Immutable Agents reference | `v4.6.0` (`1b37ae97a9c2f52ed8ad156182f6b6505175d10e`) |
-| Immutable forward-compatibility revision | `1b37ae97a9c2f52ed8ad156182f6b6505175d10e` |
+| Immutable Agents reference | `v4.6.1` (`9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c`) |
+| Immutable forward-compatibility revision | `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` |
 | Quickshell package | `quickshell 0.3.2.r7.g2b4501a-15` |
 | Recorded Beta.13 physical validation date (4.0.3) | 2026-09-13 |
 
 The installed package is the primary host-build identity. The new complete
-source-parity checkout is pinned to the official `v4.6.0` tag. The 4.5.0, 4.0.6,
+source-parity checkout is pinned to the official `v4.6.1` tag. The 4.6.0, 4.5.0, 4.0.6,
 4.0.4, 4.0.3 and 4.0.2 package/source manifests and 4.0.5 source manifest remain
-immutable history. The Agents-only gate pins `v4.6.0`, retaining earlier manifests as history;
-the separate
-`1b37ae97` checkout supersedes `8e209b21` as the bounded forward reference;
+immutable history. The Agents-only gate pins `v4.6.1`: its consumed file hashes
+are unchanged from 4.6.0, but its exact Git revision needs a new manifest. The separate
+`9cf54d39` checkout supersedes `1b37ae97` as the bounded forward reference;
 all earlier manifests remain unchanged.
 Historical focused forward checks do not establish a new-stack candidate pass;
 complete candidate gates must be recorded separately. No pin follows a moving branch.
@@ -50,15 +50,15 @@ The table is a human-readable set of important anchors, not the complete
 machine identity. Three separate manifests bind every file or symlink below the
 consumed `shell`, `bin`, and `config` subtrees without conflating their claims:
 
-- [`omarchy-installed-package-v4.6.0.json`](../../contracts/baselines/omarchy-installed-package-v4.6.0.json)
-  records the package-managed `omarchy 4.6.0-1` and
-  `omarchy-settings 4.6.0-1` layout;
+- [`omarchy-installed-package-v4.6.1.json`](../../contracts/baselines/omarchy-installed-package-v4.6.1.json)
+  records the package-managed `omarchy 4.6.1-1` and
+  `omarchy-settings 4.6.1-1` layout;
   `bin/` is shared by omarchy and omarchy-settings.
-- [`omarchy-installed-source-parity-v4.6.0.json`](../../contracts/baselines/omarchy-installed-source-parity-v4.6.0.json)
-  records the full Git checkout of the official `v4.6.0` source tag;
+- [`omarchy-installed-source-parity-v4.6.1.json`](../../contracts/baselines/omarchy-installed-source-parity-v4.6.1.json)
+  records the full Git checkout of the official `v4.6.1` source tag;
 - the immutable 4.0.3 package/source manifests retain the previous physical
-  acceptance baseline without claiming that acceptance for 4.6.0;
-- [`omarchy-forward-compat-1b37ae97.json`](../../contracts/baselines/omarchy-forward-compat-1b37ae97.json)
+  acceptance baseline without claiming that acceptance for 4.6.1;
+- [`omarchy-forward-compat-9cf54d39.json`](../../contracts/baselines/omarchy-forward-compat-9cf54d39.json)
   records the immutable forward-compatibility snapshot at the recorded upstream
   revision. It does not follow the moving remote branch.
 
@@ -162,16 +162,16 @@ Run the repository contract suite separately against all four host proof gates:
 
 ```bash
 ./tests/omarchy-installed-package-contract-regression.sh
-SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH=/path/to/omarchy-v4.6.0 \
+SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH=/path/to/omarchy-v4.6.1 \
   ./tests/omarchy-installed-source-parity-contract-regression.sh
-SHIBUMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.6.0 \
+SHIBUMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.6.1 \
   ./tests/omarchy-agents-contract-regression.sh
-SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH=/path/to/omarchy-forward-compat-1b37ae97 \
+SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH=/path/to/omarchy-forward-compat-9cf54d39 \
   ./tests/omarchy-forward-compat-contract-regression.sh
 ```
 
-The 4.6.0 source and installed-package manifests record exact observed
-bytes and their separate provenance; neither establishes live 4.6.0 acceptance. If any recorded host file changes,
+The 4.6.1 source and installed-package manifests record exact observed
+bytes and their separate provenance; neither establishes live 4.6.1 acceptance. If any recorded host file changes,
 Shibumi remains on the previous accepted baseline until the affected contracts
 and live workflows pass again.
 

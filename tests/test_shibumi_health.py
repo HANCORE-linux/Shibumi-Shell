@@ -208,6 +208,36 @@ class HealthDiagnosticsTests(unittest.TestCase):
             }
         )
 
+    def test_bad_catalog_rows_do_not_hide_healthy_plugins(self) -> None:
+        helper = runpy.run_path(str(HEALTH.with_name("shibumi-native-catalog")))
+        rows = [dict(r, name=r["id"], canDisable="bar" not in r["kinds"], firstParty=False, clonedFrom="", active=r["active"] if "bar" in r["kinds"] else False) for r in self.registry]
+        bad = self.plugin_dir / "fixture.bad"
+        bad.mkdir()
+        for case in ("oversized", "kinds", "id"):
+            with self.subTest(case=case):
+                row = dict(rows[1], id="fixture.bad", name="Bad")
+                if case == "kinds": row["kinds"] = [str(i) for i in range(9)]
+                if case == "id": row["id"] = "fixture:bad"
+                (bad / "manifest.json").write_bytes(b"x" * (helper["MAX_MANIFEST"] + 1) if case == "oversized" else b"{}")
+                with patch.dict(os.environ, dict(self.environment, HOME=str(self.home)), clear=True):
+                    os.environ.pop("SHIBUMI_HEALTH_REGISTRY_FILE")
+                    try:
+                        payload = helper["enrich_catalog"](rows + [row], str(self.omarchy / "shell"))
+                        result = Mock(returncode=0, stdout=payload, stderr="")
+                    except helper["Refused"] as error:
+                        result = Mock(returncode=1, stdout="", stderr=str(error))
+                    probe = self.module["Probe"](False)
+                    probe.load_state_and_config()
+                    probe.production_pids, probe.production_instance_id = [4242], "fixture"
+                    with patch.dict(probe.load_registry.__globals__, run=Mock(return_value=result)):
+                        probe.load_registry()
+                    probe.check_bar_and_outputs([])
+                    probe.check_plugins()
+                checks = {c.id: c for c in probe.checks}
+                print(case, [(c.id, c.status, c.value, c.detail) for c in probe.checks if c.id in ("plugin-catalog", "bar-runtime", "plugin-activation")])
+                self.assertEqual([r["id"] for r in probe.registry], [r["id"] for r in rows] + (["fixture.bad"] if case == "oversized" else []))
+                self.assertEqual((checks["bar-runtime"].status, checks["plugin-activation"].status), ("ok", "ok"))
+
     def tearDown(self) -> None:
         self.temporary.cleanup()
 
@@ -480,16 +510,16 @@ class HealthDiagnosticsTests(unittest.TestCase):
         self.assertIn("0.1.2beta.1-1 installed", check["value"])
         self.assertIn("shibumi-shell update --yes", check["action"])
 
-    def test_package_fetch_reports_unpublished_aur_candidate(self) -> None:
+    def test_package_fetch_reports_current_repository_package(self) -> None:
         self.use_package_install()
 
         payload = self.run_health("--fetch")
         check = self.by_id(payload)["package-update"]
 
-        self.assertEqual(check["status"], "info")
-        self.assertEqual(check["value"], "Not published")
+        self.assertEqual(check["status"], "ok")
+        self.assertEqual(check["value"], "Current · 0.1.1beta.13-1")
 
-    def test_package_fetch_reports_available_aur_version(self) -> None:
+    def test_package_fetch_reports_available_repository_version(self) -> None:
         self.use_package_install(available_version="0.1.2beta.1-1")
 
         payload = self.run_health("--fetch")
@@ -497,6 +527,26 @@ class HealthDiagnosticsTests(unittest.TestCase):
 
         self.assertEqual(check["status"], "warning")
         self.assertIn("0.1.2beta.1-1", check["value"])
+
+    def test_checkupdates_command_and_timeout(self) -> None:
+        health = self.module["Probe"](fetch=True)
+        lookup = health.available_package_version
+        cases = [(0, "shibumi-shell-extra 1 -> 9\nshibumi-shell 1 -> 2\n", "2"),
+                 (0, "unrelated 1 -> 2\n", None), (2, "", None)]
+        for code, output, expected in cases:
+            with patch.dict(lookup.__globals__, run=Mock(return_value=
+                    subprocess.CompletedProcess([], code, output, ""))) as scope:
+                self.assertEqual(lookup(None), expected)
+                scope["run"].assert_called_once_with(["checkupdates", "--nocolor"], timeout=20)
+        with patch.dict(os.environ, SHIBUMI_HEALTH_PACKAGE_TIMEOUT="1"), \
+                patch.dict(lookup.__globals__, run=Mock(side_effect=FileNotFoundError("checkupdates"))) as scope:
+            with self.assertRaises(FileNotFoundError):
+                lookup(None)
+            scope["run"].assert_called_once_with(["checkupdates", "--nocolor"], timeout=1)
+        with patch.dict(lookup.__globals__, run=Mock(return_value=
+                subprocess.CompletedProcess([], 1, "", "first\nlast error"))):
+            with self.assertRaisesRegex(RuntimeError, "last error"):
+                lookup(None)
 
     def test_package_fetch_failure_is_bounded_without_git_fallback(self) -> None:
         self.use_package_install(fetch_error="fixture offline")
@@ -517,6 +567,10 @@ class HealthDiagnosticsTests(unittest.TestCase):
 
         self.assertEqual(payload["overall"], "error")
         self.assertEqual(check["value"], "Not installed")
+        for flags in ((), ("--fetch",)):
+            row = self.by_id(self.run_health(*flags))["package-update"]
+            self.assertEqual(row["value"], "Not installed")
+            self.assertEqual(row["status"], "info")
 
     def test_dirty_checkout_is_a_warning(self) -> None:
         (self.source / "README.md").write_text("dirty\n", encoding="utf-8")

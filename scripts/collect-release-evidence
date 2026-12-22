@@ -19,7 +19,7 @@ from typing import Any, Callable
 
 
 ROOT = Path(__file__).resolve().parents[1]
-HOST_PROBE_MANIFEST = Path("contracts/baselines/omarchy-installed-package-v4.6.0.json")
+HOST_PROBE_MANIFEST = Path("contracts/baselines/omarchy-installed-package-v4.6.1.json")
 
 
 def host_probe_expectations() -> tuple[tuple, dict[str, str]]:
@@ -61,7 +61,7 @@ IDENTITY_FIELDS = (
 EXTERNAL_BASELINES: tuple[tuple[str, Path], ...] = (
     (
         "SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH",
-        ROOT / "contracts/baselines/omarchy-installed-source-parity-v4.6.0.json",
+        ROOT / "contracts/baselines/omarchy-installed-source-parity-v4.6.1.json",
     ),
     (
         "SHIBUMI_NATIVE_CATALOG_OMARCHY_PATH",
@@ -69,11 +69,11 @@ EXTERNAL_BASELINES: tuple[tuple[str, Path], ...] = (
     ),
     (
         "SHIBUMI_AGENTS_OMARCHY_PATH",
-        ROOT / "contracts/baselines/omarchy-agents-v4.6.0.json",
+        ROOT / "contracts/baselines/omarchy-agents-v4.6.1.json",
     ),
     (
         "SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH",
-        ROOT / "contracts/baselines/omarchy-forward-compat-1b37ae97.json",
+        ROOT / "contracts/baselines/omarchy-forward-compat-9cf54d39.json",
     ),
 )
 

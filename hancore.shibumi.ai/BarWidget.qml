@@ -173,6 +173,7 @@ Ui.Panel {
 
     Presentation.InkRow {
       id: contentRow
+      inkGap: root.tokens && root.tokens.inkSpacing ? root.tokens.contentGap : -1
       boundLastAdvance: root.tokens.v2Shell === true
       optical: !root.bar || !root.bar.vertical
       anchors.centerIn: parent

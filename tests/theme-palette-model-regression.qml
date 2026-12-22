@@ -8,6 +8,8 @@ QtObject {
   }
 
   Component.onCompleted: {
+    if (ThemePaletteModel.parse('accent = "#ff000080"').accent !== "#ff0000")
+      return fail("trailing theme alpha changed RGB")
     const complete = ThemePaletteModel.parse([
       'red = "#010101"',
       'green = "#020202"',

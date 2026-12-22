@@ -47,13 +47,15 @@ Item {
       + (packages.length === 1 ? "" : "s") + " ready for review"
   }
 
+  implicitHeight: body.implicitHeight
   ColumnLayout {
+    id: body
     anchors.fill: parent
     spacing: Commons.Style.space(8)
 
     ColumnLayout {
       Layout.fillWidth: true
-      spacing: 1
+      visible: root.packages.length > 0 && (root.updateService.packageRefreshing || root.updateService.packageError !== "")
 
       Text {
         Layout.fillWidth: true
@@ -67,26 +69,12 @@ Item {
         font.weight: root.packages.length > 0 ? Font.Medium : Font.Normal
         elide: Text.ElideRight
       }
-
-      Text {
-        Layout.fillWidth: true
-        text: Model.checkedLabel(root.packageStatus.checkedEpoch)
-        color: root.dim
-        font.family: root.fontFamily
-        font.pixelSize: Commons.Style.font.caption
-        elide: Text.ElideRight
-      }
-    }
-
-    Rectangle {
-      Layout.fillWidth: true
-      Layout.preferredHeight: 1
-      color: root.panel.dividerColor
     }
 
     Row {
       Layout.fillWidth: true
       Layout.preferredHeight: Commons.Style.space(16)
+      Layout.rightMargin: overflowThumb.visible ? Commons.Style.space(7) : 0
       spacing: Commons.Style.space(12)
       visible: root.packages.length > 0
 
@@ -107,6 +95,7 @@ Item {
     Item {
       Layout.fillWidth: true
       Layout.fillHeight: true
+      Layout.preferredHeight: Commons.Style.space(root.packages.length ? 26 * root.packages.length : 64)
 
       ListView {
         id: packageList
@@ -249,7 +238,6 @@ Item {
         width: Commons.Style.space(150)
         panel: root.panel
         text: root.updateService.packageRefreshing ? "Checking…" : "Refresh"
-        iconText: "\uf021"
         enabled: !root.updateService.packageRefreshing
           && root.updateService.actionKind === ""
         controlHeight: Commons.Style.space(28)
@@ -283,6 +271,7 @@ Item {
   }
 
   component CellText: Text {
+    textFormat: Text.PlainText
     color: root.dim
     font.family: root.fontFamily
     font.pixelSize: Commons.Style.font.caption

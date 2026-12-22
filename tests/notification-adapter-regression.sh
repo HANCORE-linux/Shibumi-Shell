@@ -209,7 +209,7 @@ run_case clear-history 10 populated \
 
 # UI contract: history rows close without invoking live actions,
 # and sender-controlled labels are rendered as plain text.
-grep -Fq 'onClicked: panel.selectTab("recent")' \
+grep -Fq 'onSelected: second => panel.selectTab(second ? "live" : "recent")' \
   "$repo_root/hancore.shibumi.status/NotificationPanel.qml" \
   || fail 'Recent click does not select the history tab'
 grep -Fq 'if (recent && (!historyAvailable || !showHistory())) return false' \

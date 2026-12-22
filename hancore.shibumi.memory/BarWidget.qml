@@ -105,14 +105,15 @@ Ui.Panel {
       sourceComponent: root.bar && root.bar.vertical ? verticalContent : horizontalContent
     }
 
-    MouseArea {
+    Presentation.BarMouseArea {
+      bar: root.bar
       anchors.fill: parent
       acceptedButtons: Qt.LeftButton
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
       onEntered: if (root.bar) root.bar.showTooltip(memorySurface, root.usageLabel)
       onExited: if (root.bar) root.bar.hideTooltip(memorySurface)
-      onClicked: {
+      onActivated: {
         if (root.bar) root.bar.hideTooltip(memorySurface)
         root.toggle()
       }
@@ -126,7 +127,9 @@ Ui.Panel {
   Component {
     id: horizontalContent
 
-    Row {
+    Presentation.InkRow {
+      inkGap: root.tokens.inkSpacing ? root.tokens.contentGap : -1
+      optical: false
       spacing: root.displayMode === "full" && root.tokens.v2Shell !== true
         ? root.tokens.contentGap : root.tokens.compactGap
 
@@ -145,6 +148,8 @@ Ui.Panel {
 
       MemoryRing {
         id: memoryGlyph
+        readonly property real inkLeft: 1.5 - 1.8 / 2
+        readonly property real inkRight: width - inkLeft
         Presentation.BarInk { id: memoryInk; target: memoryGlyph }
         transform: Translate {
           x: memoryInk.enabled ? memoryInk.snapX(0) : 0

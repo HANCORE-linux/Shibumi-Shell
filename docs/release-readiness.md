@@ -1,41 +1,40 @@
-# Shibumi 0.2.9 release readiness
+# Shibumi 0.2.10 release readiness
 
 > **Document status: Revision-bound validation record.** This page separates
 > recorded product evidence from release, package, and physical acceptance.
 > It cannot override [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 
-## 0.2.8 preparation boundary
+## 0.2.10 release boundary
 
-0.2.8 preparation re-pins the host contracts to Omarchy 4.6.0. VERSION is
-0.2.9 for the authorized cut. Round diagnostics are not acceptance;
-previous release results do not transfer. Runner Actions variables remain on the
-previous pins until maintainer approval at the cut.
+The maintainer authorized the local 0.2.10 cut on 2026-12-22. The host contracts
+pin Omarchy 4.6.1. Round diagnostics and previous release results do not replace
+acceptance on the final commit. Runner and Actions variable changes require
+separate approval.
 
-## 0.2.9 stable-release scope and acceptance boundary
+## Stable-release scope and acceptance boundary
 
-0.2.9 is the current stable release target, focused on stabilization rather than
-new UI. The `0.x` series is release-stable but API-unstable: release status does
-not promise frozen plugin or configuration APIs. Release texts, the date and
-known-points wording require Maintainer approval; this preparation record is
-not publication approval.
+0.2.10 is the panel release, with a shared panel grid, expanded GPU telemetry
+and lifecycle fixes. The `0.x` series is release-stable but API-unstable:
+release status does not promise frozen plugin or configuration APIs. Approval
+of the release text and local cut is not publication approval.
 
 Supported presentation is horizontal Top and Bottom on Omarchy Quattro. The
-preparation source stack is Omarchy 4.6.0, Quickshell 0.3.2 and Qt 6.12, with exact
-identities below. Historical physical acceptance is single-output, not a live 4.6.0 pass; physical
+release source stack is Omarchy 4.6.1, Quickshell 0.3.2 and Qt 6.12, with exact
+identities below. Historical physical acceptance is single-output, not a live 4.6.1 pass; physical
 multi-output, mixed-scale, hotplug and DPMS/suspend/resume remain distinct gates.
 Enterprise Wi-Fi and Bluetooth device workflows also need their own hardware
 or credentials. Private fixtures do not replace those checks.
 
 The forward reference is fixed at
-`1b37ae97a9c2f52ed8ad156182f6b6505175d10e` (v4.6.0, 2026-12-04), recorded in
-`contracts/baselines/omarchy-forward-compat-1b37ae97.json`. Source parity and Agents
-pin the same v4.6.0; the installed-package gate pins 4.6.0-1.
-Neither pin transfers historical results to 0.2.9 or claims support
+`9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` (v4.6.1, 2026-12-09), recorded in
+`contracts/baselines/omarchy-forward-compat-9cf54d39.json`. Source parity and Agents
+pin the same v4.6.1; the installed-package gate pins 4.6.1-1.
+Neither pin transfers historical results to 0.2.10 or claims support
 for arbitrary newer hosts. Complete candidate aggregates, clean-commit release
 evidence and live acceptance must each identify their actual inputs.
 
-The frozen rolling predecessor is published 0.2.8 (release 470636359,
-2026-12-05T20:30:59Z). Tag `93cf820c` and main integration merge `a8650e2b`
+The rolling predecessor for 0.2.10 is published 0.2.9 (release 476048395,
+2026-12-10T01:30:34Z). Tag `46619f6a` and main integration merge `1786b025`
 share its release tree and unchanged payload. Older supported identities remain
 admitted. Use the [update and recovery guide](install.md#update); unknown or
 modified installations need diagnosis, not manually rewritten lifecycle state.
@@ -257,7 +256,7 @@ Beta.16.3 was published on 2026-10-10 as a GitHub prerelease from
 `1a13d6be7d5b4bc9aa03590b77b6531aefcad497`. It was the frozen rolling
 predecessor for Beta.16.4; [`release-predecessor.json`](../tests/fixtures/release-predecessor.json)
 recorded Beta.16.4 during Beta.16.5 preparation and Beta.16.5 for the hotfix.
-The current 0.2.9 selection is recorded above.
+The current 0.2.10 selection is recorded above.
 That exact tag checkout and the source-installation integration merge
 `494fa69b9e348fa595eb4d55d2e11b4aa2fd4470` (PR #77) are admitted by
 [`lifecycle-predecessors-v1.json`](../contracts/lifecycle-predecessors-v1.json),
@@ -293,20 +292,20 @@ permit another run. Real Polkit/root and owner-loss acceptance remain separate.
 
 ## Pinned host contracts
 
-The 0.2.8 preparation targets Omarchy 4.6.0-1 with source parity and Agents at v4.6.0;
-the installed-package gate pins 4.6.0-1.
+The 0.2.10 release targets Omarchy 4.6.1-1 with source parity and Agents at v4.6.1;
+the installed-package gate pins 4.6.1-1.
 Pinned configuration is not a physical-acceptance claim.
 
 | Component | Required identity |
 | --- | --- |
-| Omarchy | `omarchy 4.6.0-1` |
-| Omarchy Settings | `omarchy-settings 4.6.0-1` |
+| Omarchy | `omarchy 4.6.1-1` |
+| Omarchy Settings | `omarchy-settings 4.6.1-1` |
 | Quickshell | `quickshell 0.3.2.r7.g2b4501a-15` |
-| Installed package profile | `installed-package-v4.6.0` |
-| Source parity | `installed-source-parity-v4.6.0`, `1b37ae97a9c2f52ed8ad156182f6b6505175d10e` |
+| Installed package profile | `installed-package-v4.6.1` |
+| Source parity | `installed-source-parity-v4.6.1`, `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` |
 | Native catalog source-only reference | `v4.0.4`, `c668141e9c42b13c80c9ca4ea108e11708c5e8a5` |
-| Agents reference | `v4.6.0`, `1b37ae97a9c2f52ed8ad156182f6b6505175d10e` |
-| Forward reference | `1b37ae97a9c2f52ed8ad156182f6b6505175d10e` |
+| Agents reference | `v4.6.1`, `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` |
+| Forward reference | `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` |
 
 The manifests in [`contracts/baselines/`](../contracts/baselines/) bind consumed
 files and subtrees. Historical 4.0.4/4.0.3/4.0.2 package/source and 4.0.5 source
@@ -344,7 +343,7 @@ was performed. Each operation needs its own maintainer Go.
 
 ## Known limits and downgrade warning
 
-- Horizontal Top and Bottom bars are supported. Vertical bars are outside the 0.2.9 scope.
+- Horizontal Top and Bottom bars are supported. Vertical bars are outside the 0.2.10 scope.
 - Notifications: the host hands plugins only the Do-Not-Disturb switch, so Live rows are
   unavailable in the Shibumi panel. Recent comes from the host's persisted history. On
   Omarchy 4.0.6 the list, per-row removal and "Clear all" work as before; on the new
@@ -352,8 +351,8 @@ was performed. Each operation needs its own maintainer Go.
   and those two controls are hidden because the host offers no history mutation. Clicking a
   Recent row only focuses the application. Notification focus remains limited when the
   sender provides no supported application identity.
-- Omarchy 4.6.0 preparation is pinned to source tree 1b37ae97, not
-  a live 4.6.0 acceptance. Support for arbitrary builds is not implied.
+- Omarchy 4.6.1 compatibility is pinned to source tree 9cf54d39, not
+  a live 4.6.1 acceptance. Support for arbitrary builds is not implied.
 - Content-sized shells (Fit, Dock, Notch): after a layout change that crosses a responsive
   threshold (for example the centre group hiding or showing its date), the shell can settle
   through a few one-device-pixel steps for well under a second. The self-induced relayout
@@ -404,4 +403,4 @@ release checklist. Beta.16's published changes and limits remain in its
 revision `30746f5` passed the complete contract and 32-generation runtime;
 those fixtures retained known teardown warnings and did not establish blanket
 hardware acceptance. Earlier readiness snapshots remain in Git history; none
-confers acceptance on 0.2.9.
+confers acceptance on 0.2.10.

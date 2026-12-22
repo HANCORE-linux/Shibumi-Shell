@@ -9,23 +9,29 @@ legacy_emitted=0
 declare -A seen_devices=()
 
 clean_field() {
-  local value=${1:-}
-  value=${value//$'\n'/ }
-  value=${value//$'\r'/ }
-  value=${value//|/ }
-  value=${value##+([[:space:]])}
-  value=${value%%+([[:space:]])}
-  printf '%s' "$value"
+  local text=${1:-}
+  text=${text//$'\n'/ }
+  text=${text//$'\r'/ }
+  text=${text//|/ }
+  text=${text##+([[:space:]])}
+  text=${text%%+([[:space:]])}
+  printf -v "$2" '%s' "$text"
 }
 
 integer_field() {
   local value=${1:-}
+  # The common sysfs cases need neither decimal nor whitespace regexes.
+  [[ -n $value ]] || return 1
+  if [[ $value == +([0-9]) ]]; then
+    printf -v "$3" '%s' "$((10#$value))"
+    return 0
+  fi
   if [[ ${2:-} == round && $value =~ ^[[:space:]]*([0-9]+)\.([0-9]+)[[:space:]]*$ ]]; then
-    printf '%s' "$((10#${BASH_REMATCH[1]} + (${BASH_REMATCH[2]:0:1} >= 5)))"
+    printf -v "$3" '%s' "$((10#${BASH_REMATCH[1]} + (${BASH_REMATCH[2]:0:1} >= 5)))"
     return 0
   fi
   if [[ $value =~ ^[[:space:]]*([0-9]+)[[:space:]]*$ ]]; then
-    printf '%s' "${BASH_REMATCH[1]}"
+    printf -v "$3" '%s' "$((10#${BASH_REMATCH[1]}))"
     return 0
   fi
   return 1
@@ -33,41 +39,45 @@ integer_field() {
 
 normalize_pci_slot() {
   local value
-  value=$(clean_field "${1:-}")
+  clean_field "${1:-}" value
   value=${value,,}
   if [[ $value =~ ^[[:xdigit:]]{8}: ]]; then
     value=${value:4}
   fi
   [[ $value =~ ^[[:xdigit:]]{4}:[[:xdigit:]]{2}:[[:xdigit:]]{2}\.[[:xdigit:]]$ ]] \
     || return 1
-  printf '%s' "$value"
+  slot=$value
 }
 
 emit_device() {
-  local id backend util temp used total name driver version node
-  id=$(clean_field "${1:-}")
-  backend=$(clean_field "${2:-}")
-  util=$(integer_field "${3:-}") || util=0
-  temp=$(integer_field "${4:-}") || temp=0
-  used=$(integer_field "${5:-}") || used=0
-  total=$(integer_field "${6:-}") || total=0
-  name=$(clean_field "${7:-}")
-  driver=$(clean_field "${8:-}")
-  version=$(clean_field "${9:-}")
-  node=$(clean_field "${10:-}")
-  [[ -n $id && -n $backend ]] || return 1
+  local id=$1 backend=$2 util temp used total name driver version node
+  integer_field "$3" round util || util=-1
+  integer_field "$4" round temp || temp=-1
+  integer_field "$5" round used || used=-1
+  integer_field "$6" round total || total=-1
+  clean_field "${7:-}" name
+  clean_field "${8:-}" driver
+  clean_field "${9:-}" version
+  node=${10:-}
   (( util > 100 )) && util=100
   [[ -n $name ]] || name="$driver GPU"
+  printf '%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s%s\n' \
+    "$id" "$backend" "$util" "$temp" "$used" "$total" "$name" "$driver" "$version" "$node" \
+    "$maker" "$chip" "$rpm" "$fan" "$watts" "$hotspot" "$intel"
+}
+
+publish() {
+  local id backend util temp used total name driver version
+  IFS='|' read -r id backend util temp used total name driver version _ <<<"$1"
+  [[ -z ${seen_devices[$id]+x} ]] || return
   # Keep the first two records compatible with a pre-upgrade telemetry parser
   # while a transactional update replaces the helper before loaded QML.
   if (( legacy_emitted == 0 )); then
-    printf '%s|%s|%s|%s|%s\n' "$backend" "$util" "$temp" "$used" "$total"
+    printf '%s|%s|%s|%s|%s\n' "$backend" "${util/-1/0}" "${temp/-1/0}" "${used/-1/0}" "${total/-1/0}"
     printf 'meta|%s|%s|%s\n' "$name" "$driver" "$version"
     legacy_emitted=1
   fi
-  printf 'device|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s\n' \
-    "$id" "$backend" "$util" "$temp" "$used" "$total" \
-    "$name" "$driver" "$version" "$node"
+  printf 'device|%s\n' "$1"
   seen_devices["$id"]=1
   found=$((found + 1))
 }
@@ -77,98 +87,204 @@ probe_nvidia() {
 
   local nvidia_bin output summary slot name version util temp used total id
   nvidia_bin=$(command -v nvidia-smi 2>/dev/null) || return 0
-  output=$("$nvidia_bin" \
-    --query-gpu=pci.bus_id,name,driver_version,utilization.gpu,temperature.gpu,memory.used,memory.total \
-    --format=csv,noheader,nounits 2>/dev/null) || return 0
+  local query=("$nvidia_bin"
+    '--query-gpu=pci.bus_id,name,driver_version,utilization.gpu,temperature.gpu,memory.used,memory.total,fan.speed,power.draw'
+    '--format=csv,noheader,nounits')
+  # Prefer a single slot to avoid polling sleeping peers. Some drivers reject -i.
+  output=$("${query[@]}" -i "$1" 2>/dev/null) || output=$("${query[@]}" 2>/dev/null) || return 0
 
   while IFS= read -r summary; do
-    [[ -n $summary ]] || continue
-    IFS=, read -r slot name version util temp used total <<<"$summary"
-    slot=$(normalize_pci_slot "$slot" 2>/dev/null || true)
+    # Anchor the seven trailing fields; names can contain commas.
+    [[ $summary =~ ^[[:space:]]*([^,[:space:]]+)[[:space:]]*,[[:space:]]*(.+),([^,]*),([^,]*),([^,]*),([^,]*),([^,]*),([^,]*),([^,]*)$ ]] || continue
+    slot=${BASH_REMATCH[1],,} name=${BASH_REMATCH[2]} version=${BASH_REMATCH[3]}
+    util=${BASH_REMATCH[4]} temp=${BASH_REMATCH[5]} used=${BASH_REMATCH[6]} total=${BASH_REMATCH[7]}
+    local speed=${BASH_REMATCH[8]} draw=${BASH_REMATCH[9]}
+    [[ $name == \"*\" ]] && name=${name:1:-1}
+    [[ $slot == "0000$1" ]] && slot=$1
     # A runtime index is not stable enough for persisted selection. Let the
     # DRM pass recover this device by its PCI slot when NVIDIA omits one.
-    [[ -n $slot ]] || continue
+    [[ $slot == "$1" ]] || continue
     id="pci:$slot"
-    [[ -z ${seen_devices[$id]+x} ]] || continue
-    util=$(integer_field "$util" round) || continue
-    temp=$(integer_field "$temp" round) || continue
-    used=$(integer_field "$used" round) || continue
-    total=$(integer_field "$total" round) || continue
+    integer_field "$speed" round fan || fan=-1
+    integer_field "$draw" round watts || watts=-1
     emit_device "$id" nvidia "$util" "$temp" "$used" "$total" \
       "$name" nvidia "$version" ""
+    exit 0
   done <<<"$output"
 }
 
-probe_drm() {
-  local device card_node resolved slot id driver_path driver util temp raw sensor
-  local total_bytes used_bytes total_mib used_mib model model_line lspci_bin
-  local version
+# Cached PCI attributes only, including for suspended devices.
+identify_card() {
+  local sub='' revision='' entry ids=${SHIBUMI_GPU_AMDGPU_IDS:-/usr/share/libdrm/amdgpu.ids}
+  {
+    read -r vendor <"$device/vendor"
+    read -r product <"$device/device"
+    read -r sub <"$device/subsystem_vendor"
+    read -r revision <"$device/revision"
+  } 2>/dev/null
+  case ${vendor,,} in 0x1002) chip=AMD ;; 0x10de) chip=NVIDIA ;; 0x8086) chip=Intel ;; esac
+  if [[ $driver == amdgpu && $product =~ ^0x[[:xdigit:]]{4}$ && $revision =~ ^0x[[:xdigit:]]{2}$ && -r $ids ]]; then
+    entry=$(grep -im1 -- "^${product:2},[[:space:]]*${revision:2}," "$ids" 2>/dev/null)
+    model=${entry#*,*,}
+    model=${model##+([[:space:]])}
+    model=${model#AMD }
+  fi
+  [[ $sub =~ ^0x[[:xdigit:]]{4}$ && ${sub,,} != "${vendor,,}" ]] || return
+  [[ $chip == AMD && ${sub,,} == 0x1022 ]] && return
+  case ${sub,,} in
+    0x0000|0xffff) ;;
+    0x1da2|0x174b) maker=Sapphire ;; 0x1043) maker=ASUS ;; 0x1462) maker=MSI ;;
+    0x1458) maker=Gigabyte ;; 0x1849) maker=ASRock ;; 0x148c) maker=PowerColor ;;
+    0x1682|0x1eae) maker=XFX ;; 0x19da) maker=Zotac ;; 0x196e) maker=PNY ;;
+    0x1569) maker=Palit ;; 0x10b0) maker=Gainward ;; 0x3842) maker=EVGA ;;
+    0x17aa) maker=Lenovo ;; 0x1028) maker=Dell ;; 0x103c) maker=HP ;;
+    *)
+      entry=$(grep -im1 "^${sub:2}  " /usr/share/hwdata/pci.ids 2>/dev/null)
+      read -r _ maker _ <<<"$entry"
+      clean_field "$maker" maker ;;
+  esac
+}
 
-  for device in "$sys_root"/class/drm/card+([0-9])/device; do
+read_number() {
+  local input
+  read -r input 2>/dev/null <"$1" && integer_field "$input" exact "$2"
+}
+
+read_hwmon() {
+  local hw sensor label raw pwm max
+  for hw in "$device"/hwmon/hwmon*; do
+    for sensor in "$hw"/temp*_input; do
+      read -r label 2>/dev/null <"${sensor%_input}_label" || label=''
+      [[ -z $temp || $label == junction ]] || continue
+      if ! read_number "$sensor" raw || (( raw <= 0 )); then continue; fi
+      [[ -n $temp ]] || temp=$((raw / 1000))
+      [[ $label == junction ]] && hotspot=$((raw / 1000))
+    done
+    read_number "$hw/fan1_input" rpm
+    if read_number "$hw/pwm1" pwm; then
+      read_number "$hw/pwm1_max" max || max=255
+      (( max > 0 && pwm <= max )) && fan=$(((pwm * 100 + max / 2) / max))
+    fi
+    if read_number "$hw/power1_average" raw || read_number "$hw/power1_input" raw; then
+      watts=$(((raw + 500000) / 1000000))
+    fi
+  done
+}
+
+read_intel() {
+  local gt idle=-1 clock=-1 maximum=-1 stamp
+  # Wall milliseconds include suspend. Actual clocks can drop to zero between frames.
+  stamp=${EPOCHREALTIME//[.,]/}
+  if [[ $driver == xe ]]; then
+    gt=$device/tile0/gt0
+    read_number "$gt/gtidle/idle_residency_ms" idle
+    read_number "$gt/freq0/act_freq" clock
+    (( clock > 0 )) || read_number "$gt/freq0/cur_freq" clock
+    read_number "$gt/freq0/max_freq" maximum
+  else
+    gt=${device%/device}/gt/gt0
+    read_number "$gt/rc6_residency_ms" idle
+    read_number "$gt/rps_act_freq_mhz" clock
+    (( clock > 0 )) || read_number "$gt/rps_cur_freq_mhz" clock
+    read_number "$gt/rps_max_freq_mhz" maximum
+  fi
+  if (( idle >= 0 || clock >= 0 || maximum > 0 )); then
+    intel="|$idle|${stamp%???}|$clock|$maximum"
+  fi
+}
+
+probe_drm() {
+  local intel=''
+  local device card_node resolved slot id driver_path driver util temp raw
+  local total_mib used_mib model='' model_line status='' vendor='' product='' dump='' pci_args=()
+  local version maker='' chip='' rpm=-1 fan=-1 watts=-1 hotspot=-1
+
+  for device in "$@"; do
     [[ -d $device ]] || continue
     card_node=${device%/device}
     card_node=${card_node##*/}
     resolved=$(readlink -f "$device" 2>/dev/null) || continue
     slot=${resolved##*/}
-    slot=$(normalize_pci_slot "$slot" 2>/dev/null || true)
-    [[ -n $slot ]] || continue
+    normalize_pci_slot "$slot" || continue
     id="pci:$slot"
-    [[ -z ${seen_devices[$id]+x} ]] || continue
     driver_path=$(readlink -f "$device/driver" 2>/dev/null) || continue
     driver=${driver_path##*/}
 
-    util=0
-    if [[ -r $device/gpu_busy_percent ]]; then
-      IFS= read -r raw <"$device/gpu_busy_percent"
-      util=$(integer_field "$raw") || util=0
-    fi
-    (( util > 100 )) && util=100
-
-    temp=0
-    for sensor in "$device"/hwmon/hwmon*/temp1_input; do
-      [[ -r $sensor ]] || continue
-      IFS= read -r raw <"$sensor"
-      raw=$(integer_field "$raw") || continue
-      temp=$((raw / 1000))
-      break
-    done
-
-    used_mib=0
-    total_mib=0
-    if [[ -r $device/mem_info_vram_used ]]; then
-      IFS= read -r used_bytes <"$device/mem_info_vram_used"
-      used_bytes=$(integer_field "$used_bytes") || used_bytes=0
-      used_mib=$((used_bytes / 1048576))
-    fi
-    if [[ -r $device/mem_info_vram_total ]]; then
-      IFS= read -r total_bytes <"$device/mem_info_vram_total"
-      total_bytes=$(integer_field "$total_bytes") || total_bytes=0
-      total_mib=$((total_bytes / 1048576))
+    case $driver in ast|simpledrm|mgag200) continue ;; esac
+    [[ $card_node == card+([0-9]) ]] || card_node=''
+    util='' temp='' used_mib='' total_mib=''
+    identify_card
+    [[ -r $device/power/runtime_status ]] && read -r status <"$device/power/runtime_status"
+    if [[ $status == suspended ]]; then
+      [[ $driver == xe || $driver == i915 ]] && intel='|-1|-1|idle|-1'
+      # Resolve cached PCI IDs offline; even lspci's config reads can wake a GPU.
+      pci_args=(-F /dev/stdin)
+      if [[ -n $vendor && -n $product ]]; then
+        printf -v dump '%s VGA compatible controller:\n00: %s %s %s %s 00 00 00 00 00 00 00 03 00 00 00 00\n' \
+          "$slot" "${vendor:4:2}" "${vendor:2:2}" "${product:4:2}" "${product:2:2}"
+      fi 2>/dev/null
+    else
+      [[ $driver == nvidia ]] && probe_nvidia "$slot"
+      [[ $driver == xe || $driver == i915 ]] && read_intel
+      [[ -r $device/gpu_busy_percent ]] && read -r util <"$device/gpu_busy_percent"
+      read_hwmon
+      if read -r raw <"$device/mem_info_vram_used" && integer_field "$raw" exact raw; then
+        used_mib=$((raw / 1048576))
+      fi 2>/dev/null
+      if read -r raw <"$device/mem_info_vram_total" && integer_field "$raw" exact raw; then
+        total_mib=$((raw / 1048576))
+      fi 2>/dev/null
     fi
 
-    model=""
-    lspci_bin=$(command -v lspci 2>/dev/null || true)
-    if [[ -n $lspci_bin ]]; then
-      IFS= read -r model_line < <("$lspci_bin" -D -s "$slot" 2>/dev/null)
+    if [[ -z $model ]] && model_line=$(lspci -D -s "$slot" "${pci_args[@]}" <<<"$dump" 2>/dev/null); then
       model_line=${model_line#* }
       [[ $model_line == *": "* ]] && model=${model_line#*: }
+      model=${model% \(rev *\)}
+      model=${model/#Advanced Micro Devices, Inc.?( \[AMD\/ATI\])/AMD}
+      model=${model/#Intel Corporation/Intel}
+      model=${model/#NVIDIA Corporation/NVIDIA}
+      [[ $model =~ \[([^][]+)\][^][]*$ ]] && model=${BASH_REMATCH[1]}
     fi
-    model=$(clean_field "$model")
-    [[ -n $model ]] || model="$driver GPU"
+    case $driver in
+      xe|i915) model=${model:-Intel GPU} ;;
+      nvidia|nouveau) model=${model:-NVIDIA GPU} ;;
+      amdgpu|radeon) model=${model:-AMD GPU} ;;
+    esac
 
     version=""
     [[ -r $sys_root/module/$driver/version ]] \
       && IFS= read -r version <"$sys_root/module/$driver/version"
-    version=$(clean_field "$version")
 
     emit_device "$id" sysfs "$util" "$temp" "$used_mib" "$total_mib" \
       "$model" "$driver" "$version" "$card_node"
   done
 }
 
-probe_nvidia
-probe_drm
+if [[ ${1:-} == --card ]]; then probe_drm "$2"; exit; fi
+
+# Bound cards independently; collect NVIDIA first, then DRM in numeric order.
+cards=() readers=() drm=() failed=0
+for card in "$sys_root"/class/drm/card+([0-9]); do
+  cards[${card##*card}]=$card/device
+done
+for device in "$sys_root"/bus/pci/drivers/nvidia/????:??:??.?; do
+  [[ -d $device/drm ]] || cards+=("$device")
+done
+for device in "${cards[@]}"; do
+  exec {fd}< <(exec timeout -k 0.1 1 "$BASH" "$0" --card "$device")
+  readers[fd]=$!
+done
+for fd in "${!readers[@]}"; do
+  if IFS= read -r row <&"$fd"; then
+    if [[ ${row#*|} == 'nvidia|'* ]]; then publish "$row"; else drm+=("$row"); fi
+  fi
+  exec {fd}<&-
+  wait "${readers[fd]}" || failed=1
+done
+for row in "${drm[@]}"; do publish "$row"; done
 if (( found == 0 )); then
+  (( failed )) && exit 1
   printf 'none|0|0|0|0\n'
 fi
+(( failed )) && printf 'partial\n'
 printf 'status|ok\n'

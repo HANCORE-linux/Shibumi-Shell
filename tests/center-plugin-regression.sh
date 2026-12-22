@@ -261,8 +261,8 @@ for location_contract in \
   'enabled: panel.locationCanCommit' \
   'locationError = "No matching location"' \
   'readonly property string geocodeLanguage: "de"' \
-  'id: locationHoverSurface' \
-  'width: parent.width + 8' \
+  'label: "Change weather location"' \
+  'onClicked: panel.startEditingLocation()' \
   'background: Rectangle {' \
   'radius: panel.controlRadius'; do
   rg -Fq "$location_contract" "$weather_panel" \

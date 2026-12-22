@@ -223,7 +223,8 @@ rg -q 'enabled: root\.active && root\.peakMonitoringEnabled' \
 if rg -q 'ShibumiSlider \{' "$audio_panel"; then
   fail "audio panel still exposes the thick legacy slider presentation"
 fi
-[[ $(rg -c 'Ui\.PanelSlider \{' "$audio_panel") -eq 3 ]] \
+[[ $(rg -c 'Presentation\.PanelSlider \{' "$audio_panel") -eq 3 ]] \
+  && rg -q '^Ui\.PanelSlider \{' "$repo_root/hancore.shibumi.state/lib/presentation/PanelSlider.qml" \
   || fail "output, input, and application rows must share the thin PanelSlider"
 rg -q 'contentWidth: fittedContentWidth\(280\)' \
   "$audio_panel" \
@@ -261,8 +262,10 @@ rg -q 'panel\.audioBackend\.setInputVolume\(value\)' "$audio_panel" \
 if rg -q 'text: "ACTIVITY"' "$audio_panel"; then
   fail "audio panel exposes a redundant microphone activity heading"
 fi
-[[ $(rg -c 'width: Commons\.Style\.space\(30\)' "$audio_widget") -eq 2 ]] \
-  || fail "audio percentage labels do not preserve a stable panel anchor width"
+rg -Fq 'width: Commons.Style.space(30)' "$audio_widget" \
+  || fail "legacy audio label lost its stable panel anchor width"
+rg -Fq 'width: root.tokens.inkSpacing ? implicitWidth : Commons.Style.space(30)' "$audio_widget" \
+  || fail "compact audio label must use natural width only for horizontal V2"
 rg -q 'readonly property bool spectrumRequested: open && active && spectrumEnabled' \
   "$repo_root/hancore.shibumi.media/MediaPanel.qml" \
   || fail "media spectrum work is not panel-lifecycle bounded"
@@ -276,4 +279,6 @@ rg -q 'themeColors: panel\.spectrumThemeColors' \
   "$repo_root/hancore.shibumi.media/MediaPanel.qml" \
   || fail "media spectrum does not receive the parsed Cava palette"
 
+rg -Fq 'sourceSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio), Math.ceil(height * Screen.devicePixelRatio))' \
+  "$repo_root/hancore.shibumi.media/MediaPanel.qml" || fail "album art decode is not display/DPR bounded"
 printf 'audio/media plugin regression passed\n'

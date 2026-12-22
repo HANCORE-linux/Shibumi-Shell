@@ -28,8 +28,7 @@ Ui.Panel {
     setting("device", "auto"))
   readonly property var availableGpus: gpu && Array.isArray(gpu.devices)
     ? gpu.devices : []
-  readonly property var automaticGpu: availableGpus.length > 0
-    ? availableGpus[0] : gpu && gpu.available ? gpu : null
+  readonly property var automaticGpu: gpu ? gpu.defaultDevice : null
   readonly property var configuredGpu: configuredDeviceId === "auto"
     ? automaticGpu : gpuForDevice(configuredDeviceId)
   readonly property var selectedGpu: configuredGpu || automaticGpu
@@ -129,6 +128,7 @@ Ui.Panel {
     }
 
     Presentation.InkRow {
+      inkGap: root.tokens.inkSpacing ? root.tokens.contentGap : -1
       id: content
       optical: !root.bar || !root.bar.vertical
       anchors.centerIn: parent
@@ -155,7 +155,7 @@ Ui.Panel {
         barText: true
         visible: root.displayMode !== "icon"
         anchors.verticalCenter: parent.verticalCenter
-        text: root.telemetryAvailable
+        text: root.telemetryAvailable && root.selectedGpu.utilization >= 0
           ? String(Math.min(100, root.selectedGpu.utilization)).padStart(2, "0") + "%"
           : "--"
         color: root.widgetInk
@@ -165,18 +165,20 @@ Ui.Panel {
       }
     }
 
-    MouseArea {
+    Presentation.BarMouseArea {
+      bar: root.bar
       anchors.fill: parent
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
       onEntered: if (root.bar && root.gpu)
         root.bar.showTooltip(surface,
           root.telemetryAvailable
-            ? root.selectedLabel + " · " + root.selectedGpu.utilization
-              + "% · " + root.selectedGpu.temperatureC + "°C"
+            ? root.selectedLabel + " · " + (root.selectedGpu.utilization >= 0
+                ? root.selectedGpu.utilization + "%" : "--") + " · "
+              + (root.selectedGpu.temperatureC > 0 ? root.selectedGpu.temperatureC + "°C" : "--")
             : "GPU telemetry unavailable")
       onExited: if (root.bar) root.bar.hideTooltip(surface)
-      onClicked: root.toggle()
+      onActivated: { if (root.bar) root.bar.hideTooltip(surface); root.toggle() }
     }
   }
 

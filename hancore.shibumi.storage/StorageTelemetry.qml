@@ -6,6 +6,7 @@ Scope {
   id: root
 
   property int consumers: 0
+  property var inventoryConsumers: []
   property bool runtimeProbesEnabled: true
   property bool available: false
   property bool inventoryAvailable: false
@@ -30,10 +31,18 @@ Scope {
     consumers = Math.max(0, consumers - 1)
   }
 
+  function setInventoryConsumer(owner, enabled) {
+    const registered = inventoryConsumers.includes(owner)
+    const next = inventoryConsumers.filter(value => value !== owner)
+    if (enabled) next.push(owner)
+    inventoryConsumers = next
+    if (enabled && !registered) refresh()
+  }
+
   function refresh() {
     if (consumers <= 0 || !runtimeProbesEnabled) return
     if (!usageProbe.running) usageProbe.running = true
-    if (!inventoryProbe.running) inventoryProbe.running = true
+    if (inventoryConsumers.length > 0 && !inventoryProbe.running) inventoryProbe.running = true
   }
 
   function parseUsage(text) {

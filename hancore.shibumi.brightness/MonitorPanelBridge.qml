@@ -99,6 +99,21 @@ Item {
     return true
   }
 
+  // Quattro keeps the offered choices on segments, not the raw display rows.
+  // Match by connector, never the hidden popup's last selected index.
+  readonly property var modeDisplay: {
+    if (!ready || typeof panel.setResolution !== "function" || !panel.segments) return null
+    for (const display of panel.segments)
+      if (display.name === focusedMonitor) return display
+    return null
+  }
+
+  function setResolution(name, mode) {
+    if (!modeDisplay || modeDisplay.name !== name) return false
+    panel.setResolution(name, mode)
+    return true
+  }
+
   function setTextSize(value) {
     if (!textSizeAvailable) return false
     const px = Math.round(Number(value) || 0)

@@ -71,9 +71,6 @@ PACKAGE_NAME = "shibumi-shell"
 STATE_PLUGIN_ID = "hancore.shibumi.state"
 STATE_STORAGE_SCHEMA = "shibumiStateSchemaVersion"
 SHELL_STYLES = {"shibumi", "full", "fit", "dock", "notch"}
-AUR_INFO_URL = (
-    "https://aur.archlinux.org/rpc/v5/info?arg%5B%5D=shibumi-shell"
-)
 
 
 @dataclass
@@ -1618,19 +1615,6 @@ class Probe:
     def arch_payload_version(value: str) -> str:
         return value.replace("-", "")
 
-    @staticmethod
-    def compare_arch_versions(installed: str, available: str) -> int | None:
-        try:
-            result = run(["vercmp", available, installed], timeout=3)
-        except (OSError, subprocess.TimeoutExpired):
-            return 0 if available == installed else None
-        if result.returncode != 0:
-            return 0 if available == installed else None
-        try:
-            return int(result.stdout.strip())
-        except ValueError:
-            return 0 if available == installed else None
-
     def available_package_version(
         self, fixture: dict[str, Any] | None
     ) -> str | None:
@@ -1640,33 +1624,16 @@ class Probe:
                 raise RuntimeError(error.strip())
             value = fixture.get("availableVersion")
             return str(value).strip() if isinstance(value, str) and value.strip() else None
-        timeout = configured_timeout("SHIBUMI_HEALTH_AUR_TIMEOUT", 8)
-        result = run(
-            [
-                "curl",
-                "-fsSL",
-                "--max-time",
-                str(timeout),
-                AUR_INFO_URL,
-            ],
-            timeout=timeout + 1,
-        )
-        if result.returncode != 0:
+        timeout = configured_timeout("SHIBUMI_HEALTH_PACKAGE_TIMEOUT", 20)
+        result = run(["checkupdates", "--nocolor"], timeout=timeout)
+        if result.returncode not in (0, 2):
             raise RuntimeError(
-                result.stderr.strip() or result.stdout.strip() or "AUR RPC failed"
+                result.stderr.strip() or result.stdout.strip() or "checkupdates failed"
             )
-        response = json.loads(result.stdout)
-        if (
-            not isinstance(response, dict)
-            or response.get("type") not in ("multiinfo", "info")
-            or not isinstance(response.get("results"), list)
-        ):
-            raise ValueError("AUR RPC returned an unsupported response")
-        for item in response["results"]:
-            if isinstance(item, dict) and item.get("Name") == PACKAGE_NAME:
-                version = item.get("Version")
-                if isinstance(version, str) and version.strip():
-                    return version.strip()
+        for line in result.stdout.splitlines():
+            fields = line.split()
+            if len(fields) == 4 and fields[0] == PACKAGE_NAME and fields[2] == "->":
+                return fields[3]
         return None
 
     def check_package(self) -> None:
@@ -1729,46 +1696,30 @@ class Probe:
                 PACKAGE_NAME,
             )
 
+        if not installed:
+            self.add("package-update", "Package", "Package update check", "info", "Not installed", "", PACKAGE_NAME)
+            return
         if not self.fetch:
             self.add(
                 "package-update",
                 "Package",
-                "AUR update check",
+                "Package update check",
                 "info",
                 "Not checked",
-                "The AUR was not contacted during this local health run.",
+                "The Omarchy package repository was not contacted during this local health run.",
                 PACKAGE_NAME,
-                "Use Check for updates to query the AUR manually.",
+                "Use Check for updates to query it manually.",
             )
             return
         try:
             available = self.available_package_version(fixture)
-            if available is None:
-                self.add(
-                    "package-update",
-                    "Package",
-                    "AUR update check",
-                    "info",
-                    "Not published",
-                    "No shibumi-shell package is currently registered in the AUR.",
-                    PACKAGE_NAME,
-                )
-                return
-            comparison = self.compare_arch_versions(installed, available)
-            if not installed:
-                status, value = "warning", f"AUR {available} available"
-            elif comparison is not None and comparison > 0:
-                status, value = "warning", f"Update available · {available}"
-            elif comparison is not None and comparison < 0:
-                status, value = "info", f"Installed newer · {available}"
-            elif comparison == 0:
-                status, value = "ok", f"Current · {available}"
-            else:
-                status, value = "warning", f"Version differs · {available}"
+            status, value = ("warning", f"Update available · {available}") if available else (
+                "ok", f"Current · {installed}"
+            )
             self.add(
                 "package-update",
                 "Package",
-                "AUR update check",
+                "Package update check",
                 status,
                 value,
                 f"Installed package: {installed or 'none'}.",
@@ -1786,7 +1737,7 @@ class Probe:
             self.add(
                 "package-update",
                 "Package",
-                "AUR update check",
+                "Package update check",
                 "warning",
                 "Check failed",
                 safe_text(str(error).splitlines()[-1], 280),
@@ -1871,7 +1822,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument(
         "--fetch",
         action="store_true",
-        help="check the applicable Git upstream or AUR package for updates",
+        help="check the applicable Git upstream or package repository for updates",
     )
     return result
 

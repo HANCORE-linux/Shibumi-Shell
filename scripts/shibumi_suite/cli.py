@@ -19,6 +19,7 @@ from .admission import (
 )
 from .config import (
     apply_identity_contract,
+    atomic_write,
     ConfigError,
     apply_profile,
     encode_config,
@@ -33,6 +34,8 @@ from .config import (
     reconcile_profile_services,
     remove_plugin_ids,
     remove_suite,
+    RETAINED_LAYOUT,
+    retained_layout,
     select_omarchy_image_picker,
     state_entry,
 )
@@ -54,7 +57,7 @@ from .menu_extension import (
     read_extension,
     remove_picker_routing,
 )
-from .runtime import OmarchyRuntime, RuntimeFailure, RuntimePaths
+from .runtime import OmarchyRuntime, RuntimeFailure, RuntimePaths, _first_existing_symlink
 from .transaction import (
     PluginTransaction,
     SuiteLock,
@@ -89,6 +92,92 @@ def repository_root() -> Path:
 
 def install_state_file(paths: RuntimePaths) -> Path:
     return paths.state_dir / "install.json"
+
+
+UPDATE_HOOK = b'''#!/bin/bash
+# shibumi-shell update hook
+# Written by "shibumi-shell update-hook enable"; remove it with "shibumi-shell update-hook disable".
+command -v shibumi-shell >/dev/null 2>&1 || exit 0
+exec shibumi-shell update --yes --hook </dev/null
+'''
+
+
+def update_hook_file(paths: RuntimePaths) -> Path:
+    return paths.config_file.parent / "hooks/post-update.d/shibumi-shell-update"
+
+
+def update_hook_status(path: Path) -> str:
+    if _first_existing_symlink(path) is not None:
+        return "foreign"
+    if not path.exists():
+        return "disabled"
+    try:
+        payload = _read_bounded_regular_path(path, "Shibumi update hook")
+    except TransactionError:
+        return "foreign"
+    return "enabled" if payload.splitlines()[1:2] == UPDATE_HOOK.splitlines()[1:2] else "foreign"
+
+
+def command_update_hook(args: argparse.Namespace, suite: Suite, paths: RuntimePaths) -> int:
+    path = update_hook_file(paths)
+    status = update_hook_status(path)
+    if args.action == "status":
+        print("enabled" if status == "enabled" else "disabled")
+        return 0
+    if status == "foreign":
+        raise CliError(f"refusing foreign update hook: {_first_existing_symlink(path) or path}")
+    if args.action == "enable":
+        if not suite.package_metadata():
+            raise CliError("update-hook enable requires a package payload, not a checkout")
+        state = load_install_state(paths, suite)
+        if state.get("installOrigin", "checkout") != "package":
+            raise CliError("update-hook enable requires a package-origin installation")
+    try:
+        if args.action == "enable" and status != "enabled":
+            atomic_write(path, UPDATE_HOOK, mode=0o755)
+            print(f"Enabled Shibumi update hook: {path}")
+        elif args.action == "disable" and status == "enabled":
+            path.unlink()
+            print(f"Disabled Shibumi update hook: {path}")
+        else:
+            print("Shibumi update hook is already " + ("enabled." if status == "enabled" else "disabled."))
+    except OSError as error:
+        raise CliError(f"cannot change update hook {path}: {error}") from error
+    return 0
+
+
+def remove_update_hook(paths: RuntimePaths, *, dry_run: bool) -> None:
+    path = update_hook_file(paths)
+    status = update_hook_status(path)
+    if status == "enabled":
+        if not dry_run:
+            path.unlink()
+        print(f"{'Would remove' if dry_run else 'Removed'} Shibumi update hook: {path}")
+    elif status == "foreign" and (path.exists() or path.is_symlink()):
+        print(f"Leaving foreign update hook: {path}")
+
+
+def skip_hook_update(suite: Suite, paths: RuntimePaths) -> bool:
+    state_file = install_state_file(paths)
+    if not state_file.exists() and not state_file.is_symlink():
+        reason = "no suite installation"
+    elif not suite.package_metadata():
+        reason = "payload is not a package"
+    elif load_install_state(paths, suite).get("installOrigin", "checkout") != "package":
+        reason = "installation is not package-origin"
+    else:
+        return False
+    print(f"Shibumi update hook skipped: {reason}.")
+    return True
+
+
+def defer_hook_update(runtime: OmarchyRuntime) -> bool:
+    try:
+        runtime.require_session_unlocked("Shibumi update")
+    except RuntimeFailure:
+        print("Shibumi package was updated; run shibumi-shell update --yes from the unlocked desktop session to apply it.")
+        return True
+    return False
 
 
 def legacy_state_dir(paths: RuntimePaths) -> Path:
@@ -445,6 +534,7 @@ def activation_drift(
     profile_id: str,
     active_bar: str,
     managed_ids: set[str] | None = None,
+    activation: dict[str, Any] | None = None,
 ) -> list[str]:
     profile = suite.profile(profile_id)
     bar = config.get("bar") if isinstance(config.get("bar"), dict) else {}
@@ -458,10 +548,10 @@ def activation_drift(
     drift: list[str] = []
     if str(bar.get("id") or "omarchy.bar") != active_bar:
         drift.append(f"active bar is {bar.get('id') or 'omarchy.bar'}")
-    expected_widgets = set(
-        profile.layout["left"] + profile.layout["center"] + profile.layout["right"]
-    )
-    expected_services = set(profile.enable_services)
+    expected_widgets = {
+        pid for ids in (activation["layout"] if activation else profile.layout).values() for pid in ids
+    }
+    expected_services = set(activation["enableServices"] if activation else profile.enable_services)
     managed = set(suite.plugins) if managed_ids is None else managed_ids
     expected_widgets &= managed
     expected_services &= managed
@@ -816,6 +906,9 @@ def command_update(
     paths: RuntimePaths,
     runtime: OmarchyRuntime,
 ) -> int:
+    hook = bool(getattr(args, "hook", False))
+    if hook and skip_hook_update(suite, paths):
+        return 0
     state = load_install_state(paths, suite)
     refuse_downgrade(
         state, suite, allow=bool(getattr(args, "allow_downgrade", False))
@@ -827,6 +920,7 @@ def command_update(
     validate_sources(runtime, specs)
     current, _ = read_config(paths.config_file, paths.defaults_file)
     defaults, _ = read_config(paths.defaults_file, paths.defaults_file)
+    original_config = current
     external = external_activation(state, current)
     retired_installed = set(state["plugins"]) & set(suite.retired_plugins)
     current_installed = set(state["plugins"]) - retired_installed
@@ -871,19 +965,50 @@ def command_update(
             profile_id,
             str(state.get("activeBar") or "hancore.shibumi.bar"),
             current_installed,
+            state.get("activation"),
         )
     )
     if drift and not external:
+        if hook:
+            print(
+                "Shibumi is deactivated; run shibumi-shell activate followed by "
+                "shibumi-shell update --yes to apply the package."
+            )
+            return 0
         raise CliError(
             "Shibumi is installed but inactive; run 'shibumi-suite activate' "
             f"first ({'; '.join(drift)})"
         )
     desired = desired_for(current)
+    # A pending handoff alone must not trigger an update and shell restart.
+    if external and (entry := state_entry(original_config)) is not None:
+        entry.pop(RETAINED_LAYOUT, None)
+    revision = suite.revision()
+    plugin_digests = {spec.id: spec.payload_digest() for spec in specs}
+    if (state.get("installOrigin", "checkout") == ("package" if suite.package_metadata() else "checkout")
+            and state["suiteVersion"] == suite.version and state["sourceRevision"] == revision
+            and state["payloadDigest"] == suite_payload_digest(plugin_digests)
+            and state["pluginDigests"] == plugin_digests
+            and state["plugins"] == plugin_ids and not retired_installed
+            and state.get("settingsStorageVersion", 0) == suite.settings_storage_version
+            and desired == original_config):
+        try:
+            raw = read_extension(paths.menu_extension_file)
+            stock = read_extension(paths.omarchy_root / "default/omarchy/omarchy-menu.jsonc")
+            menu_matches = PICKER_PLUGIN_ID not in plugin_ids or raw == install_picker_routing(raw, stock)
+        except MenuExtensionError:
+            menu_matches = False  # Keep the existing transactional diagnostic path.
+        if menu_matches:
+            preflight_replacements(paths.plugin_dir, specs, current_installed)
+            print("Shibumi is already up to date.")
+            return 0
     adoptable_plugin_ids = current_installed
     preflight_replacements(
         paths.plugin_dir, specs, adoptable_plugin_ids
     )
     preflight_removal_ids(paths.plugin_dir, retired_installed)
+    if hook and defer_hook_update(runtime):
+        return 0
     print_plan("Update installed Shibumi plugins", specs, paths)
     if retired_installed:
         print("  retire:           " + ", ".join(sorted(retired_installed)))
@@ -892,7 +1017,6 @@ def command_update(
         return 0
     confirm("Update Shibumi", args.yes)
 
-    revision = suite.revision()
     with PluginTransaction(
         paths, runtime, restart_on_reconcile=True
     ) as transaction:
@@ -1134,9 +1258,7 @@ def command_activate(
             set(profile.install),
             str(state.get("activeBar") or profile.active_bar),
             str(state["payloadDigest"]),
-            enabled_plugin_ids=runtime_enabled_plugin_ids(
-                suite, profile_id
-            ),
+            enabled_plugin_ids=external_runtime_enabled_plugin_ids(suite, desired) | {profile.active_bar},
         )
         activated_state = copy.deepcopy(state)
         current_bar = current.get("bar")
@@ -1188,8 +1310,14 @@ def command_deactivate(
                 )
             ), suite.retired_plugins)
             bar = desired_config.get("bar")
+            saved = retained_layout(config)
             if isinstance(bar, dict) and str(bar.get("id") or "") == active_bar:
+                if not external_activation(state, config):
+                    saved = copy.deepcopy(bar["layout"])
                 bar.pop("id", None)
+            if saved is not None and (entry := state_entry(desired_config)) is not None:
+                entry[RETAINED_LAYOUT] = {"schemaVersion": 1, "layout": saved}
+                retained_layout(desired_config)
             next_state = copy.deepcopy(state)
             activation = next_state.setdefault("activation", {})
             activation["mode"] = "external"
@@ -1324,12 +1452,10 @@ def command_uninstall(
                 str(state.get("activeBar") or "hancore.shibumi.bar"),
                 default_center_anchor(defaults),
                 args.keep_settings,
-                retain_layout=args.keep_settings,
+                retain_layout=args.keep_settings and not external_activation(state, config),
+                restore_empty=True,
                 restore_bar=(
                     previous_bar_for_state(state, defaults, suite, continuity=False)
-                    if str(state.get("activation", {}).get("mode") or "managed")
-                    == "managed"
-                    else None
                 ),
             ),
             retired_plugin_ids,
@@ -1340,6 +1466,7 @@ def command_uninstall(
     preflight_removal_ids(paths.plugin_dir, retired_plugin_ids)
     print_plan("Uninstall Shibumi", specs, paths)
     if args.dry_run:
+        remove_update_hook(paths, dry_run=True)
         print("Dry run complete; no files changed.")
         return 0
     confirm("Uninstall Shibumi and restore the stock bar", args.yes)
@@ -1361,6 +1488,10 @@ def command_uninstall(
         transaction.finish(None, archive_previous=False)
 
     leftovers: dict[Path, str] = {}
+    try:
+        remove_update_hook(paths, dry_run=False)
+    except OSError as error:
+        leftovers[update_hook_file(paths)] = f"hook removal failed: {error}"
     for directory in (paths.state_dir, paths.cache_dir):
         try:
             if directory.is_dir():
@@ -1393,6 +1524,7 @@ def command_uninstall(
         remedy = (
             "remove only the Shibumi picker routing start/end block from this file"
             if path == menu else
+            "remove this Shibumi-owned update hook file" if path == update_hook_file(paths) else
             "remove this Shibumi-owned directory after confirming the stock bar is active"
         )
         print(
@@ -1575,6 +1707,8 @@ def command_status(suite: Suite, paths: RuntimePaths) -> int:
                 suite,
                 profile_id,
                 str(state.get("activeBar") or "hancore.shibumi.bar"),
+                set(state["plugins"]) - set(suite.retired_plugins),
+                state.get("activation"),
             )
         )
         if drift:
@@ -1625,6 +1759,7 @@ def parser() -> argparse.ArgumentParser:
     update = subparsers.add_parser("update", help="update the installed plugin set")
     update.add_argument("--dry-run", action="store_true")
     update.add_argument("--yes", "-y", action="store_true")
+    update.add_argument("--hook", action="store_true", help="for the Omarchy post-update hook")
     update.add_argument(
         "--allow-downgrade",
         action="store_true",
@@ -1666,6 +1801,8 @@ def parser() -> argparse.ArgumentParser:
     uninstall.add_argument("--dry-run", action="store_true")
     uninstall.add_argument("--yes", "-y", action="store_true")
 
+    hook = subparsers.add_parser("update-hook", help="manage the opt-in package update hook")
+    hook.add_argument("action", choices=("enable", "disable", "status"))
     subparsers.add_parser("status", help="show installed suite state")
     return result
 
@@ -1675,9 +1812,17 @@ def main(argv: list[str] | None = None) -> int:
     try:
         suite = Suite.load(repository_root())
         paths = RuntimePaths.from_environment()
+        hook_update = args.command == "update" and args.hook
         paths.validate(
-            check_host=args.command not in {"status", "deactivate", "uninstall"}
+            check_host=not hook_update and args.command not in {"status", "deactivate", "uninstall", "update-hook"}
         )
+        if args.command == "update-hook":
+            with SuiteLock(paths.lock_file):
+                return command_update_hook(args, suite, paths)
+        if hook_update:
+            if skip_hook_update(suite, paths):
+                return 0
+            paths.validate_host_contract()
         runtime = OmarchyRuntime(paths.omarchy_root)
         if args.command == "status":
             try:
@@ -1701,6 +1846,12 @@ def main(argv: list[str] | None = None) -> int:
                 # Reject an unbound target checkout/package before interrupted
                 # recovery or any requested payload mutation can run.
                 require_current_payload_identity(suite)
+            # Recovery can itself mutate live files; defer it too when invoked
+            # by the hook without an unlocked session, after journal admission.
+            transactions = paths.state_dir / "transactions"
+            if hook_update and transactions.exists() and any(transactions.iterdir()):
+                if defer_hook_update(runtime):
+                    return 0
             recovered = recover_transactions(paths, runtime, suite=suite)
             if recovered:
                 # Recovery can legitimately replace exposed payload or commit

@@ -372,6 +372,7 @@ Ui.Panel {
     id: compactHorizontalContent
 
     Presentation.InkRow {
+      inkGap: root.tokens.inkSpacing ? root.tokens.contentGap : -1
       optical: root.tokens.v2Shell === true
       spacing: root.tokens.compactGap
 
@@ -392,7 +393,7 @@ Ui.Panel {
         barText: true
         visible: root.horizontalValueVisible
         anchors.verticalCenter: parent.verticalCenter
-        width: Commons.Style.space(30)
+        width: root.tokens.inkSpacing ? implicitWidth : Commons.Style.space(30)
         text: String(root.volume).padStart(2, "0") + "%"
         color: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
           root.widgetInk.b, root.muted ? 0.35 : 1)

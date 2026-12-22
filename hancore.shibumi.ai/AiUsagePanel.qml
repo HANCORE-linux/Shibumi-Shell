@@ -13,6 +13,13 @@ ShibumiPanel {
   required property var ownerWidget
   required property var aiService
   readonly property var provider: aiService ? aiService.selectedProvider : null
+  readonly property string providerId: provider?.providerId ?? ""
+  readonly property string family: bar ? bar.fontFamily : Commons.Style.font.family
+  readonly property bool canManage: !!aiService?.accountCommands && aiService.supportsAccounts(provider)
+  property bool managing: false
+  onProviderIdChanged: managing = false
+  onCanManageChanged: if (!canManage) managing = false
+  onManagingChanged: if (!managing) keyCatcher.forceActiveFocus()
   readonly property int renderedProviderCount: providerTabs.count
   readonly property var limitWindows: aiService ? aiService.limitWindows(provider) : []
   readonly property var headline: aiService ? aiService.bindingWindow(provider) : null
@@ -47,7 +54,7 @@ ShibumiPanel {
   onOpenChanged: if (open) {
     nowMs = Date.now()
     if (aiService && typeof aiService.panelOpened === "function") aiService.panelOpened()
-  }
+  } else managing = false
   property Timer presentationClock: Timer {
     id: panelClock
     interval: 30000; repeat: true; running: panel.open
@@ -86,7 +93,7 @@ ShibumiPanel {
   open: ownerWidget.opened
   focusTarget: keyCatcher
   contentWidth: fittedContentWidth(Commons.Style.space(380))
-  contentHeight: fittedContentHeight(contentColumn.implicitHeight,
+  contentHeight: fittedContentHeight(accountPage.item?.desiredHeight ?? contentColumn.implicitHeight,
     Commons.Style.space(640))
 
   function moveProvider(direction) {
@@ -152,12 +159,27 @@ ShibumiPanel {
   Ui.PanelKeyCatcher {
     id: keyCatcher
     anchors.fill: parent
-    onCloseRequested: panel.ownerWidget.close()
+    blocked: accountPage.item?.editing ?? false
+    onCloseRequested: {
+      if (panel.managing) panel.managing = false
+      else panel.ownerWidget.close()
+    }
     onTabRequested: function(direction) { panel.ownerWidget.switchPanel(direction) }
-    onMoveRequested: function(dx, _dy) { if (dx !== 0) panel.moveProvider(dx) }
+    onMoveRequested: function(dx, _dy) { if (dx !== 0 && !panel.managing) panel.moveProvider(dx) }
+    onTextKey: function(text) {
+      if (text.toLowerCase() === "a" && footer.visible) panel.managing = true
+      if (text.toLowerCase() === "r" && panel.aiService) panel.aiService.refreshAll(true)
+    }
 
+    Loader {
+      id: accountPage
+      active: panel.managing
+      anchors.fill: parent
+      sourceComponent: AccountsPage { panel: panel; onBack: panel.managing = false }
+    }
     Flickable {
       id: scroller
+      visible: !panel.managing
       anchors.fill: parent
       contentWidth: width
       contentHeight: contentColumn.implicitHeight
@@ -170,58 +192,33 @@ ShibumiPanel {
         width: scroller.width
         spacing: Commons.Style.space(7)
 
-        Item {
-          id: header
-          width: parent.width
-          height: Commons.Style.space(44)
-
-          Presentation.PanelHeading {
-            id: heroName
-            layoutFont: Qt.font({family: font.family,
-              pixelSize: Commons.Style.font.subtitle, weight: Font.DemiBold})
-            anchors.left: parent.left
-            anchors.top: parent.top
-            anchors.topMargin: Commons.Style.space(6)
-            width: Math.max(0, parent.width - actionRow.width - Commons.Style.space(8))
-            elide: Text.ElideRight
-            textFormat: Text.PlainText
-            text: panel.provider ? panel.providerHeading(panel.provider) : "AI USAGE"
-            color: panel.controlForeground
-            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-          }
-
-          Text {
-            id: heroPlan
-            anchors.left: heroName.left; anchors.top: heroName.bottom
-            width: heroName.width; elide: Text.ElideRight
-            textFormat: Text.PlainText
-            text: panel.tierLabel(panel.provider)
-            visible: text !== ""
-            color: panel.controlForeground
-            font.family: heroName.font.family
-            font.pixelSize: Commons.Style.font.bodySmall
-            font.weight: Font.DemiBold
-            renderType: Text.NativeRendering
-          }
-
-          Row {
-            id: actionRow
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: Commons.Style.space(2)
-
-            IconAction {
-              icon: panel.aiService && panel.aiService.refreshing
-                ? "sync" : "refresh"
-              tooltip: panel.aiService && panel.aiService.refreshing
-                ? "Refreshing usage" : "Refresh usage"
-              action: function() { panel.aiService.refreshAll(true) }
+        Presentation.PanelHead {
+          id: head
+          panel: panel
+          title: panel.provider ? panel.providerHeading(panel.provider) : "AI USAGE"
+          status: [panel.tierLabel(panel.provider), panel.aiService?.refreshing ? "Refreshing…"
+            : panel.provider ? panel.provider.usageStatusText || panel.providerStatusLabel : ""].filter(Boolean).join(" · ")
+          value: panel.headline ? Math.round(panel.headline.percent) + "%" : "—"
+          leading: Item {
+            TintedImage {
+              id: mark
+              // Compensate for the transparent inset in the Antigravity viewBox.
+              readonly property bool antigravity: panel.providerId === "agy"
+              x: antigravity ? -width / 20 : 0
+              anchors.verticalCenter: parent.verticalCenter
+              width: Commons.Style.space(panel.providerId === "opencode" ? 18 : antigravity ? 16 : 14)
+              height: panel.providerId === "opencode" ? Commons.Style.space(12) : width
+              candidates: panel.providerId === "opencode" ? [Qt.resolvedUrl("assets/opencode-mark.svg")]
+                : panel.ownerWidget.markCandidates ?? []
+              sourceSize: panel.providerId === "opencode" ? Qt.size(20, 12) : Qt.size(56, 56)
+              tint: panel.controlAccent
             }
-
-            IconAction {
-              icon: "close"
-              tooltip: "Close"
-              action: function() { panel.ownerWidget.close() }
+            Presentation.PanelGlyph {
+              anchors.fill: parent
+              visible: !mark.resolvedSource.toString()
+              text: panel.providerId === "claude" ? "\udb85\ude7a" : "smart_toy"
+              font.family: panel.providerId === "claude" ? panel.family : "Material Symbols Rounded"
+              font.pixelSize: Commons.Style.font.heading; color: panel.controlAccent
             }
           }
         }
@@ -229,8 +226,7 @@ ShibumiPanel {
         Row {
           id: providerRow
           visible: providerTabs.count > 1
-          x: panel.controlBorderWidth
-          width: Math.max(0, parent.width - 2 * x)
+          width: parent.width
           height: Commons.Style.space(28)
           spacing: Commons.Style.space(6)
 
@@ -244,8 +240,7 @@ ShibumiPanel {
               readonly property bool selected:
                 panel.aiService.selectedTool === modelData.providerId
               readonly property bool hovered: tabMouse.containsMouse
-              width: Math.max(0, Math.floor((providerRow.width - Math.max(0,
-                (providerTabs.count - 1) * providerRow.spacing)) / Math.max(1, providerTabs.count)))
+              width: Math.max(0, (providerRow.width - (providerTabs.count - 1) * providerRow.spacing) / Math.max(1, providerTabs.count))
               height: parent.height
               radius: panel.renderedSurfaceRadius
               color: selected ? panel.controlActiveFillColor
@@ -291,7 +286,7 @@ ShibumiPanel {
         Text {
           visible: panel.providerEmptyStateText !== "" && !panel.balance
           width: parent.width
-          text: panel.providerEmptyStateText
+          text: panel.providerEmptyStateText; textFormat: Text.PlainText
           wrapMode: Text.WordWrap
           color: panel.controlMutedHigh
           font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
@@ -299,10 +294,34 @@ ShibumiPanel {
           renderType: Text.NativeRendering
         }
 
-        DetailRow {
-          visible: !!panel.provider; label: "Status"
-          value: panel.provider ? String(panel.provider.usageStatusText || panel.providerStatusLabel) : ""; wrapValue: true
+        DetailRow { visible: panel.limitWindows.length > 0; label: "LIMITS"; value: ""; textSize: Commons.Style.font.caption }
+        Repeater {
+          model: panel.limitWindows
+          delegate: Column {
+            id: windowRow
+            required property var modelData
+            width: contentColumn.width
+            spacing: Commons.Style.space(4)
+            UsageRow {
+              label: windowRow.modelData.title
+              value: windowRow.modelData.percent
+              dimmed: !panel.providerReady
+            }
+            DetailRow {
+              label: panel.resetText(windowRow.modelData.resetsAt) ? "Resets in" : ""
+              value: [panel.resetText(windowRow.modelData.resetsAt), panel.paceText(windowRow.modelData)].filter(Boolean).join(" · ")
+              visible: value !== ""; wrapValue: true
+            }
+          }
         }
+        DetailRow {
+          id: limitsUnavailable
+          visible: panel.provider && !panel.providerHasUsage && !panel.balance
+          label: "Limits"
+          value: "Unavailable"
+        }
+        Rectangle { visible: panel.primaryUsageVisible; width: parent.width; height: 1; color: panel.dividerColor }
+        DetailRow { visible: !!panel.provider; label: "TODAY"; value: ""; textSize: Commons.Style.font.caption }
         Grid {
           id: metrics
           visible: !!panel.provider; width: parent.width
@@ -373,32 +392,6 @@ ShibumiPanel {
           }
         }
         DetailRow { visible: panel.balanceDetail !== ""; label: ""; value: panel.balanceDetail; wrapValue: true }
-        DetailRow { visible: panel.limitWindows.length > 0; label: "LIMITS"; value: ""; textSize: Commons.Style.font.caption }
-        Repeater {
-          model: panel.limitWindows
-          delegate: Column {
-            id: windowRow
-            required property var modelData
-            width: contentColumn.width
-            spacing: Commons.Style.space(4)
-            UsageRow {
-              label: windowRow.modelData.title
-              value: windowRow.modelData.percent
-              dimmed: !panel.providerReady
-            }
-            DetailRow {
-              label: panel.resetText(windowRow.modelData.resetsAt) ? "Resets in" : ""
-              value: [panel.resetText(windowRow.modelData.resetsAt), panel.paceText(windowRow.modelData)].filter(Boolean).join(" · ")
-              wrapValue: true
-            }
-          }
-        }
-        DetailRow {
-          id: limitsUnavailable
-          visible: panel.provider && !panel.providerHasUsage && !panel.balance
-          label: "Limits"
-          value: "Unavailable"
-        }
         Column {
           id: otherAccounts
           width: parent.width; spacing: Commons.Style.space(7)
@@ -406,7 +399,8 @@ ShibumiPanel {
           DetailRow { label: "OTHER ACCOUNTS"; value: ""; textSize: Commons.Style.font.caption }
           Repeater {
             id: accountRepeater
-            model: panel.provider ? panel.provider.otherAccounts || [] : []
+            // Preserve the read-only view on hosts without account commands.
+            model: panel.canManage ? [] : (panel.provider?.accounts ?? []).slice(0, 16).filter(a => !a.active)
             Column {
               id: accountRow
               required property var modelData
@@ -494,9 +488,8 @@ ShibumiPanel {
             text: panel.provider && String(panel.provider.providerId || "")
               === "opencode" ? "today" : panel.provider && panel.provider.backend === "omarchy.agents" ? "all time" : "recent"
             color: panel.controlMuted
-            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-            font.pixelSize: Commons.Style.font.caption
-            renderType: Text.NativeRendering
+            font.family: panel.family; font.pixelSize: Commons.Style.font.caption
+            anchors.rightMargin: -head.bearing
           }
         }
 
@@ -509,40 +502,51 @@ ShibumiPanel {
             entry: modelData
           }
         }
+        Rectangle { visible: panel.canManage && !modelRepeater.count; width: parent.width; height: 1; color: panel.dividerColor }
+        Item {
+          id: footer
+          visible: panel.canManage
+          width: parent.width; height: Commons.Style.space(24)
+          activeFocusOnTab: true
+          Accessible.role: Accessible.Button; Accessible.name: "Accounts"
+          Accessible.onPressAction: panel.managing = true
+          Keys.onSpacePressed: panel.managing = true
+          Keys.onReturnPressed: panel.managing = true
+          Keys.onEnterPressed: panel.managing = true
+          Presentation.PanelGlyph {
+            width: head.slot; height: parent.height; text: "person"
+            font.pixelSize: Commons.Style.font.iconLarge
+            color: panel.controlForeground
+          }
+          Text {
+            id: accountsLabel
+            x: head.textX; leftPadding: head.bearing; height: parent.height; verticalAlignment: Text.AlignVCenter
+            text: "Accounts"; font.family: panel.family; font.pixelSize: Commons.Style.font.bodySmall
+            color: footerMouse.containsMouse || footer.activeFocus ? panel.controlAccent : panel.controlForeground
+          }
+          Text {
+            anchors.left: accountsLabel.right; anchors.leftMargin: head.gutter; anchors.right: arrow.left
+            height: parent.height; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignRight
+            text: {
+              const rows = panel.provider?.accounts ?? [], active = rows.find(a => a.active)
+              return !active ? "Add account" : active.label + (rows.length > 1 ? " · " + (rows.length - 1) + " more" : "")
+            }
+            textFormat: Text.PlainText; elide: Text.ElideRight
+            font.family: panel.family; font.pixelSize: Commons.Style.font.caption; color: panel.controlMutedHigh
+          }
+          Presentation.PanelGlyph {
+            id: arrow
+            anchors.right: parent.right; width: head.slot; height: parent.height
+            text: "chevron_right"; inkAlignment: Text.AlignRight; color: panel.controlMutedHigh
+            font.pixelSize: Commons.Style.font.display
+          }
+          MouseArea {
+            id: footerMouse
+            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+            onClicked: panel.managing = true
+          }
+        }
       }
-    }
-  }
-
-  component IconAction: Ui.CursorSurface {
-    id: iconAction
-    required property string icon
-    required property string tooltip
-    required property var action
-    implicitWidth: Commons.Style.space(28)
-    implicitHeight: Commons.Style.space(28)
-    radius: panel.renderedSurfaceRadius
-    foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-    accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
-
-    Ui.OpticalGlyph {
-      anchors.fill: parent
-      text: iconAction.icon; color: iconAction.foreground
-      fontFamily: "Material Symbols Rounded"; fontSize: Math.round(Commons.Style.font.body)
-    }
-
-    MouseArea {
-      id: actionMouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onContainsMouseChanged: iconAction.hasCursor = containsMouse
-      onClicked: iconAction.action()
-    }
-
-    Presentation.ShibumiPillToolTip {
-      panel: panel
-      visible: iconAction.tooltip !== "" && actionMouse.containsMouse
-      text: iconAction.tooltip
     }
   }
 
@@ -601,6 +605,7 @@ ShibumiPanel {
   }
 
   component DetailRow: Row {
+    id: detail
     required property string label
     required property string value
     property bool wrapValue: false
@@ -609,25 +614,29 @@ ShibumiPanel {
     height: wrapValue ? Math.max(Commons.Style.space(16), detailValue.implicitHeight)
       : Commons.Style.space(16)
 
-    Text {
+    Presentation.PanelGlyph {
       width: parent.width * 0.45
       text: parent.label
       color: panel.controlMutedHigh
-      font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-      font.pixelSize: parent.textSize
-      renderType: Text.NativeRendering
+      font.family: panel.family; font.pixelSize: parent.textSize
     }
-    Text {
+    Presentation.PanelGlyph {
       id: detailValue
+      // Wrapped or elided values need normal layout, not a whole-ink shift.
+      barText: natural.advanceWidth <= width
+      TextMetrics {
+        id: natural
+        text: detail.value; font.family: panel.family; font.pixelSize: detail.textSize
+      }
+      inkAlignment: barText ? Text.AlignRight : 0
       width: parent.width * 0.55
       wrapMode: parent.wrapValue ? Text.WordWrap : Text.NoWrap
-      horizontalAlignment: Text.AlignRight
+      horizontalAlignment: barText ? Text.AlignLeft : Text.AlignRight
       elide: Text.ElideLeft
-      text: parent.value
+      text: parent.value; textFormat: Text.PlainText
       color: panel.controlForeground
       font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
       font.pixelSize: parent.textSize
-      renderType: Text.NativeRendering
     }
   }
 
@@ -639,11 +648,10 @@ ShibumiPanel {
     readonly property real percent: Math.max(0, Math.min(100,
       Number(entry && entry.pct) || 0))
 
-    Text {
+    Presentation.PanelGlyph {
       id: modelName
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
-      anchors.leftMargin: modelRow.daily ? 0 : Commons.Style.space(8)
       width: modelRow.daily ? Commons.Style.space(52) : parent.width * 0.68
       text: String(modelRow.entry && modelRow.entry.name || "")
       textFormat: Text.PlainText
@@ -652,20 +660,18 @@ ShibumiPanel {
       font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
       font.pixelSize: Commons.Style.font.bodySmall
       font.weight: Font.Medium
-      renderType: Text.NativeRendering
     }
 
-    Text {
+    Presentation.PanelGlyph {
       id: modelValue
+      inkAlignment: Text.AlignRight
       anchors.right: parent.right
-      anchors.rightMargin: modelRow.daily ? 0 : Commons.Style.space(8)
       anchors.verticalCenter: parent.verticalCenter
       text: String(modelRow.entry && modelRow.entry.totalLabel || "")
       color: panel.controlAccent
       font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
       font.pixelSize: Commons.Style.font.bodySmall
       font.weight: Font.Medium
-      renderType: Text.NativeRendering
     }
 
     Rectangle {

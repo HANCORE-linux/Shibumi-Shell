@@ -462,7 +462,7 @@ ShellRoot {
             || !media.v1FullVisible || media.museVisible
             || media.museBandCount !== 24
             || fakeSpectrum.clientCount !== 0
-            || unavailableMedia.visible || fakeBar.clickTargets.length !== 1)
+            || unavailableMedia.visible || fakeBar.clickTargets.length !== 4)
           return root.fail("initial media service/presentation contract")
         root.activeWidth = media.implicitWidth
         media.interactionTarget.triggerPress(Qt.LeftButton)
@@ -480,11 +480,11 @@ ShellRoot {
         if (mediaState.lastAction !== "playPause" || !playerA.isPlaying)
           return root.fail("FULL muse play/pause forwarding")
         media.runMuseWheel(120)
-        if (mediaState.lastAction !== "next")
-          return root.fail("FULL muse wheel-next forwarding")
-        media.runMuseWheel(-120)
         if (mediaState.lastAction !== "previous")
           return root.fail("FULL muse wheel-previous forwarding")
+        media.runMuseWheel(-120)
+        if (mediaState.lastAction !== "next")
+          return root.fail("FULL muse wheel-next forwarding")
         root.mediaShellStyle = "full"
       } else if (root.phase === 2) {
         if (!media.fullMode || !media.museMode || !media.museVisible
@@ -550,6 +550,17 @@ ShellRoot {
         direct.invalid = !panel.directAction("seek", playerA, NaN, 1) && !panel.directAction("seek", playerB, 30, 2)
         panel.selectSource(1)
         direct.unsupported = !panel.shuffleControl.enabled && !panel.repeatControl.enabled && !panel.seekControl.enabled && !panel.directAction("shuffle", playerB) && !panel.directAction("repeat", playerB) && !panel.directAction("seek", playerB, 30, 2)
+        panel.moveCursor(-1, 0) // Neither previous nor shuffle is available on B.
+        if (panel.cursorIndex !== 1) return root.fail("cursor landed on disabled previous")
+        panel.moveCursor(1, 0)
+        playerB.canGoNext = false
+        if (panel.cursorIndex !== 1) return root.fail("cursor stayed on revoked next")
+        playerB.canGoNext = true
+        root.mediaSettings = ({ spectrum: true, mediaStyle: "default" })
+        const pausedLevels = panel.levels
+        fakeSpectrum.levels = Array(24).fill(0.9)
+        if (panel.levels !== pausedLevels) return root.fail("paused panel published late spectrum")
+        root.mediaSettings = ({ spectrum: false, mediaStyle: "default" })
         playerB.shuffleSupported = true; playerB.loopSupported = true; playerB.canSeek = true
         panel.shuffleControl.clicked(); direct.selected = !panel.directAction("shuffle", playerA) && playerB.shuffle && playerA.shuffle && panel.directAction("repeat", playerB) && playerB.loopState === 1 && panel.directAction("seek", playerB, 50, 2) && playerB.position === 50
         playerB.uniqueId = 3; direct.stale = !panel.directAction("seek", playerB, 10, 2) && playerB.position === 50

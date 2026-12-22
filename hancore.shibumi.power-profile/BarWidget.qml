@@ -98,7 +98,8 @@ Ui.Panel {
     anchors.centerIn: parent
     implicitWidth: !root.bar || !root.tokens ? 0
       : root.bar.vertical ? root.bar.barSize
-      : content.implicitWidth + 2 * root.tokens.pillPaddingX
+      : (root.tokens.inkSpacing && content.item && content.item.inkWidth !== undefined
+          ? content.item.inkWidth : content.implicitWidth) + 2 * root.tokens.pillPaddingX
     implicitHeight: !root.bar || !root.tokens ? 0
       : root.bar.vertical ? content.implicitHeight + Commons.Style.space(10)
       : root.tokens.slotHeight
@@ -126,7 +127,8 @@ Ui.Panel {
         : root.displayMode === "text" ? textContent : fullContent
     }
 
-    MouseArea {
+    Presentation.BarMouseArea {
+      bar: root.bar
       id: interaction
       anchors.fill: parent
       acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -134,7 +136,7 @@ Ui.Panel {
       cursorShape: Qt.PointingHandCursor
       onEntered: if (root.bar) root.bar.showTooltip(surface, root.profileLabel)
       onExited: if (root.bar) root.bar.hideTooltip(surface)
-      onClicked: function(event) {
+      onActivated: function(event) {
         if (root.bar) root.bar.hideTooltip(surface)
         root.activate(event.button)
       }

@@ -117,12 +117,12 @@ function limitSnapshot(limits, index) {
   }
 }
 
-function otherAccountsSnapshot(accounts) {
+function accountsSnapshot(accounts) {
   var result = []
   if (!Array.isArray(accounts)) return result
-  for (var i = 0; i < Math.min(accounts.length, 16); i++) {
+  for (var i = 0; i < accounts.length; i++) {
     var account = accounts[i]
-    if (!isPlainObject(account) || account.active !== false
+    if (!isPlainObject(account) || typeof account.active !== "boolean"
         || typeof account.label !== "string" || !Array.isArray(account.limits)
         || account.limits.length > 16) continue
     var limits = []
@@ -132,7 +132,10 @@ function otherAccountsSnapshot(accounts) {
       if (limits.length < 6) limits.push(limit)
     }
     if (j !== account.limits.length) continue
-    result.push({label: boundedString(account.label, ""),
+    // Never truncate an action target or accept a routing keyword as an id.
+    var id = typeof account.id === "string" && /^[a-z0-9][a-z0-9-]{0,511}$/.test(account.id)
+      && !/^(next|add|primary|claude|codex|grok)$/.test(account.id) ? account.id : ""
+    result.push({id: id, active: account.active, label: boundedString(account.label, ""),
       plan: typeof account.plan === "string" ? boundedString(account.plan, "") : "",
       stale: account.stale === true, limits: limits})
   }
@@ -167,6 +170,12 @@ function parseRecord(raw, expectedId, nowMs, nonTabRecord) {
   }
   if (!record.ready) limits = []
 
+  var accounts = accountsSnapshot(record.accounts)
+  // 4.6.1 omits accounts for a single login. Top-level limits/plan
+  // describe the primary, not an addressable switch/remove target.
+  if (record.accounts === undefined && (limits.length || (record.ready && record.tierLabel)))
+    accounts.push({id: "", active: true, label: "Main", plan: boundedString(record.tierLabel, ""),
+      stale: !record.ready, limits: limits})
   var primary = limits.length > 0 ? limits[0] : null
   var secondary = limits.length > 1 ? limits[1] : null
   return {
@@ -174,7 +183,7 @@ function parseRecord(raw, expectedId, nowMs, nonTabRecord) {
     providerName: boundedString(record.name, record.id),
     ready: record.ready === true,
     limits: limits,
-    otherAccounts: otherAccountsSnapshot(record.accounts),
+    accounts: accounts,
     recentDays: (Array.isArray(record.recentDays) ? record.recentDays : [])
       .filter(day => isPlainObject(day) && typeof day.date === "string" && validTimestamp(day.date + "T00:00:00Z")
         && isNonNegativeRecordNumber(day.messageCount))

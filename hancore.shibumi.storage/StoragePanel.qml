@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Commons as Commons
 import qs.Ui as Ui
+import "../hancore.shibumi.state/lib/presentation" as Presentation
 
 ShibumiPanel {
   id: panel
@@ -15,11 +16,14 @@ ShibumiPanel {
     ? ownerWidget.stateService.paletteColor("color04") : panel.controlAccent
   readonly property int driveGroupSpacing: Commons.Style.space(6)
   property string activeView: "drives"
-  property string detailSource: String(ownerWidget.selectedSource || "root")
+  property string detailSource: "root"
   readonly property var detailDrive: driveForSource(detailSource)
   readonly property var selectedDrive: driveForSource(ownerWidget.selectedSource)
-  readonly property string barTabLabel: "BAR · " + (selectedDrive
-    ? String(selectedDrive.name || "DRIVE").toUpperCase() : "ROOT")
+  readonly property bool inDetails: activeView === "info"
+  readonly property bool rootReady: !!storage?.available && storage.totalBytes > 0
+    && Number.isFinite(storage.usedBytes) && Number.isFinite(storage.freeBytes)
+  readonly property int driveCount: storage?.drives.length ?? 0
+  readonly property string family: bar ? bar.fontFamily : Commons.Style.font.family
 
   owner: ownerWidget
   open: ownerWidget.opened
@@ -45,16 +49,23 @@ ShibumiPanel {
     return (value / 1073741824).toFixed(1) + " GiB"
   }
 
-  function freeSummary(usedPercent, freeBytes, totalBytes) {
-    const usage = Math.max(0, Math.min(100,
-      Math.round(Number(usedPercent) || 0)))
-    const free = Math.max(0, Number(freeBytes) || 0)
-    const total = Math.max(0, Number(totalBytes) || 0)
-    const divisor = total >= 1099511627776 ? 1099511627776 : 1073741824
-    const unit = divisor === 1099511627776 ? "TiB" : "GiB"
-    return (100 - usage) + "% FREE · "
-      + (free / divisor).toFixed(1) + "/"
-      + (total / divisor).toFixed(1) + " " + unit
+  function usage(drive) {
+    return drive ? drive.percent : rootReady ? storage.percent : -1
+  }
+
+  function usedSummary(drive) {
+    if (usage(drive) < 0) return drive && !drive.mountedVolumes
+      ? dataSize(drive.sizeBytes) + " · not mounted" : "—"
+    const source = drive || storage
+    const tib = source.totalBytes >= 1099511627776
+    const unit = tib ? 1099511627776 : 1073741824
+    const digits = tib || source.totalBytes < 10 * unit ? 1 : 0
+    return (source.usedBytes / unit).toFixed(digits) + " of "
+      + (source.totalBytes / unit).toFixed(digits) + (tib ? " TiB" : " GiB")
+  }
+
+  function driveName(drive) {
+    return drive ? String(drive.model || drive.name) : "Root filesystem"
   }
 
   function driveIcon(driveType) {
@@ -74,29 +85,55 @@ ShibumiPanel {
     return null
   }
 
-  function selectSource(source) {
-    const target = String(source || "")
-    detailSource = target
-    return ownerWidget.setStorageSource(target)
+  // Track the path, not an inventory index that can change on hotplug.
+  property string cursorSource: ""
+  readonly property var cursorDrive: driveForSource(cursorSource || ownerWidget.selectedSource)
+  readonly property int cursorIndex: cursorDrive ? storage.drives.indexOf(cursorDrive) + 1 : 0
+
+  function cursorRow() {
+    return cursorIndex ? driveRows.itemAt(cursorIndex - 1) : rootRow
   }
 
+  function revealCursor() {
+    if (!open || inDetails || !cursorSource) return
+    const row = cursorRow()
+    if (!row) return
+    const y = row.mapToItem(content, 0, 0).y
+    viewport.contentY = Math.max(0, Math.min(y, Math.max(viewport.contentY, y + row.height - viewport.height)))
+  }
+
+  function moveCursor(dy) {
+    if (!dy || inDetails) return
+    const count = driveCount + 1
+    const next = (cursorIndex + dy + count) % count
+    cursorSource = next ? storage.drives[next - 1].path : "root"
+    revealCursor()
+  }
+
+  onOpenChanged: cursorSource = ""
+  onCursorIndexChanged: if (cursorSource) Qt.callLater(revealCursor)
+
   function showInfo(source) {
-    const target = String(source || ownerWidget.selectedSource || "root")
-    detailSource = target === "root" || driveForSource(target) ? target : "root"
+    detailSource = driveForSource(source) ? source : "root"
     activeView = "info"
+  }
+
+  onDetailDriveChanged: if (inDetails && detailSource !== "root" && !detailDrive) activeView = "drives"
+  onInDetailsChanged: {
+    viewport.contentY = 0
+    if (!inDetails && cursorSource) Qt.callLater(revealCursor)
   }
 
   function detailRows() {
     const drive = detailDrive
     if (!drive) return [
-      { label: "DEVICE", value: storage && storage.rootDevice !== ""
-          ? storage.rootDevice : "/" },
+      { label: "DEVICE", value: rootReady ? storage.rootDevice || "/" : "—" },
       { label: "TYPE", value: "ROOT FILESYSTEM" },
       { label: "MOUNT", value: "/" },
-      { label: "CAPACITY", value: dataSize(storage ? storage.totalBytes : 0) },
-      { label: "USED", value: dataSize(storage ? storage.usedBytes : 0) },
-      { label: "FREE", value: dataSize(storage ? storage.freeBytes : 0) },
-      { label: "USAGE", value: (storage ? storage.percent : 0) + "%" }
+      { label: "CAPACITY", value: rootReady ? dataSize(storage.totalBytes) : "—" },
+      { label: "USED", value: rootReady ? dataSize(storage.usedBytes) : "—" },
+      { label: "FREE", value: rootReady ? dataSize(storage.freeBytes) : "—" },
+      { label: "USAGE", value: rootReady ? storage.percent + "%" : "—" }
     ]
     return [
       { label: "DEVICE", value: String(drive.path || "—") },
@@ -112,470 +149,106 @@ ShibumiPanel {
   Ui.PanelKeyCatcher {
     id: keyCatcher
     anchors.fill: parent
-    onCloseRequested: panel.ownerWidget.close()
+    onCloseRequested: {
+      if (panel.inDetails) panel.activeView = "drives"
+      else panel.ownerWidget.close()
+    }
+    onMoveRequested: (dx, dy) => panel.moveCursor(dy)
+    onActivateRequested: if (!panel.inDetails) panel.cursorRow()?.choose()
+    onTextKey: text => {
+      if (!panel.inDetails && text.toLowerCase() === "i") panel.showInfo(panel.cursorDrive?.path || "root")
+    }
     onTabRequested: function(direction) {
       panel.ownerWidget.switchPanel(direction)
     }
 
-    Column {
-      id: content
-      width: parent.width
-      spacing: Commons.Style.space(10)
-
-      Row {
-        id: viewTabs
-        width: parent.width
-        spacing: Commons.Style.space(6)
-
-        ChoiceButton {
-          width: (viewTabs.width - viewTabs.spacing) / 2
-          label: panel.barTabLabel
-          selected: panel.activeView === "drives"
-          onClicked: panel.activeView = "drives"
-        }
-
-        ChoiceButton {
-          width: (viewTabs.width - viewTabs.spacing) / 2
-          label: "LSBLK INFO"
-          selected: panel.activeView === "info"
-          onClicked: panel.showInfo(panel.detailSource)
-        }
-      }
+    Flickable {
+      id: viewport
+      anchors.fill: parent
+      contentWidth: width; contentHeight: content.implicitHeight
+      clip: interactive; interactive: contentHeight > height
+      boundsBehavior: Flickable.StopAtBounds
 
       Column {
-        id: drivesView
-        visible: panel.activeView === "drives"
-        width: parent.width
-        height: visible ? implicitHeight : 0
-        spacing: panel.driveGroupSpacing
+        id: content
+        width: viewport.width
+        spacing: Commons.Style.space(10)
 
-      Rectangle {
-        width: parent.width
-        height: 1
-        color: panel.controlBorderColor
-      }
-
-      Rectangle {
-        id: rootChoice
-        readonly property bool selected:
-          panel.ownerWidget.selectedSource === "root"
-        readonly property bool hovered: rootChoicePointer.containsMouse
-        width: parent.width
-        implicitHeight: Math.max(rootChoiceIcon.implicitHeight,
-          rootChoiceName.implicitHeight, rootChoiceMetrics.implicitHeight)
-          + Commons.Style.space(8)
-        activeFocusOnTab: true
-        Accessible.role: Accessible.Button
-        Accessible.name: "Show root filesystem in the storage bar"
-        radius: panel.controlRadius
-        color: selected ? panel.controlActiveFillColor
-          : hovered ? panel.controlHoverFillColor : panel.controlFillColor
-        border.width: panel.controlBorderWidth
-        border.color: selected || activeFocus ? panel.controlAccent
-          : hovered ? panel.controlHoverBorderColor : panel.controlBorderColor
-
-        Behavior on color { ColorAnimation { duration: 120 } }
-
-        MouseArea {
-          id: rootChoicePointer
-          anchors.fill: parent
-          hoverEnabled: true
-          enabled: panel.storage && panel.storage.available
-          cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-          onClicked: panel.selectSource("root")
-        }
-
-        Row {
-          id: rootChoiceContent
-          anchors.fill: parent
-          anchors.margins: Commons.Style.space(4)
-          spacing: Commons.Style.space(8)
-
-          Text {
-            id: rootChoiceIcon
-            anchors.verticalCenter: parent.verticalCenter
-            width: Commons.Style.space(20)
-            text: "󰋊"
-            color: panel.bar.urgent
-            horizontalAlignment: Text.AlignHCenter
-            font.family: panel.bar.fontFamily
-            font.pixelSize: Commons.Style.font.iconLarge
-          }
-
-          Text {
-            id: rootChoiceName
-            anchors.verticalCenter: parent.verticalCenter
-            width: rootChoiceContent.width - rootChoiceIcon.width
-              - rootChoiceMetrics.width - rootChoiceInfo.width
-              - 3 * rootChoiceContent.spacing
-            text: "Root filesystem"
-            color: rootChoice.selected
-              ? panel.controlAccent : panel.bar.foreground
-            elide: Text.ElideRight
-            font.family: panel.bar.fontFamily
-            font.pixelSize: Commons.Style.font.body
-          }
-
-          Column {
-            id: rootChoiceMetrics
-            anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(rootChoiceCapacity.implicitWidth,
-              rootChoicePercent.implicitWidth)
-            spacing: Commons.Style.space(1)
-
-            Text {
-              id: rootChoiceCapacity
-              width: parent.width
-              text: panel.dataSize(panel.storage ? panel.storage.totalBytes : 0)
-              color: rootChoice.selected
-                ? panel.controlAccent : panel.bar.foreground
-              horizontalAlignment: Text.AlignRight
-              font.family: panel.bar.fontFamily
-              font.pixelSize: Commons.Style.font.body
-              font.weight: Font.Medium
-            }
-
-            Text {
-              id: rootChoicePercent
-              width: parent.width
-              text: panel.freeSummary(
-                panel.storage ? panel.storage.percent : 0,
-                panel.storage ? panel.storage.freeBytes : 0,
-                panel.storage ? panel.storage.totalBytes : 0)
-              color: panel.controlMutedHigh
-              horizontalAlignment: Text.AlignRight
-              font.family: panel.bar.fontFamily
-              font.pixelSize: Commons.Style.font.caption
-            }
-          }
-
-          InfoAction {
-            id: rootChoiceInfo
-            anchors.verticalCenter: parent.verticalCenter
-            onClicked: panel.showInfo("root")
+        Presentation.PanelHead {
+          id: head
+          panel: panel; iconFamily: panel.family
+          x: panel.inDetails ? 0 : gutter
+          width: parent.width - x
+          icon: panel.driveIcon(panel.inDetails ? panel.detailDrive?.driveType : "root")
+          title: panel.inDetails ? panel.driveName(panel.detailDrive) : "Storage"
+          status: panel.inDetails ? panel.detailDrive?.path || (panel.rootReady ? panel.storage.rootDevice || "/" : "—")
+            : panel.driveName(panel.selectedDrive) + " · " + panel.driveCount + (panel.driveCount === 1 ? " drive" : " drives")
+          readonly property int percent: panel.usage(panel.selectedDrive)
+          value: panel.inDetails ? "" : percent >= 0 ? percent + "%" : "—"
+          Presentation.PanelAction {
+            panel: panel; label: "Back"; visible: panel.inDetails
+            onClicked: panel.activeView = "drives"
           }
         }
+        Rectangle { width: parent.width; height: 1; color: panel.controlBorderColor }
 
-        Keys.onReturnPressed: if (rootChoicePointer.enabled)
-          panel.selectSource("root")
-        Keys.onEnterPressed: if (rootChoicePointer.enabled)
-          panel.selectSource("root")
-        Keys.onSpacePressed: if (rootChoicePointer.enabled)
-          panel.selectSource("root")
-      }
-
-      Text {
-        width: parent.width
-        visible: panel.storage && panel.storage.inventoryLoading
-        text: "Scanning drives …"
-        color: panel.controlMutedHigh
-        font.family: panel.bar.fontFamily
-        font.pixelSize: Commons.Style.font.body
-      }
-
-      Text {
-        width: parent.width
-        visible: panel.storage && !panel.storage.inventoryLoading
-          && panel.storage.inventoryError !== ""
-          && panel.storage.drives.length === 0
-        text: panel.storage ? panel.storage.inventoryError : ""
-        color: panel.bar.urgent
-        wrapMode: Text.Wrap
-        font.family: panel.bar.fontFamily
-        font.pixelSize: Commons.Style.font.body
-      }
-
-      Text {
-        width: parent.width
-        visible: panel.storage && panel.storage.inventoryAvailable
-          && panel.storage.drives.length === 0
-        text: "No physical drives found"
-        color: panel.controlMutedHigh
-        font.family: panel.bar.fontFamily
-        font.pixelSize: Commons.Style.font.body
-      }
-
-      Repeater {
-        model: panel.storage ? panel.storage.drives : []
-
-        delegate: Column {
-          id: driveRow
-          required property int index
-          required property var modelData
-          readonly property bool selected:
-            panel.ownerWidget.selectedSource === String(modelData.path || "")
-          readonly property bool selectable: modelData.percent >= 0
-          readonly property bool hovered: drivePointer.containsMouse
-          width: parent.width
+        Column {
+          visible: !panel.inDetails
+          width: parent.width; height: visible ? implicitHeight : 0
           spacing: panel.driveGroupSpacing
-
-          Rectangle {
-            id: driveHeader
-            width: parent.width
-            implicitHeight: Math.max(driveIcon.implicitHeight,
-              driveName.implicitHeight, driveMetrics.implicitHeight)
-              + Commons.Style.space(8)
-            activeFocusOnTab: true
-            Accessible.role: Accessible.Button
-            Accessible.name: "Show "
-              + String(driveRow.modelData.model || driveRow.modelData.name)
-              + " in the storage bar"
-            radius: panel.controlRadius
-            color: driveRow.selected ? panel.controlActiveFillColor
-              : driveRow.hovered
-                ? panel.controlHoverFillColor : panel.controlFillColor
-            border.width: panel.controlBorderWidth
-            border.color: driveRow.selected || activeFocus
-              ? panel.controlAccent : driveRow.hovered
-                ? panel.controlHoverBorderColor : panel.controlBorderColor
-
-            Behavior on color { ColorAnimation { duration: 120 } }
-
-            MouseArea {
-              id: drivePointer
-              anchors.fill: parent
-              hoverEnabled: true
-              enabled: driveRow.selectable
-              cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-              onClicked: panel.selectSource(
-                String(driveRow.modelData.path || ""))
-            }
-
-            Row {
-              id: driveHeaderContent
-              anchors.fill: parent
-              anchors.margins: Commons.Style.space(4)
-              spacing: Commons.Style.space(8)
-
-              Text {
-                id: driveIcon
-                anchors.verticalCenter: parent.verticalCenter
-                width: Commons.Style.space(20)
-                text: panel.driveIcon(driveRow.modelData.driveType)
-                color: panel.bar.urgent
-                horizontalAlignment: Text.AlignHCenter
-                font.family: panel.bar.fontFamily
-                font.pixelSize: Commons.Style.font.iconLarge
-              }
-
-              Text {
-                id: driveName
-                anchors.verticalCenter: parent.verticalCenter
-                width: driveHeaderContent.width - driveIcon.width
-                  - driveMetrics.width - driveInfo.width
-                  - 3 * driveHeaderContent.spacing
-                text: driveRow.modelData.model || driveRow.modelData.name
-                color: driveRow.modelData.mountedVolumes === 0
-                  ? panel.unmountedAccent : driveRow.selected
-                    ? panel.controlAccent : panel.bar.foreground
-                elide: Text.ElideRight
-                font.family: panel.bar.fontFamily
-                font.pixelSize: Commons.Style.font.body
-                Behavior on color { ColorAnimation { duration: 120 } }
-              }
-
-              Column {
-                id: driveMetrics
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(driveCapacity.implicitWidth,
-                  drivePercent.implicitWidth)
-                spacing: Commons.Style.space(1)
-
-                Text {
-                  id: driveCapacity
-                  width: parent.width
-                  text: panel.capacity(driveRow.modelData.sizeBytes)
-                  color: driveRow.modelData.mountedVolumes === 0
-                    ? panel.unmountedAccent : driveRow.selected
-                      ? panel.controlAccent : panel.bar.foreground
-                  horizontalAlignment: Text.AlignRight
-                  font.family: panel.bar.fontFamily
-                  font.pixelSize: Commons.Style.font.body
-                  font.weight: Font.Medium
-                  Behavior on color { ColorAnimation { duration: 120 } }
-                }
-
-                Text {
-                  id: drivePercent
-                  width: parent.width
-                  text: driveRow.modelData.percent >= 0
-                    ? panel.freeSummary(driveRow.modelData.percent,
-                      driveRow.modelData.freeBytes,
-                      driveRow.modelData.totalBytes)
-                    : "NOT MOUNTED"
-                  color: driveRow.modelData.percent >= 0
-                    ? panel.controlMutedHigh : panel.unmountedAccent
-                  horizontalAlignment: Text.AlignRight
-                  font.family: panel.bar.fontFamily
-                  font.pixelSize: Commons.Style.font.caption
-                }
-              }
-
-              InfoAction {
-                id: driveInfo
-                anchors.verticalCenter: parent.verticalCenter
-                onClicked: panel.showInfo(
-                  String(driveRow.modelData.path || ""))
-              }
-            }
-
-            Keys.onReturnPressed: if (driveRow.selectable)
-              panel.selectSource(String(driveRow.modelData.path || ""))
-            Keys.onEnterPressed: if (driveRow.selectable)
-              panel.selectSource(String(driveRow.modelData.path || ""))
-            Keys.onSpacePressed: if (driveRow.selectable)
-              panel.selectSource(String(driveRow.modelData.path || ""))
-          }
-
-          Rectangle {
-            visible: driveRow.index < (panel.storage
-              ? panel.storage.drives.length - 1 : 0)
-            width: parent.width
-            height: 1
-            color: panel.controlBorderColor
-          }
-        }
-      }
-      }
-
-      Column {
-        id: infoView
-        visible: panel.activeView === "info"
-        width: parent.width
-        height: visible ? implicitHeight : 0
-        spacing: Commons.Style.space(8)
-
-        Row {
-          width: parent.width
-          spacing: Commons.Style.space(10)
-
+          DriveRow { id: rootRow; drive: null }
           Text {
-            anchors.verticalCenter: parent.verticalCenter
-            width: Commons.Style.space(24)
-            text: panel.detailDrive
-              ? panel.driveIcon(panel.detailDrive.driveType) : "󰋊"
-            color: panel.bar.urgent
-            horizontalAlignment: Text.AlignHCenter
-            font.family: panel.bar.fontFamily
-            font.pixelSize: Commons.Style.font.iconLarge
+            width: parent.width; visible: text !== ""
+            text: panel.storage?.inventoryLoading ? "Scanning drives …"
+              : panel.driveCount ? "" : panel.storage?.inventoryError
+                || (panel.storage?.inventoryAvailable ? "No physical drives found" : "")
+            textFormat: Text.PlainText; wrapMode: Text.Wrap
+            color: panel.storage?.inventoryError ? panel.bar.urgent : panel.controlMutedHigh
+            font.family: panel.family; font.pixelSize: Commons.Style.font.body
           }
-
-          Column {
-            width: parent.width - x
-            spacing: Commons.Style.space(1)
-
-            Text {
-              width: parent.width
-              text: panel.detailDrive
-                ? String(panel.detailDrive.model || panel.detailDrive.name)
-                : "Root filesystem"
-              color: panel.bar.foreground
-              elide: Text.ElideRight
-              font.family: panel.bar.fontFamily
-              font.pixelSize: Commons.Style.font.heading
-              font.weight: Font.Medium
-            }
-
-            Text {
-              width: parent.width
-              text: panel.detailDrive
-                ? String(panel.detailDrive.path || "")
-                : panel.storage ? String(panel.storage.rootDevice || "/") : "/"
-              color: panel.controlMutedHigh
-              elide: Text.ElideMiddle
-              font.family: panel.bar.fontFamily
-              font.pixelSize: Commons.Style.font.caption
+          Repeater {
+            id: driveRows
+            model: panel.driveCount
+            delegate: DriveRow {
+              required property int index
+              drive: panel.storage?.drives[index] ?? null
             }
           }
         }
 
-        Rectangle {
-          width: parent.width
-          height: 1
-          color: panel.controlBorderColor
-        }
-
-        Repeater {
-          model: panel.detailRows()
-
-          delegate: DetailRow {
-            required property var modelData
-            width: infoView.width
-            label: String(modelData.label || "")
-            value: String(modelData.value || "—")
+        Column {
+          id: infoView
+          visible: panel.inDetails
+          width: parent.width; height: visible ? implicitHeight : 0
+          spacing: Commons.Style.space(8)
+          Repeater {
+            model: panel.inDetails ? panel.detailRows() : []
+            delegate: DetailRow {
+              required property var modelData
+              label: modelData.label; value: modelData.value
+            }
           }
-        }
-
-        Row {
-          visible: panel.detailDrive
-            && Array.isArray(panel.detailDrive.volumes)
-            && panel.detailDrive.volumes.length > 0
-          width: parent.width
-
-          Text {
-            width: parent.width - volumeCount.width
-            text: "VOLUMES"
-            color: panel.controlAccent
-            font.family: panel.bar.fontFamily
-            font.pixelSize: Commons.Style.font.caption
-            font.weight: Font.DemiBold
-            font.letterSpacing: 0.5
+          DetailRow {
+            visible: (panel.detailDrive?.volumes.length ?? 0) > 0
+            label: "VOLUMES"; value: visible ? String(panel.detailDrive.volumes.length) : ""
           }
-
-          Text {
-            id: volumeCount
-            text: panel.detailDrive
-              && Array.isArray(panel.detailDrive.volumes)
-              ? String(panel.detailDrive.volumes.length) : "0"
-            color: panel.controlAccent
-            font.family: panel.bar.fontFamily
-            font.pixelSize: Commons.Style.font.caption
-            font.weight: Font.DemiBold
-          }
-        }
-
-        Repeater {
-          model: panel.detailDrive && Array.isArray(panel.detailDrive.volumes)
-            ? panel.detailDrive.volumes : []
-
-          delegate: Column {
-            id: volumeInfo
-            required property var modelData
-            width: infoView.width
-            spacing: Commons.Style.space(2)
-
-            Row {
-              width: parent.width
-
-              Text {
-                width: parent.width - volumeCapacity.width
-                text: String(volumeInfo.modelData.path || "")
-                color: panel.bar.foreground
-                elide: Text.ElideMiddle
-                font.family: panel.bar.fontFamily
-                font.pixelSize: Commons.Style.font.body
+          Repeater {
+            model: panel.inDetails ? panel.detailDrive?.volumes || [] : []
+            delegate: Column {
+              required property var modelData
+              width: infoView.width
+              DetailRow {
+                label: String(parent.modelData.path || "")
+                value: panel.capacity(parent.modelData.sizeBytes)
+                volume: true
               }
-
               Text {
-                id: volumeCapacity
-                text: panel.capacity(volumeInfo.modelData.sizeBytes)
-                color: panel.bar.foreground
-                font.family: panel.bar.fontFamily
-                font.pixelSize: Commons.Style.font.body
-                font.weight: Font.Medium
+                width: parent.width; height: Commons.Style.space(14)
+                text: String(parent.modelData.fileSystem || "No filesystem")
+                  + " · " + (parent.modelData.mounted ? String(parent.modelData.mountPoint || "Mounted") : "Not mounted")
+                textFormat: Text.PlainText; color: panel.controlMutedHigh; elide: Text.ElideMiddle
+                font.family: panel.family; font.pixelSize: Commons.Style.font.caption
               }
-            }
-
-            Text {
-              width: parent.width
-              text: String(volumeInfo.modelData.fileSystem || "No filesystem")
-                + " · " + (volumeInfo.modelData.mounted
-                  ? String(volumeInfo.modelData.mountPoint || "Mounted")
-                  : "Not mounted")
-              color: panel.controlMutedHigh
-              elide: Text.ElideMiddle
-              font.family: panel.bar.fontFamily
-              font.pixelSize: Commons.Style.font.caption
             }
           }
         }
@@ -583,53 +256,96 @@ ShibumiPanel {
     }
   }
 
-  component ChoiceButton: Rectangle {
-    id: choice
-    required property string label
-    property bool selected: false
-    signal clicked()
-
-    implicitHeight: Commons.Style.space(25)
-    activeFocusOnTab: true
-    Accessible.role: Accessible.Button
-    Accessible.name: label
+  component DriveRow: Rectangle {
+    id: row
+    required property var drive
+    readonly property string source: drive ? drive.path : "root"
+    readonly property int percent: panel.usage(drive)
+    readonly property bool selected: panel.ownerWidget.selectedSource === source && percent >= 0
+    readonly property bool hovered: drivePointer.containsMouse
+    readonly property bool current: !!panel.cursorSource && source === (panel.cursorDrive?.path || "root")
+    readonly property bool mounted: drive?.mountedVolumes !== 0
+    width: parent.width; implicitHeight: Commons.Style.space(mounted ? 56 : 43)
     radius: panel.controlRadius
     color: selected ? panel.controlActiveFillColor
-      : choicePointer.containsMouse
-        ? panel.controlHoverFillColor : panel.controlFillColor
+      : hovered ? panel.controlHoverFillColor : panel.controlFillColor
     border.width: panel.controlBorderWidth
     border.color: selected || activeFocus ? panel.controlAccent
-      : choicePointer.containsMouse ? panel.controlHoverBorderColor
-        : panel.controlBorderColor
-
-    Behavior on color { ColorAnimation { duration: 100 } }
-
-    Text {
-      anchors.fill: parent
-      anchors.leftMargin: Commons.Style.space(6)
-      anchors.rightMargin: Commons.Style.space(6)
-      text: choice.label
-      color: choice.selected ? panel.controlAccent : panel.bar.foreground
-      horizontalAlignment: Text.AlignHCenter
-      verticalAlignment: Text.AlignVCenter
-      elide: Text.ElideRight
-      font.family: panel.bar.fontFamily
-      font.pixelSize: Commons.Style.font.caption
-      font.weight: choice.selected ? Font.DemiBold : Font.Normal
-      font.letterSpacing: 0.35
+      : current ? panel.controlForeground
+      : hovered ? panel.controlHoverBorderColor : panel.controlBorderColor
+    Behavior on color { ColorAnimation { duration: 120 } }
+    activeFocusOnTab: percent >= 0
+    Accessible.role: Accessible.Button
+    Accessible.name: "Show " + panel.driveName(drive) + " in the storage bar"
+    Accessible.onPressAction: choose()
+    function choose() {
+      if (percent < 0) return
+      if (panel.cursorSource) panel.cursorSource = source
+      panel.ownerWidget.setStorageSource(source)
     }
+    Keys.onReturnPressed: choose()
+    Keys.onEnterPressed: choose()
+    Keys.onSpacePressed: choose()
 
     MouseArea {
-      id: choicePointer
+      id: drivePointer
       anchors.fill: parent
+      enabled: row.percent >= 0
       hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onClicked: choice.clicked()
+      cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+      onClicked: row.choose()
     }
-
-    Keys.onReturnPressed: choice.clicked()
-    Keys.onEnterPressed: choice.clicked()
-    Keys.onSpacePressed: choice.clicked()
+    Item {
+      x: head.gutter; y: Commons.Style.space(6)
+      width: parent.width - 2 * x; height: Commons.Style.space(31)
+      Presentation.PanelGlyph {
+        width: head.slot; height: parent.height
+        text: panel.driveIcon(row.drive?.driveType); color: panel.controlAccent
+        font.family: panel.family; font.pixelSize: Commons.Style.font.iconLarge
+      }
+      Column {
+        x: head.textX; width: metric.x - x - head.gutter
+        Text {
+          width: parent.width; height: Commons.Style.space(17)
+          text: panel.driveName(row.drive); textFormat: Text.PlainText
+          leftPadding: head.bearing
+          verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+          color: row.drive?.mountedVolumes === 0 ? panel.unmountedAccent : panel.controlForeground
+          font.family: panel.family; font.pixelSize: Commons.Style.font.body
+        }
+        Text {
+          width: parent.width; height: Commons.Style.space(14)
+          leftPadding: head.bearing
+          text: panel.usedSummary(row.drive) + (row.selected ? " · IN BAR" : "")
+          verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+          color: panel.controlMutedHigh
+          font.family: panel.family; font.pixelSize: Commons.Style.font.caption
+        }
+      }
+      Presentation.PanelGlyph {
+        id: metric
+        anchors.right: info.left; anchors.rightMargin: head.gutter
+        height: parent.height; inkAlignment: Text.AlignRight
+        text: row.percent >= 0 ? row.percent + "%" : "—"
+        color: panel.controlForeground; font.family: panel.family
+      }
+      InfoAction {
+        id: info
+        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+        onClicked: panel.showInfo(row.source)
+      }
+    }
+    Rectangle {
+      visible: row.mounted
+      x: head.gutter; width: parent.width - 2 * x
+      anchors.bottom: parent.bottom; anchors.bottomMargin: Commons.Style.space(7)
+      height: Commons.Style.space(5); radius: height / 2
+      color: panel.controlBorderColor
+      Rectangle {
+        width: parent.width * Math.max(0, row.percent) / 100
+        height: parent.height; radius: parent.radius; color: panel.controlAccent
+      }
+    }
   }
 
   component InfoAction: Ui.CursorSurface {
@@ -645,6 +361,7 @@ ShibumiPanel {
     accent: panel.controlAccent
     Accessible.role: Accessible.Button
     Accessible.name: "LSBLK INFO"
+    Accessible.onPressAction: clicked()
 
     Rectangle {
       anchors.fill: parent
@@ -710,32 +427,23 @@ ShibumiPanel {
     id: detailRow
     required property string label
     required property string value
-    implicitHeight: Commons.Style.space(21)
-
+    property bool volume: false
+    width: parent.width; implicitHeight: Commons.Style.space(volume ? 17 : 21)
     Text {
-      anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
-      width: parent.width * 0.34
-      text: detailRow.label
-      color: panel.controlMutedHigh
-      font.family: panel.bar.fontFamily
-      font.pixelSize: Commons.Style.font.caption
-      font.weight: Font.Medium
-      font.letterSpacing: 0.4
+      width: parent.width * (detailRow.volume ? 0.66 : 0.34)
+      text: detailRow.label; textFormat: Text.PlainText; elide: Text.ElideMiddle
+      color: detailRow.volume ? panel.controlForeground : panel.controlMutedHigh
+      font.family: panel.family; font.pixelSize: Commons.Style.font.caption
+      font.weight: Font.Medium; font.letterSpacing: 0.4
     }
-
-    Text {
-      anchors.left: parent.left
-      anchors.leftMargin: parent.width * 0.34
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      text: detailRow.value
-      color: panel.bar.foreground
-      horizontalAlignment: Text.AlignRight
+    Presentation.PanelGlyph {
+      anchors.right: parent.right; height: parent.height
+      width: parent.width * (detailRow.volume ? 0.34 : 0.66)
+      text: detailRow.value; textFormat: Text.PlainText
+      color: panel.bar.foreground; inkAlignment: truncated ? 0 : Text.AlignRight
       elide: Text.ElideMiddle
-      font.family: panel.bar.fontFamily
-      font.pixelSize: Commons.Style.font.body
+      font.family: panel.family; font.pixelSize: Commons.Style.font.body
     }
   }
-
 }

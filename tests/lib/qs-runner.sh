@@ -21,6 +21,7 @@ from isolated_process import run_bounded
 fixture, root = map(Path, sys.argv[2:4])
 count = int(sys.argv[6]); entries = sys.argv[7:7 + count]
 env = dict(os.environ)
+env.pop('QT_QPA_PLATFORMTHEME', None)
 if entries and entries[0] == '-i':
     env = {}; entries = entries[1:]
 env.update(entry.split('=', 1) for entry in entries)

@@ -9,6 +9,13 @@ Canvas {
   property color tint: "white"
   property var themeColors: []
 
+  // One spoke per band on each side, low frequencies at the top. Only
+  // lengths and opacity change on the panel clock, never these directions.
+  readonly property var spokes: Array.from({length: 24}, (_, i) => {
+    const angle = (i + 0.5) * Math.PI / 24
+    return { x: Math.sin(angle), y: -Math.cos(angle) }
+  })
+
   onLevelsChanged: requestPaint()
   onTintChanged: requestPaint()
   onThemeColorsChanged: requestPaint()
@@ -19,39 +26,34 @@ Canvas {
   onPaint: {
     const ctx = getContext("2d")
     ctx.clearRect(0, 0, width, height)
-    const values = levels || []
-    if (values.length === 0) return
-
-    const barWidth = 4
-    const gap = Math.max(1, (width - values.length * barWidth) / (values.length + 1))
-    const maxHeight = Math.max(barWidth, height - 2)
+    ctx.save()
+    ctx.translate(width / 2, height / 2)
+    const unit = Math.min(width, height) / 120
+    ctx.scale(unit, unit)
+    ctx.lineWidth = 3
+    ctx.lineCap = "round"
     const palette = themeColors || []
     if (palette.length > 1) {
-      const gradient = ctx.createLinearGradient(0, height, 0, 0)
-      for (let index = 0; index < palette.length; index++)
-        gradient.addColorStop(index / (palette.length - 1), palette[index])
-      ctx.fillStyle = gradient
+      const gradient = ctx.createRadialGradient(0, 0, 41, 0, 0, 60)
+      for (let i = 0; i < palette.length; i++)
+        gradient.addColorStop(i / (palette.length - 1), palette[i])
+      ctx.strokeStyle = gradient
     } else {
-      ctx.fillStyle = palette.length === 1 ? palette[0] : tint
+      ctx.strokeStyle = palette[0] || tint
     }
-
-    for (let i = 0; i < values.length; i++) {
-      const barHeight = Math.max(barWidth,
-        Math.min(1, Number(values[i]) || 0) * maxHeight)
-      const x = gap + i * (barWidth + gap)
-      const y = height - barHeight
-      const radius = barWidth / 2
-
+    const values = levels || []
+    for (let i = 0; i < spokes.length; i++) {
+      const level = Math.max(0, Math.min(1, Number(values[i]) || 0))
+      const end = 45 + 13.5 * level // Leave the round cap inside the 60-unit radius.
+      const {x, y} = spokes[i]
+      ctx.globalAlpha = 0.55 + 0.45 * level
       ctx.beginPath()
-      ctx.moveTo(x + radius, y)
-      ctx.lineTo(x + barWidth - radius, y)
-      ctx.arcTo(x + barWidth, y, x + barWidth, y + radius, radius)
-      ctx.lineTo(x + barWidth, y + barHeight)
-      ctx.lineTo(x, y + barHeight)
-      ctx.lineTo(x, y + radius)
-      ctx.arcTo(x, y, x + radius, y, radius)
-      ctx.closePath()
-      ctx.fill()
+      ctx.moveTo(43 * x, 43 * y)
+      ctx.lineTo(end * x, end * y)
+      ctx.moveTo(-43 * x, 43 * y)
+      ctx.lineTo(-end * x, end * y)
+      ctx.stroke()
     }
+    ctx.restore()
   }
 }

@@ -153,9 +153,9 @@ for plugin in memory cpu; do
     "$repo_root/hancore.shibumi.$plugin/${plugin^}Panel.qml" \
     || fail "$plugin panel bypasses its owner action"
 done
-rg -Fq 'text: gpuUsage.visible ? "CPU · GPU" : "CPU"' \
+rg -Fq 'title: panel.cpuModelText' \
   "$repo_root/hancore.shibumi.cpu/CpuPanel.qml" \
-  || fail "CPU panel heading does not follow GPU row visibility"
+  || fail "CPU panel heading does not show the processor model"
 rg -q 'visible: panel\.gpuTelemetry && panel\.gpuTelemetry\.available' \
   "$repo_root/hancore.shibumi.cpu/CpuPanel.qml" \
   || fail "CPU panel does not gate GPU data on a real telemetry backend"
@@ -173,10 +173,9 @@ if rg -Fq 'visible: root.gpu && root.gpu.available' "$gpu_widget"; then
   fail "active GPU widget still collapses to 0x0 without a telemetry backend"
 fi
 for panel_contract in \
-  'const driver = String(device.driverName' \
-  'label: "Device"' \
-  'label: "Driver"' \
-  'label: "Load"' \
+  'panel.makerLabel(panel.selectedGpu)' \
+  'title: panel.selectedGpu?.name' \
+  'value: panel.loadKnown ? panel.selectedGpu.utilization' \
   'label: "Temperature"' \
   'label: "VRAM"'; do
   rg -Fq "$panel_contract" "$gpu_panel" \
@@ -245,17 +244,23 @@ rg -q 'panel\.ownerWidget\.setTemperatureSource' \
   "$repo_root/hancore.shibumi.temperature/TemperaturePanel.qml" \
   || fail "thermals panel does not expose source selection"
 for panel_contract in \
-  'label: "°C"' \
-  'label: "°F"' \
-  'panel.ownerWidget.setTemperatureUnit(unit)' \
+  '? "°F" : "°C"' \
+  'panel.ownerWidget.setTemperatureUnit(imperial ? "metric" : "imperial")' \
   'panel.ownerWidget.temperatureText(modelData.temperatureC)' \
   'onMoveRequested: function(dx, _dy)' \
   'onActivateRequested: panel.activateUnitCursor()' \
-  'Accessible.checked: selected' \
-  'Accessible.onPressAction: unitChoice.triggered()'; do
+  'Accessible.checked: current' \
+  'Presentation.PanelAction {'; do
   rg -Fq "$panel_contract" \
     "$repo_root/hancore.shibumi.temperature/TemperaturePanel.qml" \
     || fail "thermals panel unit contract missing: $panel_contract"
 done
 
+for event in History Accent Visible; do
+  rg -Fq "on${event}Changed: if (visible) requestPaint()" "$repo_root/hancore.shibumi.cpu/CpuWave.qml" \
+    || fail "CPU wave lost visibility-bound $event paint"
+done
+for plugin in gpu temperature; do
+  rg -Fq 'onActivated: { if (root.bar) root.bar.hideTooltip(surface); root.toggle() }' "$repo_root/hancore.shibumi.$plugin/BarWidget.qml" || fail "$plugin click leaves tooltip open"
+done
 printf 'telemetry plugin regression passed\n'

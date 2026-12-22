@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import "network" as Network
+import qs.Commons as Commons
 
 ShellRoot {
   id: root
@@ -27,6 +28,15 @@ ShellRoot {
     Qt.exit(1)
   }
 
+  function knob(item, size = 0) {
+    if (item.label === "Wi-Fi" && item.trackHeight) size = item.trackHeight - 2 * item.knobInset
+    if (size && item.width === size && item.height === size && item.color !== undefined) return item
+    for (const child of item.children || []) {
+      const found = knob(child, size)
+      if (found) return found
+    }
+    return null
+  }
   function findNamed(item, name) {
     if (!item) return null
     if (item.objectName === name) return item
@@ -55,7 +65,8 @@ ShellRoot {
     id: owner
     property bool opened: true
     function close() { opened = false }
-    function switchPanel(_direction) { return false }
+    property int direction: 0
+    function switchPanel(step) { direction = step; return true }
   }
 
   QtObject {
@@ -207,12 +218,16 @@ ShellRoot {
     function formatSpeed(value) { return String(value) }
   }
 
-  Network.NetworkPanel {
-    id: panel
-    anchorItem: owner
-    bar: fakeBar
-    ownerWidget: owner
-    networkService: service
+  Window {
+    visible: true
+    width: 420; height: 720
+    Network.NetworkPanel {
+      id: panel
+      anchorItem: owner
+      bar: fakeBar
+      ownerWidget: owner
+      networkService: service
+    }
   }
 
   Timer {
@@ -221,8 +236,10 @@ ShellRoot {
     repeat: true
     onTriggered: {
       if (root.phase === 2) {
+        const thumb = root.knob(panel)
+        if (Commons.Style.selectedColorToken !== "#fafcfb" || !thumb || !Qt.colorEqual(thumb.color, Commons.Color.background))
+          return root.fail("literal selected-color masked the Wi-Fi knob")
         const secure = service.networks[0]
-        panel.expandedKey = secure.entryKey
         const qr = root.findNamed(panel,
           "networkQrAction:" + secure.entryKey)
         const keyCatcher = root.findNamed(
@@ -244,6 +261,37 @@ ShellRoot {
             || !service.qrOwner.commitSavedSecret(service.qrRequestToken)
             || !qrCanvas.visible)
           return root.fail("explicit QR secret did not commit after clean result")
+        service.qrOwner.close()
+        const rows = []
+        for (let i = 0; i < 30; ++i)
+          rows.push(Object.assign({}, secure, { entryKey: "protected:" + i,
+            connected: false, canConnectWithPsk: true, canShare: false }))
+        service.networks = rows
+        root.phase = 3
+        return
+      }
+      if (root.phase === 3) {
+        const row = root.findNamed(panel, "networkPrimaryAction:protected:29").parent
+        service.busy = true
+        service.actionSsid = "Other"
+        if (row.actionRunning) return root.fail("unrelated profile displayed progress")
+        service.actionSsid = service.networks[29].ssid
+        if (!row.actionRunning) return root.fail("pending network lost progress")
+        service.busy = false
+        if (row.actionRunning) return root.fail("completed action retained progress")
+        panel.cursorIndex = 28
+        panel.moveCursor(1)
+        panel.activateCursor()
+        root.phase = 4
+        return
+      }
+      if (root.phase === 4) {
+        const field = panel.credentialEditor
+        let viewport = field
+        while (viewport && viewport.contentY === undefined) viewport = viewport.parent
+        if (!viewport || panel.passwordKey !== "protected:29"
+            || field.mapToItem(viewport, 0, field.height).y > viewport.height + 1)
+          return root.fail("last network editor opened below the list viewport")
         console.log("network native panel smoke passed")
         Qt.exit(0)
         return
@@ -254,23 +302,16 @@ ShellRoot {
           "networkPrimaryAction:" + connected.entryKey)
         const qr = root.findNamed(panel,
           "networkQrAction:" + connected.entryKey)
-        if (!primary || !qr || qr.parent !== primary.parent
-            || primary.parent.children.indexOf(primary)
-              >= primary.parent.children.indexOf(qr)
+        if (!primary || !qr || qr.parent === primary.parent
             || qr.visible !== true || qr.label !== "QR Code")
-          return root.fail("QR Code was not placed beside Disconnect"
-            + " primary=" + !!primary + " qr=" + !!qr
-            + " sibling=" + !!(primary && qr && qr.parent === primary.parent)
-            + " ordered=" + !!(primary && qr
-              && primary.parent.children.indexOf(primary)
-                < primary.parent.children.indexOf(qr))
-            + " visible=" + !!(qr && qr.visible)
-            + " label=" + (qr ? qr.label : "missing"))
+          return root.fail("QR Code must be available independently of the connected row")
         const keyCatcher = root.findNamed(
           panel, "shibumiNetworkPanelKeyCatcher")
         if (!qr.activeFocusOnTab || !keyCatcher
             || !panel.focusQrAction(1))
           return root.fail("QR Code action lost keyboard reachability")
+        keyCatcher.tabRequested(1)
+        if (owner.direction !== 1) return root.fail("QR intercepted panel Tab")
         keyCatcher.textKey("q", Qt.NoModifier)
         const qrCanvas = root.findNamed(panel, "shibumiNetworkQrCanvas")
         if (!qrCanvas || qrCanvas.visible || service.qrSecretCalls !== 0)
@@ -332,6 +373,8 @@ ShellRoot {
         return
       }
       const available = panel.filteredNetworks()
+      if (panel.statusMeta() !== "wlan0 · 192.0.2.10 · 72%")
+        return root.fail("Wi-Fi status must reserve the suffix for address and signal")
       if (!panel.open || available.length !== 2 || panel.savedCount !== 2
           || typeof panel.dnsText !== "undefined")
         return root.fail("native primitive panel projection failed")
@@ -363,15 +406,17 @@ ShellRoot {
       panel.runPrimary(catalogOnly)
       if (service.catalogConnectCalls !== 1)
         return root.fail("catalog-only Connect was not routed")
-      panel.requestForget(nativeProfile)
-      panel.requestForget(nativeProfile)
+      panel.cursorIndex = saved.indexOf(nativeProfile)
+      panel.focusTarget.deleteRequested()
+      if (service.forgetCalls || !panel.pendingForgetKey) return root.fail("keyboard Forget confirmation")
+      panel.focusTarget.deleteRequested()
       panel.requestForget(catalogOnly)
       panel.requestForget(catalogOnly)
       if (service.forgetCalls !== 2)
         return root.fail("exact saved profile confirmation was not routed")
       panel.savedOnly = false
       root.connectedForLayout = available[0]
-      panel.toggleExpanded(root.connectedForLayout)
+      Commons.Color.loadShell('[controls]\nselected-color = "#fafcfb"')
       root.phase = 1
     }
   }

@@ -30,6 +30,10 @@ ShibumiPanel {
   readonly property int renderedSinkCount: displaySinks.length
   readonly property int renderedSourceCount: displaySources.length
   readonly property int renderedStreamCount: displayStreams.length
+  readonly property bool hasOutput: audioBackend?.volumeSinkSnapshot?.available === true
+  readonly property bool hasInput: audioBackend?.sourceSnapshot?.available === true
+  readonly property string outputPercent: Math.round(outputVolume * 100) + "%"
+  property string actionError: ""
 
   owner: ownerWidget
   open: ownerWidget && ownerWidget.opened && audioBackend && audioBackend.ready
@@ -84,8 +88,12 @@ ShibumiPanel {
     return Math.max(0, Math.min(1, (db - noiseFloor) / -noiseFloor))
   }
 
+  function feedback(result) {
+    actionError = result?.ok === false ? result.message || "Audio unavailable" : ""
+  }
+
   function adjustOutput(delta) {
-    if (audioBackend) audioBackend.setOutputVolume(outputVolume + delta)
+    if (hasOutput) feedback(audioBackend.setOutputVolume(outputVolume + delta))
   }
 
   function sliderKnobColor(muted, sliderEnabled) {
@@ -121,6 +129,7 @@ ShibumiPanel {
       refreshModels()
       Qt.callLater(refreshModels)
     } else {
+      actionError = ""
       clearModels()
     }
   }
@@ -159,7 +168,10 @@ ShibumiPanel {
     Flickable {
       id: scroller
       anchors.fill: parent
+      anchors.leftMargin: -outputSlider.knobSize
+      anchors.rightMargin: -outputSlider.knobSize
       clip: true
+      flickableDirection: Flickable.VerticalFlick
       contentWidth: width
       contentHeight: contentColumn.implicitHeight
       boundsBehavior: Flickable.StopAtBounds
@@ -167,46 +179,35 @@ ShibumiPanel {
 
       Column {
         id: contentColumn
-        width: scroller.width
-        spacing: 8
+        x: outputSlider.knobSize
+        width: scroller.width - 2 * x
+        spacing: Commons.Style.space(8)
 
-        Item {
+        Presentation.PanelHead {
+          id: head
+          panel: panel
+          icon: panel.outputMuted ? "volume_off" : "volume_up"
+          title: panel.audioBackend?.sinkSnapshot
+            ? panel.audioBackend.nodeLabel(panel.audioBackend.sinkSnapshot) : "Volume"
+          status: !panel.hasOutput ? "Output unavailable" : "Volume · " + panel.outputPercent
+          Presentation.PanelSwitch {
+            panel: panel
+            label: "Audio output"
+            enabled: panel.hasOutput
+            checked: enabled && !panel.outputMuted
+            onToggled: panel.feedback(panel.audioBackend.toggleOutputMute())
+          }
+        }
+
+        Text {
           width: parent.width
-          height: 24
-
-          Presentation.PanelHeading {
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Volume"
-            color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-            font.pixelSize: 13
-            font.letterSpacing: 2
-            font.weight: Font.Medium
-            renderType: Text.NativeRendering
-          }
-
-          Text {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            text: "\u2715"
-            color: closeMouse.containsMouse
-              ? panel.controlAccent : panel.controlMuted
-            font.family: panel.bar ? panel.bar.fontFamily
-              : Commons.Style.font.family
-            font.pixelSize: 12
-            renderType: Text.NativeRendering
-
-            Behavior on color { ColorAnimation { duration: 120 } }
-
-            MouseArea {
-              id: closeMouse
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onClicked: panel.ownerWidget.close()
-            }
-          }
+          text: panel.actionError
+          visible: text !== ""
+          textFormat: Text.PlainText
+          wrapMode: Text.Wrap
+          color: panel.controlAccent
+          font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+          font.pixelSize: Commons.Style.font.caption
         }
 
         PanelDivider {}
@@ -214,256 +215,120 @@ ShibumiPanel {
         Column {
           id: outputControl
           width: parent.width
-          spacing: Commons.Style.space(2)
-
-          SectionLabel { text: "OUTPUT" }
-
           Item {
             width: parent.width
-            height: Commons.Style.space(30)
-
-            Text {
+            height: Commons.Style.space(18)
+            SectionLabel { text: "OUTPUT"; anchors.verticalCenter: parent.verticalCenter }
+            LevelText {
               anchors.right: parent.right
-              anchors.top: parent.top
-              text: panel.outputMuted ? "Muted"
-                : Math.round(panel.outputVolume * 100) + "%"
-              color: panel.outputMuted
-                ? Commons.Util.alpha(panel.controlAccent, 0.4)
-                : panel.controlAccent
-              font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-              font.pixelSize: Commons.Style.font.body
-              font.weight: Font.Medium
-              horizontalAlignment: Text.AlignRight
-              renderType: Text.NativeRendering
+              anchors.verticalCenter: parent.verticalCenter
+              text: !panel.hasOutput ? "—" : panel.outputMuted ? "Muted" : panel.outputPercent
             }
-
-            Ui.PanelSlider {
-              id: outputSlider
-              anchors.left: parent.left
-              anchors.right: parent.right
-              anchors.bottom: parent.bottom
-              bar: panel.bar
-              maximum: 1
-              value: panel.outputVolume
-              trackColor: panel.controlActiveFillColor
-              fillColor: panel.outputMuted
-                ? Commons.Util.alpha(panel.controlAccent, 0.4)
-                : panel.controlAccent
-              knobColor: panel.sliderKnobColor(panel.outputMuted,
-                outputSlider.enabled)
-              enabled: panel.audioBackend
-                && panel.audioBackend.volumeSinkSnapshot !== null
-                && panel.audioBackend.volumeSinkSnapshot.available === true
-              onMoved: function(value) {
-                panel.audioBackend.setOutputVolume(value)
-              }
+          }
+          Presentation.PanelSlider {
+            id: outputSlider
+            bar: panel.bar
+            maximum: 1
+            value: panel.hasOutput ? panel.outputVolume : 0
+            trackColor: panel.controlActiveFillColor
+            fillColor: panel.outputMuted
+              ? Commons.Util.alpha(panel.controlAccent, 0.4) : panel.controlAccent
+            knobColor: panel.sliderKnobColor(panel.outputMuted, outputSlider.enabled)
+            enabled: panel.hasOutput
+            onMoved: function(value) { panel.feedback(panel.audioBackend.setOutputVolume(value)) }
+          }
+          Repeater {
+            model: panel.displaySinks
+            DeviceRow {
+              required property var modelData
+              node: modelData
+              sourceDevice: false
             }
           }
         }
 
-        Text {
-          width: parent.width
-          visible: panel.displaySinks.length > 0
-          text: "OUTPUT DEVICE"
-          color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-            panel.bar.foreground.g, panel.bar.foreground.b, 0.52)
-            : Commons.Color.foreground
-          font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-          font.pixelSize: 10
-          font.letterSpacing: 1
-          renderType: Text.NativeRendering
-        }
+        PanelDivider { visible: panel.hasInput }
 
         Column {
           width: parent.width
-          spacing: 4
-          visible: panel.displaySinks.length > 0
-          Repeater {
-            model: panel.displaySinks
-
-            DeviceRow {
-              required property var modelData
-              required property int index
-              width: contentColumn.width
-              node: modelData
-              sourceDevice: false
-              rowIndex: index
+          visible: panel.hasInput
+          Item {
+            width: parent.width
+            height: microphone.height
+            SectionLabel { text: "INPUT"; anchors.verticalCenter: parent.verticalCenter }
+            LevelText {
+              anchors.right: microphone.left
+              anchors.rightMargin: Commons.Style.space(8)
+              anchors.verticalCenter: parent.verticalCenter
+              text: panel.inputMuted ? "Muted" : Math.round(panel.inputVolume * 100) + "%"
+            }
+            Presentation.PanelAction {
+              id: microphone
+              panel: panel
+              anchors.right: parent.right
+              icon: panel.inputMuted ? "mic_off" : "mic"
+              label: panel.inputMuted ? "Unmute mic" : "Mute mic"
+              current: panel.inputMuted
+              onClicked: panel.feedback(panel.audioBackend.toggleInputMute())
             }
           }
-        }
-
-        PanelDivider {}
-
-        ActionButton {
-          label: panel.outputMuted ? "Unmute volume" : "Mute volume"
-          active: panel.outputMuted
-          action: function() { panel.audioBackend.toggleOutputMute() }
+          Presentation.PanelSlider {
+            id: inputSlider
+            bar: panel.bar
+            maximum: 1
+            value: panel.inputVolume
+            trackColor: panel.controlActiveFillColor
+            fillColor: panel.inputMuted
+              ? Commons.Util.alpha(panel.controlAccent, 0.4) : panel.controlAccent
+            knobColor: panel.sliderKnobColor(panel.inputMuted, inputSlider.enabled)
+            enabled: panel.hasInput
+            onMoved: function(value) { panel.feedback(panel.audioBackend.setInputVolume(value)) }
+          }
+          Rectangle {
+            width: parent.width
+            height: Commons.Style.space(4)
+            radius: height / 2
+            color: panel.controlFillColor
+            border.color: panel.controlBorderColor
+            border.width: 1
+            Rectangle {
+              width: parent.width * panel.microphoneLevel
+              height: parent.height
+              radius: parent.radius
+              color: panel.controlAccent
+              Behavior on width {
+                NumberAnimation { duration: 70; easing.type: Easing.OutCubic }
+              }
+            }
+          }
+          Item {
+            visible: panel.renderedSourceCount > 0
+            width: parent.width
+            height: (outputSlider.height - outputSlider.trackHeight) / 2
+          }
+          Repeater {
+            model: panel.displaySources
+            DeviceRow {
+              required property var modelData
+              node: modelData
+              sourceDevice: true
+            }
+          }
         }
 
         PanelDivider { visible: panel.displayStreams.length > 0 }
 
         Column {
           width: parent.width
-          spacing: Commons.Style.space(8)
+          spacing: Commons.Style.space(4)
           visible: panel.displayStreams.length > 0
-
           SectionLabel { text: "APPS" }
-
           Repeater {
             model: panel.displayStreams
-
             StreamRow {
               required property var modelData
-              required property int index
-              width: contentColumn.width
               node: modelData
-              rowIndex: index
             }
-          }
-        }
-
-        PanelDivider {
-          visible: panel.audioBackend
-            && panel.audioBackend.sourceSnapshot !== null
-            && panel.audioBackend.sourceSnapshot.available === true
-        }
-
-        Column {
-          width: parent.width
-          spacing: 8
-          visible: panel.audioBackend
-            && panel.audioBackend.sourceSnapshot !== null
-            && panel.audioBackend.sourceSnapshot.available === true
-
-          Column {
-            id: inputControl
-            width: parent.width
-            spacing: Commons.Style.space(2)
-
-            SectionLabel { text: "INPUT" }
-
-            Item {
-              width: parent.width
-              height: inputState.implicitHeight + Commons.Style.space(4)
-                + inputSlider.implicitHeight + Commons.Style.space(8)
-
-              Row {
-                id: inputState
-                width: parent.width
-
-                Text {
-                  width: parent.width / 2
-                  text: "Microphone"
-                  color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-                    panel.bar.foreground.g, panel.bar.foreground.b, 0.68)
-                    : Commons.Color.foreground
-                  font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-                  font.pixelSize: 11
-                  renderType: Text.NativeRendering
-                }
-
-                Text {
-                  width: parent.width / 2
-                  text: panel.inputMuted ? "Muted"
-                    : Math.round(panel.inputVolume * 100) + "%"
-                  color: panel.inputMuted
-                    ? Commons.Util.alpha(panel.controlAccent, 0.4)
-                    : panel.controlAccent
-                  font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-                  font.pixelSize: Commons.Style.font.body
-                  font.weight: Font.Medium
-                  horizontalAlignment: Text.AlignRight
-                  renderType: Text.NativeRendering
-                }
-              }
-
-              Ui.PanelSlider {
-                id: inputSlider
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: inputState.bottom
-                anchors.topMargin: Commons.Style.space(4)
-                bar: panel.bar
-                maximum: 1
-                value: panel.inputVolume
-                trackColor: panel.controlActiveFillColor
-                fillColor: panel.inputMuted
-                  ? Commons.Util.alpha(panel.controlAccent, 0.4)
-                  : panel.controlAccent
-                knobColor: panel.sliderKnobColor(panel.inputMuted,
-                  inputSlider.enabled)
-                enabled: panel.audioBackend
-                  && panel.audioBackend.sourceSnapshot !== null
-                  && panel.audioBackend.sourceSnapshot.available === true
-                onMoved: function(value) {
-                  panel.audioBackend.setInputVolume(value)
-                }
-              }
-
-              Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: inputSlider.bottom
-                anchors.leftMargin: inputSlider.knobSize / 2
-                anchors.rightMargin: inputSlider.knobSize / 2
-                anchors.topMargin: Commons.Style.space(4)
-                height: Commons.Style.space(4)
-                radius: height / 2
-                color: panel.controlFillColor
-                border.color: panel.controlBorderColor
-                border.width: 1
-
-                Rectangle {
-                  anchors.left: parent.left
-                  anchors.top: parent.top
-                  anchors.bottom: parent.bottom
-                  width: parent.width * panel.microphoneLevel
-                  radius: parent.radius
-                  color: panel.inputMuted
-                    ? Commons.Util.alpha(panel.controlAccent, 0.25)
-                    : panel.controlAccent
-                  Behavior on width {
-                    NumberAnimation { duration: 70; easing.type: Easing.OutCubic }
-                  }
-                }
-              }
-            }
-          }
-
-          Column {
-            width: parent.width
-            spacing: Commons.Style.space(4)
-            visible: panel.displaySources.length > 1
-
-            Text {
-              text: "INPUT DEVICE"
-              color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-                panel.bar.foreground.g, panel.bar.foreground.b, 0.52)
-                : Commons.Color.foreground
-              font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-              font.pixelSize: Commons.Style.font.caption
-              font.letterSpacing: 1
-              renderType: Text.NativeRendering
-            }
-
-            Repeater {
-              model: panel.displaySources
-
-              DeviceRow {
-                required property var modelData
-                required property int index
-                width: contentColumn.width
-                node: modelData
-                sourceDevice: true
-                rowIndex: index
-              }
-            }
-          }
-
-          ActionButton {
-            label: panel.inputMuted ? "Unmute mic" : "Mute mic"
-            active: panel.inputMuted
-            action: function() { panel.audioBackend.toggleInputMute() }
           }
         }
       }
@@ -471,10 +336,19 @@ ShibumiPanel {
   }
 
   component SectionLabel: Text {
+    x: -head.bearing
     color: panel.controlMutedHigh
     font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-    font.pixelSize: 10
+    font.pixelSize: Commons.Style.font.caption
     font.letterSpacing: 1
+    renderType: Text.NativeRendering
+  }
+
+  component LevelText: Text {
+    anchors.rightMargin: -head.bearing
+    color: panel.controlForeground
+    font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+    font.pixelSize: Commons.Style.font.body
     renderType: Text.NativeRendering
   }
 
@@ -484,171 +358,99 @@ ShibumiPanel {
     color: panel.dividerColor
   }
 
-  component ActionButton: Rectangle {
-    id: actionButton
-    required property string label
-    required property var action
-    property bool active: false
-    width: contentColumn.width
-    height: 28
-    radius: panel.controlRadius
-    color: active
-      ? panel.controlActiveFillColor
-      : actionMouse.containsMouse ? panel.controlHoverFillColor
-        : panel.controlFillColor
-    border.width: panel.controlBorderWidth
-    border.color: active
-      ? panel.bar ? panel.bar.urgent : Commons.Color.accent
-      : actionMouse.containsMouse ? panel.controlHoverBorderColor
-        : panel.controlBorderColor
-
-    Text {
-      anchors.centerIn: parent
-      text: actionButton.label
-      color: parent.active || actionMouse.containsMouse
-        ? panel.bar ? panel.bar.urgent : Commons.Color.accent
-        : panel.bar ? panel.bar.foreground : Commons.Color.foreground
-      font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-      font.pixelSize: 11
-      renderType: Text.NativeRendering
-    }
-
-    MouseArea {
-      id: actionMouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onClicked: actionButton.action()
-    }
-  }
-
   component DeviceRow: Rectangle {
     id: deviceRow
     required property var node
     required property bool sourceDevice
-    required property int rowIndex
     readonly property var activeNode: sourceDevice
-      ? panel.audioBackend.sourceSnapshot : panel.audioBackend.sinkSnapshot
+      ? panel.audioBackend?.sourceSnapshot : panel.audioBackend?.sinkSnapshot
     readonly property bool current: panel.sameNode(node, activeNode)
-    width: contentColumn.width
-    height: 26
+    x: -head.gutter
+    width: contentColumn.width + 2 * head.gutter
+    height: Commons.Style.space(24)
     radius: panel.controlRadius
-    color: current
-      ? panel.controlActiveFillColor
-      : deviceMouse.containsMouse ? panel.controlHoverFillColor
-        : panel.controlFillColor
-    border.width: panel.controlBorderWidth
-    border.color: current
-      ? panel.bar ? panel.bar.urgent : Commons.Color.accent
-      : deviceMouse.containsMouse ? panel.controlHoverBorderColor
-        : panel.controlBorderColor
+    color: deviceMouse.containsMouse ? panel.controlHoverFillColor : "transparent"
 
-    Row {
-      anchors.fill: parent
-      anchors.leftMargin: 8
-      anchors.rightMargin: 8
-      spacing: 6
-
-      Text {
-        anchors.verticalCenter: parent.verticalCenter
-        text: deviceRow.current ? "●" : "○"
-        color: deviceRow.current
-          ? panel.controlAccent : panel.controlMuted
-        font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-        font.pixelSize: 10
-        renderType: Text.NativeRendering
-      }
-
-      Text {
-        anchors.verticalCenter: parent.verticalCenter
-        width: parent.width - 22
-        text: panel.audioBackend.nodeLabel(deviceRow.node)
-        color: deviceRow.current || deviceMouse.containsMouse
-          ? panel.controlAccent : panel.controlForeground
-        font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-        font.pixelSize: 11
-        font.weight: deviceRow.current ? Font.Medium : Font.Normal
-        elide: Text.ElideRight
-        renderType: Text.NativeRendering
-      }
+    Rectangle {
+      anchors.verticalCenter: parent.verticalCenter
+      x: head.gutter
+      width: Commons.Style.space(7); height: width
+      radius: width / 2
+      color: deviceRow.current ? panel.controlAccent : "transparent"
+      border.color: deviceRow.current ? panel.controlAccent : panel.controlMutedHigh
     }
-
+    Text {
+      x: head.gutter + head.textX
+      width: parent.width - x - head.gutter
+      anchors.verticalCenter: parent.verticalCenter
+      text: panel.audioBackend.nodeLabel(deviceRow.node)
+      textFormat: Text.PlainText
+      maximumLineCount: 1
+      color: panel.controlForeground
+      font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+      font.pixelSize: Commons.Style.font.body
+      elide: Text.ElideRight
+      renderType: Text.NativeRendering
+    }
     MouseArea {
       id: deviceMouse
       anchors.fill: parent
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
-      onClicked: {
-        if (deviceRow.sourceDevice)
-          panel.audioBackend.setDefaultSource(deviceRow.node.id)
-        else panel.audioBackend.setDefaultSink(deviceRow.node.id)
-      }
+      onClicked: panel.feedback(deviceRow.sourceDevice
+        ? panel.audioBackend.setDefaultSource(deviceRow.node.id)
+        : panel.audioBackend.setDefaultSink(deviceRow.node.id))
     }
   }
 
   component StreamRow: Item {
     id: streamRow
     required property var node
-    required property int rowIndex
     width: contentColumn.width
-    height: Commons.Style.space(32)
+    height: muteIcon.height + streamSlider.implicitHeight
 
-    Presentation.IconText {
+    Presentation.PanelGlyph {
       id: muteIcon
-      anchors.left: parent.left
-      anchors.top: parent.top
-      width: Commons.Style.space(20)
-      text: streamRow.node && streamRow.node.muted ? "volume_off" : "volume_up"
-      color: streamRow.node && streamRow.node.muted && panel.bar
-        ? Qt.rgba(panel.bar.foreground.r, panel.bar.foreground.g,
-          panel.bar.foreground.b, 0.4)
-        : panel.bar ? panel.bar.urgent : Commons.Color.accent
-      font.pixelSize: Commons.Style.font.body
-      fill: 1
-
-      MouseArea {
-        anchors.fill: parent
-        anchors.margins: -Commons.Style.space(3)
-        cursorShape: Qt.PointingHandCursor
-        onClicked: panel.audioBackend.toggleStreamMute(streamRow.node.id)
-      }
+      width: head.slot; height: head.slot
+      text: streamRow.node.muted ? "volume_off" : "volume_up"
+      color: streamRow.node.muted ? panel.controlMutedHigh : panel.controlForeground
     }
-
+    MouseArea {
+      anchors.fill: muteIcon
+      cursorShape: Qt.PointingHandCursor
+      onClicked: panel.feedback(panel.audioBackend.toggleStreamMute(streamRow.node.id))
+    }
     Text {
-      anchors.left: muteIcon.right
-      anchors.leftMargin: Commons.Style.space(5)
+      anchors.left: parent.left
+      anchors.leftMargin: head.textX
       anchors.right: streamPercent.left
       anchors.rightMargin: Commons.Style.space(5)
       anchors.verticalCenter: muteIcon.verticalCenter
       text: panel.audioBackend.streamLabel(streamRow.node)
-      color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-      opacity: streamRow.node && streamRow.node.muted ? 0.46 : 1
+      textFormat: Text.PlainText
+      maximumLineCount: 1
+      color: panel.controlForeground
+      opacity: streamRow.node.muted ? 0.46 : 1
       font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
       font.pixelSize: Commons.Style.font.body
       elide: Text.ElideRight
       renderType: Text.NativeRendering
     }
 
-    Text {
+    LevelText {
       id: streamPercent
       anchors.right: parent.right
       anchors.verticalCenter: muteIcon.verticalCenter
-      text: Math.round(Number(streamRow.node ? streamRow.node.volume : 0) * 100) + "%"
-      color: panel.bar ? panel.bar.urgent : Commons.Color.accent
-      font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-      font.pixelSize: Commons.Style.font.body
-      font.weight: Font.Medium
-      renderType: Text.NativeRendering
+      text: Math.round(Number(streamRow.node.volume) * 100) + "%"
     }
 
-    Ui.PanelSlider {
+    Presentation.PanelSlider {
+      id: streamSlider
       objectName: "audioStreamSlider"
       onDraggingChanged: {
         panel.streamDragging = dragging
         if (!dragging) panel.scheduleRefresh()
       }
-      anchors.left: parent.left
-      anchors.right: parent.right
       anchors.bottom: parent.bottom
       bar: panel.bar
       maximum: 1
@@ -661,7 +463,7 @@ ShibumiPanel {
         ? Commons.Util.alpha(panel.controlAccent, 0.55)
         : panel.controlAccent
       onMoved: function(value) {
-        panel.audioBackend.setStreamVolume(streamRow.node.id, value)
+        panel.feedback(panel.audioBackend.setStreamVolume(streamRow.node.id, value))
       }
     }
   }

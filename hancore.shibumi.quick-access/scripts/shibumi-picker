@@ -184,20 +184,29 @@ scan_wallpapers() {
 }
 
 media_root() {
-  local mode=$1 value
+  local mode=$1 value configured
   if [[ $mode == videos ]]; then
     value=${OMARCHY_SCREENRECORD_DIR:-${XDG_VIDEOS_DIR:-}}
     [[ -n $value ]] || value=$(xdg-user-dir VIDEOS 2>/dev/null || true)
     [[ -n $value && $value != "$HOME" ]] || value=$HOME/Videos
   else
+    configured=$(head -c 65536 "${XDG_CONFIG_HOME:-$HOME/.config}/omasnap/omasnap.conf" 2>/dev/null | awk '
+      /^[[:space:]]*\[/ { output = $0 ~ /^[[:space:]]*\[output\][[:space:]]*$/ }
+      output && /^[[:space:]]*directory[[:space:]]*=/ {
+        sub(/^[^=]*=[[:space:]]*/, ""); sub(/[[:space:]]*$/, ""); directory = $0
+      }
+      END { print directory }' || true)
     value=${XDG_PICTURES_DIR:-}
     [[ -n $value ]] || value=$(xdg-user-dir PICTURES 2>/dev/null || true)
     [[ -n $value && $value != "$HOME" ]] || value=$HOME/Pictures
     if command -v omasnap >/dev/null 2>&1; then
       value=${value%/}/Screenshots
     fi
-    value=${OMASNAP_SCREENSHOT_DIR:-${OMARCHY_SCREENSHOT_DIR:-$value}}
+    value=${OMASNAP_SCREENSHOT_DIR:-${configured:-${OMARCHY_SCREENSHOT_DIR:-$value}}}
   fi
+  [[ $value == '~/'* ]] && value=$HOME/${value:2}
+  while [[ $value == */ && $value != / ]]; do value=${value%/}; done
+  [[ $(readlink -f -- "$value") != "$(readlink -f -- "$HOME")" ]] || return 0
   printf '%s' "$value"
 }
 
@@ -208,14 +217,14 @@ scan_media() {
   if [[ $mode == videos ]]; then
     while IFS= read -r source; do
       [[ -n $source ]] && emit_row videos "$source" "${source##*/}" "$root"
-    done < <(find "$root" -maxdepth 1 -type f \
+    done < <(find -H "$root" -maxdepth 1 -type f \
       \( -iname '*.mp4' -o -iname '*.mkv' -o -iname '*.webm' \
          -o -iname '*.mov' -o -iname '*.avi' -o -iname '*.m4v' \) \
       -printf '%T@\t%p\n' 2>/dev/null | sort -rn | head -n 100 | cut -f2-)
   else
     while IFS= read -r source; do
       [[ -n $source ]] && emit_row screenshots "$source" "${source##*/}" "$root"
-    done < <(find "$root" -maxdepth 1 -type f \
+    done < <(find -H "$root" -maxdepth 1 -type f \
       \( -iname 'screenshot-*.png' -o -iname 'screenshot-*.jpg' \
          -o -iname 'screenshot-*.jpeg' -o -iname 'screenshot-*.webp' \) \
       -printf '%T@\t%p\n' 2>/dev/null | sort -rn | head -n 100 | cut -f2-)

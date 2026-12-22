@@ -108,6 +108,9 @@ class ContinuityManagerTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temporary.cleanup()
 
+    def test_config_encoder_preserves_utf8(self) -> None:
+        self.assertIn("Malmö 東京".encode("utf-8"), self.module["encode"]({"value": "Malmö 東京"}))
+
     def test_profile_round_trip_keeps_shell_layouts_separate(self) -> None:
         shibumi_layout = self.module["copy_layout"](
             self.active["bar"]["layout"]
@@ -1078,6 +1081,26 @@ class ContinuityManagerTests(unittest.TestCase):
             runtime_paths["config"].write_text(json.dumps(config))
             self.assertEqual(self.module["current_config"](runtime_paths), config)
 
+    def test_switch_uses_settings_saved_during_stop(self) -> None:
+        paths = dict(config=self.root / "shell.json", defaults=self.root / "defaults.json",
+                     state=self.root / "state", lock=self.root / "switch.lock")
+        paths["state"].mkdir()
+        paths["defaults"].write_text(json.dumps(self.defaults))
+        (paths["state"] / "install.json").write_text(json.dumps(self.state))
+        def save_during_stop(_paths):
+            config = json.loads(paths["config"].read_text())
+            settings(config)["lateSetting"] = {"city": "Malmö", "serial": target}
+            config["foreignLateSetting"] = [False, target]
+            paths["config"].write_text(json.dumps(config))
+        for target in ("omarchy", "v1", "v2"):
+            paths["config"].write_text(json.dumps(self.active))
+            with patch.dict(self.module["perform"].__globals__, paths=lambda: paths,
+                            stop_shell=save_during_stop, reload_shell=Mock(), verify=Mock(), plugin_snapshot=Mock(return_value={})):
+                self.assertEqual(self.module["perform"](target), 0)
+            result = json.loads(paths["config"].read_text())
+            self.assertEqual(settings(result).get("lateSetting"), {"city": "Malmö", "serial": target})
+            self.assertEqual(result["foreignLateSetting"], [False, target])
+
     def test_variant_round_trip_changes_only_shell_style(self) -> None:
         original = copy.deepcopy(self.active)
         settings(original)["presentation"] = {
@@ -1337,6 +1360,10 @@ class ContinuityManagerTests(unittest.TestCase):
         globals_map["verify"] = reject
         try:
             with patch.dict("os.environ", environment, clear=False):
+                with patch.dict(globals_map, write_status=Mock(side_effect=KeyboardInterrupt)):
+                    with self.assertRaises(KeyboardInterrupt):
+                        self.module["perform"]("omarchy")
+                self.assertTrue((state_dir / "switch-transaction").is_dir())
                 with self.assertRaisesRegex(
                     self.module["ManagerError"], "injected verification failure"
                 ):
@@ -1684,8 +1711,11 @@ class ContinuityManagerTests(unittest.TestCase):
                 globals_map["reload_shell"] = reload_shell
                 try:
                     with patch.dict("os.environ", environment, clear=False):
-                        with self.assertRaises(self.module["ManagerError"]):
+                        with self.assertRaises(self.module["ManagerError"]) as refused:
                             self.module["recover"]()
+                        with self.assertRaises(self.module["ManagerError"]) as switched:
+                            self.module["perform"]("omarchy")
+                        self.assertEqual(str(switched.exception), str(refused.exception))
                 finally:
                     globals_map["reload_shell"] = original_reload
                     globals_map["stop_shell"] = original_stop

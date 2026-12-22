@@ -28,7 +28,7 @@ permission to change a host; each operation needs separate maintainer approval.
    the source, package, and clean-build gates in [packaging](packaging.md).
 8. On host baseline change, rerun every retained update arm before tagging;
    do not silently drop an arm or choose an older rolling predecessor.
-9. Re-pin forward compatibility to the reviewed current host (v4.6.0, `1b37ae97`; no branch is ahead of this release) with `scripts/generate-forward-baseline.py`; update pins in `tests/lib/baselines.sh`, `tests/baseline-contract-regression.sh`, `tests/quattro-contract-regression.sh`, `tests/panel-window-geometry-regression.sh`, `scripts/collect-release-evidence`, `tests/documentation-regression.py`, `AGENTS.md`, `docs/getting-started.md`, `docs/release-readiness.md`, `docs/architecture/quattro-compatibility.md`, `docs/development/testing.md`, `docs/development/validation-host.md`, and `docs/development/release.md`, provision the clean runner checkout `~/.local/share/shibumi/validation-baselines/omarchy-forward-compat-<sha>`, and have the maintainer update Actions variable `SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH`. The bar-host layout and monitor-shape checks derive capabilities from the pinned host and need no id/revision-list edit.
+9. Re-pin forward compatibility to the reviewed current host (v4.6.1, `9cf54d39`; the separate `quattro` branch is not this round's reference) with `scripts/generate-forward-baseline.py`; update pins in `tests/lib/baselines.sh`, `tests/baseline-contract-regression.sh`, `tests/quattro-contract-regression.sh`, `tests/panel-window-geometry-regression.sh`, `scripts/collect-release-evidence`, `tests/documentation-regression.py`, `AGENTS.md`, `docs/getting-started.md`, `docs/release-readiness.md`, `docs/architecture/quattro-compatibility.md`, `docs/development/testing.md`, `docs/development/validation-host.md`, and `docs/development/release.md`, provision the clean runner checkout `~/.local/share/shibumi/validation-baselines/omarchy-forward-compat-<sha>`, and have the maintainer update Actions variable `SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH`. Inspect `tests/bar-host-registry-smoke.qml` and `tests/contract-regression.sh` too: their layout and monitor-shape checks currently derive capabilities from the host, not id/revision lists. Agents manifests bind both file hashes and exact source revision; create a new manifest when the revision changes even if the consumed bytes do not, and retain the old manifest unchanged.
 
 ## Version pin categories
 
@@ -40,6 +40,10 @@ permission to change a host; each operation needs separate maintainer approval.
   test tables remain explicit immutable pins, including the published release
   whose version is still in `VERSION` while the next candidate is prepared.
   Add the next candidate identity separately; never relabel an old payload.
+  In `contracts/lifecycle-predecessors-v1.json`, record each new state's exact
+  `pluginIds` and `activationProfile` (`enableServices` and three-region `layout`)
+  from that writing release. Never change `legacyActivation`: it binds the 36
+  pre-0.2.10 entries that omit `activationProfile`, not the reading release's defaults.
 - Negative, downgrade, SemVer, and inert-fixture versions describe their own
   scenarios. Do not globally replace version strings across tests.
 - Plugin manifests and code-bound QML `implementationVersion` literals remain
@@ -114,23 +118,23 @@ Run the complete contract against all four pinned Quattro proof axes. Every
 external baseline variable must name a clean, canonical, absolute Git checkout
 root at the revision pinned by its baseline manifest. In particular,
 `SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH` must be a clean absolute checkout at
-`1b37ae97a9c2f52ed8ad156182f6b6505175d10e`; tracked, staged, untracked, or
+`9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c`; tracked, staged, untracked, or
 submodule dirt fails the gate.
 
 ```bash
 cd /path/to/shibumi
 ./tests/omarchy-installed-package-contract-regression.sh
-SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH=/path/to/omarchy-v4.6.0 \
+SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH=/path/to/omarchy-v4.6.1 \
   ./tests/omarchy-installed-source-parity-contract-regression.sh
 SHIBUMI_NATIVE_CATALOG_OMARCHY_PATH=/path/to/omarchy-v4.0.4 \
   python3 tests/native-catalog-resource-regression.py
-SHIBUMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.6.0 \
+SHIBUMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.6.1 \
   ./tests/omarchy-agents-contract-regression.sh
-SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH=/path/to/omarchy-forward-compat-1b37ae97 \
+SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH=/path/to/omarchy-forward-compat-9cf54d39 \
   ./tests/omarchy-forward-compat-contract-regression.sh
 ```
 
-The forward checkout must be exactly `1b37ae97a9c2f52ed8ad156182f6b6505175d10e`.
+The forward checkout must be exactly `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c`.
 Private forward-alignment patches do not authorize runner reprovisioning,
 Actions-variable changes, installation, or publication. Record Quickshell
 package provenance: active package/parity/forward gates require Omarchy-repository

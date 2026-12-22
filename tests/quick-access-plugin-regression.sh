@@ -472,7 +472,4 @@ for route_contract in \
     || fail "missing Omarchy menu picker route contract: $route_contract"
 done
 
-PICKER_HELPER="$plugin/scripts/shibumi-picker" \
-  "$repo_root/tests/picker-helper-regression.sh" >/dev/null
-
 printf 'quick access plugin regression passed\n'

@@ -317,8 +317,6 @@ def manifest_sources(shell_directory):
         except OSError:
             issue = "manifest-shape"
         except Refused as error:
-            if str(error) == "manifest-limit":
-                raise
             issue = refusal_code(error)
         aggregate[0] += len(raw)
         if aggregate[0] > MAX_MANIFEST_TOTAL:
@@ -474,7 +472,7 @@ def enrich_catalog(rows, shell_directory):
                 "active", "canDisable", "firstParty", "clonedFrom"}
                 or not valid_text(row.get("id"), 160, False)
                 or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", row["id"]) is None
-                or ".." in row["id"] or row["id"] in native
+                or ".." in row["id"]
                 or not valid_text(row.get("name"), 512, False)
                 or not isinstance(row.get("kinds"), list) or not 1 <= len(row["kinds"]) <= 8
                 or any(not valid_text(kind, 64, False) for kind in row["kinds"])
@@ -483,9 +481,11 @@ def enrich_catalog(rows, shell_directory):
                 or not valid_text(row.get("clonedFrom"), 160)
                 or (row["clonedFrom"] and (re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", row["clonedFrom"]) is None
                     or ".." in row["clonedFrom"]))):
-            raise Refused("catalog-shape")
+            continue  # Refuse this row without revoking unrelated native identities.
         bar = "bar" in row["kinds"]
         if row["canDisable"] != (not bar) or (row["enabled"] != row["active"] if bar else row["active"]):
+            continue
+        if row["id"] in native:
             raise Refused("catalog-shape")
         native[row["id"]] = row
     first_party_manifests = {}
@@ -521,7 +521,7 @@ def enrich_catalog(rows, shell_directory):
         if plugin_id not in first_party_manifests and not plugin_id.startswith("omarchy."):
             manifests[plugin_id] = candidate
     enriched = []
-    for row in rows:
+    for row in native.values():
         value = dict(row)
         manifest, first_party, issue = manifests.get(row["id"], (None, False, "metadata-missing"))
         if not issue:

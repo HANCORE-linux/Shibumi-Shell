@@ -211,8 +211,7 @@ Item {
   }
 
   function separatorCenterOffset(separated) {
-    // Match V2's 15px separator extension: the active line sits 10px beyond
-    // the widget/surface edge; an unset marker remains centered in the gap.
+    if (bar.visualTokens.inkSpacing) return markerGapWidth(separated) / 2
     return separated ? Math.max(0, splitGrow - groupSpacing)
       : groupSpacing / 2
   }
@@ -894,6 +893,7 @@ Item {
 
             Rectangle {
               anchors.centerIn: parent
+              anchors.alignWhenCentered: !(root && root.bar.visualTokens.inkSpacing)
               width: 1
               height: Math.min(parent.height - 8, 14)
               visible: root && horizontalCell.separated

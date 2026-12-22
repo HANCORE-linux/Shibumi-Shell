@@ -618,44 +618,28 @@ Item {
 
   EdgeStroke {
     visible: root.shellStyle !== "shibumi"
-      && root.shellStyle !== "notch"
+      && root.shellStyle !== "notch" && !root.connectedPanelActive
       && root.bar.visualTokens.pillBorderWidth > 0
     x: root.desktopEdgeInset
     y: root.atTop ? root.height - 1 : 0
-    width: root.connectedPanelActive
-      ? Math.max(0, root.connectedCenterX - 12 - x)
-      : Math.max(0, root.width - 2 * root.desktopEdgeInset)
-  }
-
-  EdgeStroke {
-    visible: root.connectedPanelActive
-      && root.shellStyle !== "notch"
-      && root.bar.visualTokens.pillBorderWidth > 0
-    x: Math.max(root.desktopEdgeInset,
-      root.connectedCenterX + 12)
-    y: root.atTop ? root.height - 1 : 0
-    width: Math.max(0, root.width - root.desktopEdgeInset - x)
+    width: Math.max(0, root.width - 2 * root.desktopEdgeInset)
   }
 
   // V2's connected popover contract: the fill itself owns the negative-space
-  // cutout. Splitting the straight edge keeps that space genuinely transparent
-  // instead of painting it with the bar color, which looked like a shadow.
+  // cutout. One unlayered edge joins the pointer to the corner endpoints,
+  // without overlapping strokes or resampling a separate pointer texture.
   Shape {
     id: connectedInset
     visible: root.connectedPanelActive && root.shellStyle !== "notch"
-    x: Math.round(root.connectedCenterX - 13)
+    x: root.desktopEdgeInset
     y: root.atTop ? root.height - 6 : 0
-    width: 26
+    width: Math.max(0, root.width - 2 * root.desktopEdgeInset)
     height: 6
     z: 21
     antialiasing: true
     preferredRendererType: Shape.CurveRenderer
-    layer.enabled: true
-    layer.samples: 8
-    layer.smooth: true
-    layer.mipmap: true
-    layer.textureSize: Qt.size(Math.ceil(width * 4), Math.ceil(height * 4))
 
+    readonly property real centerX: root.connectedCenterX - x
     readonly property real curveHalfWidth: 7 * root.connectedReveal
     readonly property real tangentControl: 4.25 * root.connectedReveal
     readonly property real tipControl: 2 * root.connectedReveal
@@ -674,26 +658,26 @@ Item {
       startX: 0
       startY: connectedInset.baselineY
       PathLine {
-        x: 13 - connectedInset.curveHalfWidth
+        x: connectedInset.centerX - connectedInset.curveHalfWidth
         y: connectedInset.baselineY
       }
       PathCubic {
-        x: 13
+        x: connectedInset.centerX
         y: connectedInset.innerY
-        control1X: 13 - connectedInset.tangentControl
+        control1X: connectedInset.centerX - connectedInset.tangentControl
         control1Y: connectedInset.baselineY
-        control2X: 13 - connectedInset.tipControl
+        control2X: connectedInset.centerX - connectedInset.tipControl
         control2Y: connectedInset.innerY
       }
       PathCubic {
-        x: 13 + connectedInset.curveHalfWidth
+        x: connectedInset.centerX + connectedInset.curveHalfWidth
         y: connectedInset.baselineY
-        control1X: 13 + connectedInset.tipControl
+        control1X: connectedInset.centerX + connectedInset.tipControl
         control1Y: connectedInset.innerY
-        control2X: 13 + connectedInset.tangentControl
+        control2X: connectedInset.centerX + connectedInset.tangentControl
         control2Y: connectedInset.baselineY
       }
-      PathLine { x: 26; y: connectedInset.baselineY }
+      PathLine { x: connectedInset.width; y: connectedInset.baselineY }
     }
   }
 }

@@ -13,6 +13,10 @@ ShibumiPanel {
   readonly property var powerState: powerService || ({ percent: 0, batteryStatus: "",
     timeText: "", charging: false, batteryHealthText: "", batteryId: "",
     changeRate: 0, batteryInfo: ({}) })
+  readonly property var info: powerState.batteryInfo
+  readonly property var pack: powerState.pack || ({ size: info.size, threshold: info.threshold, limit: 0 })
+  readonly property bool limited: powerState.charging && pack.limit > 0
+  readonly property string family: bar ? bar.fontFamily : Commons.Style.font.family
 
   owner: ownerWidget
   open: ownerWidget.opened && !!powerService && powerService.hasBattery
@@ -32,87 +36,51 @@ ShibumiPanel {
       width: parent.width
       spacing: Commons.Style.space(8)
 
-      Row {
-        width: parent.width
-        spacing: Commons.Style.space(4)
-        Presentation.PanelHeading {
-          width: parent.width - closeAction.width - parent.spacing
-          anchors.verticalCenter: parent.verticalCenter
-          text: "BATTERY"
-          color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-          font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-        }
-        IconAction {
-          id: closeAction
-          anchors.verticalCenter: parent.verticalCenter
-          icon: "close"
-          tooltip: "Close"
-          onClicked: panel.ownerWidget.close()
-        }
+      Presentation.PanelHead {
+        id: head
+        panel: panel
+        iconFamily: panel.family
+        icon: panel.powerState.charging ? "󰂄" : "󰁹"
+        title: "Battery"
+        status: panel.powerState.batteryStatus
+        value: panel.powerState.percent + "%"
       }
-
-      Rectangle {
-        width: parent.width
-        height: 1
-        color: panel.bar ? Qt.rgba(panel.bar.foreground.r, panel.bar.foreground.g,
-          panel.bar.foreground.b, 0.18) : Commons.Color.popups.border
-      }
+      Rectangle { width: parent.width; height: 1; color: panel.dividerColor }
 
       Row {
-        width: parent.width; height: batteryRing.height; spacing: Commons.Style.space(16)
+        x: -head.bearing
+        width: parent.width - x; spacing: Commons.Style.space(18)
         BatteryRing {
           id: batteryRing
+          anchors.verticalCenter: parent.verticalCenter
           percent: panel.powerState.percent
+          charging: panel.powerState.charging && panel.info.state !== "holding"
           foreground: panel.controlForeground; accent: panel.controlAccent
-          panelOpen: panel.open; waves: true; plasma: panel.powerState.charging
+          panelOpen: panel.open; waves: true
         }
-        Grid {
-          id: primaryStats
+        Column {
           width: parent.width - batteryRing.width - parent.spacing
           anchors.verticalCenter: parent.verticalCenter
-          columns: 2; columnSpacing: Commons.Style.space(8); rowSpacing: Commons.Style.space(8)
-          BatteryStat { label: "Charge"; value: panel.powerState.percent + "%"; valueColor: panel.controlAccent }
-          BatteryStat { label: "Status"; value: panel.powerState.batteryStatus }
-          BatteryStat { label: panel.powerState.charging ? "Time to full" : "Time left"; value: panel.powerState.timeText || "—" }
-          BatteryStat { label: panel.powerState.charging ? "Charge rate" : "Power draw"; value: panel.powerState.changeRate > 0 ? panel.powerState.changeRate.toFixed(1) + " W" : "—" }
+          BatteryStat {
+            label: panel.limited ? "Time to limit" : panel.powerState.charging ? "Time to full" : "Time left"
+            value: panel.limited ? panel.pack.eta : panel.powerState.timeText
+          }
+          BatteryStat {
+            label: panel.powerState.charging ? "Charge rate" : "Power draw"
+            value: panel.powerState.changeRate > 0 ? panel.powerState.changeRate.toFixed(1) + " W" : ""
+          }
+          BatteryStat { label: panel.pack.partial ? "Energy now" : "Energy"; value: panel.pack.energy || "" }
+          BatteryStat {
+            label: panel.info.multiple && panel.powerState.batteryId ? "Health (" + panel.powerState.batteryId + ")" : "Health"
+            value: parseFloat(panel.powerState.batteryHealthText) > 0 ? panel.powerState.batteryHealthText : ""
+          }
+          BatteryStat { label: "Charge cycles"; value: Number(panel.info.cycles) > 0 ? panel.info.cycles : "" }
+          BatteryStat { label: "Charge limit"; value: panel.pack.threshold || "" }
+          BatteryStat { label: "Temperature"; value: panel.pack.temperature || "" }
+          BatteryStat { label: "Battery size"; value: panel.pack.energy ? "" : panel.pack.size || "" }
         }
       }
-
-      Grid {
-        x: primaryStats.x
-        width: primaryStats.width
-        columns: 2
-        columnSpacing: Commons.Style.space(8)
-        rowSpacing: Commons.Style.space(8)
-        BatteryStat {
-          visible: panel.powerState.batteryHealthText !== ""
-          label: panel.powerState.batteryId !== ""
-            ? "Health (" + panel.powerState.batteryId + ")" : "Health"
-          value: panel.powerState.batteryHealthText
-        }
-        BatteryStat {
-          visible: panel.powerState.batteryInfo.size !== undefined
-          label: "Battery size"
-          value: String(panel.powerState.batteryInfo.size || "")
-        }
-        BatteryStat {
-          visible: panel.powerState.batteryInfo.cycles !== undefined
-          label: "Charge cycles"
-          value: String(panel.powerState.batteryInfo.cycles || "")
-        }
-        BatteryStat {
-          visible: panel.powerState.batteryInfo.threshold !== undefined
-          label: "Charge threshold"
-          value: String(panel.powerState.batteryInfo.threshold || "")
-        }
-      }
-
-      Rectangle {
-        width: parent.width
-        height: 1
-        color: panel.bar ? Qt.rgba(panel.bar.foreground.r, panel.bar.foreground.g,
-          panel.bar.foreground.b, 0.18) : Commons.Color.popups.border
-      }
+      Rectangle { width: parent.width; height: 1; color: panel.dividerColor }
 
       Rectangle {
         width: parent.width
@@ -142,55 +110,22 @@ ShibumiPanel {
     }
   }
 
-  component BatteryStat: Column {
+  component BatteryStat: Item {
     required property string label
     required property string value
-    property color valueColor: panel.controlForeground
-    width: (parent.width - Commons.Style.space(8)) / 2
-    spacing: Commons.Style.space(3)
-    Text {
-      width: parent.width; text: parent.value; elide: Text.ElideRight
-      color: parent.valueColor; font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-      font.pixelSize: Commons.Style.font.subtitle; renderType: Text.NativeRendering
+    visible: value !== ""
+    width: parent.width; height: Commons.Style.space(18)
+    readonly property int columnSpacing: Commons.Style.space(4)
+    Presentation.PanelGlyph {
+      width: (parent.width - parent.columnSpacing) / 2
+      height: parent.height; text: parent.label.toUpperCase(); color: panel.controlMutedHigh
+      font.family: panel.family; font.pixelSize: Commons.Style.font.caption
+      textFormat: Text.PlainText; elide: Text.ElideRight
     }
-    Text {
-      width: parent.width; text: parent.label.toUpperCase(); elide: Text.ElideRight
-      color: panel.controlMutedHigh; font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-      font.pixelSize: Commons.Style.font.caption; renderType: Text.NativeRendering
-    }
-  }
-
-  component IconAction: Ui.CursorSurface {
-    id: action
-    property string icon: ""
-    property string tooltip: ""
-    signal clicked()
-    implicitWidth: Commons.Style.space(28)
-    implicitHeight: Commons.Style.space(28)
-    radius: panel.controlRadius
-    foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-    accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
-
-    Presentation.IconText {
-      anchors.centerIn: parent
-      text: action.icon
-      color: action.foreground
-      font.pixelSize: Commons.Style.font.body
-    }
-
-    MouseArea {
-      id: actionMouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onContainsMouseChanged: action.hasCursor = containsMouse
-      onClicked: action.clicked()
-    }
-
-    Presentation.ShibumiPillToolTip {
-      panel: panel
-      visible: action.tooltip !== "" && actionMouse.containsMouse
-      text: action.tooltip
+    Presentation.PanelGlyph {
+      anchors.right: parent.right; height: parent.height; inkAlignment: Text.AlignRight
+      text: parent.value; color: panel.controlForeground
+      font.family: panel.family; textFormat: Text.PlainText
     }
   }
 }

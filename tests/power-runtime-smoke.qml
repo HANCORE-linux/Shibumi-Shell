@@ -24,7 +24,7 @@ ShellRoot {
   readonly property var power: serviceLoader.item
   readonly property string fixturePath: Quickshell.env("SHIBUMI_POWER_SCOPE_DIR")
   readonly property string helper: decodeURIComponent(String(Qt.resolvedUrl("fixtures/power-runtime-helper.py")).substring(7))
-  readonly property var validManifest: ({ id: "hancore.shibumi.power-state", version: "0.2.9", kinds: ["service"], entryPoints: { service: "Service.qml" } })
+  readonly property var validManifest: ({ id: "hancore.shibumi.power-state", version: "0.2.10", kinds: ["service"], entryPoints: { service: "Service.qml" } })
   readonly property var fakeCommands: ({
     profiles: ["/usr/bin/python3", "-I", helper, fixturePath, "profiles"],
     activeProfile: ["/usr/bin/python3", "-I", helper, fixturePath, "activeProfile"],
@@ -55,10 +55,10 @@ ShellRoot {
   }
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.state"
-    implementationVersion: "0.2.9"
+    implementationVersion: "0.2.10"
     owner: state
     host: root.stateEnabled ? stateHost : null
-    manifest: ({ id: "hancore.shibumi.state", version: "0.2.9", kinds: ["service"] })
+    manifest: ({ id: "hancore.shibumi.state", version: "0.2.10", kinds: ["service"] })
   }
   QtObject {
     id: battery
@@ -155,6 +155,10 @@ ShellRoot {
           && v.batA.visible && v.batB.visible && v.batA.tokens.stateService === state
           && v.batB.tokens.stateService === state && v.pwrA.tokens.stateService === state
           && v.pwrB.tokens.stateService === state, "late battery/State tokens")
+        battery.state = 4 // UPower FullyCharged, stale timeToEmpty
+        root.check(p.fullyCharged && !p.timeText, "full battery reported time left")
+        battery.state = 2
+        root.check(!!p.timeText, "discharging time not restored")
         v.batA.open(); v.pwrB.open()
       } else if (root.phase === 4) {
         if (!v.batA.panelItem || !v.pwrB.panelItem || p.batteryId !== "BATfixture" || p.busyWorkers) return
@@ -162,6 +166,30 @@ ShellRoot {
         root.check(p.detailConsumers === 1 && panelA.powerService === p && panelB.powerService === p
           && panelA !== panelB && panelA.bar === barA && panelB.bar === barB
           && panelA.anchorItem !== panelB.anchorItem, "actual panels or exact detail lease")
+        const tree = item => Array.from(item.children || []).reduce((out, c) => out.concat(tree(c)), [item])
+        const nodes = tree(panelA)
+        const rows = () => nodes.filter(c => c.visible && c.label && c.value !== undefined)
+        root.check(rows().map(c => c.label).join() === "Time left,Power draw,Health,Battery size"
+          && rows()[3].value === "50 Wh", "single-pack battery table")
+        const ring = nodes.find(c => c.plasmaAnimating !== undefined)
+        const original = p.batteryInfo
+        for (const percent of [0, 5, 67, 100]) {
+          ring.percent = ring.displayedPercent = percent
+          battery.state = 1
+          root.check(ring.plasmaAnimating && ring.continuousInterval === 48, "charging clock " + percent)
+          p.batteryInfo = Object.assign({}, original, {state: "holding"})
+          root.check(p.batteryStatus === "Holding" && !ring.plasmaAnimating, "holding with charging backend")
+          p.batteryInfo = original
+          battery.state = 4
+          root.check(!ring.plasmaAnimating, "full battery plasma")
+          battery.state = 2
+          root.check(!ring.plasmaAnimating && !ring.continuousInterval && ring.animating === (percent > 0),
+            "discharging clock " + percent)
+        }
+        p.batteryInfo = Object.assign({}, p.batteryInfo, {multiple: "1", "energy-now": 12500000,
+          "energy-full": 50000000, cycles: "42", threshold: "50-90%", temp: "291"})
+        root.check(rows().map(c => c.label).join() === "Time left,Power draw,Energy,Health (BATfixture),Charge cycles,Charge limit,Temperature"
+          && rows()[2].value === "12.5 / 50 Wh", "multi-pack battery table")
         v.batA.bar = barC
       } else if (root.phase === 5) {
         root.check(v.batA.panelItem === panelA && panelA.bar === barC && panelB.bar === barB,

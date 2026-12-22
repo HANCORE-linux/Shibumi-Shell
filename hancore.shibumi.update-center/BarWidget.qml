@@ -66,8 +66,9 @@ Ui.Panel {
       "G3", "v1", "displayMode", "full") === "icon-only"
   readonly property bool countVisible: !iconOnly && !vertical && updateCount > 0
   Presentation.BarInk { id: countPlacement; target: root }
-  // Fit rounds its origin in logical pixels. Keep both the full expansion and
-  // its centered half integral in logical AND physical pixels (Wayland /120).
+  // Only legacy rows reserve the old logical/physical half-step quantum.
+  readonly property bool trim: tokens.inkSpacing === true
+  readonly property real iconSlack: (button.implicitWidth - updateIcon.inkWidth) / 2
   readonly property real countQuantum: {
     let numerator = Math.max(1, Math.round(countPlacement.dpr * 120))
     let denominator = 120
@@ -78,14 +79,19 @@ Ui.Panel {
     }
     return 240 / numerator
   }
-  readonly property real countGap: Commons.Style.space(6)
-  readonly property real leadingWidth: countVisible
-    ? Math.ceil((Math.ceil(updateValue.implicitWidth) + countGap
+  readonly property real countGap: trim ? tokens.contentGap : Commons.Style.space(6)
+  // Whole device pixels keep the package, drawer and bell on the same
+  // raster phase as the number of digits changes, including at 1.25x.
+  readonly property real countWidth: Math.round(countInk.tightBoundingRect.width
+    / countPlacement.metricScale * countPlacement.dpr) / countPlacement.dpr
+  readonly property real leadingWidth: trim
+    ? countVisible ? countWidth + countGap - iconSlack : 0
+    : countVisible ? Math.ceil((Math.ceil(updateValue.implicitWidth) + countGap
         - ((button.implicitWidth - updateIcon.width) / 2 + updateIcon.inkLeft))
       / countQuantum) * countQuantum : 0
   TextMetrics {
     id: countInk
-    text: updateValue.text
+    text: root.trim ? updateValue.text.replace(/\d/g, "0") : updateValue.text
     font: Qt.font({ family: updateValue.font.family,
       pixelSize: updateValue.font.pixelSize * countPlacement.metricScale,
       weight: updateValue.font.weight, hintingPreference: Font.PreferNoHinting })
@@ -176,6 +182,7 @@ Ui.Panel {
     visible: root.countVisible
     barText: true
     x: {
+      if (root.trim) return -countInk.tightBoundingRect.x / countPlacement.metricScale
       const iconLeft = root.iconInk.x
       const first = Math.floor((countPlacement.origin.x + iconLeft)
         * countPlacement.dpr + 1e-7)
@@ -220,7 +227,7 @@ Ui.Panel {
 
     Item {
       anchors.right: parent.right
-      anchors.rightMargin: button.implicitWidth - width
+      anchors.rightMargin: root.trim ? (button.implicitWidth - width) / 2 : button.implicitWidth - width
         - Math.round((button.implicitWidth - width) / 2)
       anchors.verticalCenter: parent.verticalCenter
       width: Commons.Style.space(20)

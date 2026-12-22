@@ -132,9 +132,11 @@ was staged from an `ARCH PACKAGE` or a `SOURCE CHECKOUT`.
 timeout-bounded read-only query appropriate to the install origin. A checkout
 uses `git fetch` for its configured upstream and never pulls, checks out,
 merges, installs, or changes the working tree. A package install queries the
-official AUR RPC for the published `shibumi-shell` version and never treats
-`/usr/share/shibumi-shell` as Git. Before AUR publication, a successful empty
-result is shown as **Not published**, not as a failure.
+Omarchy package repositories through `checkupdates --nocolor`, bounded by
+`SHIBUMI_HEALTH_PACKAGE_TIMEOUT` (20 seconds by default), and never treats
+`/usr/share/shibumi-shell` as Git. A listed `shibumi-shell` update reports
+**Update available**; otherwise it reports **Current** with the installed
+version. A missing or failing tool reports **Check failed** with its last error line.
 
 ## Privacy and lifecycle
 
@@ -148,7 +150,7 @@ deadline to `timeout`, which terminates and then kills an unresponsive child.
 
 The automated acceptance matrix covers healthy and dirty checkouts plus local
 fixtures for ahead, behind, diverged, missing-upstream, offline, and hard-fetch-
-timeout states. It also covers matching, unstaged, missing, unpublished,
+timeout states. It also covers matching, unstaged, missing, current,
 update-available, and offline package states. Remote refresh is asserted to
 leave `HEAD` unchanged. Malformed reports must preserve the last valid result.
 

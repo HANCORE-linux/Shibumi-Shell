@@ -57,6 +57,8 @@ Item {
     : glyphX + ink.tightBoundingRect.x
   readonly property real inkRight: symbol ? inkLeft + (root.inkAligned
     ? root.nativeBounds.width / placement.metricScale : symbolInk.width) : inkLeft + ink.tightBoundingRect.width
+  readonly property real inkWidth: symbol && inkAligned
+    ? nativeBounds.width / placement.metricScale : inkRight - inkLeft
   readonly property real inkTop: symbol ? symbolInk.y
     : glyph.y + glyph.baselineOffset + ink.tightBoundingRect.y
   // Keep the approved badge reservation independent of the new paint snap.
@@ -119,33 +121,20 @@ Item {
   }
 
   FontMetrics { id: nativeFont; font: nativeInk.font }
-  BarInk {
-    id: placement
-    target: root
-    outlineText: nativeOutline.text
-    outlineFont: nativeOutline.font
-  }
-  TextMetrics {
-    id: nativeOutline
-    text: root.symbol ? root.nativeText
-      : root.barText ? placement.caption() : glyph.text
-    font: Qt.font({ family: root.symbol ? Commons.Style.font.family : glyph.font.family,
-      pixelSize: (root.symbol ? root.nativePixelSize : glyph.font.pixelSize) * placement.metricScale,
-      weight: root.symbol ? Font.Normal : glyph.font.weight,
-      italic: !root.symbol && glyph.font.italic,
-      hintingPreference: Font.PreferNoHinting })
-  }
-  // PathText contributes metrics only. Unlike tightBoundingRect's baseline
-  // envelope, its height excludes blank space below a raised glyph (e.g. FA).
-  readonly property rect nativeBounds: {
-    const bounds = nativeOutline.tightBoundingRect
-    return bounds.y + bounds.height === 0
-      ? Qt.rect(bounds.x, bounds.y, bounds.width, placement.outlineHeight) : bounds
-  }
+  BarInk { id: placement; target: root }
+  readonly property rect nativeBounds: placement.measure(
+    symbol ? Commons.Style.font.family : glyph.font.family,
+    (symbol ? nativePixelSize : glyph.font.pixelSize) * placement.metricScale,
+    symbol ? Font.Normal : glyph.font.weight, !symbol && glyph.font.italic,
+    symbol ? nativeText : barText ? placement.caption() : glyph.text).bounds
   readonly property bool inkAligned: root.optical && placement.enabled
     && root.symbolRotation === 0
+  readonly property bool inkSpacing: !!(placement.axisItem && placement.axisItem.bar
+    && placement.axisItem.bar.visualTokens && placement.axisItem.bar.visualTokens.inkSpacing)
+  // Older host glyphs use integer TextMetrics and expose no ink rect.
   readonly property real nativeLabelX: nativeGlyph.paintedCenterX
-    - nativeInk.tightBoundingRect.x - nativeGlyph.tightWidth / 2
+    - (inkSpacing && "ink" in nativeGlyph ? nativeGlyph.ink.x : nativeInk.tightBoundingRect.x)
+    - nativeGlyph.tightWidth / 2
   readonly property real glyphX: !optical ? 0
     : (horizontalAlignment === Text.AlignLeft ? 0
       : horizontalAlignment === Text.AlignRight ? width - ink.tightBoundingRect.width

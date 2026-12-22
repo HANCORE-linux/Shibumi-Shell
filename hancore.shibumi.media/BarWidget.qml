@@ -116,7 +116,7 @@ Ui.Panel {
 
   function runMuseWheel(delta) {
     if (Number(delta) === 0) return false
-    return runAction(Number(delta) > 0 ? "next" : "previous")
+    return runAction(Number(delta) > 0 ? "previous" : "next")
   }
 
   function syncSpectrumLease() {
@@ -167,7 +167,7 @@ Ui.Panel {
       : (root.active && !root.iconMode
           ? (root.museMode ? muse.implicitWidth
             : activeRow.implicitWidth)
-          : idleIcon.implicitWidth)
+          : root.tokens.inkSpacing ? idleIcon.inkWidth : idleIcon.implicitWidth)
         + 2 * root.tokens.pillPaddingX
     implicitHeight: root.bar && root.bar.vertical
       ? Commons.Style.space(34) : root.tokens ? root.tokens.slotHeight : 28
@@ -186,8 +186,6 @@ Ui.Panel {
       bar: root.bar
     }
 
-    // This is the one registered surface used by KeyboardPanel's bar-click
-    // forwarding. Transport controls above it retain their dedicated actions.
     Ui.WidgetButton {
       id: actionButton
       anchors.fill: parent
@@ -212,6 +210,7 @@ Ui.Panel {
     Presentation.BarGlyph {
       id: idleIcon
       anchors.centerIn: parent
+      anchors.alignWhenCentered: !(root.tokens && root.tokens.inkSpacing)
       visible: !root.active && !root.iconMode
       text: "music_note"
       color: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
@@ -444,7 +443,7 @@ Ui.Panel {
     required property string action
     property bool accent: false
 
-    implicitWidth: Commons.Style.space(18)
+    implicitWidth: root.tokens && root.tokens.inkSpacing ? 21 : Commons.Style.space(18)
     implicitHeight: mediaSurface.height
     opacity: enabled ? 1 : 0.28
 
@@ -458,11 +457,13 @@ Ui.Panel {
       fill: parent.accent ? 1 : 0
     }
 
-    MouseArea {
+    Presentation.BarMouseArea {
+      bar: root.bar
       anchors.fill: parent
       enabled: parent.enabled
+      acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
       cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-      onClicked: root.runAction(parent.action)
+      onActivated: mouse => mouse.button === Qt.LeftButton ? root.runAction(parent.action) : actionButton.triggerPress(mouse.button)
     }
   }
 }

@@ -30,7 +30,8 @@ Ui.BarWidget {
   readonly property string temperature: weatherService
     ? (useImperial ? weatherService.tempF : weatherService.tempC) : ""
   readonly property string unitSuffix: useImperial ? "°F" : "°C"
-  readonly property real iconSlotWidth: 20
+  readonly property bool trim: !!(bar && bar.visualTokens && bar.visualTokens.inkSpacing)
+  readonly property real iconSlotWidth: trim ? weatherIcon.inkWidth : 20
   readonly property string tooltipText: {
     if (!weatherService) return "Weather unavailable"
     if (!weatherService.loaded)
@@ -120,6 +121,8 @@ Ui.BarWidget {
 
   Ui.WidgetButton {
     anchors.fill: parent
+    anchors.leftMargin: root.trim ? Math.min(0, parent.width - 21) / 2 : 0
+    anchors.rightMargin: anchors.leftMargin
     bar: root.bar
     text: " "
     keepSpace: true

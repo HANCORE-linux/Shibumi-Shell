@@ -140,6 +140,7 @@ Ui.Panel {
     }
 
     Presentation.InkRow {
+      inkGap: root.tokens.inkSpacing ? root.tokens.contentGap : -1
       id: content
       optical: !root.bar || !root.bar.vertical
       anchors.centerIn: parent
@@ -183,7 +184,8 @@ Ui.Panel {
       }
     }
 
-    MouseArea {
+    Presentation.BarMouseArea {
+      bar: root.bar
       anchors.fill: parent
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
@@ -191,7 +193,7 @@ Ui.Panel {
         root.bar.showTooltip(surface,
           root.sourceLabel + " · " + root.temperatureText(root.temperatureC))
       onExited: if (root.bar) root.bar.hideTooltip(surface)
-      onClicked: root.toggle()
+      onActivated: { if (root.bar) root.bar.hideTooltip(surface); root.toggle() }
     }
   }
 

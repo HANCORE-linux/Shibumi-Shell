@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Effects
 import qs.Commons as Commons
 import qs.Ui as Ui
 import "../hancore.shibumi.state/lib/presentation" as Presentation
@@ -15,7 +14,8 @@ ShibumiPanel {
 
   property bool savedOnly: false
   property bool speedDetailsVisible: false
-  property string expandedKey: ""
+  property real speedPing: -1
+  readonly property var shareable: connectedShareableNetwork()
   property string passwordKey: ""
   property string passwordText: ""
   property string identityText: ""
@@ -108,13 +108,12 @@ ShibumiPanel {
   function statusMeta() {
     const info = networkService.info || ({})
     const fields = []
-    if (networkService.kind === "wifi") fields.push("Wi-Fi")
-    else if (networkService.kind === "ethernet") fields.push("Ethernet")
+    if (networkService.kind === "ethernet") fields.push("Ethernet")
     if (info.iface) fields.push(String(info.iface))
     if (networkService.kind !== "ethernet" && info.ip)
-      fields.push(String(info.ip) + (info.prefix ? "/" + info.prefix : ""))
+      fields.push(String(info.ip) + (networkService.kind !== "wifi" && info.prefix ? "/" + info.prefix : ""))
     if (networkService.kind === "wifi" && networkService.signalStrength >= 0)
-      fields.push(networkService.signalStrength + "% signal")
+      fields.push(networkService.signalStrength + "%")
     return fields.join(" · ")
   }
 
@@ -146,12 +145,6 @@ ShibumiPanel {
     return fields.join(" · ")
   }
 
-  function toggleExpanded(entry) {
-    const key = entryKey(entry)
-    expandedKey = expandedKey === key ? "" : key
-    if (expandedKey !== key || passwordKey !== key) clearPassword()
-  }
-
   function clearPassword() {
     const restorePanelFocus = passwordKey !== "" && open
     passwordKey = ""
@@ -172,8 +165,7 @@ ShibumiPanel {
     credentialSsid = String(entry && entry.ssid || "")
     credentialSecurity = entry ? entry.security : null
     credentialError = ""
-    expandedKey = entryKey(entry)
-    passwordKey = expandedKey
+    passwordKey = entryKey(entry)
     passwordText = ""
     identityText = ""
     serverDomainText = ""
@@ -251,25 +243,9 @@ ShibumiPanel {
     return count === 1 ? result : null
   }
 
-  function findNamedItem(item, name) {
-    if (!item) return null
-    if (item.objectName === name) return item
-    const children = item.children || []
-    for (let index = 0; index < children.length; index++) {
-      const found = findNamedItem(children[index], name)
-      if (found) return found
-    }
-    return null
-  }
-
   function focusQrAction(direction) {
-    if (direction < 0 || restartRequired()) return false
-    const row = connectedShareableNetwork()
-    if (!row || expandedKey !== entryKey(row)) return false
-    const action = findNamedItem(panel,
-      "networkQrAction:" + entryKey(row))
-    if (!action || !action.visible || !action.enabled) return false
-    action.forceActiveFocus()
+    if (direction < 0 || !qrButton.visible || !qrButton.enabled) return false
+    qrButton.forceActiveFocus()
     return true
   }
 
@@ -277,9 +253,7 @@ ShibumiPanel {
     if (restartRequired()) return false
     const row = connectedShareableNetwork()
     if (!row) return false
-    savedOnly = false
-    expandedKey = entryKey(row)
-    Qt.callLater(function() { panel.focusQrAction(1) })
+    Qt.callLater(function() { if (panel.open && !panel.passwordKey) panel.focusQrAction(1) })
     return true
   }
 
@@ -368,9 +342,11 @@ ShibumiPanel {
   }
 
   function runPrimary(entry) {
-    if (!entry || restartRequired() || networkService.busy) return
+    if (!canRunPrimary(entry) || networkService.busy || passwordKey) return
+    credentialError = ""
     if (entry.connected) {
-      networkService.disconnect(entry)
+      const result = networkService.disconnect(entry)
+      if (!actionAccepted(result)) credentialError = result?.message || "Network changed. Select it again."
       return
     }
     if (needsCredentials(entry)) {
@@ -408,6 +384,7 @@ ShibumiPanel {
   function requestForget(entry) {
     const key = entryKey(entry)
     if (restartRequired() || !key || !canForget(entry)) return
+    credentialError = ""
     if (pendingForgetKey === key) {
       pendingForgetKey = ""
       forgetTimer.stop()
@@ -429,15 +406,22 @@ ShibumiPanel {
     cursorIndex = Math.max(0, Math.min(displayNetworks.length - 1,
       cursorIndex < 0 ? (delta > 0 ? 0 : displayNetworks.length - 1)
         : cursorIndex + delta))
+    revealRow()
+  }
+
+  function revealRow() {
+    const row = rows.itemAt(cursorIndex)
+    if (row) scroller.contentY = Math.max(0, Math.min(row.y,
+      Math.max(scroller.contentY, row.y + row.height - scroller.height)))
   }
 
   function activateCursor() {
     if (cursorIndex < 0 || cursorIndex >= displayNetworks.length) return
-    toggleExpanded(displayNetworks[cursorIndex])
+    runPrimary(displayNetworks[cursorIndex])
   }
 
   onSavedOnlyChanged: {
-    expandedKey = ""
+    scroller.contentY = 0
     clearPassword()
     cursorIndex = displayNetworks.length > 0 ? 0 : -1
   }
@@ -458,7 +442,7 @@ ShibumiPanel {
     } else {
       if (qrDialog.opened) qrDialog.close()
       savedOnly = false
-      expandedKey = ""
+      scroller.contentY = 0
       pendingForgetKey = ""
       speedDetailsVisible = false
       clearPassword()
@@ -479,6 +463,9 @@ ShibumiPanel {
   property Connections networkConnections: Connections {
     target: panel.networkService
 
+    function onSpeedTestRunningChanged() {
+      if (!panel.networkService.speedTestRunning) panel.speedPing = panel.networkService.internetPingLatency
+    }
     function onRecoveryBlockedChanged() { panel.handleRecoveryBlock() }
     function onProcessRestartRequiredChanged() { panel.handleRecoveryBlock() }
     function onLivenessPhaseChanged() { panel.handleRecoveryBlock() }
@@ -499,6 +486,8 @@ ShibumiPanel {
   Ui.PanelKeyCatcher {
     id: keyCatcher
     anchors.fill: parent
+    // Match the monitor button's bottom inset without moving the network columns.
+    anchors.bottomMargin: 12 - panel.padding
     objectName: "shibumiNetworkPanelKeyCatcher"
     blocked: panel.passwordKey !== "" || panel.actionFocusItem !== null
     onActiveFocusChanged: {
@@ -509,149 +498,98 @@ ShibumiPanel {
           panel.requestPanelKeyboardFocus(panel.credentialEditor)
       })
     }
+    Keys.onEscapePressed: panel.passwordKey ? panel.clearPassword() : panel.ownerWidget.close()
     onCloseRequested: panel.ownerWidget.close()
-    onTabRequested: function(direction) {
-      if (!panel.focusQrAction(direction))
-        panel.ownerWidget.switchPanel(direction)
-    }
+    onTabRequested: direction => panel.ownerWidget.switchPanel(direction)
+    onDeleteRequested: panel.requestForget(panel.displayNetworks[panel.cursorIndex])
     onMoveRequested: function(_dx, dy) {
       if (dy !== 0) panel.moveCursor(dy)
     }
     onActivateRequested: panel.activateCursor()
     onTextKey: function(text) { panel.handleTextKey(text) }
 
-    Flickable {
-      id: scroller
+    Item {
+      id: contentColumn
       anchors.fill: parent
-      clip: true
-      contentWidth: width
-      contentHeight: contentColumn.implicitHeight
-      boundsBehavior: Flickable.StopAtBounds
-      interactive: contentHeight > height
+      implicitHeight: Math.max(qrDialog.opened ? Commons.Style.space(460) : 0,
+        header.height + networks.implicitHeight + footer.height + keyCatcher.anchors.bottomMargin)
 
       Column {
-        id: contentColumn
-        width: scroller.width
+        id: header
+        bottomPadding: Commons.Style.space(5)
+        width: parent.width
         spacing: Commons.Style.space(8)
 
-        Row {
-          width: parent.width
-          spacing: Commons.Style.space(4)
-
-          Presentation.PanelHeading {
-            width: parent.width - headerActions.width - parent.spacing
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Network"
-            color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-          }
+        Presentation.PanelHead {
+          id: head
+          panel: panel
+          title: panel.restartRequired() ? "NetworkManager" : panel.statusText()
+          status: panel.restartRequired() ? "Restart the shell to restore" : panel.statusMeta()
+          statusElide: !panel.restartRequired() && panel.networkService.kind === "wifi" ? Text.ElideLeft : Text.ElideRight
+          icon: panel.networkService.kind === "ethernet" ? "lan"
+            : panel.networkService.kind === "wifi" ? panel.signalIcon(panel.networkService.signalStrength) : "\uE2C1"
 
           Row {
-            id: headerActions
-            spacing: Commons.Style.space(2)
+            spacing: Commons.Style.space(6)
+            PanelButton {
+              id: qrButton
+              Keys.onTabPressed: panel.ownerWidget.switchPanel(1)
+              Keys.onBacktabPressed: panel.ownerWidget.switchPanel(-1)
+              objectName: "networkQrAction:" + panel.entryKey(panel.shareable)
+              visible: !!panel.shareable
+              icon: "qr_code"; label: "QR Code"
+              enabled: !panel.networkService.busy && !panel.restartRequired()
+              onClicked: panel.activateQrButton(panel.shareable)
+            }
+            PanelButton {
+              id: speedButton
+              icon: "speed"; label: "Run speed test"
+              enabled: panel.networkService.speedTestReady
+                && !panel.networkService.speedTestRunning
+                && panel.networkService.kind !== "disconnected"
+                && !panel.restartRequired()
+              onClicked: { panel.speedDetailsVisible = true; panel.networkService.runSpeedTest(panel.ownerWidget) }
+            }
 
-            IconAction {
+            PanelButton {
               visible: panel.wifiControlsVisible
               icon: panel.networkService.scanning ? "sync" : "refresh"
-              tooltip: "Rescan Wi-Fi"
+              label: "Rescan Wi-Fi"
               enabled: panel.networkService.wifiAvailable
                 && panel.networkService.wifiEnabled
                 && !panel.restartRequired()
               onClicked: panel.networkService.refresh(true)
             }
-
-            IconAction {
-              icon: "close"
-              tooltip: "Close"
-              onClicked: panel.ownerWidget.close()
+          }
+          Presentation.PanelSwitch {
+            panel: panel
+            label: "Wi-Fi"
+            anchors.verticalCenter: parent.verticalCenter
+            visible: panel.wifiControlsVisible
+            checked: panel.networkService.wifiEnabled
+            enabled: panel.networkService.backendAvailable && !panel.restartRequired()
+            busy: panel.networkService.busy
+            onToggled: {
+              const result = panel.networkService.toggleWifi()
+              panel.credentialError = panel.actionAccepted(result) ? "" : result?.message || "Wi-Fi unavailable"
             }
           }
         }
 
         Ui.PanelSeparator { width: parent.width }
 
-        Column {
-          width: parent.width
-          spacing: Commons.Style.space(3)
-
-          Row {
-            width: parent.width
-            spacing: Commons.Style.space(8)
-
-            Item {
-              visible: panel.networkService.kind === "ethernet"
-              anchors.verticalCenter: parent.verticalCenter
-              width: 20
-              height: 20
-
-              Image {
-                id: ethernetIconSource
-                anchors.fill: parent
-                visible: false
-                source: Qt.resolvedUrl("lan.svg")
-                sourceSize: Qt.size(20, 20)
-                fillMode: Image.PreserveAspectFit
-                smooth: false
-                mipmap: false
-              }
-
-              MultiEffect {
-                anchors.fill: parent
-                source: ethernetIconSource
-                colorization: 1
-                colorizationColor: panel.bar
-                  ? panel.bar.urgent : Commons.Color.accent
-              }
-            }
-
-            Presentation.IconText {
-              visible: panel.networkService.kind !== "ethernet"
-              anchors.verticalCenter: parent.verticalCenter
-              text: panel.networkService.kind === "wifi"
-                ? panel.signalIcon(panel.networkService.signalStrength)
-                : "\uE2C1"
-              color: panel.bar ? panel.bar.urgent : Commons.Color.accent
-              font.pixelSize: Commons.Style.font.heading
-              font.hintingPreference: Font.PreferFullHinting
-              renderType: Text.NativeRendering
-              fill: 1
-            }
-
-            Text {
-              width: parent.width - x
-              anchors.verticalCenter: parent.verticalCenter
-              text: panel.statusText()
-              color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-              font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-              font.pixelSize: Commons.Style.font.body
-              font.weight: Font.Medium
-              elide: Text.ElideRight
-              renderType: Text.NativeRendering
-            }
-          }
-
-          Text {
-            width: parent.width
-            visible: text !== ""
-            text: panel.statusMeta()
-            color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-              panel.bar.foreground.g, panel.bar.foreground.b, 0.58)
-              : Commons.Color.foreground
-            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-            font.pixelSize: Commons.Style.font.caption
-            elide: Text.ElideRight
-            renderType: Text.NativeRendering
-          }
-        }
-
         Grid {
           width: parent.width
+          id: details
           columns: 2
-          columnSpacing: Commons.Style.space(6)
+          readonly property real firstWidth: Math.max(ping.caption, down.caption, freq.caption)
+          readonly property real secondWidth: Math.max(gateway.caption, up.caption, link.caption)
+          columnSpacing: Commons.Style.space(12)
           rowSpacing: Commons.Style.space(4)
 
           DetailCell {
             width: (contentColumn.width - parent.columnSpacing) / 2
+            id: ping; captionWidth: details.firstWidth
             label: "PING"
             value: panel.networkService.internetPingLatency >= 0
               ? panel.networkService.formatPing(panel.networkService.internetPingLatency)
@@ -659,100 +597,68 @@ ShibumiPanel {
           }
           DetailCell {
             width: (contentColumn.width - parent.columnSpacing) / 2
+            id: gateway; captionWidth: details.secondWidth
             label: "GATEWAY"
             value: String(panel.networkService.info.gateway || "--")
           }
           DetailCell {
             width: (contentColumn.width - parent.columnSpacing) / 2
-            label: "DOWNLOAD"
+            id: down; captionWidth: details.firstWidth
+            label: "DOWN"
             value: panel.networkService.formatRate(panel.networkService.downloadRate)
           }
           DetailCell {
             width: (contentColumn.width - parent.columnSpacing) / 2
-            label: "UPLOAD"
+            id: up; captionWidth: details.secondWidth
+            label: "UP"
             value: panel.networkService.formatRate(panel.networkService.uploadRate)
           }
           DetailCell {
             width: (contentColumn.width - parent.columnSpacing) / 2
-            visible: panel.frequencyText() !== ""
-            label: "FREQUENCY"
+            id: freq; captionWidth: details.firstWidth
+            visible: value !== "" || link.visible
+            opacity: value !== "" ? 1 : 0
+            label: "FREQ"
             value: panel.frequencyText()
           }
           DetailCell {
             width: (contentColumn.width - parent.columnSpacing) / 2
-            visible: panel.linkSpeedText() !== ""
-            label: "LINK SPEED"
+            id: link; captionWidth: details.secondWidth
+            visible: value !== ""
+            label: "LINK"
             value: panel.linkSpeedText()
           }
         }
 
-        Ui.PanelSeparator { width: parent.width }
-
-        Column {
-          width: parent.width
-          spacing: Commons.Style.space(6)
-
-          Row {
-            width: parent.width
-
-            SectionLabel {
-              width: parent.width - speedButton.width
-              anchors.verticalCenter: parent.verticalCenter
-              text: "SPEED TEST"
-            }
-
-            PanelButton {
-              id: speedButton
-              width: Commons.Style.space(86)
-              label: panel.networkService.speedTestRunning ? "Running..." : "Run test"
-              enabled: panel.networkService.speedTestReady
-                && !panel.networkService.speedTestRunning
-                && panel.networkService.kind !== "disconnected"
-                && !panel.restartRequired()
-              onClicked: {
-                panel.speedDetailsVisible = true
-                panel.networkService.runSpeedTest(panel.ownerWidget)
-              }
-            }
+        Rectangle {
+          width: parent.width; height: retry.height
+          color: panel.controlFillColor; radius: panel.controlRadius
+          border.width: panel.controlBorderWidth; border.color: panel.controlBorderColor
+          visible: panel.speedDetailsVisible && (panel.networkService.speedTestRunning
+            || panel.networkService.speedTestError !== "" || panel.networkService.speedTestDownloadMbps !== "")
+          SectionLabel {
+            readonly property var service: panel.networkService
+            leftPadding: Commons.Style.space(5)
+            width: retry.x
+            fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8; elide: Text.ElideRight
+            anchors.verticalCenter: parent.verticalCenter
+            color: panel.controlForeground
+            font.letterSpacing: 0
+            textFormat: Text.PlainText
+            text: service.speedTestError || (service.speedTestRunning ? "Testing " + service.speedTestPhase + "…"
+              : "SPEEDTEST  " + service.formatPing(panel.speedPing)
+                + "  ↓ " + service.formatSpeed(service.speedTestDownloadMbps)
+                + "  ↑ " + service.formatSpeed(service.speedTestUploadMbps))
           }
-
-          Row {
-            width: parent.width
-            spacing: Commons.Style.space(6)
-            visible: panel.speedDetailsVisible
-
-            DetailCell {
-              width: (parent.width - 2 * parent.spacing) / 3
-              label: "PING"
-              value: panel.networkService.speedTestRunning
-                && panel.networkService.speedTestPhase === "down" ? "Testing..."
-                : panel.networkService.formatPing(panel.networkService.internetPingLatency)
-            }
-            DetailCell {
-              width: (parent.width - 2 * parent.spacing) / 3
-              label: "DOWNLOAD"
-              value: panel.networkService.speedTestRunning
-                && panel.networkService.speedTestPhase === "down" ? "Testing..."
-                : panel.networkService.formatSpeed(panel.networkService.speedTestDownloadMbps)
-            }
-            DetailCell {
-              width: (parent.width - 2 * parent.spacing) / 3
-              label: "UPLOAD"
-              value: panel.networkService.speedTestRunning
-                && panel.networkService.speedTestPhase === "up" ? "Testing..."
-                : panel.networkService.formatSpeed(panel.networkService.speedTestUploadMbps)
-            }
+          IconAction {
+            id: retry; anchors.right: dismiss.left
+            icon: "refresh"; tooltip: "Retry"; enabled: speedButton.enabled
+            onClicked: speedButton.activate()
           }
-
-          Text {
-            width: parent.width
-            visible: panel.speedDetailsVisible
-              && panel.networkService.speedTestError !== ""
-            text: panel.networkService.speedTestError
-            color: panel.bar ? panel.bar.urgent : Commons.Color.accent
-            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-            font.pixelSize: Commons.Style.font.caption
-            wrapMode: Text.Wrap
+          IconAction {
+            id: dismiss; anchors.right: parent.right
+            icon: "close"; tooltip: "Dismiss"
+            onClicked: panel.speedDetailsVisible = false
           }
         }
 
@@ -763,79 +669,59 @@ ShibumiPanel {
 
         Row {
           width: parent.width
-          height: Commons.Style.space(24)
-          visible: panel.wifiControlsVisible
-
-          Text {
-            width: parent.width - wifiToggle.width
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Wi-Fi"
-            color: panel.controlForeground
-            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-            font.pixelSize: Commons.Style.font.body
-            renderType: Text.NativeRendering
-          }
-
-          PanelButton {
-            id: wifiToggle
-            width: Commons.Style.space(50)
-            height: Commons.Style.space(22)
-            label: panel.networkService.wifiEnabled ? "ON" : "OFF"
-            current: panel.networkService.wifiEnabled
-            enabled: panel.networkService.backendAvailable
-              && !panel.restartRequired()
-            onClicked: panel.networkService.toggleWifi()
-          }
-        }
-
-        Row {
-          width: parent.width
           spacing: Commons.Style.space(4)
           visible: panel.wifiControlsVisible
 
-          PanelButton {
-            width: (parent.width - parent.spacing) / 2
-            label: "Available"
-            current: !panel.savedOnly
-            enabled: !panel.restartRequired()
-            onClicked: {
-              panel.savedOnly = false
-              panel.networkService.refresh(true)
+          SectionLabel {
+            width: parent.width - selection.width - parent.spacing
+            leftPadding: -head.bearing
+            anchors.verticalCenter: parent.verticalCenter
+            text: panel.networkService.scanning ? "Scanning..." : "NETWORKS"
+          }
+          Presentation.PanelSelection {
+            id: selection
+            panel: panel
+            first: "Nearby"
+            firstEnabled: !panel.restartRequired()
+            second: "Saved" + (panel.savedCount > 0 ? " (" + panel.savedCount + ")" : "")
+            secondSelected: panel.savedOnly
+            onSelected: function(saved) {
+              panel.savedOnly = saved
+              if (!saved) panel.networkService.refresh(true)
             }
           }
-
-          PanelButton {
-            width: (parent.width - parent.spacing) / 2
-            label: "Saved" + (panel.savedCount > 0 ? " (" + panel.savedCount + ")" : "")
-            current: panel.savedOnly
-            onClicked: panel.savedOnly = true
-          }
         }
 
-        Row {
-          width: parent.width
-          visible: panel.wifiControlsVisible
-
-          SectionLabel {
-            width: parent.width - scanState.width
-            text: panel.savedOnly ? "SAVED NETWORKS" : "AVAILABLE NETWORKS"
-          }
-
-          Text {
-            id: scanState
-            text: panel.networkService.scanning ? "Scanning..." : ""
-            color: panel.bar ? panel.bar.urgent : Commons.Color.accent
-            font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-            font.pixelSize: Commons.Style.font.caption
-          }
+        Text {
+          width: parent.width; visible: text !== ""; color: panel.controlAccent
+          font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+          font.pixelSize: Commons.Style.font.caption
+          textFormat: Text.PlainText; wrapMode: Text.Wrap
+          text: panel.passwordKey ? "" : panel.credentialError
+            || (!panel.networkService.failureSsid ? panel.networkService.failureReason : "")
+            || panel.networkService.profileError
         }
-
+      }
+      Flickable {
+        id: scroller
+        y: header.height
+        // Leave room outside the ink columns for row chrome and the scroll thumb.
+        readonly property int gutter: Commons.Style.space(5)
+        x: -gutter; width: parent.width + 2 * gutter
+        height: Math.max(0, footer.y - y)
+        contentWidth: width; contentHeight: networks.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+        interactive: contentHeight > height
+        ScrollIndicator.vertical: ScrollIndicator { active: true }
         Column {
+          id: networks
           width: parent.width
           spacing: Commons.Style.space(3)
           visible: panel.wifiControlsVisible
 
           Repeater {
+            id: rows
             // Scanner/signal updates replace the service's JS array. Keep the
             // delegate containing an active credential editor alive until the
             // editor closes, while actions still revalidate against live rows.
@@ -846,19 +732,19 @@ ShibumiPanel {
               required property var modelData
               required property int index
               readonly property string key: panel.entryKey(modelData)
-              readonly property bool expanded: panel.expandedKey === key
               readonly property bool passwordOpen: panel.passwordKey === key
               readonly property bool enterpriseCredentials:
                 modelData.securityKind === "enterprise"
               readonly property bool actionRunning:
                 panel.networkService.actionSsid === String(modelData.ssid || "")
-                || (modelData.profileUuid && panel.networkService.busy)
-              width: contentColumn.width
-              height: rowColumn.implicitHeight + Commons.Style.space(12)
+                && !!modelData.ssid && panel.networkService.busy
+              width: networks.width
+              height: rowColumn.implicitHeight + Commons.Style.space(4)
+              onHeightChanged: if (passwordOpen) Qt.callLater(panel.revealRow)
               radius: panel.controlRadius
               hasCursor: panel.cursorIndex === index
               current: modelData.connected === true
-              bordered: expanded
+              bordered: passwordOpen || current
               foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
               accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
 
@@ -866,28 +752,28 @@ ShibumiPanel {
                 id: rowColumn
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.leftMargin: Commons.Style.space(8)
-                anchors.rightMargin: Commons.Style.space(8)
+                anchors.leftMargin: scroller.gutter
+                anchors.rightMargin: scroller.gutter
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Commons.Style.space(5)
 
                 Row {
                   width: parent.width
-                  spacing: Commons.Style.space(7)
-
-                  Presentation.IconText {
+                  height: Commons.Style.space(26)
+                  spacing: head.textX - head.slot
+                  Presentation.PanelGlyph {
+                    width: head.slot; height: parent.height
                     anchors.verticalCenter: parent.verticalCenter
                     text: networkRow.modelData.visible === false ? "bookmark"
                       : panel.signalIcon(networkRow.modelData.signal)
                     color: panel.bar ? (networkRow.modelData.connected
                       ? panel.bar.urgent : panel.bar.foreground) : Commons.Color.accent
                     opacity: networkRow.modelData.visible === false ? 0.58 : 1
-                    font.pixelSize: Commons.Style.font.body
-                    fill: 1
                   }
 
                   Text {
-                    width: parent.width - x - expandIcon.width - parent.spacing
+                    width: parent.width - head.textX - (forgetButton.visible ? forgetButton.width : badges.width) - parent.spacing
+                    textFormat: Text.PlainText; maximumLineCount: 1
                     anchors.verticalCenter: parent.verticalCenter
                     text: String(networkRow.modelData.ssid || "Hidden network")
                     color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
@@ -898,35 +784,44 @@ ShibumiPanel {
                     renderType: Text.NativeRendering
                   }
 
-                  Presentation.IconText {
-                    id: expandIcon
+                  Row {
+                    id: badges
+                    visible: !forgetButton.visible
                     anchors.verticalCenter: parent.verticalCenter
-                    text: networkRow.expanded ? "expand_less" : "expand_more"
-                    color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-                    opacity: 0.55
-                    font.pixelSize: Commons.Style.font.body
-                    fill: 1
+                    spacing: Commons.Style.space(4)
+                    SectionLabel {
+                      anchors.verticalCenter: parent.verticalCenter
+                      text: networkRow.actionRunning ? (networkRow.current ? "Disconnecting…" : "Connecting…")
+                        : networkRow.modelData.known && !panel.savedOnly && !networkRow.current ? "Saved" : ""
+                    }
+                    Presentation.PanelGlyph {
+                      inkAlignment: Text.AlignRight
+                      visible: networkRow.modelData.securityKind !== "open"
+                      width: head.slot; height: head.slot
+                      text: "lock"; font.pixelSize: Commons.Style.font.caption; color: panel.controlMutedHigh
+                    }
+                    Presentation.PanelGlyph {
+                      inkAlignment: Text.AlignRight
+                      visible: networkRow.current
+                      width: Commons.Style.space(12); height: head.slot
+                      text: "check"; color: panel.controlAccent
+                    }
                   }
                 }
-
-                Text {
-                  width: parent.width
-                  visible: networkRow.expanded
-                  text: panel.metadata(networkRow.modelData)
-                  color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-                    panel.bar.foreground.g, panel.bar.foreground.b, 0.58)
-                    : Commons.Color.foreground
-                  font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-                  font.pixelSize: Commons.Style.font.caption
-                  wrapMode: Text.Wrap
-                  renderType: Text.NativeRendering
+                Presentation.ShibumiPanelToolTip {
+                  panel: panel
+                  visible: primary.containsMouse && !networkRow.passwordOpen
+                  width: Math.min(implicitWidth, networkRow.width)
+                  Component.onCompleted: { contentItem.textFormat = Text.PlainText; contentItem.wrapMode = Text.Wrap }
+                  text: panel.metadata(networkRow.modelData).replace(/</g, "‹")
+                    + (panel.needsNetworkSettings(networkRow.modelData) ? " · Network settings" : "")
                 }
 
                 Text {
                   width: parent.width
-                  visible: networkRow.expanded
+                  textFormat: Text.PlainText
+                  visible: panel.networkService.failureReason !== ""
                     && panel.networkService.failureSsid === networkRow.modelData.ssid
-                    && panel.networkService.failureReason !== ""
                   text: panel.networkService.failureReason
                   color: panel.bar ? panel.bar.urgent : Commons.Color.accent
                   font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
@@ -934,70 +829,11 @@ ShibumiPanel {
                   wrapMode: Text.Wrap
                 }
 
-                Text {
-                  width: parent.width
-                  visible: networkRow.expanded
-                    && panel.networkService.profileError !== ""
-                    && networkRow.modelData.profileUuid !== ""
-                  text: panel.networkService.profileError
-                  color: panel.bar ? panel.bar.urgent : Commons.Color.accent
-                  font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-                  font.pixelSize: Commons.Style.font.caption
-                  wrapMode: Text.Wrap
-                }
-
-                Row {
-                  width: parent.width
-                  spacing: Commons.Style.space(5)
-                  visible: networkRow.expanded && !networkRow.passwordOpen
-
-                  PanelButton {
-                    id: primaryButton
-                    objectName: "networkPrimaryAction:" + networkRow.key
-                    width: parent.width
-                      - (qrButton.visible ? qrButton.width + parent.spacing : 0)
-                      - (forgetButton.visible
-                        ? forgetButton.width + parent.spacing : 0)
-                    label: networkRow.actionRunning
-                      ? (networkRow.modelData.connected ? "Disconnecting..." : "Connecting...")
-                      : networkRow.modelData.connected ? "Disconnect"
-                      : panel.needsNetworkSettings(networkRow.modelData)
-                        ? "Open network settings" : "Connect"
-                    enabled: !panel.networkService.busy
-                      && !panel.restartRequired()
-                      && panel.canRunPrimary(networkRow.modelData)
-                    onClicked: panel.runPrimary(networkRow.modelData)
-                  }
-
-                  PanelButton {
-                    id: qrButton
-                    objectName: "networkQrAction:" + networkRow.key
-                    visible: networkRow.modelData.connected === true
-                      && networkRow.modelData.canShare === true
-                    width: Commons.Style.space(92)
-                    label: "QR Code"
-                    enabled: !panel.networkService.busy
-                      && !panel.restartRequired()
-                    onClicked: panel.activateQrButton(networkRow.modelData)
-                  }
-
-                  PanelButton {
-                    id: forgetButton
-                    visible: panel.canForget(networkRow.modelData)
-                    width: Commons.Style.space(92)
-                    label: panel.pendingForgetKey === networkRow.key
-                      ? "Confirm" : "Forget"
-                    urgent: true
-                    enabled: !panel.networkService.busy
-                      && !panel.restartRequired()
-                    onClicked: panel.requestForget(networkRow.modelData)
-                  }
-                }
-
-                Column {
-                  width: parent.width
-                  spacing: Commons.Style.space(5)
-                  visible: networkRow.passwordOpen
+                Loader {
+                  x: head.textX; width: parent.width - x
+                  active: networkRow.passwordOpen; visible: active
+                  sourceComponent: Column {
+                    spacing: Commons.Style.space(5)
 
                   TextField {
                     id: identityField
@@ -1080,7 +916,7 @@ ShibumiPanel {
                   Text {
                     width: parent.width
                     visible: panel.credentialError !== ""
-                    text: panel.credentialError
+                    textFormat: Text.PlainText; text: panel.credentialError
                     color: panel.bar ? panel.bar.urgent : Commons.Color.accent
                     font.family: panel.bar
                       ? panel.bar.fontFamily : Commons.Style.font.family
@@ -1095,13 +931,13 @@ ShibumiPanel {
                     TextField {
                       id: passwordField
                       width: parent.width - connectPassword.width - cancelPassword.width
-                        - 2 * parent.spacing
+                        - eye.width - 3 * parent.spacing
                       height: Commons.Style.space(30)
                       visible: networkRow.passwordOpen
                       text: panel.passwordText
                       placeholderText: networkRow.enterpriseCredentials
                         ? "Enterprise password" : "Wi-Fi password"
-                      echoMode: TextInput.Password
+                      echoMode: eye.current ? TextInput.Normal : TextInput.Password
                       color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
                       placeholderTextColor: panel.bar ? Qt.rgba(panel.bar.foreground.r,
                         panel.bar.foreground.g, panel.bar.foreground.b, 0.42)
@@ -1139,8 +975,16 @@ ShibumiPanel {
                     }
 
                     PanelButton {
+                      id: eye
+                      anchors.verticalCenter: passwordField.verticalCenter
+                      icon: current ? "visibility_off" : "visibility"
+                      label: current ? "Hide password" : "Show password"
+                      onClicked: current = !current
+                    }
+                    PanelButton {
                       id: connectPassword
-                      width: Commons.Style.space(66)
+                      anchors.verticalCenter: passwordField.verticalCenter
+                      icon: "check"
                       label: panel.networkService.busy ? "Wait" : "Connect"
                       enabled: panel.passwordText !== ""
                         && (!networkRow.enterpriseCredentials
@@ -1154,23 +998,42 @@ ShibumiPanel {
 
                     PanelButton {
                       id: cancelPassword
-                      width: Commons.Style.space(54)
+                      anchors.verticalCenter: passwordField.verticalCenter
+                      icon: "close"
                       label: "Cancel"
                       onClicked: panel.clearPassword()
                     }
                   }
+                  }
                 }
               }
 
+              HoverHandler { id: hover }
               MouseArea {
+                id: primary
+                objectName: "networkPrimaryAction:" + networkRow.key
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                height: Commons.Style.space(34)
+                height: Commons.Style.space(30)
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onEntered: panel.cursorIndex = networkRow.index
-                onClicked: panel.toggleExpanded(networkRow.modelData)
+                onEntered: if (!panel.passwordKey) panel.cursorIndex = networkRow.index
+                onClicked: { panel.cursorIndex = networkRow.index; panel.runPrimary(networkRow.modelData) }
+                Accessible.role: Accessible.Button
+                Accessible.name: networkRow.modelData.ssid + " · " + panel.metadata(networkRow.modelData)
+                Accessible.onPressAction: panel.runPrimary(networkRow.modelData)
+              }
+              PanelButton {
+                id: forgetButton
+                anchors.right: parent.right
+                anchors.rightMargin: scroller.gutter
+                y: (primary.height - height) / 2
+                visible: panel.canForget(networkRow.modelData)
+                  && (hover.hovered || activeFocus || panel.pendingForgetKey === networkRow.key)
+                label: panel.pendingForgetKey === networkRow.key ? "Confirm" : "Forget"
+                enabled: !panel.networkService.busy && !panel.restartRequired()
+                onClicked: panel.requestForget(networkRow.modelData)
               }
             }
           }
@@ -1178,7 +1041,7 @@ ShibumiPanel {
           Text {
             width: parent.width
             visible: panel.wifiControlsVisible
-              && panel.displayNetworks.length === 0
+              && panel.presentedNetworks.length === 0
             text: panel.savedOnly
               ? (panel.networkService.profilesLoaded
                 ? "No saved networks" : "Loading saved networks...")
@@ -1195,6 +1058,13 @@ ShibumiPanel {
           }
         }
 
+      }
+      Column {
+        id: footer
+        spacing: 8
+        topPadding: networks.visible && networks.implicitHeight > 0 ? header.spacing : 0
+        width: parent.width; anchors.bottom: parent.bottom
+        Ui.PanelSeparator { width: parent.width }
         PanelButton {
           width: parent.width
           label: "Network settings"
@@ -1232,13 +1102,18 @@ ShibumiPanel {
     renderType: Text.NativeRendering
   }
 
-  component DetailCell: Column {
+  component DetailCell: Row {
     property string label: ""
     property string value: ""
-    spacing: Commons.Style.space(1)
+    required property real captionWidth
+    readonly property real caption: key.implicitWidth
+    spacing: Commons.Style.space(10)
 
     Text {
-      width: parent.width
+      id: key
+      leftPadding: -head.bearing
+      width: parent.captionWidth
+      anchors.verticalCenter: parent.verticalCenter
       text: parent.label
       color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
         panel.bar.foreground.g, panel.bar.foreground.b, 0.45)
@@ -1251,7 +1126,8 @@ ShibumiPanel {
     }
 
     Text {
-      width: parent.width
+      width: parent.width - x
+      textFormat: Text.PlainText
       text: parent.value
       color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
       font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
@@ -1261,56 +1137,9 @@ ShibumiPanel {
     }
   }
 
-  component PanelButton: Rectangle {
+  component PanelButton: Presentation.PanelAction {
     id: button
-    property string label: ""
-    property bool current: false
-    property bool primary: false
-    property bool urgent: false
-    signal clicked()
-    readonly property bool hovered: (buttonMouse.containsMouse || activeFocus)
-      && enabled
-    readonly property color actionColor: panel.bar
-      ? panel.bar.urgent : Commons.Color.accent
-    implicitHeight: Commons.Style.space(28)
-    radius: panel.controlRadius
-    activeFocusOnTab: true
-
-    function activate() {
-      if (!button.enabled) return false
-      button.clicked()
-      return true
-    }
-    opacity: enabled ? 1 : 0.42
-    color: primary
-      ? (hovered ? panel.controlPrimaryHoverColor : actionColor)
-      : current ? panel.controlActiveFillColor
-        : hovered ? panel.controlHoverFillColor : panel.controlFillColor
-    border.width: primary ? 0 : panel.controlBorderWidth
-    border.color: current || hovered
-      ? actionColor : panel.controlBorderColor
-
-    Behavior on color { ColorAnimation { duration: 100 } }
-    Behavior on border.color { ColorAnimation { duration: 100 } }
-
-    Text {
-      anchors.centerIn: parent
-      width: parent.width - Commons.Style.space(8)
-      text: button.label
-      color: !button.enabled
-        ? Qt.rgba(panel.controlForeground.r, panel.controlForeground.g,
-          panel.controlForeground.b, 0.35)
-        : button.primary ? (panel.shibumiTokens
-          ? panel.shibumiTokens.paper : Commons.Color.background)
-        : button.current || button.hovered || button.urgent && button.hovered
-          ? button.actionColor : panel.controlForeground
-      font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-      font.pixelSize: Commons.Style.font.caption
-      font.weight: button.current ? Font.Medium : Font.Normal
-      horizontalAlignment: Text.AlignHCenter
-      elide: Text.ElideRight
-      renderType: Text.NativeRendering
-    }
+    panel: panel
 
     onActiveFocusChanged: {
       if (activeFocus) panel.actionFocusItem = button
@@ -1320,35 +1149,7 @@ ShibumiPanel {
       if (panel.actionFocusItem === button) panel.actionFocusItem = null
     }
 
-    MouseArea {
-      id: buttonMouse
-      anchors.fill: parent
-      hoverEnabled: true
-      enabled: button.enabled
-      cursorShape: button.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-      onClicked: {
-        button.forceActiveFocus()
-        button.activate()
-      }
-    }
-
-    Keys.onSpacePressed: function(event) {
-      event.accepted = button.activate()
-    }
-    Keys.onReturnPressed: function(event) {
-      event.accepted = button.activate()
-    }
-    Keys.onEnterPressed: function(event) {
-      event.accepted = button.activate()
-    }
-    Keys.onEscapePressed: function(event) {
-      event.accepted = true
-      keyCatcher.forceActiveFocus()
-    }
-
-    Accessible.role: Accessible.Button
-    Accessible.name: button.label
-    Accessible.onPressAction: button.activate()
+    Keys.onEscapePressed: panel.passwordKey ? panel.clearPassword() : keyCatcher.forceActiveFocus()
   }
 
   component IconAction: Ui.CursorSurface {
@@ -1363,14 +1164,13 @@ ShibumiPanel {
     foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
     accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
 
-    Presentation.IconText {
-      anchors.centerIn: parent
+    Presentation.PanelGlyph {
+      inkAlignment: 0
+      anchors.fill: parent
       text: action.icon
       color: !action.enabled
         ? Qt.rgba(action.foreground.r, action.foreground.g, action.foreground.b, 0.3)
         : action.accentAction && panel.bar ? panel.bar.urgent : action.foreground
-      font.pixelSize: Commons.Style.font.body
-      fill: action.accentAction ? 1 : 0
     }
 
     MouseArea {

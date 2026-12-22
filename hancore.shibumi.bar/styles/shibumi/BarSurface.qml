@@ -183,7 +183,12 @@ Item {
         return maximum < minimum ? Math.round((minimum + maximum) / 2)
           : Math.max(minimum, Math.min(ideal, maximum))
       }
-      readonly property real centerTargetX: (shibumiShell || compactShell) && spacingRecovery > 0
+      // Fractional ink widths need not add up to whole logical pixels. At
+      // natural size share the rounding remainder between the two gaps.
+      readonly property real centerTargetX: compactShell && root.bar.visualTokens.inkSpacing
+          && shellWidth === naturalShellWidth
+        ? (leftRegion.x + leftRegion.width + rightRegion.x - centerRegion.width) / 2
+        : (shibumiShell || compactShell) && spacingRecovery > 0
         ? expandedCenterTargetX + Math.round((logicalCenterTargetX
             - expandedCenterTargetX) * pixelRatio) / pixelRatio
         : logicalCenterTargetX

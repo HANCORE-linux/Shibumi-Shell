@@ -23,7 +23,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "hancore.shibumi.power-state"
-    implementationVersion: "0.2.9"
+    implementationVersion: "0.2.10"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -56,7 +56,7 @@ Item {
   readonly property string batteryId: String(batteryInfo["battery-id"] || "")
   readonly property string batteryHealthText: batteryInfo.health !== undefined
     ? String(batteryInfo.health || "") : healthSupported ? healthPercent + "%" : ""
-  readonly property string timeText: PowerModel.duration(
+  readonly property string timeText: fullyCharged ? "" : PowerModel.duration(
     charging ? timeToFull : timeToEmpty) || String(batteryInfo.time || "")
   readonly property string helperBatteryState: String(batteryInfo.state || "")
   readonly property string batteryStatus: helperBatteryState === "holding" ? "Holding"
@@ -64,6 +64,7 @@ Item {
     : hasBattery ? "On battery" : "No battery"
 
   property var batteryInfo: ({})
+  readonly property var pack: PowerModel.packDetails(batteryInfo, charging && helperBatteryState !== "holding")
   property var profiles: []
   property string activeProfile: ""
   property bool profilesReady: false
@@ -192,18 +193,21 @@ Item {
     if (!ready || !hasBattery) return false
     if (batteryProc.busy) { detailRefreshPending = true; return true }
     var command = commandFor("battery", ["bash", "-c",
-      "omarchy-battery-status --shell || exit; "
-      + "battery=$(upower -e 2>/dev/null | grep '/battery_' | head -n1); "
-      + "battery=${battery##*/}; battery=${battery#battery_}; "
-      + "[[ $battery =~ ^[A-Za-z0-9._-]+$ ]] || exit 0; "
-      + "sys=/sys/class/power_supply/$battery; "
-      + "[[ -d $sys ]] || exit 0; "
-      + "printf 'battery-id\\t%s\\n' \"$battery\"; "
-      + "full=$(cat \"$sys/charge_full\" 2>/dev/null || cat \"$sys/energy_full\" 2>/dev/null || true); "
-      + "design=$(cat \"$sys/charge_full_design\" 2>/dev/null || cat \"$sys/energy_full_design\" 2>/dev/null || true); "
-      + "if [[ $full =~ ^[0-9]+$ && $design =~ ^[0-9]+$ && $design -gt 0 ]]; then "
-      + "health=$(awk -v full=\"$full\" -v design=\"$design\" 'BEGIN { value=full*100/design; if (value>100) value=100; if (value<0) value=0; printf \"%d%%\", value }'); "
-      + "printf 'health\\t%s\\n' \"$health\"; fi"])
+      "omarchy-battery-status --shell; seen=0; "
+      + "for sys in /sys/class/power_supply/BAT*; do "
+      + "[[ -d $sys && ( ! -r $sys/present || $(<\"$sys/present\") == 1 ) ]] || continue; "
+      + "if (( seen )); then printf 'multiple\\t1\\n'; break; fi; seen=1; "
+      + "printf 'battery-id\\t%s\\n' \"${sys##*/}\"; "
+      + "for unit in charge energy; do "
+      + "read -r full 2>/dev/null <\"$sys/${unit}_full\" && read -r design 2>/dev/null <\"$sys/${unit}_full_design\" || continue; "
+      + "[[ $full =~ ^[1-9][0-9]*$ && $design =~ ^[1-9][0-9]*$ ]] || continue; "
+      + "health=$((full >= design ? 100 : full * 100 / design)); "
+      + "printf 'health\\t%s\\n' \"$health%\"; break; done; "
+      + "[[ $1 == open ]] || break; "
+      + "for key in energy_now energy_full voltage_now current_now power_now temp charge_control_end_threshold charge_now charge_full; do "
+      + "read -r value 2>/dev/null <\"$sys/$key\" && [[ $value =~ ^-?[0-9]+$ ]] && "
+      + "printf '%s\\t%s\\n' \"${key//_/-}\" \"$value\"; done; done; exit 0",
+      "battery-details", detailConsumers > 0 ? "open" : "closed"])
     return command !== null && batteryProc.start(command)
   }
   function setProfile(profile) {
@@ -314,9 +318,7 @@ Item {
     generation: root.operationGeneration
     timeoutMs: root.commandTimeoutMs
     onCompleted: function(output, ok) {
-      if (!ok) return
-      var parsed = PowerModel.parseKeyValue(output)
-      if (Object.keys(parsed).length > 0) root.batteryInfo = parsed
+      if (ok) root.batteryInfo = PowerModel.parseKeyValue(output)
     }
     onSettled: if (root.detailRefreshPending) Qt.callLater(root.flushDetailRefresh)
   }
@@ -347,7 +349,7 @@ Item {
     interval: 5000
     running: root.ready && root.detailConsumers > 0 && root.hasBattery
     repeat: true
-    triggeredOnStart: true
+    // Acquisition and admission recovery already request an immediate sample.
     onTriggered: root.refreshBatteryDetails()
   }
 }

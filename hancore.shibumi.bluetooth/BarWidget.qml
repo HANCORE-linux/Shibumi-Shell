@@ -225,6 +225,7 @@ Ui.Panel {
     Presentation.InkRow {
       optical: !root.bar || !root.bar.vertical
       opticalBias: root.contentHorizontalOffset
+      inkGap: root.tokens.inkSpacing ? root.tokens.contentGap : -1
       spacing: root.tokens.compactGap
 
       Item {

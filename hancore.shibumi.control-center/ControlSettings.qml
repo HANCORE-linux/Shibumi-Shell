@@ -710,6 +710,8 @@ Item {
 
             Rectangle {
               id: healthStatusShortcut
+              readonly property var visibleHealthService: visible && root.currentPage === "configure" && root.controller && root.controller.open === true ? root.controller.healthService : null
+              onVisibleHealthServiceChanged: if (visibleHealthService) visibleHealthService.ensureFresh(300)
               width: parent.width / 2
               height: parent.height
               radius: Math.max(0, root.controller.controlRadius - 2)
@@ -1421,6 +1423,7 @@ Item {
     }
   }
 
+  readonly property bool pluginInstallRunning: pluginInstall.running
   Process {
     id: pluginInstall
     running: false

@@ -11,10 +11,11 @@ Item {
 
   property var shell: null
   property var manifest: null
+  SuiteRuntime.HostShell { id: suiteShell; host: root.shell }
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "hancore.shibumi.audio"
-    implementationVersion: "0.2.9"
+    implementationVersion: "0.2.10"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -245,7 +246,12 @@ Item {
   }
 
   IpcHandler {
-    enabled: root.backendAdmitted
+    enabled: root.backendAdmitted && (!suiteShell.scoped
+      || (SuiteRuntime.Runtime.visibilityIpcArmed
+        && SuiteRuntime.Runtime.visibilityBarOwner !== null
+        && suiteShell.serviceFor("hancore.shibumi.audio") === root
+        && (SuiteRuntime.Runtime.visibilityBarOwner.panelWidgets("hancore.shibumi.audio").length > 0
+          || SuiteRuntime.Runtime.visibilityBarOwner.panelWidgets("omarchy.audio").length === 0)))
     target: SuiteRuntime.HostContract.ipcTargets.audio
 
     function open(): void { root.openPanel() }

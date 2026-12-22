@@ -2,6 +2,7 @@
 
 set -euo pipefail
 export QT_FORCE_STDERR_LOGGING=1
+unset QT_QPA_PLATFORMTHEME
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 source "$repo_root/tests/lib/baselines.sh"
@@ -1196,7 +1197,8 @@ for token in controlBorderColor controlHoverBorderColor controlFillColor \
 done
 for pair in \
   'hancore.shibumi.ai/AiUsagePanel.qml:panel.controlBorderColor' \
-  'hancore.shibumi.audio/AudioPanel.qml:panel.controlHoverBorderColor' \
+  'hancore.shibumi.audio/AudioPanel.qml:panel.controlHoverFillColor' \
+  'hancore.shibumi.audio/AudioPanel.qml:Presentation.PanelAction {' \
   'hancore.shibumi.bluetooth/BluetoothPanel.qml:panel.controlBorderColor' \
   'hancore.shibumi.brightness/BrightnessPanel.qml:panel.controlActiveFillColor' \
   'hancore.shibumi.brightness/BrightnessPanel.qml:panel.controlBorderColor' \

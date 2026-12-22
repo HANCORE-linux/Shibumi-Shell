@@ -142,7 +142,7 @@ def atomic_write(path: Path, payload: bytes) -> None:
 
 
 def encode(value: dict[str, Any]) -> bytes:
-    return (json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
+    return (json.dumps(value, indent=2, sort_keys=True, allow_nan=False, ensure_ascii=False) + "\n").encode("utf-8")
 
 
 def fsync_directory(path: Path) -> None:
@@ -1089,10 +1089,9 @@ def perform(target: str) -> int:
         except BlockingIOError as error:
             raise ManagerError("another Shibumi lifecycle operation is running") from error
 
-        # A killed worker may leave only the unpublished preparation. It is
-        # safe to discard under the lifecycle lock because no live mutation
-        # occurs before the atomic publication rename.
-        discard_private_switch_transactions(runtime_paths)
+        # Recover an admitted interrupted switch before reading new inputs.
+        # The lifecycle lock excludes both other switches and CLI mutations.
+        recover_locked(runtime_paths)
         state = load_state(runtime_paths)
         current = current_config(runtime_paths)
         defaults = normalize(read_json(runtime_paths["defaults"], "shell defaults"))
@@ -1138,7 +1137,7 @@ def perform(target: str) -> int:
                 runtime_target, defaults, state
             )
             center_anchors[runtime_target] = target_center_anchor
-        desired = (
+        desired_for = lambda current: (
             activate_config(current, state, target_layout)
             if runtime_target == "shibumi"
             else deactivate_config(
@@ -1149,7 +1148,7 @@ def perform(target: str) -> int:
                 target_center_anchor,
             )
         )
-        desired = apply_shibumi_variant(desired, target)
+        desired = apply_shibumi_variant(desired_for(current), target)
         desired_state = copy.deepcopy(state)
         desired_activation = desired_state["activation"]
         desired_activation["mode"] = (
@@ -1185,6 +1184,8 @@ def perform(target: str) -> int:
         try:
             write_status(runtime_paths, target, "snapshot")
             stop_shell(runtime_paths)
+            # Keep the transaction's rollback snapshot; merge settings from the drained document.
+            desired = apply_shibumi_variant(desired_for(current_config(runtime_paths)), target)
             atomic_write(config_path, encode(desired))
             atomic_write(state_path, encode(desired_state))
             write_status(runtime_paths, target, "apply")

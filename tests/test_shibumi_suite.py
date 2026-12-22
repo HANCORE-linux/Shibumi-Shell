@@ -56,6 +56,7 @@ from shibumi_suite.cli import (  # noqa: E402
     command_migrate,
     command_repair,
     command_status,
+    command_status_with_admission,
     command_uninstall,
     command_update,
     load_install_state,
@@ -1917,6 +1918,8 @@ class SuiteLifecycleTests(unittest.TestCase):
             source_revision = "67071fb557258d02a8dee4680790be20a238e8c7"
         if source_revision is None and version == "0.2.7":
             source_revision = "f2c4d9571ffc64af07d2b64fcc83f74ca6dd48b9"
+        if source_revision is None and version == "0.2.9":
+            source_revision = "46619f6a5f119cd6d431e34fdc1e25f1d3bc0e53"
         suite_contract_path = self.source / "contracts/plugin-suite-v1.json"
         suite_contract = json.loads(suite_contract_path.read_text(encoding="utf-8"))
         plugin_ids = [item["id"] for item in suite_contract["plugins"]]
@@ -2343,6 +2346,153 @@ class SuiteLifecycleTests(unittest.TestCase):
                     self.assertFalse((self.paths.state_dir / "install.json").exists())
                     self.assertFalse(list(self.paths.plugin_dir.glob("hancore.shibumi.*")))
 
+    def hook_cli(self, *argv: str) -> tuple[int, str, str]:
+        from shibumi_suite import cli
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(cli.Suite, "load", return_value=self.suite), \
+                patch.object(cli.RuntimePaths, "from_environment", return_value=self.paths), \
+                patch.object(cli, "OmarchyRuntime", return_value=self.runtime), \
+                redirect_stdout(out), redirect_stderr(err):
+            result = cli.main(list(argv))
+        return result, out.getvalue(), err.getvalue()
+
+    def test_update_hook_management_is_owned_and_session_free(self) -> None:
+        from shibumi_suite.cli import UPDATE_HOOK, update_hook_file
+        hook = update_hook_file(self.paths)
+        self.assertIn("package payload", self.hook_cli("update-hook", "enable")[2])
+        self.suite = self.packaged_suite()
+        self.assertIn("not installed", self.hook_cli("update-hook", "enable")[2])
+        self.install()
+        before, activity = self.managed_state_snapshot(), self.runtime_activity_snapshot()
+        self.runtime.session_lock_failure = "unreachable"
+        self.assertEqual(self.hook_cli("update-hook", "enable")[0], 0)
+        self.assertEqual(hook.read_bytes(), UPDATE_HOOK)
+        self.assertEqual(stat.S_IMODE(hook.stat().st_mode), 0o755)
+        hook.write_bytes(UPDATE_HOOK + b"# retained custom bytes\n")
+        identity = hook.stat()
+        self.assertIn("already enabled", self.hook_cli("update-hook", "enable")[1])
+        self.assertEqual(hook.stat(), identity)
+        self.assertEqual(self.hook_cli("update-hook", "status"), (0, "enabled\n", ""))
+        self.assertEqual(self.managed_state_snapshot(), before)
+        self.assertEqual(self.runtime_activity_snapshot(), activity)
+        state = self.paths.state_dir / "install.json"
+        saved = state.read_bytes()
+        changed = json.loads(saved); changed["installOrigin"] = "checkout"
+        state.write_text(json.dumps(changed))
+        self.assertIn("package-origin", self.hook_cli("update-hook", "enable")[2])
+        state.unlink()
+        self.assertEqual(self.hook_cli("update-hook", "disable")[0], 0)
+        self.assertIn("already disabled", self.hook_cli("update-hook", "disable")[1])
+        self.assertEqual(self.hook_cli("update-hook", "status"), (0, "disabled\n", ""))
+        state.write_bytes(saved)
+        for symlink in (False, True):
+            hook.symlink_to(state) if symlink else hook.write_text("# foreign\n")
+            for action in ("enable", "disable"):
+                code, _, error = self.hook_cli("update-hook", action)
+                self.assertEqual(code, 1)
+                self.assertIn(str(hook), error)
+            self.assertTrue(hook.is_symlink() if symlink else hook.read_text() == "# foreign\n")
+            hook.unlink()
+        self.runtime.session_lock_failure = ""
+        for directory in (hook.parent, hook.parent.parent):
+            target = directory.with_name(directory.name + "-real"); directory.rename(target); directory.symlink_to(target)
+            for action in ("enable", "disable"):
+                self.assertEqual(self.hook_cli("update-hook", action), (1, "", f"shibumi-suite: refusing foreign update hook: {directory}\n"))
+            self.assertEqual(self.hook_cli("update-hook", "status"), (0, "disabled\n", ""))
+            for mode in ("--dry-run", "--yes"):
+                code, output, error = self.hook_cli("uninstall", mode)
+                self.assertEqual((code, error), (0, ""))
+                self.assertNotIn("update hook", output)
+            directory.unlink(); target.rename(directory)
+            self.install()
+
+    def test_hook_update_skips_and_defers_without_staging(self) -> None:
+        self.assertEqual(self.hook_cli("update", "--yes", "--hook")[0], 0)
+        self.install()
+        before = self.managed_state_snapshot()
+        self.assertIn("not a package", self.hook_cli("update", "--hook")[1])
+        self.suite = self.packaged_suite()
+        self.assertIn("not package-origin", self.hook_cli("update", "--hook")[1])
+        self.assertEqual(self.managed_state_snapshot(), before)
+        command_update(self.args(), self.suite, self.paths, self.runtime)
+        self.create_quattro_host_contract()
+        before = self.managed_state_snapshot()
+        self.runtime.session_lock_failure = "unreachable"
+        self.assertEqual(self.hook_cli("update", "--hook"), (0, "Shibumi is already up to date.\n", ""))
+        self.assertEqual(self.managed_state_snapshot(), before)
+        # A safe config reconciliation makes the current package require staging.
+        config = json.loads(self.paths.config_file.read_text())
+        state_entry(config)["shibumi"]["identityVersion"] = 0
+        atomic_write(self.paths.config_file, encode_config(config))
+        before, activity = self.managed_state_snapshot(), self.runtime_activity_snapshot()
+        for failure in ("unreachable", ""):
+            self.runtime.session_lock_failure = failure
+            self.runtime.session_lock_status["locked"] = not failure
+            with patch.object(PluginTransaction, "stage", side_effect=AssertionError("staged")):
+                code, output, error = self.hook_cli("update", "--yes", "--hook")
+            self.assertEqual((code, error), (0, ""))
+            self.assertIn("unlocked desktop session", output)
+            self.assertEqual(len(output.splitlines()), 1)
+            self.assertEqual(self.managed_state_snapshot(), before)
+            self.assertEqual(self.runtime_activity_snapshot(), activity)
+        self.runtime.session_lock_status["locked"] = False
+        self.assertEqual(self.hook_cli("update", "--yes", "--hook")[0], 0)
+        self.assertEqual(self.runtime.stops, activity["stops"] + 1)
+        command_deactivate(self.args(), self.suite, self.paths, self.runtime)
+        before, activity = self.managed_state_snapshot(), self.runtime_activity_snapshot()
+        with patch.object(PluginTransaction, "stage", side_effect=AssertionError("staged")):
+            self.assertEqual(self.hook_cli("update", "--yes", "--hook"), (0, "Shibumi is deactivated; run shibumi-shell activate followed by shibumi-shell update --yes to apply the package.\n", ""))
+        self.assertEqual(self.managed_state_snapshot(), before)
+        self.assertEqual(self.runtime_activity_snapshot(), activity)
+        self.assertIn("Shibumi is installed but inactive; run 'shibumi-suite activate' first", self.hook_cli("update", "--yes")[2])
+        command_activate(self.args(), self.suite, self.paths, self.runtime)
+        command_deactivate(self.args(keep_layout=True), self.suite, self.paths, self.runtime)
+        self.assertEqual(self.hook_cli("update", "--yes", "--hook"), (0, "Shibumi is already up to date.\n", ""))
+
+    def test_hook_preserves_failures_and_late_lock_refusal(self) -> None:
+        self.suite = self.packaged_suite()
+        self.install()
+        self.create_quattro_host_contract()
+        self.runtime.fail_validation_plugin = "hancore.shibumi.bar"
+        manual = self.hook_cli("update", "--yes")
+        automatic = self.hook_cli("update", "--yes", "--hook")
+        self.assertEqual(automatic, manual)
+        self.assertEqual(automatic[0], 1)
+        self.runtime.fail_validation_plugin = ""
+        config = json.loads(self.paths.config_file.read_text())
+        state_entry(config)["shibumi"]["identityVersion"] = 0
+        atomic_write(self.paths.config_file, encode_config(config))
+        before = self.managed_state_snapshot()
+        with patch.object(self.runtime, "require_session_unlocked", side_effect=[
+                None, RuntimeFailure("late session lock")]) as check:
+            code, _, error = self.hook_cli("update", "--yes", "--hook")
+        self.assertEqual((code, check.call_count), (1, 2))
+        self.assertIn("late session lock", error)
+        self.assertEqual(self.managed_state_snapshot(), before)
+
+    def test_uninstall_hook_ownership_and_deactivation(self) -> None:
+        from shibumi_suite.cli import UPDATE_HOOK, update_hook_file
+        self.suite = self.packaged_suite()
+        self.install()
+        hook = update_hook_file(self.paths)
+        atomic_write(hook, UPDATE_HOOK, mode=0o755)
+        output = io.StringIO()
+        with redirect_stdout(output):
+            command_uninstall(self.args(dry_run=True), self.suite, self.paths, self.runtime)
+        self.assertIn(str(hook), output.getvalue())
+        self.assertTrue(hook.exists())
+        command_deactivate(self.args(), self.suite, self.paths, self.runtime)
+        self.assertTrue(hook.exists())
+        command_uninstall(self.args(), self.suite, self.paths, self.runtime)
+        self.assertFalse(hook.exists())
+        self.install()
+        hook.write_text("foreign\n")
+        output = io.StringIO()
+        with redirect_stdout(output):
+            command_uninstall(self.args(), self.suite, self.paths, self.runtime)
+        self.assertIn("Leaving foreign update hook: " + str(hook), output.getvalue())
+        self.assertEqual(hook.read_text(), "foreign\n")
+
     def test_package_install_records_authoritative_package_origin(self) -> None:
         suite = self.packaged_suite()
 
@@ -2358,6 +2508,34 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual(state["sourceRevision"], f"package:{CURRENT_VERSION}")
         self.assertNotIn("sourceRoot", state)
         self.assertEqual(state["payloadRoot"], str(self.source.resolve()))
+
+    def test_identical_update_is_read_only_even_when_locked(self) -> None:
+        self.install()
+        command_update(self.args(), self.suite, self.paths, self.runtime)
+        before, activity = self.managed_state_snapshot(), self.runtime_activity_snapshot()
+        checks = self.runtime.session_lock_preflights
+        self.runtime.session_lock_status["locked"] = True
+        for dry_run in (True, False):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(command_update(self.args(dry_run=dry_run), self.suite, self.paths, self.runtime), 0)
+            self.assertEqual(output.getvalue(), "Shibumi is already up to date.\n")
+            self.assertEqual(self.managed_state_snapshot(), before)
+            self.assertEqual(self.runtime_activity_snapshot(), activity)
+            self.assertEqual(self.runtime.session_lock_preflights, checks)
+
+    def test_same_payload_update_reconciles_config_and_picker_menu(self) -> None:
+        self.install()
+        for change in ("config", "menu"):
+            if change == "config":
+                config = json.loads(self.paths.config_file.read_text())
+                state_entry(config)["shibumi"]["identityVersion"] = 0
+                atomic_write(self.paths.config_file, encode_config(config))
+            else:
+                self.paths.menu_extension_file.write_text("{}\n")
+            before = self.runtime.stops, self.runtime.restarts
+            self.assertEqual(command_update(self.args(), self.suite, self.paths, self.runtime), 0)
+            self.assertEqual((self.runtime.stops, self.runtime.restarts), (before[0] + 1, before[1] + 1))
 
     def test_update_migrates_checkout_install_to_package_origin(self) -> None:
         self.install()
@@ -2515,6 +2693,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         self,
     ) -> None:
         self.install()
+        self.suite.revision = Mock(return_value="e" * 40)  # Pending update, not a no-op.
         state_before = self.managed_state_snapshot()
         activity_before = self.runtime_activity_snapshot()
         self.runtime.session_lock_status["secure"] = True
@@ -2809,9 +2988,40 @@ class SuiteLifecycleTests(unittest.TestCase):
         reports = [line for line in lines if str(self.paths.menu_extension_file) in line or str(self.paths.state_dir) in line]
         self.assertEqual((code, len(reports), all("same checkout" in line for line in reports), "Uninstalled Shibumi and restored the stock Omarchy bar." in lines), (1, 2, True, False), output.getvalue())
 
+    def test_config_encoder_preserves_utf8(self) -> None:
+        self.assertIn("Malmö 東京".encode("utf-8"), encode_config({"value": "Malmö 東京"}))
+
     def test_first_install_does_not_retain_empty_backup_slots(self) -> None:
         self.install()
         self.assertEqual([path.name for path in (self.paths.state_dir / "backups").glob("*") if path.is_dir() and not any(path.iterdir())], [])
+
+    def test_uninstall_restores_only_empty_external_layouts(self) -> None:
+        for mode, stock, previous in ((m, s, p) for m in ("keep", "reset", "foreign") for s in (False, True) for p in (False, True)):
+            with self.subTest(mode=mode, stock=stock, previous=previous):
+                atomic_write(self.paths.config_file, self.defaults.read_bytes())
+                self.install()
+                state_path = self.paths.state_dir / "install.json"
+                state = json.loads(state_path.read_text())
+                state["previousBar"] = dict(state["previousBar"], position="bottom") if previous else {}
+                state_path.write_text(json.dumps(state))
+                config = json.loads(self.paths.config_file.read_text())
+                for region in ("left", "center", "right"):
+                    config["bar"]["layout"][region] = [e for e in config["bar"]["layout"][region] if entry_id(e) in self.suite.plugins]
+                if stock:
+                    config["bar"]["layout"]["left"].append({"id": "omarchy.clock", "custom": 7})
+                if mode == "reset":
+                    config["bar"].pop("id")
+                if mode == "foreign":
+                    config["bar"]["id"] = "vendor.custombar"
+                atomic_write(self.paths.config_file, encode_config(config))
+                if mode == "keep":
+                    command_deactivate(self.args(keep_layout=True), self.suite, self.paths, self.runtime)
+                self.assertEqual(command_uninstall(self.args(), self.suite, self.paths, self.runtime), 0)
+                bar = json.loads(self.paths.config_file.read_text())["bar"]
+                expected = {"left": [{"id": "omarchy.clock", "custom": 7}] if stock else [], "center": [], "right": []} if stock or mode == "foreign" else json.loads(self.defaults.read_text())["bar"]["layout"]
+                self.assertEqual(bar["layout"], expected)
+                self.assertEqual(bar["position"], "bottom" if previous and not stock and mode != "foreign" else "top")
+                if mode == "foreign": self.assertEqual(bar["id"], "vendor.custombar")
 
     def test_uninstall_uses_full_restart_instead_of_hot_reload(self) -> None:
         self.install()
@@ -3146,6 +3356,10 @@ class SuiteLifecycleTests(unittest.TestCase):
 
     def test_profile_excludes_stock_widgets_and_keeps_third_party_extras(self) -> None:
         base = json.loads(self.defaults.read_text(encoding="utf-8"))
+        extra = {"id": "local.extra", "data": [1, False]}
+        base["bar"]["layout"].update(centerBegin=["omarchy.indicators", extra],
+                                     centerEnd=[extra, {"id": "omarchy.elsewhen"}],
+                                     tray=["omarchy.clock"])
         profile = self.suite.profile("default")
         result = apply_profile(
             base, profile, self.suite.plugins, self.paths.plugin_dir
@@ -3157,6 +3371,9 @@ class SuiteLifecycleTests(unittest.TestCase):
         }
 
         self.assertIn("local.extra", layout_ids)
+        for section in ("centerBegin", "centerEnd"):
+            self.assertEqual(result["bar"]["layout"][section], [extra])
+        self.assertEqual(result["bar"]["layout"]["tray"], ["omarchy.clock"])
         self.assertFalse(
             any(plugin_id.startswith("omarchy.") for plugin_id in layout_ids)
         )
@@ -3821,6 +4038,7 @@ class SuiteLifecycleTests(unittest.TestCase):
 
     def test_update_backfills_stock_bar_for_older_install_state(self) -> None:
         self.install()
+        self.suite.revision = Mock(return_value="e" * 40)  # Pending update, not a no-op.
         state_path = self.paths.state_dir / "install.json"
         state = json.loads(state_path.read_text(encoding="utf-8"))
         state.pop("previousBar")
@@ -3921,6 +4139,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual(
             command_install(external_args, self.suite, self.paths, self.runtime), 0
         )
+        self.suite.revision = Mock(return_value="e" * 40)  # Pending update, not a no-op.
         original_stop = self.runtime.stop_shell
         saved_bar: dict[str, object] = {}
         saved = False
@@ -4008,6 +4227,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         installed["bar"]["customHostSetting"] = {"preserve": True}
         atomic_write(self.paths.config_file, encode_config(installed))
         expected_bar = copy.deepcopy(installed["bar"])
+        self.suite.revision = Mock(return_value="e" * 40)  # Pending update, not a no-op.
         reloads_before = self.runtime.reloads
         payload_reloads_before = self.runtime.payload_reloads
         restarts_before = self.runtime.restarts
@@ -4373,6 +4593,7 @@ class SuiteLifecycleTests(unittest.TestCase):
 
     def test_managed_update_stops_before_publish_and_restarts_once(self) -> None:
         self.install()
+        self.suite.revision = Mock(return_value="e" * 40)  # Pending update, not a no-op.
         original_expose = PluginTransaction.expose
 
         def recording_expose(transaction: PluginTransaction) -> None:
@@ -4394,6 +4615,7 @@ class SuiteLifecycleTests(unittest.TestCase):
 
     def test_managed_update_transforms_post_stop_state(self) -> None:
         self.install()
+        self.suite.revision = Mock(return_value="e" * 40)  # Pending update, not a no-op.
         original_stop = self.runtime.stop_shell
         saved = False
 
@@ -4432,6 +4654,7 @@ class SuiteLifecycleTests(unittest.TestCase):
 
     def test_failed_managed_update_rolls_back_to_post_stop_baseline(self) -> None:
         self.install()
+        self.suite.revision = Mock(return_value="e" * 40)  # Pending update, not a no-op.
         original_stop = self.runtime.stop_shell
         post_stop_payload = b""
         saved = False
@@ -4625,6 +4848,11 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.close_transaction_descriptors(transaction)
 
     def test_post_durable_committing_error_preserves_roll_forward(self) -> None:
+        self.suite.revision = Mock(return_value="f" * 40)
+        contract_path = self.source / "contracts/lifecycle-predecessors-v1.json"
+        contract = json.loads(contract_path.read_text())
+        contract["states"].append(supported_install_identities(self.suite)[-1])
+        contract_path.write_text(json.dumps(contract))
         self.install()
         plugin_id = "hancore.shibumi.memory"
         target_file = self.paths.plugin_dir / plugin_id / "BarWidget.qml"
@@ -4636,6 +4864,7 @@ class SuiteLifecycleTests(unittest.TestCase):
             encoding="utf-8",
         )
         suite = Suite.load(self.source)
+        suite.revision = Mock(return_value="e" * 40)
         expected_payload = source_file.read_bytes()
         install_state_before = (
             self.paths.state_dir / "install.json"
@@ -4699,6 +4928,11 @@ class SuiteLifecycleTests(unittest.TestCase):
             (self.paths.state_dir / "install.json").read_bytes(),
             install_state_before,
         )
+        before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        with redirect_stderr(io.StringIO()) as status:
+            self.assertEqual(command_status_with_admission(suite, self.paths), 1)
+        self.assertIn("an admitted interrupted transaction requires recovery before status", status.getvalue())
+        self.assertEqual(before, {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()})
 
         self.assertEqual(
             recover_transactions(self.paths, self.runtime), 1
@@ -5010,6 +5244,32 @@ class SuiteLifecycleTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ContractError, "manifest drifts"):
             Suite.load(self.source)
+
+    def test_kept_layout_restores_custom_order_and_placement(self) -> None:
+        self.install()
+        previous = load_install_state(self.paths, self.suite)["previousBar"]
+        config = json.loads(self.paths.config_file.read_text())
+        layout = config["bar"]["layout"]
+        layout["right"] = [{"id": "hancore.shibumi." + name} for name in (
+            "battery", "media", "quick-access", "network", "power-profile", "bluetooth",
+            "temperature", "gpu", "storage")] + [{"id": "omarchy.mv7plus"}]
+        atomic_write(self.paths.config_file, encode_config(config))
+        for repeat in (False, True):
+            with self.subTest(repeat=repeat):
+                for _ in range(2 if repeat else 1):
+                    self.assertEqual(command_deactivate(self.args(keep_layout=True), self.suite, self.paths, self.runtime), 0)
+                    kept = json.loads(self.paths.config_file.read_text())
+                    self.assertEqual(kept["bar"]["layout"], layout)
+                    self.assertEqual(command_status(self.suite, self.paths), 0)
+                if repeat:
+                    kept["bar"]["layout"]["right"].pop()
+                    layout["right"].pop()
+                    atomic_write(self.paths.config_file, encode_config(kept))
+                self.assertEqual(command_activate(self.args(), self.suite, self.paths, self.runtime), 0)
+                active = json.loads(self.paths.config_file.read_text())
+                self.assertEqual(active["bar"]["layout"], layout)
+                self.assertNotIn("shibumiRetainedLayout", state_entry(active))
+                self.assertEqual(load_install_state(self.paths, self.suite)["previousBar"], previous)
 
     def test_keep_layout_round_trip_and_poisoned_predecessor(self) -> None:
         self.install()

@@ -20,14 +20,14 @@ ShellRoot {
     id: telemetry
     shell: fakeShell
     thermalProbeEnabled: false
-    manifest: ({id: "hancore.shibumi.telemetry", version: "0.2.9", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.telemetry", version: "0.2.10", kinds: ["service"]})
   }
 
   Cpu.Service {
     id: cpu
     shell: fakeShell
     gpuProbeEnabled: false
-    manifest: ({id: "hancore.shibumi.cpu", version: "0.2.9", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.cpu", version: "0.2.10", kinds: ["service"]})
   }
 
   QtObject {
@@ -40,7 +40,7 @@ ShellRoot {
   PowerState.Service {
     id: power
     shell: fakeShell
-    manifest: ({id: "hancore.shibumi.power-state", version: "0.2.9", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.power-state", version: "0.2.10", kinds: ["service"]})
     batterySnapshotOverride: ({ready: false})
     commandOverrides: ({}) // This pure projection smoke may never launch helpers.
   }
@@ -109,6 +109,25 @@ ShellRoot {
       root.check(cpu.gpu.name === "Intel Arc A770"
         && cpu.gpu.driverName === "xe",
         "Intel model or driver parsing changed")
+      const sample = (idle, ms, load, driver = "xe", slot = "00:02.0") => {
+        cpu.gpu.parse("device|pci:0000:" + slot + "|sysfs|-1|-1|-1|-1|Intel|" + driver
+          + "||card0||Intel|-1|-1|-1|-1|" + idle + "|" + ms + "|900|2500\nstatus|ok")
+        root.check(cpu.gpu.utilization === load && cpu.gpu.defaultDevice.sharedMemory === (slot === "00:02.0"),
+          "Intel load or shared memory: " + ms)
+      }
+      sample(0, 1000, -1)
+      sample(1320, 2500, 12)
+      sample(3000, 4000, 0)
+      sample(3000, 5500, 100)
+      sample(1, 7000, -1)
+      sample(2, 17000, -1)
+      sample(3, 18500, -1, "i915")
+      sample(753, 20000, 50, "i915")
+      cpu.gpu.parse("")
+      sample(754, 21500, -1, "i915")
+      cpu.gpu.acquire(); cpu.gpu.release()
+      sample(755, 23000, -1, "i915")
+      sample(756, 24500, -1, "i915", "04:00.0")
 
       cpu.gpu.parse([
         "device|pci:0000:03:00.0|sysfs|17|49|0|0|"
@@ -119,9 +138,8 @@ ShellRoot {
       ].join("\n"))
       const dedicatedGpu = cpu.gpu.deviceForId("pci:0000:04:00.0")
       root.check(cpu.gpu.deviceCount === 2
-        && cpu.gpu.defaultDevice.name
-          === "AMD Ryzen 9 7950X Integrated Graphics"
-        && cpu.gpu.utilization === 17
+        && cpu.gpu.defaultDevice === dedicatedGpu
+        && cpu.gpu.utilization === 73
         && dedicatedGpu !== null
         && dedicatedGpu.name === "AMD Radeon RX 7900 XTX"
         && dedicatedGpu.utilization === 73

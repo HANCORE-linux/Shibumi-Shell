@@ -16,6 +16,11 @@ ShibumiPanel {
   property bool spectrumEnabled: true
   property string focusSection: "controls"
   property int cursorIndex: 1
+  readonly property var availableControls: controls.children.filter(button => button.enabled)
+    .map(button => button.controlIndex)
+  onAvailableControlsChanged: {
+    if (focusSection === "controls" && !availableControls.includes(cursorIndex)) focusControls()
+  }
   property real currentPosition: 0
   readonly property real currentLength: player && player.lengthSupported === true
     ? Math.max(0, Number(player.length) || 0) : 0
@@ -34,9 +39,10 @@ ShibumiPanel {
   readonly property bool active: !!(player && (player.trackTitle || player.trackArtist))
   readonly property bool playing: active && player.isPlaying === true
   readonly property bool spectrumRequested: open && active && spectrumEnabled && visible
-  readonly property var pendingLevels: spectrumService && spectrumService.levels
-    ? spectrumService.levels : flatLevels(active ? 0.04 : 0.02)
-  property var levels: flatLevels(0.04)
+  readonly property var quietLevels: flatLevels(0.04)
+  readonly property var pendingLevels: motionRunning && spectrumEnabled && spectrumService?.levels
+    ? spectrumService.levels : quietLevels
+  property var levels: quietLevels
   readonly property var spectrumThemeColors: spectrumService
     && spectrumService.themeColors ? spectrumService.themeColors : []
   readonly property int renderedSourceCount: sourceRepeater.count
@@ -106,12 +112,15 @@ ShibumiPanel {
   }
 
   function activateCursor() {
+    if (!open) return false
     if (focusSection === "sources") return selectSource(cursorIndex)
-    if (cursorIndex === -1) return controlAction("shuffle")
-    if (cursorIndex === 3) return controlAction("repeat")
-    if (cursorIndex === 0) return runAction("previous")
-    if (cursorIndex === 2) return runAction("next")
-    return runAction("playPause")
+    const button = controls.children.find(item => item.controlIndex === cursorIndex)
+    return active && button && button.enabled ? controlAction(button.action) : false
+  }
+
+  function focusControls() {
+    focusSection = "controls"
+    cursorIndex = availableControls.includes(1) ? 1 : (availableControls[0] ?? 1)
   }
 
   function moveCursor(dx, dy) {
@@ -120,14 +129,14 @@ ShibumiPanel {
         focusSection = "sources"
         cursorIndex = 0
       } else if (dx !== 0) {
-        cursorIndex = Math.max(-1, Math.min(3, cursorIndex + dx))
+        const next = availableControls.indexOf(cursorIndex) + dx
+        if (next >= 0 && next < availableControls.length) cursorIndex = availableControls[next]
       }
       return
     }
 
     if (dy < 0 && cursorIndex === 0) {
-      focusSection = "controls"
-      cursorIndex = 1
+      focusControls()
     } else if (dy !== 0 && sourcePlayers.length > 0) {
       cursorIndex = (cursorIndex + dy + sourcePlayers.length) % sourcePlayers.length
     }
@@ -192,10 +201,7 @@ ShibumiPanel {
   onPlayerChanged: resetPosition()
   onPlayingChanged: resetPosition()
   onOpenChanged: if (open) resetPosition()
-  onPendingLevelsChanged: {
-    if (open && visible && !playing && !Motion.sameLevels(levels, pendingLevels))
-      levels = pendingLevels
-  }
+  onMotionRunningChanged: if (!motionRunning) levels = quietLevels
 
   property Connections positionSignals: Connections {
     target: panel.open ? panel.player : null
@@ -212,8 +218,7 @@ ShibumiPanel {
   onSpectrumServiceChanged: syncSpectrumLease()
   onSourcePlayersChanged: {
     if (focusSection === "sources" && sourcePlayers.length <= 1) {
-      focusSection = "controls"
-      cursorIndex = 1
+      focusControls()
     } else if (focusSection === "sources") {
       cursorIndex = Math.max(0, Math.min(cursorIndex, sourcePlayers.length - 1))
     }
@@ -246,58 +251,41 @@ ShibumiPanel {
       width: parent.width
       spacing: Commons.Style.space(9)
 
-      Item {
-        width: parent.width
-        height: Commons.Style.space(24)
-
-        Presentation.PanelHeading {
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          text: "NOW PLAYING"
-          color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-          font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-        }
-
-        Row {
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          spacing: Commons.Style.space(8)
-
-          IconAction {
-            anchors.verticalCenter: parent.verticalCenter
-            icon: "close"
-            tooltip: "Close"
-            onClicked: panel.ownerWidget.close()
-          }
-        }
-      }
-
-      Ui.PanelSeparator {
-        foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-      }
-
       Row {
         width: parent.width
         spacing: Commons.Style.space(10)
         visible: panel.active
 
-        PanelVinyl {
-          id: vinylArtwork
-          width: Commons.Style.space(80)
-          height: width
-          tint: panel.bar ? panel.bar.urgent : Commons.Color.accent
-          artSource: panel.player ? String(panel.player.trackArtUrl || "") : ""
-          spinning: panel.open && panel.playing
-          revolutionMs: 6000
+        Item {
+          id: record
+          width: Commons.Style.space(120); height: width
+
+          MediaSpectrum {
+            anchors.fill: parent
+            levels: panel.levels
+            tint: panel.controlAccent
+            themeColors: panel.spectrumThemeColors
+            opacity: panel.playing ? 1 : 0.5
+          }
+          PanelVinyl {
+            id: vinylArtwork
+            anchors.centerIn: parent
+            width: Commons.Style.space(80); height: width
+            tint: panel.controlAccent
+            artSource: panel.player ? String(panel.player.trackArtUrl || "") : ""
+            spinning: panel.open && panel.playing
+            revolutionMs: 6000
+          }
         }
 
         Column {
-          width: parent.width - vinylArtwork.width - parent.spacing
+          width: Math.max(0, parent.width - record.width - parent.spacing)
           anchors.verticalCenter: parent.verticalCenter
-          spacing: Commons.Style.space(3)
+          spacing: Commons.Style.space(1)
 
           Text {
             width: parent.width
+            height: Commons.Style.space(18); textFormat: Text.PlainText; maximumLineCount: 1
             text: panel.player ? String(panel.player.trackTitle || "Unknown") : ""
             color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
             font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
@@ -310,6 +298,7 @@ ShibumiPanel {
           Text {
             width: parent.width
             visible: text !== ""
+            height: Commons.Style.space(15); textFormat: Text.PlainText; maximumLineCount: 1
             text: panel.player ? String(panel.player.trackArtist || "") : ""
             color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
               panel.bar.foreground.g, panel.bar.foreground.b, 0.68)
@@ -321,7 +310,7 @@ ShibumiPanel {
           }
 
           Text {
-            id: albumText
+            height: Commons.Style.space(14); textFormat: Text.PlainText; maximumLineCount: 1
             width: parent.width
             visible: text !== ""
             text: panel.player ? String(panel.player.trackAlbum || "") : ""
@@ -334,27 +323,18 @@ ShibumiPanel {
             renderType: Text.NativeRendering
           }
           Text {
-            id: playerText
+            height: Commons.Style.space(18); verticalAlignment: Text.AlignBottom
+            textFormat: Text.PlainText; maximumLineCount: 1
             width: parent.width
             visible: text !== ""
             text: panel.playerName
-            color: panel.controlMutedHigh
+            color: panel.controlAccent
             font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
             font.pixelSize: Commons.Style.font.caption
             elide: Text.ElideRight
             renderType: Text.NativeRendering
           }
         }
-      }
-
-      MediaSpectrum {
-        width: parent.width
-        height: Commons.Style.space(40)
-        visible: panel.active
-        levels: panel.levels
-        tint: panel.bar ? panel.bar.urgent : Commons.Color.accent
-        themeColors: panel.spectrumThemeColors
-        opacity: panel.playing ? 1 : 0.5
       }
 
       Item {
@@ -412,6 +392,7 @@ ShibumiPanel {
 
         Text {
           anchors.right: parent.right
+          anchors.rightMargin: -1 / (Window.window?.devicePixelRatio ?? 1)
           anchors.top: progressTrack.bottom
           anchors.topMargin: 2
           text: panel.formatTime(panel.currentLength)
@@ -460,6 +441,7 @@ ShibumiPanel {
       }
 
       Row {
+        id: controls
         visible: panel.active
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: Commons.Style.space(8)
@@ -512,6 +494,11 @@ ShibumiPanel {
         visible: panel.sourcePlayers.length > 1
         spacing: Commons.Style.space(2)
 
+        Presentation.PanelHeading {
+          text: "SOURCE"; color: panel.controlMutedHigh
+          font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+          font.pixelSize: Commons.Style.font.caption
+        }
         Repeater {
           id: sourceRepeater
           model: panel.sourcePlayers
@@ -525,65 +512,39 @@ ShibumiPanel {
             readonly property bool cursor: panel.focusSection === "sources"
               && panel.cursorIndex === index
 
-            width: parent.width
-            height: Commons.Style.space(34)
+            // Let the selection extend around the content, not indent the radio marks.
+            x: -Commons.Style.space(6); width: parent.width - 2 * x
+            height: Commons.Style.space(28)
             radius: panel.renderedSurfaceRadius
-            color: cursor || sourceMouse.containsMouse
-              ? panel.bar ? Qt.rgba(panel.bar.urgent.r, panel.bar.urgent.g,
-                panel.bar.urgent.b, 0.14) : Commons.Color.background
-              : "transparent"
+            color: cursor ? panel.controlHoverFillColor : selected ? panel.controlFillColor : "transparent"
+            border.width: cursor || selected ? 1 : 0
+            border.color: cursor ? panel.controlAccent : panel.controlBorderColor
 
-            Row {
-              anchors.fill: parent
-              anchors.leftMargin: Commons.Style.space(6)
-              anchors.rightMargin: Commons.Style.space(6)
-              spacing: Commons.Style.space(7)
-
-              Presentation.IconText {
-                anchors.verticalCenter: parent.verticalCenter
-                text: sourceRow.modelData && sourceRow.modelData.isPlaying
-                  ? "pause" : "play_arrow"
-                color: sourceRow.selected && panel.bar
-                  ? panel.bar.urgent : panel.bar
-                    ? panel.bar.foreground : Commons.Color.foreground
-                font.pixelSize: Commons.Style.font.icon
-                fill: sourceRow.selected ? 1 : 0
-              }
-
-              Column {
-                width: parent.width - Commons.Style.space(30)
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 1
-
-                Text {
-                  width: parent.width
-                  text: sourceRow.modelData
-                    ? String(sourceRow.modelData.trackTitle
-                      || sourceRow.modelData.identity || "Media source")
-                    : "Media source"
-                  color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-                  font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-                  font.pixelSize: Commons.Style.font.bodySmall
-                  font.weight: sourceRow.selected ? Font.Medium : Font.Normal
-                  elide: Text.ElideRight
-                  renderType: Text.NativeRendering
-                }
-
-                Text {
-                  width: parent.width
-                  visible: text !== ""
-                  text: sourceRow.modelData
-                    ? String(sourceRow.modelData.trackArtist
-                      || sourceRow.modelData.identity || "") : ""
-                  color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-                    panel.bar.foreground.g, panel.bar.foreground.b, 0.52)
-                    : Commons.Color.foreground
-                  font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-                  font.pixelSize: Commons.Style.font.caption
-                  elide: Text.ElideRight
-                  renderType: Text.NativeRendering
-                }
-              }
+            Rectangle {
+              x: -sourceRow.x; anchors.verticalCenter: parent.verticalCenter
+              width: Commons.Style.space(7); height: width; radius: width / 2
+              color: sourceRow.selected ? panel.controlAccent : "transparent"
+              border.width: sourceRow.selected ? 0 : 1; border.color: panel.controlMutedHigh
+            }
+            Text {
+              x: -sourceRow.x + Commons.Style.space(14); width: Math.max(0, parent.width - x + sourceRow.x)
+              anchors.verticalCenter: parent.verticalCenter
+              text: sourceRow.modelData?.identity || sourceRow.modelData?.desktopEntry
+                || sourceRow.modelData?.trackTitle || "Media source"
+              color: sourceRow.selected ? panel.controlAccent : panel.controlMutedHigh
+              font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
+              font.pixelSize: Commons.Style.font.bodySmall
+              textFormat: Text.PlainText; maximumLineCount: 1; elide: Text.ElideRight
+              renderType: Text.NativeRendering
+            }
+            Presentation.ShibumiPillToolTip {
+              id: sourceTip
+              panel: panel; visible: sourceMouse.containsMouse
+              width: Math.min(implicitWidth, sourceRow.width)
+              Binding { target: sourceTip.contentItem; property: "textFormat"; value: Text.PlainText }
+              Binding { target: sourceTip.contentItem; property: "elide"; value: Text.ElideRight }
+              text: [sourceRow.modelData?.isPlaying ? "Playing" : "Paused",
+                sourceRow.modelData?.trackTitle, sourceRow.modelData?.trackArtist].filter(Boolean).join(" · ")
             }
 
             MouseArea {
@@ -654,6 +615,7 @@ ShibumiPanel {
         width: parent.width * 0.66
         height: width
         source: vinyl.artSource
+        sourceSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio), Math.ceil(height * Screen.devicePixelRatio))
         visible: status === Image.Ready
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
@@ -669,40 +631,6 @@ ShibumiPanel {
     }
   }
 
-  component IconAction: Ui.CursorSurface {
-    id: action
-    property string icon: ""
-    property string tooltip: ""
-    signal clicked()
-    implicitWidth: Commons.Style.space(28)
-    implicitHeight: Commons.Style.space(28)
-    radius: panel.renderedSurfaceRadius
-    foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-    accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
-
-    Presentation.IconText {
-      anchors.centerIn: parent
-      text: action.icon
-      color: action.foreground
-      font.pixelSize: Commons.Style.font.body
-    }
-
-    MouseArea {
-      id: actionMouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onContainsMouseChanged: action.hasCursor = containsMouse
-      onClicked: action.clicked()
-    }
-
-    Presentation.ShibumiPillToolTip {
-      panel: panel
-      visible: action.tooltip !== "" && actionMouse.containsMouse
-      text: action.tooltip
-    }
-  }
-
   component MediaPanelButton: Rectangle {
     id: button
     required property string icon
@@ -714,8 +642,10 @@ ShibumiPanel {
     signal clicked()
     readonly property bool hot: enabled && (buttonMouse.containsMouse || panel.focusSection === "controls" && panel.cursorIndex === controlIndex)
     width: Commons.Style.space(24); height: width; radius: panel.renderedSurfaceRadius; opacity: enabled ? 1 : 0.35
-    color: hot ? panel.controlHoverFillColor : checked ? panel.controlActiveFillColor : "transparent"
-    border.width: 1; border.color: checked || hot ? panel.controlAccent : panel.controlMutedHigh
+    color: accent ? panel.controlAccent : hot ? panel.controlHoverFillColor
+      : checked ? panel.controlActiveFillColor : panel.controlFillColor
+    border.width: 1; border.color: accent && hot ? panel.controlForeground
+      : checked || hot || accent ? panel.controlAccent : panel.controlBorderColor
     // Same Material glyphs with integer sizes targeting Shuffle's ink.
     // Unhinted native outlines share a vertical ink center at -0.5 em.
     readonly property var glyphSpec: ({
@@ -737,7 +667,8 @@ ShibumiPanel {
     }
     Text {
       text: iconMetrics.text; font: iconMetrics.font
-      color: button.accent || button.checked ? panel.controlAccent : panel.controlForeground
+      color: button.accent ? (panel.bar ? panel.bar.background : Commons.Color.background)
+        : button.checked ? panel.controlAccent : panel.controlForeground
       renderType: Text.NativeRendering
       x: (parent.width - iconMetrics.tightBoundingRect.width) / 2 - iconMetrics.tightBoundingRect.x
       y: (parent.height + font.pixelSize) / 2 - baselineOffset

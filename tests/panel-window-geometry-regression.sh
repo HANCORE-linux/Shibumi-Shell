@@ -19,7 +19,8 @@ keyboard_panel="$OMARCHY_PATH/shell/Ui/KeyboardPanel.qml"
 [[ -f $keyboard_panel ]] || fail 'pinned KeyboardPanel.qml is missing'
 keyboard_panel_sha=96245f2da8d38baa0017caa285d596c485bd19a3a4d2cd1675bee9d84ffba42d
 if [[ $SHIBUMI_OMARCHY_SOURCE_REVISION == 8e209b21fef5f3c4a80a8c68850a10172cfa2f2c \
-   || $SHIBUMI_OMARCHY_SOURCE_REVISION == 1b37ae97a9c2f52ed8ad156182f6b6505175d10e ]]; then
+   || $SHIBUMI_OMARCHY_SOURCE_REVISION == 1b37ae97a9c2f52ed8ad156182f6b6505175d10e \
+   || $SHIBUMI_OMARCHY_SOURCE_REVISION == 9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c ]]; then
   keyboard_panel_sha=083480613764e8342c254cfab8a4efd7e882b835e3b3717292b96e79989fda82
 elif [[ $SHIBUMI_OMARCHY_SOURCE_REVISION == 94a8c3c3321129fae87a329947711355897e69fd ]]; then
   keyboard_panel_sha=ce99744676cac6385c959a0ceb82e54ec22605463bb352bd091333bd0f47c451
@@ -54,7 +55,7 @@ from pathlib import Path
 
 repo = Path(sys.argv[1])
 expected = {
-    "hancore.shibumi.ai/AiUsagePanel.qml": "adb7e154226a79de1aea92070517c775d2f51144c3c6fef0a38f750c249a7284",
+    "hancore.shibumi.ai/AiUsagePanel.qml": "f549ed16db2b55e3eba36f74099effaaee60c5c93739a7c6d047a3d80150732c",
     "hancore.shibumi.audio/AudioPanel.qml": "fedbe78ccc91b1e86764eaa5234f64b1f2519555b47cc6043ded86e6127d7d4e",
     "hancore.shibumi.battery/BatteryPanel.qml": "206ca91629a5ffba449566fdf0c278287eaf6e7adaac9ddbc11dd91834594720",
     "hancore.shibumi.bluetooth/BluetoothPanel.qml": "44a5f3dd0346cf31ec470f783a46b97fd7dffbc4aa2e97cc6f8fabee533988fa",
@@ -73,7 +74,7 @@ expected = {
     "hancore.shibumi.status/TrayDrawerPanel.qml": "cacc5af5542ffa68b1e7c4badb6c6eaa6bf107b5e712f7f70d5d478e5b515005",
     "hancore.shibumi.storage/StoragePanel.qml": "d2be53979ea4b18ccaeb4793d003dd5283912520e773abea3ac3fa4d320806ea",
     "hancore.shibumi.temperature/TemperaturePanel.qml": "ee26d2599a5f16fcbed31782866debc516aaae62e6f98b97383e037c8d4ef867",
-    "hancore.shibumi.update-center/UpdateCenterPanel.qml": "5e0b6b0fd3acf36c0e8939a2690fc48604d9b1529a478398dd496a8528c06f2b",
+    "hancore.shibumi.update-center/UpdateCenterPanel.qml": "947810cfa617c1feb4401a37c5e18d09f8b169bc36323e5af001b954182c5b4e",
     "hancore.shibumi.workspaces/WorkspacePanel.qml": "20e29863f8899f892940842544d98bad977d9fd8cbe0ba1482835ec3319f8db5",
 }
 keys = (

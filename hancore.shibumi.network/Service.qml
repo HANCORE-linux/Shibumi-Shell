@@ -15,7 +15,7 @@ Item {
   property var manifest: null
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.network"
-    implementationVersion: "0.2.9"
+    implementationVersion: "0.2.10"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -413,6 +413,8 @@ Item {
       let record = index >= 0 ? ownerRecords[index]
         : { owner: owner, session: false, traffic: false }
       if (record.session) return true
+      const refreshExisting = [telemetry.clientCount > 0, catalog.clientCount > 0,
+        reachability.clientCount > 0, scanner.clientCount > 0]
       if (!record.traffic && !telemetry.acquire(owner)) return false
       if (!catalog.acquire(owner)) {
         if (!record.traffic) telemetry.release(owner)
@@ -435,7 +437,10 @@ Item {
         next.push(record)
         ownerRecords = next
       } else replaceRecord(index, record)
-      refresh(true)
+      if (refreshExisting[0]) telemetry.requestRefresh()
+      if (refreshExisting[1]) catalog.requestRefresh()
+      if (refreshExisting[2]) reachability.requestRefresh()
+      if (refreshExisting[3]) scanner.requestScan()
       return true
     }
 

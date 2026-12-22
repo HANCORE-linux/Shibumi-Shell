@@ -247,7 +247,7 @@ def _load_predecessors(suite: Suite) -> list[dict[str, Any]]:
     value = _read_json_object(path, limit=MAX_STATE_BYTES, label="predecessor contract")
     states = value.get("states")
     if (
-        set(value) != {"schemaVersion", "contractId", "states"}
+        set(value) != {"schemaVersion", "contractId", "legacyActivation", "states"}
         or type(value.get("schemaVersion")) is not int
         or value.get("schemaVersion") != 1
         or value.get("contractId") != "hancore.shibumi.lifecycle-predecessors"
@@ -265,7 +265,6 @@ def _load_predecessors(suite: Suite) -> list[dict[str, Any]]:
         "pluginIds",
         "settingsStorageVersion",
     }
-    expected_plugin_ids = list(suite.profile("default").install)
     seen_ids: set[str] = set()
     seen_revisions: set[str] = set()
     for item in states:
@@ -291,7 +290,7 @@ def _load_predecessors(suite: Suite) -> list[dict[str, Any]]:
             )
         )
         if (
-            set(item) != expected_keys
+            set(item) not in (expected_keys, expected_keys | {"activationProfile"})
             or not isinstance(identity_id, str)
             or not PLUGIN_ID_PATTERN.fullmatch(identity_id)
             or identity_id in seen_ids
@@ -303,7 +302,10 @@ def _load_predecessors(suite: Suite) -> list[dict[str, Any]]:
             or bool(seen_revisions.intersection(revisions))
             or type(storage_version) is not int
             or storage_version not in (0, 1)
-            or plugin_ids != expected_plugin_ids
+            or not isinstance(plugin_ids, list)
+            or not 1 <= len(plugin_ids) <= MAX_TRANSACTION_ENTRIES
+            or any(not isinstance(pid, str) or pid not in suite.plugins for pid in plugin_ids)
+            or len(set(plugin_ids)) != len(plugin_ids)
             or not isinstance(plugin_digests, dict)
             or set(plugin_digests) != set(plugin_ids)
             or any(
@@ -314,6 +316,18 @@ def _load_predecessors(suite: Suite) -> list[dict[str, Any]]:
             or item.get("payloadDigest") != suite_payload_digest(plugin_digests)
         ):
             raise AdmissionError(f"invalid lifecycle predecessor identity: {path}")
+        activation = item.setdefault("activationProfile", value["legacyActivation"])
+        if (
+            not isinstance(activation, dict)
+            or set(activation) != {"enableServices", "layout"}
+            or not isinstance(activation["layout"], dict)
+            or set(activation["layout"]) != {"left", "center", "right"}
+            or any(not isinstance(ids, list) or len(ids) > 256
+                   or any(not isinstance(pid, str) or pid not in plugin_ids for pid in ids)
+                   or len(ids) != len(set(ids))
+                   for ids in [activation["enableServices"], *activation["layout"].values()])
+        ):
+            raise AdmissionError(f"invalid lifecycle predecessor activation: {path}")
         seen_ids.add(identity_id)
         seen_revisions.update(revisions)
     return states
@@ -337,6 +351,10 @@ def _current_identity(suite: Suite) -> dict[str, Any]:
         "pluginDigests": plugin_digests,
         "pluginIds": list(suite.profile("default").install),
         "settingsStorageVersion": suite.settings_storage_version,
+        "activationProfile": {
+            "enableServices": list(suite.profile("default").enable_services),
+            "layout": {region: list(ids) for region, ids in suite.profile("default").layout.items()},
+        },
     }
 
 
@@ -371,20 +389,19 @@ def _validate_identity_tuple(state: dict[str, Any], suite: Suite) -> None:
     suite_version = state.get("suiteVersion")
     plugin_ids = state.get("plugins")
     plugin_digests = state.get("pluginDigests")
-    expected_plugin_ids = set(suite.profile(str(state["profile"])).install)
     if (
         not isinstance(suite_version, str)
         or len(suite_version) > 128
         or not SUITE_VERSION_PATTERN.fullmatch(suite_version)
         or not isinstance(plugin_ids, list)
-        or len(plugin_ids) != len(expected_plugin_ids)
+        or not 1 <= len(plugin_ids) <= MAX_TRANSACTION_ENTRIES
         or any(
             not isinstance(plugin_id, str)
             or not PLUGIN_ID_PATTERN.fullmatch(plugin_id)
             for plugin_id in plugin_ids
         )
         or len(plugin_ids) != len(set(plugin_ids))
-        or set(plugin_ids) != expected_plugin_ids
+        or not set(plugin_ids) <= suite.plugins.keys()
         or not isinstance(plugin_digests, dict)
         or set(plugin_digests) != set(plugin_ids)
         or any(
@@ -402,7 +419,7 @@ def _validate_identity_tuple(state: dict[str, Any], suite: Suite) -> None:
         )
 
 
-def _validate_activation(state: dict[str, Any], suite: Suite) -> None:
+def _validate_activation(state: dict[str, Any], suite: Suite, identity: dict[str, Any] | None) -> None:
     activation = state.get("activation")
     if not isinstance(activation, dict) or set(activation) != ACTIVATION_KEYS:
         unknown = sorted(set(activation or {}) - ACTIVATION_KEYS) \
@@ -415,13 +432,19 @@ def _validate_activation(state: dict[str, Any], suite: Suite) -> None:
     if not isinstance(profile_id, str) or profile_id not in suite.profiles:
         raise AdmissionError("unknown Shibumi installation profile; refusing mutation")
     profile = suite.profile(profile_id)
+    expected = identity["activationProfile"] if identity else None
+    if identity and state["sourceRevision"] == suite.revision():
+        expected = {
+            "enableServices": list(profile.enable_services),
+            "layout": {region: list(ids) for region, ids in profile.layout.items()},
+        }
     continuity = sorted(
         {"hancore.shibumi.control-center", "hancore.shibumi.state"}
     )
     if (
         state.get("activeBar") != profile.active_bar
         or activation.get("activeBar") != profile.active_bar
-        or activation.get("enableServices") != list(profile.enable_services)
+        or (expected is not None and activation.get("enableServices") != expected["enableServices"])
         or activation.get("continuityPlugins") != continuity
         or not isinstance(activation.get("configuredBar"), str)
         or not PLUGIN_ID_PATTERN.fullmatch(activation["configuredBar"])
@@ -442,8 +465,7 @@ def _validate_activation(state: dict[str, Any], suite: Suite) -> None:
         raise AdmissionError(
             "unknown activation mode/layout metadata; refusing mutation"
         )
-    for region in ("left", "center", "right"):
-        values = layout.get(region)
+    for values in [activation.get("enableServices"), *layout.values()]:
         if (
             not isinstance(values, list)
             or len(values) > 256
@@ -455,10 +477,7 @@ def _validate_activation(state: dict[str, Any], suite: Suite) -> None:
             raise AdmissionError("activation layout is malformed or unbounded")
     if mode == "managed" and (
         activation["configuredBar"] != profile.active_bar
-        or layout != {
-            region: list(profile.layout[region])
-            for region in ("left", "center", "right")
-        }
+        or (expected is not None and layout != expected["layout"])
     ):
         raise AdmissionError("managed activation layout is not the exact profile layout")
 
@@ -570,10 +589,10 @@ def classify_install_state(
         or not re.fullmatch(r"[0-9a-f]{40}(?:-dirty)?", revision)
     ):
         raise AdmissionError("checkout installation authority metadata is inconsistent")
-    _validate_activation(state, suite)
     _validate_identity_tuple(state, suite)
 
     matches = [item for item in identities if _identity_matches(state, item)]
+    _validate_activation(state, suite, matches[0] if len(matches) == 1 else None)
     if len(matches) != 1:
         raise UnsupportedInstallIdentity(
             _identity_diagnostic(state),
@@ -1809,8 +1828,10 @@ def preflight_lifecycle_state(
     public_transactions = [
         item for item in transactions if item["kind"] == "public"
     ]
+    # A durable "committing" journal permits roll-forward, not status against
+    # the still-unpublished install state. Only "committed" is cleanup-only.
     if not allow_pending_recovery and any(
-        item["journal"]["phase"] not in COMMIT_PHASES for item in public_transactions
+        item["journal"]["phase"] != "committed" for item in public_transactions
     ):
         raise AdmissionError(
             "an admitted interrupted transaction requires recovery before status; "

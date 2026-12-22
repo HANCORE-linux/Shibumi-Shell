@@ -41,13 +41,6 @@ Ui.Panel {
       bar ? bar.urgent : Commons.Color.accent)
     : (bar ? bar.urgent : Commons.Color.accent)
   readonly property var gpuTelemetry: cpuService ? cpuService.gpu : null
-  // Presentation latch survives lazy panel recreation, but not owner replacement.
-  property bool gpuActivitySeen: false
-  onGpuTelemetryChanged: gpuActivitySeen = !!gpuTelemetry && gpuTelemetry.utilization > 0
-  Connections {
-    target: root.gpuTelemetry
-    function onUtilizationChanged() { if (root.gpuTelemetry.utilization > 0) root.gpuActivitySeen = true }
-  }
   readonly property bool iconOnly: tokens.v2Shell !== true
     && setting("displayMode", "full") === "icon-only"
   readonly property string displayMode: iconOnly ? "icon" : String(
@@ -59,7 +52,7 @@ Ui.Panel {
   readonly property color renderedPillFillColor: cpuPill.renderedFillColor
   readonly property real renderedPillFillOpacity: cpuPill.v1FillOpacity
   readonly property int percent: telemetry ? telemetry.cpuPercent : 0
-  readonly property var history: telemetry ? telemetry.cpuHistory : []
+  readonly property var history: telemetry ? telemetry.cpuHistory.slice(-30) : []
   property url panelSource: Qt.resolvedUrl("CpuPanel.qml")
   property var acquiredTelemetry: null
   readonly property var panelItem: panelLoader.item
@@ -84,6 +77,7 @@ Ui.Panel {
       bar: Qt.binding(function() { return root.bar }),
       ownerWidget: root,
       systemTelemetry: Qt.binding(function() { return root.telemetry }),
+      thermalTelemetry: Qt.binding(function() { return root.telemetryService?.thermal ?? null }),
       gpuTelemetry: Qt.binding(function() { return root.gpuTelemetry })
     })
   }
@@ -129,14 +123,15 @@ Ui.Panel {
       sourceComponent: root.bar && root.bar.vertical ? verticalContent : horizontalContent
     }
 
-    MouseArea {
+    Presentation.BarMouseArea {
+      bar: root.bar
       anchors.fill: parent
       acceptedButtons: Qt.LeftButton
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
       onEntered: if (root.bar) root.bar.showTooltip(cpuSurface, root.percent + "%")
       onExited: if (root.bar) root.bar.hideTooltip(cpuSurface)
-      onClicked: {
+      onActivated: {
         if (root.bar) root.bar.hideTooltip(cpuSurface)
         root.toggle()
       }
@@ -151,6 +146,7 @@ Ui.Panel {
     id: horizontalContent
 
     Presentation.InkRow {
+      inkGap: root.tokens.inkSpacing ? root.tokens.contentGap : -1
       spacing: root.displayMode === "full" && root.tokens.v2Shell !== true
         ? root.tokens.contentGap : root.tokens.compactGap
 

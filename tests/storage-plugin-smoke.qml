@@ -175,9 +175,12 @@ ShellRoot {
       return fail("root usage parsing")
     if (!storage.parseInventory(JSON.stringify(fixture)))
       return fail("inventory fixture rejected")
-    if (storagePanel.freeSummary(75, 268435456000, 1073741824000)
-        !== "25% FREE · 250.0/1000.0 GiB")
-      return fail("free percentage summary")
+    if (storagePanel.usedSummary({percent:75, usedBytes:805306368000, totalBytes:1073741824000})
+        !== "750 of 1000 GiB") return fail("used summary")
+    storage.parseUsage("")
+    if (storagePanel.usedSummary(null) !== "—" || storagePanel.usage(null) !== -1)
+      return fail("unreadable root reported a usage")
+    storage.parseUsage("Filesystem 1B-blocks Used Available Use%\n/dev/mapper/root 1000 400 600 40%\n")
     if (String(storagePanel.controlAccent).toLowerCase() !== "#d75f5f")
       return fail("storage standard control accent")
     if (!storage.inventoryAvailable || storage.drives.length !== 3)
@@ -250,7 +253,11 @@ ShellRoot {
         storageWidget.settings = ({
           displayMode: "full", source: "/dev/nvme0n1"
         })
-        storagePanel.showInfo("/dev/nvme0n1")
+        storagePanel.focusTarget.moveRequested(0, 1)
+        storagePanel.focusTarget.moveRequested(0, 1)
+        storagePanel.focusTarget.activateRequested(0)
+        if (fakeOwner.selectedSource !== "/dev/nvme0n1") return root.fail("drive key selection")
+        storagePanel.focusTarget.textKey("i", Qt.NoModifier)
         if (storagePanel.activeView !== "info"
             || !storagePanel.detailDrive
             || storagePanel.detailDrive.path !== "/dev/nvme0n1"
@@ -269,6 +276,18 @@ ShellRoot {
         storagePanel.activeView = "drives"
         return
       }
+      if (storage.inventoryConsumers.length !== 1) return root.fail("non-root inventory demand missing")
+      storageWidget.settings = ({source: "root"})
+      if (storage.inventoryConsumers.length !== 0) return root.fail("closed root retained inventory demand")
+      storageWidget.open()
+      if (storage.inventoryConsumers.length !== 1) return root.fail("open panel inventory demand missing")
+      storage.setInventoryConsumer(fakeOwner, true)
+      storageWidget.close()
+      if (storage.inventoryConsumers.length !== 1) return root.fail("closing one consumer revoked another")
+      storage.setInventoryConsumer(fakeOwner, false)
+      storageWidget.settings = ({source: "/dev/nvme0n1"})
+      root.storageObject = null
+      if (storage.inventoryConsumers.length !== 0) return root.fail("old owner retained inventory demand")
       stop()
       console.log("storage plugin smoke passed")
       Qt.quit()

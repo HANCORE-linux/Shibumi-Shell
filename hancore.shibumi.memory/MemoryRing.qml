@@ -14,10 +14,12 @@ Canvas {
   property int waveFrame: 0
   property real displayedPercent: percent
 
-  NumberAnimation on waveFrame {
+  Timer {
     id: waveClock
-    from: 0; to: 72; duration: 3600; loops: Animation.Infinite
+    interval: 50
+    repeat: true
     running: root.animationActive
+    onTriggered: root.waveFrame = (root.waveFrame + 1) % 72
   }
   onAnimationActiveChanged: if (animationActive) displayedPercent = percent
   // One ~20 Hz clock advances both the wave and the gently settling level.

@@ -291,7 +291,7 @@ class PresentationImports(unittest.TestCase):
             if PRESENTATION_LINE.strip() in source.read_text(encoding="utf-8"):
                 actual.add(source.relative_to(ROOT).as_posix())
         self.assertEqual(actual, PRESENTATION_IMPORTERS)
-        self.assertEqual(len(actual), 65)
+        self.assertEqual(len(actual), 69)
 
         contract = json.loads(
             (ROOT / "contracts/plugin-suite-v1.json").read_text())
@@ -372,12 +372,20 @@ class PresentationImports(unittest.TestCase):
             "module Shibumi.Presentation\n"
             "BarGlyph 1.0 BarGlyph.qml\n"
             "BarInk 1.0 BarInk.qml\n"
+            "BarMouseArea 1.0 BarMouseArea.qml\n"
             "ControlCenterIconText 1.0 ControlCenterIconText.qml\n"
             "HostTokens 1.0 HostTokens.qml\n"
             "IconText 1.0 IconText.qml\n"
             "InkRow 1.0 InkRow.qml\n"
             "PacmanWorkspaceMarker 1.0 PacmanWorkspaceMarker.qml\n"
+            "PanelAction 1.0 PanelAction.qml\n"
+            "PanelGlyph 1.0 PanelGlyph.qml\n"
+            "PanelHead 1.0 PanelHead.qml\n"
             "PanelHeading 1.0 PanelHeading.qml\n"
+            "PanelSelection 1.0 PanelSelection.qml\n"
+            "PanelSlider 1.0 PanelSlider.qml\n"
+            "PanelStat 1.0 PanelStat.qml\n"
+            "PanelSwitch 1.0 PanelSwitch.qml\n"
             "PillSurface 1.0 PillSurface.qml\n"
             "ShibumiPanelToolTip 1.0 ShibumiPanelToolTip.qml\n"
             "ShibumiPillToolTip 1.0 ShibumiPillToolTip.qml\n")

@@ -16,7 +16,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "hancore.shibumi.workspaces"
-    implementationVersion: "0.2.9"
+    implementationVersion: "0.2.10"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -145,6 +145,25 @@ Item {
   Connections {
     target: root.backendAdmitted && root.backendOverride === null ? Hyprland : null
     function onRawEvent(event) { root.refreshForEvent(event) }
+  }
+
+  // Read only what fits in a visible row. Keep class/IPC changes out of the
+  // count snapshot used by every bar, and native objects out of the panel.
+  function windowClasses(id, limit) {
+    if (!backendAdmitted || limit <= 0) return []
+    const sources = backend.overridden ? backend.record?.sources : backend.workspaces
+    let windows = []
+    for (const workspace of sources || []) {
+      if (WorkspaceModel.positiveId(workspace?.id) !== id) continue
+      const values = workspace.toplevels?.values
+      if (values?.length > windows.length) windows = values
+    }
+    const classes = []
+    for (let i = 0; i < Math.min(limit, windows.length); i++) {
+      const window = windows[i], ipc = window?.lastIpcObject
+      classes.push(String(ipc?.class || window?.wayland?.appId || ipc?.initialClass || ""))
+    }
+    return classes
   }
 
   function workspaceState(id) {

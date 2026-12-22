@@ -20,7 +20,7 @@ Item {
   SuiteRuntime.HostShell { id: suiteShell; host: root.shell }
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.ai"
-    implementationVersion: "0.2.9"
+    implementationVersion: "0.2.10"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -408,7 +408,7 @@ Item {
       windowTokens: Math.max(0, Number(provider.windowTokens) || 0),
       hourlyTokens: Math.max(0, Number(provider.hourlyTokens) || 0),
       limits: provider.limits,
-      otherAccounts: provider.otherAccounts || [],
+      accounts: provider.accounts || [],
       recentDays: provider.recentDays || [],
       models: cloneModels(provider.backend === "omarchy.agents" ? agentModels(provider.modelUsage) : provider.models),
       tierLabel: String(provider.tierLabel || "").slice(0, 512),
@@ -496,11 +496,8 @@ Item {
 
   function usagePercent(provider) {
     if (!provider || provider.ready === false) return -1
-    const primary = displayPercent(provider, provider.rateLimitPercent)
-    const secondary = displayPercent(provider, provider.secondaryRateLimitPercent)
-    if (isFinite(primary) && primary >= 0) return Math.round(primary)
-    if (isFinite(secondary) && secondary >= 0) return Math.round(secondary)
-    return -1
+    const headline = bindingWindow(provider)
+    return headline ? Math.round(headline.percent) : -1
   }
 
   function providerHasCurrentData(provider) {
@@ -617,6 +614,7 @@ Item {
     })
     agentRecords[expectedId] = record
     providerRevision++
+    if (expectedId === accountProvider && waitingForRecord) checkAccountResult()
   }
 
   function expireAgentRecords(nowMs) {
@@ -663,7 +661,113 @@ Item {
     return command
   }
 
+  property var accountCommands: null
+  property bool accountChecked: false
+  property string accountErrorFor: ""
+  property string accountProvider: ""
+  readonly property bool accountBusy: accountProvider !== ""
+  property string accountKind: ""
+  property string accountTarget: ""
+  property bool waitingForRecord: false
+
+  function finishAccount(failed) {
+    accountDeadline.stop()
+    if (failed) accountErrorFor = accountProvider
+    waitingForRecord = false
+    accountTarget = ""
+    accountKind = ""
+    accountProvider = ""
+  }
+
+  function checkAccountResult() {
+    const accounts = agentRecords[accountProvider]?.accounts
+    if (!accounts) return
+    const match = accounts.find(a => a.id === accountTarget)
+    if (accountKind === "use" ? match?.active : !match) finishAccount(false)
+  }
+
+  readonly property Timer accountDeadline: Timer {
+    // Bound the UI wait, not the command moving login files. A successful
+    // command may outpace the collector; a late record is not a failure.
+    interval: root.waitingForRecord ? 45000 : 10000
+    onTriggered: root.finishAccount(!root.waitingForRecord)
+  }
+
+  function supportsAccounts(provider) {
+    return serviceActive && runtimeProbesEnabled && agentsBackendActive && !!provider
+      && provider.backend === "omarchy.agents" && ["claude", "codex", "grok"].includes(provider.providerId)
+  }
+
+  function accountAction(kind, providerId, target) {
+    const provider = providerFor(providerId)
+    if (!accountCommands || !supportsAccounts(provider) || accountProcess.running || accountBusy) return false
+    const accounts = provider.accounts
+    let argv
+    if (kind === "add") {
+      const label = String(target || "").trim()
+      if (!!accounts.length !== !!label || label.length > 64 || /[\x00-\x1f]/.test(label)) return false
+      // The launcher joins its arguments into a bash program. Quote the
+      // label as one literal word; the provider is from the allowlist above.
+      argv = [accountCommands.terminal, accountCommands.add + " " + providerId
+        + (label ? " '" + label.replace(/'/g, "'\\''") + "'" : "")]
+    } else {
+      const matches = accounts.filter(a => a.id === target)
+      if (!target || matches.length !== 1 || matches[0].active) return false
+      if (kind === "use") argv = [accountCommands.use, providerId, target]
+      else if (kind === "remove") argv = [accountCommands.remove, "--yes", "--agent", providerId, target]
+      else return false
+    }
+    accountErrorFor = ""
+    const command = ["bash", "-c", 'exec "$@" >/dev/null 2>&1', "account", ...argv]
+    if (kind === "add") {
+      // The launcher becomes the interactive terminal, not a short-lived helper.
+      Quickshell.execDetached(command)
+      return true
+    }
+    accountProvider = providerId
+    accountKind = kind
+    accountTarget = target
+    accountDeadline.restart()
+    accountProcess.command = command
+    accountProcess.running = true
+    return true
+  }
+
+  Process {
+    id: accountProcess
+    stdout: StdioCollector { id: accountProbe }
+    onExited: function(code, status) {
+      if (!root.accountBusy) {
+        if (root.accountChecked) return
+        root.accountChecked = true
+        const names = accountProbe.text.trim().split("\n")
+        if (code === 0 && status === 0 && names.length === 4)
+          root.accountCommands = {use: names[0], remove: names[1], add: names[2], terminal: names[3]}
+        return
+      }
+      if (code !== 0 || status !== 0) {
+        root.finishAccount(true)
+        return
+      }
+      // FileView may see the write before exit or after the host's
+      // background updater finishes. An unrelated refresh isn't success.
+      root.waitingForRecord = true
+      accountDeadline.restart()
+      root.checkAccountResult()
+    }
+  }
+
   function panelOpened() {
+    if (!accountChecked && !accountProcess.running && providers.some(p => supportsAccounts(p))) {
+      // Publish only fixed command names, never shell text from PATH.
+      accountProcess.command = ["bash", "-c", [
+        "if command -v omarchy-agent-account-use >/dev/null; then echo omarchy-agent-account-use; else exit 1; fi",
+        "if command -v omarchy-agent-account-remove >/dev/null; then echo omarchy-agent-account-remove; else exit 1; fi",
+        "if command -v omarchy-agent-account-add >/dev/null; then echo omarchy-agent-account-add; else exit 1; fi",
+        "if command -v omarchy-launch-floating-terminal-with-presentation >/dev/null; then echo omarchy-launch-floating-terminal-with-presentation; else exit 1; fi"
+      ].join("\n")]
+      accountProcess.running = true
+    }
     if (!agentsBackendActive || !runtimeProbesEnabled || !serviceActive
         || tabProviderIds.length === 0 || pendingBackendRefresh
         || backendProcess.running || backendProcessKind !== "") return false

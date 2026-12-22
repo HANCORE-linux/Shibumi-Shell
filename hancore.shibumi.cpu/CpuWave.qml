@@ -11,9 +11,9 @@ Canvas {
   width: Commons.Style.space(36)
   height: Commons.Style.space(14)
 
-  onHistoryChanged: requestPaint()
-  onAccentChanged: requestPaint()
-  Component.onCompleted: requestPaint()
+  onHistoryChanged: if (visible) requestPaint()
+  onAccentChanged: if (visible) requestPaint()
+  onVisibleChanged: if (visible) requestPaint()
 
   onPaint: {
     const context = getContext("2d")

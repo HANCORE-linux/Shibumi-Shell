@@ -526,6 +526,8 @@ Ui.Panel {
 
     Presentation.InkRow {
       optical: !root.bar || !root.bar.vertical
+      digitSlots: false
+      inkGap: root.tokens.inkSpacing ? root.tokens.contentGap : -1
       boundLastAdvance: true
       spacing: 4
 

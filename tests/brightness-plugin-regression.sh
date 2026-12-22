@@ -121,27 +121,19 @@ rg -q 'onClicked: panel\.refreshDisplayState\(\)' "$panel" \
 if rg -q '^[[:space:]]+ShibumiSlider \{' "$panel"; then
   fail "V1 brightness still uses the thick legacy slider"
 fi
-[[ $(rg -c '^[[:space:]]+Ui\.PanelSlider \{' "$panel") -eq 2 ]] \
+[[ $(rg -c '^[[:space:]]+Presentation\.PanelSlider \{' "$panel") -eq 2 ]] \
   || fail "V1/V2 Brightness and Text Size do not use Omarchy's PanelSlider geometry"
 rg -Fq 'id: brightnessSlider' "$panel" \
   || fail "V1/V2 brightness does not share one thin slider"
-brightness_slider_block=$(sed -n \
-  '/^[[:space:]]*id: brightnessSlider$/,/^[[:space:]]*HoverHandler {/p' \
-  "$panel")
-[[ -n $brightness_slider_block ]] \
-  || fail "brightness slider block could not be isolated"
+presentation="$repo_root/hancore.shibumi.state/lib/presentation"
 if rg -q 'v1BrightnessSlider|v2BrightnessSlider' "$panel"; then
   fail "brightness slider remains unnecessarily split by shell variant"
 fi
 if rg -q 'v2BrightnessSegments' "$panel"; then
   fail "V2 brightness must remain a continuous, unsegmented slider"
 fi
-grep -Fq 'anchors.leftMargin: Commons.Style.space(6)' \
-  <<<"$brightness_slider_block" \
-  || fail "brightness slider does not preserve the Text Size left inset"
-grep -Fq 'anchors.rightMargin: Commons.Style.space(6)' \
-  <<<"$brightness_slider_block" \
-  || fail "brightness slider does not preserve the Text Size right inset"
+rg -Fq 'anchors.leftMargin: minus.width' "$panel" && rg -Fq 'anchors.rightMargin: plus.width' "$panel" \
+  || fail "brightness track must clear both step buttons"
 rg -Fq 'id: v2TextSizeSegments' "$panel" \
   || fail "V2 Text Size does not own an explicit segment layer"
 rg -Fq 'visible: panel.shellStyle !== "shibumi"' "$panel" \
@@ -154,7 +146,7 @@ rg -Fq 'color: panel.controlActiveFillColor' "$panel" \
   || fail "V2 Text Size segment tracks do not use the themed active fill"
 rg -Fq 'width: parent.width * Math.max(0, Math.min(1,' "$panel" \
   || fail "V2 Text Size segment fill does not follow the live slider value"
-rg -Fq 'tickCount: panel.shellStyle === "shibumi"' "$panel" \
+rg -Fq 'model: panel.shellStyle === "shibumi" ? panel.monitorService.textSizeStops.length : 0' "$panel" \
   || fail "V1 Text Size notches are not isolated from V2 segmentation"
 rg -Fq 'id: textSizeRow' "$panel" \
   || fail "Text Size does not expose Omarchy's slider row"
@@ -168,7 +160,7 @@ rg -Fq 'accent: panel.controlAccent' "$panel" \
   || fail "Text Size row cursor does not follow the Shibumi theme"
 for colorBinding in \
   'knobColor: panel.controlAccent' \
-  'tickColor: panel.renderedSurfaceColor'; do
+  'color: current ? panel.controlAccent : panel.controlBorderColor'; do
   rg -Fq "$colorBinding" "$panel" \
     || fail "Text Size slider is not bound to the Shibumi theme: $colorBinding"
 done
@@ -190,9 +182,10 @@ rg -Fq 'function setTextSize(value) { return bridge.setTextSize(value) }' \
   "$service" || fail "monitor service does not forward Text Size"
 rg -Fq 'typeof panel.setTextSize === "function"' "$bridge" \
   || fail "monitor bridge does not feature-detect Omarchy Text Size"
+rg -Fq 'delegate: Presentation.PanelAction' "$panel" || fail "display choices bypass shared controls"
 for token in controlFillColor controlHoverFillColor controlActiveFillColor \
-  controlBorderColor controlHoverBorderColor controlAccent; do
-  rg -q "panel\.${token}" "$panel" \
+  controlBorderColor controlAccent; do
+  rg -q "panel\.${token}" "$presentation/PanelAction.qml" \
     || fail "brightness controls bypass the shared V1 token: $token"
 done
 if rg -q 'component (PanelButton|ScaleButton|DisplayRow): Ui\.CursorSurface' \

@@ -1,6 +1,6 @@
 # Source installation and OPR packaging
 
-Status: `0.2.9` source and package workflows. `shibumi-shell` has been in
+Status: `0.2.10` source and package workflows. `shibumi-shell` has been in
 `omacom/omarchy-pkgs` since 0.2.0 (2026-11-04), reaching the `edge` ring first.
 AUR publication is not a target.
 
@@ -58,6 +58,8 @@ Package upgrades require an explicit per-user staging step:
 omarchy update
 shibumi-shell update --yes
 ```
+
+Package-origin users may opt into that per-user step with `shibumi-shell update-hook enable` (off by default); `update-hook disable` removes it, and locked or unreachable sessions defer staging until `shibumi-shell update --yes` is run from the unlocked desktop.
 
 A source-managed installation moves to package ownership by installing the
 package and running `shibumi-shell update --yes`. User configuration, the

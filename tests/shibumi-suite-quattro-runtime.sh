@@ -221,6 +221,14 @@ for fixture_directory in shell bin config; do
       && ! -L $fixture_omarchy/$fixture_directory ]] \
     || fail "fixture Omarchy $fixture_directory is not an isolated real directory"
 done
+# Clipboard init reaps session-wide watchers; never load it in these fixtures.
+jq '.disabledPlugins = ((.disabledPlugins // []) + ["omarchy.clipboard"] | unique)' \
+  "$fixture_omarchy/config/omarchy/shell.json" >"$tmpdir/clipboard-disabled.json"
+mv -- "$tmpdir/clipboard-disabled.json" "$fixture_omarchy/config/omarchy/shell.json"
+for command in wl-paste wl-copy; do
+  printf '#!/usr/bin/env bash\nexit 1\n' >"$stub_bin/$command"
+  chmod +x "$stub_bin/$command"
+done
 service_file="$tmpdir/shell-services"
 cleanup_log="$tmpdir/service-cleanup.log"
 service_prefix="shibumi-runtime-${tmpdir##*.}"
@@ -321,6 +329,9 @@ done
   printf 'isolated shell service generation limit exceeded\n' >&2
   exit 1
 }
+shell_config="$XDG_CONFIG_HOME/omarchy/shell.json"
+[[ -f $shell_config ]] || shell_config="$OMARCHY_PATH/config/omarchy/shell.json"
+jq -e '(.disabledPlugins // []) | index("omarchy.clipboard") != null' "$shell_config" >/dev/null
 unit="$SHIBUMI_TEST_SERVICE_PREFIX-$(( ${#units[@]} + 1 )).service"
 printf '%s\n' "$unit" >>"$SHIBUMI_TEST_SERVICE_FILE"
 printf '\n--- shell generation %s ---\n' "$unit" >>"$SHIBUMI_TEST_SHELL_LOG"

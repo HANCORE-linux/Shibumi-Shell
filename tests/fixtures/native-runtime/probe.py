@@ -132,7 +132,7 @@ def catalog_probe():
           "actual native catalog identity DTO mismatch")
     control = ready["snapshot"]["byId"]["hancore.shibumi.control-center"]
     check(control["description"] and control["author"] == "HANCORE"
-          and control["version"] == "0.2.9"
+          and control["version"] == "0.2.10"
           and control["barWidget"]["defaultSection"] == "left",
           "package-bound catalog presentation metadata was lost")
     check(host_config() == original, "read-only catalog changed native config")
@@ -235,7 +235,8 @@ with (BASE / "native.log").open("xb") as log:
             .get("appearance", {}).get("v1", {}).get("compact") is True)
         check(config["bar"]["transparent"] is True and config["bar"]["unrelated"] == {"nested": [1, 2]},
             "panel changed unrelated bar settings")
-        check((BASE / "run/shibumi-health-fixture-started").is_file(), "inert Health helper did not start")
+        health_started = BASE / "run/shibumi-health-fixture-started"
+        check(not health_started.exists(), "Quick panel opening started the Health helper")
         wait_status("native-runtime-probe", lambda value: not value["stateWritePending"])
         check(ipc("native-runtime-probe", "panelSettingWithRestore", "false")
               == (0, "queued-awaiting-settlement"), "actual panel did not hold restore for State settlement")
@@ -263,6 +264,7 @@ with (BASE / "native.log").open("xb") as log:
                     and value["catalogConsumerCount"] == 1
                     and value["panelCatalog"] is not None
                     and "hancore.shibumi.cpu" in value["panelCatalog"]["byId"])
+        wait_status("native-runtime-probe", lambda value: health_started.is_file())
         check(ipc("native-runtime-probe", "malformedCatalogObservationsRefused")
               == (0, "malformed-no-mutation"),
               "malformed immutable catalog shapes reached an Icons mutation")
@@ -821,10 +823,12 @@ with (BASE / "native.log").open("xb") as log:
               ["fixture.audio-provider"]["enabled"] is False,
             timeout=7)
 
+        style_serial = wait_status("native-runtime-probe", lambda value: True)["layoutSerial"]
         check(ipc("native-runtime-probe", "setShellStyle", "full") == (0, "queued"),
               "V2 provider Undo setup refused")
         wait_status("native-runtime-probe", lambda value:
-                    not value["stateWritePending"] and value["v2Mode"])
+                    not value["stateWritePending"] and not value["layoutBusy"]
+                    and value["v2Mode"] and value["layoutSerial"] > style_serial)
         v2_baseline = host_config()["bar"]
         check(ipc("native-runtime-probe", "toggleAudioProvider")
               == (0, "queued-without-native-mutation"),

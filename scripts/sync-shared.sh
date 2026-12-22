@@ -23,6 +23,7 @@ mappings=(
   "shared/runtime/HostWidgetEmbed.qml:hancore.shibumi.audio/HostWidgetEmbed.qml"
   "shared/runtime/HostWidgetEmbed.qml:hancore.shibumi.brightness/HostWidgetEmbed.qml"
   "shared/presentation/WaterRing.qml:hancore.shibumi.cpu/WaterRing.qml"
+  "shared/presentation/WaterRing.qml:hancore.shibumi.gpu/WaterRing.qml"
   "shared/presentation/WaterRing.qml:hancore.shibumi.battery/WaterRing.qml"
   "shared/presentation/WaterRing.qml:hancore.shibumi.temperature/WaterRing.qml"
   "shared/presentation/ShibumiPanel.qml:widgets/ShibumiPanel.qml"

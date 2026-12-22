@@ -41,7 +41,8 @@ Item {
   readonly property bool iconMode: displayMode === "icon"
   readonly property bool textMode: displayMode === "text"
   readonly property bool v2Mode: tokens && tokens.v2Shell === true
-  readonly property int statusActionSlot: Commons.Style.space(22)
+  readonly property bool trim: tokens.inkSpacing === true
+  readonly property int statusActionSlot: trim ? Math.max(21, Commons.Style.space(21)) : Commons.Style.space(22)
   readonly property int horizontalInset: tokens
     && tokens.pillPaddingX !== undefined
     ? Number(tokens.pillPaddingX) || Commons.Style.space(9)
@@ -95,8 +96,19 @@ Item {
     || textMode && notificationService !== null
   readonly property real childGap: Commons.Style.space(4)
   Presentation.BarInk { id: statusPlacement; target: root }
-  // Quick Access: 22px slots + 4px spacing - 12px glyphs = 14px ink gap.
-  // Return the interior savings to the owner rather than to its outer gaps.
+  // Use unsnapped bearings for V2 so centering cannot feed back into the gaps.
+  readonly property real updateSlack: updatePresented && updateWidget.iconSlack !== undefined
+    ? updateWidget.iconSlack : 0
+  readonly property real trayStart: trayView.pinnedCount
+    ? Commons.Style.space(2) + trayView.pinnedIconHorizontalOffset : trayView.drawerSlack
+  readonly property real trayEnd: trayView.hasDrawer ? trayView.drawerSlack
+    : Commons.Style.space(2) - trayView.pinnedIconHorizontalOffset
+  readonly property real startSlack: !trim || textMode ? 0 : fullMode && updatePresented
+    ? updateWidget.leadingWidth > 0 ? 0 : updateSlack
+    : fullMode && trayPresented ? trayStart : notificationView.iconSlack
+  readonly property real endSlack: !trim || textMode ? 0 : notificationPresented
+    ? notificationView.iconSlack : trayPresented ? trayEnd : updateSlack
+  function contraction(a, b) { return Math.max(0, a + b + childGap - tokens.iconGap) }
   readonly property real iconGapPixels: Math.round(Commons.Style.space(14) * statusPlacement.dpr)
   readonly property rect updateInk: updateWidget && updateWidget.iconInk !== undefined
     ? updateWidget.mapToItem(updateSlot, updateWidget.iconInk) : Qt.rect(0, 0, 0, 0)
@@ -109,7 +121,9 @@ Item {
     && notificationPresented && !trayPresented && updateInk.width > 0
     ? Math.max(0, inkEdge(notificationView, notificationView.iconInk, false)
       - inkEdge(updateSlot, updateInk, true) - iconGapPixels) : 0
-  readonly property real updateShift: !fullMode || !updatePresented || updateInk.width <= 0 ? 0
+  readonly property real updateShift: !fullMode || !updatePresented || (!trim && updateInk.width <= 0) ? 0
+    : trim ? trayPresented ? contraction(updateSlack, trayStart)
+      : notificationPresented ? contraction(updateSlack, notificationView.iconSlack) : 0
     : (trayPresented ? trayView.pinnedCount > 0
       ? Math.round(Commons.Style.space(3) * statusPlacement.dpr)
       : Math.min(Math.floor(childGap * statusPlacement.dpr),
@@ -117,6 +131,7 @@ Item {
           - inkEdge(updateSlot, updateInk, true) - iconGapPixels))
       : Math.ceil(directContraction / 2)) / statusPlacement.dpr
   readonly property real bellShift: !fullMode || !notificationPresented ? 0
+    : trim ? trayPresented ? -contraction(trayEnd, notificationView.iconSlack) : 0
     : -(trayPresented ? trayView.drawerCount > 0
       ? Math.min(Math.floor(childGap * statusPlacement.dpr),
         Math.max(0, inkEdge(notificationView, notificationView.iconInk, false)
@@ -140,7 +155,7 @@ Item {
     // snapped ink edges straight back, resizing the bar every frame. Ignore an
     // immediate return to the value just left.
     const now = Date.now()
-    if (Math.abs(saved - spacingSavingsLeft) <= 1e-7
+    if (!trim && Math.abs(saved - spacingSavingsLeft) <= 1e-7
         && now - spacingSavingsChangedAt < 500) return
     spacingSavingsLeft = spacingSavings
     spacingSavingsChangedAt = now
@@ -182,7 +197,7 @@ Item {
   readonly property real notificationBadgeLayer: notificationView.badgeLayer
 
   visible: ready && hasVisibleChild
-  implicitWidth: visible ? contentWidth + 2 * horizontalInset : 0
+  implicitWidth: visible ? contentWidth + 2 * horizontalInset - startSlack - endSlack : 0
   implicitHeight: visible ? (bar ? bar.barSize : Commons.Style.space(35)) : 0
 
   function childSettings(id) {
@@ -381,7 +396,7 @@ Item {
     if (trayView.drawerCount <= 0 && trayBarWidgets.length === 0) return false
     closeChild(updateWidget)
     closeNotificationPanel()
-    closeChild(trayWidget)
+    closeTrayAppMenu()
     trayDrawerOpen = true
     return true
   }
@@ -592,7 +607,7 @@ Item {
   Row {
     id: statusRow
     anchors.verticalCenter: parent.verticalCenter
-    x: root.horizontalInset
+    x: root.horizontalInset - root.startSlack
     transform: Translate { x: -root.updateShift }
     spacing: root.childGap
     z: 2

@@ -18,6 +18,15 @@ ShellRoot {
   property bool gpuFixtureParsed: false
   property int gpuSelectionPhase: 0
 
+  function gpuTexts(item, hover) {
+    if (!item.visible) return []
+    if (hover && item.hoverEnabled && item.entered) item.entered()
+    let texts = typeof item.text === "string" ? [item.text] : []
+    for (let i = 0; i < item.children.length; i++)
+      texts = texts.concat(gpuTexts(item.children[i], hover))
+    return texts
+  }
+
   function fail(message) {
     console.error("telemetry-plugins-smoke:", message)
     Qt.exit(1)
@@ -27,7 +36,7 @@ ShellRoot {
   Telemetry.Service {
     id: telemetryService
     shell: fakeShell
-    manifest: ({id: "hancore.shibumi.telemetry", version: "0.2.9", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.telemetry", version: "0.2.10", kinds: ["service"]})
     // Keep this fixture isolated from machine-specific hwmon inventory.
     thermalProbeEnabled: false
   }
@@ -35,7 +44,7 @@ ShellRoot {
   Cpu.Service {
     id: cpuService
     shell: fakeShell
-    manifest: ({id: "hancore.shibumi.cpu", version: "0.2.9", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.cpu", version: "0.2.10", kinds: ["service"]})
     gpuProbeEnabled: false
   }
 
@@ -114,7 +123,8 @@ ShellRoot {
       }
     })
 
-    function showTooltip(_target, _text) {}
+    property string tooltip: ""
+    function showTooltip(_target, text) { tooltip = text }
     function hideTooltip(_target) {}
     function requestPopout(_owner) {}
     function releasePopout(_owner) {}
@@ -189,7 +199,7 @@ ShellRoot {
   }
 
   // Keep real panels alive while closed, without acquiring telemetry.
-  Item { id: waterOwner; property bool opened: false; property bool gpuActivitySeen: true
+  Item { id: waterOwner; property bool opened: false
     property int temperatureC: 62; property string sourceLabel: "CPU"; property string temperatureUnit: "metric"; property string selectedSource: "cpu"
     function temperatureText(value) { return value + "°C" }
   }
@@ -220,14 +230,24 @@ ShellRoot {
     for (const open of [false, true, false]) {
       waterOwner.opened = open
       // Closing must also stop an in-flight level transition.
-      if (open) waterRings.forEach(ring => ring.percent = 75)
+      if (open) {
+        const ring = rings(cpuWaterPanel)[0]
+        ring.percent = 0; ring.displayedPercent = 0
+        if (ring.animating) return root.fail("empty water ring still ticking")
+        waterRings.forEach(ring => ring.percent = 75)
+      }
       const running = waterRings.map(ring => ring.animating)
       states.push({open: open, running: running})
       if (!waterRings.every(ring => ring.panelOpen === open && ring.animating === open))
         return root.fail("water animation escaped panel-open cost guard")
+      memoryWaterPanel.sweepVisible = true
+      if (rings(memoryWaterPanel)[0].animating)
+        return root.fail("memory ring animates behind sweep page")
+      memoryWaterPanel.sweepVisible = false
       const batteryRing = rings(batteryWaterPanel)[0]
       if (batteryRing.plasmaAnimating !== open) return root.fail("plasma escaped panel-open guard")
       ringPower.charging = false
+      batteryRing.percent = 5
       if (batteryRing.animating !== open || batteryRing.plasmaAnimating) return root.fail("discharge wave/plasma escaped its cost guard")
       ringPower.charging = true
     }
@@ -265,32 +285,32 @@ ShellRoot {
 
       if (root.gpuSelectionPhase === 0) {
         if (gpu.availableGpus.length !== 2
-            || gpu.selectedDeviceId !== "pci:0000:03:00.0"
-            || gpu.selectedGpu.utilization !== 17
-            || !gpu.setGpuDevice("pci:0000:04:00.0")
+            || gpu.selectedDeviceId !== "pci:0000:04:00.0"
+            || gpu.selectedGpu.utilization !== 73
+            || !gpu.setGpuDevice("pci:0000:03:00.0")
             || fakeState.lastGroup !== "G:hancore.shibumi.gpu"
             || fakeState.lastKey !== "device"
-            || fakeState.lastValue !== "pci:0000:04:00.0")
+            || fakeState.lastValue !== "pci:0000:03:00.0")
           return root.fail("automatic GPU source or persistence")
         gpu.settings = ({
-          displayMode: "icon", device: "pci:0000:04:00.0"
+          displayMode: "icon", device: "pci:0000:03:00.0"
         })
         root.gpuSelectionPhase = 1
         return
       }
       if (root.gpuSelectionPhase === 1) {
-        if (gpu.selectedDeviceId !== "pci:0000:04:00.0"
-            || gpu.selectedGpu.name !== "AMD Radeon RX 7900 XTX"
-            || gpu.selectedGpu.utilization !== 73
+        if (gpu.selectedDeviceId !== "pci:0000:03:00.0"
+            || gpu.selectedGpu.name !== "AMD Ryzen 9 7950X Integrated Graphics"
+            || gpu.selectedGpu.utilization !== 17
             || gpu.configuredDeviceMissing)
-          return root.fail("dedicated GPU source selection")
+          return root.fail("integrated GPU source selection")
         gpu.settings = ({ displayMode: "icon", device: "pci:missing" })
         root.gpuSelectionPhase = 2
         return
       }
       if (root.gpuSelectionPhase === 2) {
         if (!gpu.configuredDeviceMissing
-            || gpu.selectedDeviceId !== "pci:0000:03:00.0")
+            || gpu.selectedDeviceId !== "pci:0000:04:00.0")
           return root.fail("missing GPU automatic fallback")
         if (gpu.setGpuDevice("pci:missing"))
           return root.fail("unavailable GPU source accepted")
@@ -306,17 +326,20 @@ ShellRoot {
             || !temperature.opened
             || !temperature.panelLoaded || !temperature.panelItem) return
         if (gpu.panelItem.sourceChoiceCount !== 3
-            || gpu.panelItem.sourceCursor !== 2
-            || !gpu.panelItem.moveSourceCursor(0, 1)
+            || gpu.panelItem.sourceCursor !== 1
+            || !gpu.panelItem.moveSourceCursor(0, -1)
             || gpu.panelItem.sourceCursor !== 0)
           return root.fail("GPU source keyboard cursor")
         cpuService.gpu.parse([
           "device|pci:0000:03:00.0|sysfs|19|50|0|0|"
             + "AMD Ryzen 9 7950X Integrated Graphics|amdgpu|6.14.2|card0",
           "device|pci:0000:04:00.0|sysfs|75|62|4096|16384|"
-            + "AMD Radeon RX 7900 XTX|amdgpu|6.14.2|card1",
+            + "AMD Radeon RX 7900 XTX|amdgpu|6.14.2|card1|Sapphire|AMD|1240|32|48|73",
           "status|ok"
         ].join("\n"))
+        const readings = root.gpuTexts(gpu.panelItem, false)
+        if (!["Sapphire · AMD", "SAPPHIRE · 0000:04:00.0", "HOTSPOT", "73°C", "POWER", "48 W", "FAN", "1240 RPM · 32%", "DRIVER", "6.14.2"]
+            .every(text => readings.includes(text))) return root.fail("GPU identity or sensor rows")
         if (gpu.panelItem.sourceCursor !== 0
             || !gpu.panelItem.activateSourceCursor()
             || fakeState.lastGroup !== "G:hancore.shibumi.gpu"
@@ -336,6 +359,56 @@ ShellRoot {
             || !temperature.panelItem.activateUnitCursor()
             || fakeState.lastValue !== "imperial")
           return root.fail("temperature unit keyboard navigation")
+        gpu.settings = ({displayMode: "full", device: "auto"})
+        const peer = "device|pci:0000:03:00.0|sysfs|-1|-1|-1|8192|Intel GPU|xe||card2\n"
+        cpuService.gpu.parse(peer + "partial\nstatus|ok")
+        if (cpuService.gpu.utilization !== 75 || gpu.selectedDeviceId !== "pci:0000:04:00.0"
+            || !cpuService.gpu.probeFailed || cpuService.gpu.devices.length !== 2)
+          return root.fail("partial probe displaced automatic card")
+        gpu.settings = ({device: "pci:0000:03:00.0"})
+        const large = "device|pci:0000:04:00.0|sysfs|-1|-1|-1|"
+        cpuService.gpu.parse(large + "16384|AMD|amdgpu||card1\npartial\nstatus|ok")
+        if (gpu.selectedDeviceId !== "pci:0000:03:00.0") return root.fail("partial probe displaced pin")
+        gpu.settings = ({displayMode: "full", device: "auto"})
+        cpuService.gpu.parse(peer + large + "-1|AMD|amdgpu||card1\nstatus|ok")
+        if (gpu.selectedDeviceId !== "pci:0000:04:00.0" || gpu.selectedGpu.memoryTotalMiB !== -1)
+          return root.fail("sleep changed automatic GPU or invented a reading")
+        cpuService.gpu.parse(peer + "status|ok")
+        cpuService.gpu.parse("")
+        const texts = root.gpuTexts(gpu.panelItem, false)
+        if (gpu.panelItem.loadKnown || !texts.includes("--") || texts.includes("VRAM")
+            || ["FAN", "HOTSPOT", "POWER", "DRIVER", "TEMPERATURE"].some(text => texts.includes(text))
+            || !texts.includes("Last GPU refresh failed · showing previous sample")
+            || !root.gpuTexts(gpu.panelItem.anchorItem, true).includes("--")
+            || fakeBar.tooltip !== "Intel GPU · -- · --")
+          return root.fail("missing GPU metrics or retained sample text")
+        cpuService.gpu.parse(large + "16384|AMD|amdgpu||card1\nstatus|ok")
+        cpuService.gpu.parse(peer + "partial\nstatus|ok")
+        cpuService.gpu.parse("")
+        cpuService.gpu.parse("")
+        if (gpu.availableGpus.length !== 1 || gpu.selectedDeviceId !== "pci:0000:03:00.0")
+          return root.fail("partial and failed probes did not age cards independently")
+        cpuService.gpu.parse("")
+        if (gpu.selectedGpu || cpuService.gpu.available || !cpuService.gpu.probeFailed)
+          return root.fail("expired GPU readings still available")
+        cpuService.gpu.parse("none|0|0|0|0\nstatus|ok")
+        cpuService.gpu.parse("")
+        if (!root.gpuTexts(gpu.panelItem, false).includes("Last GPU refresh failed"))
+          return root.fail("GPU failure without previous sample")
+        const xe = "device|pci:0000:00:02.0|sysfs|-1|-1|-1|-1|Arc B390|xe||card0|Dell|Intel|-1|-1|-1|-1|"
+        const intel = row => cpuService.gpu.parse(xe + row + "\nstatus|ok")
+        intel("100|1000|0|2500")
+        if (gpu.panelItem.selectorVisible || gpu.panelItem.loadKnown || root.gpuTexts(gpu.panelItem, false).includes("idle"))
+          return root.fail("single Intel GPU first sample")
+        intel("1420|2500|900|2500")
+        const values = root.gpuTexts(gpu.panelItem, false)
+        if (!["12%", "900 MHz", "2500 MHz", "shared"].every(t => values.includes(t))
+            || !root.gpuTexts(gpu.panelItem.anchorItem, true).includes("12%") || !fakeBar.tooltip.includes("12%"))
+          return root.fail("Intel panel, bar or tooltip")
+        intel("2920|4000|900|2500")
+        if (!root.gpuTexts(gpu.panelItem, false).includes("idle")) return root.fail("zero load with requested clock")
+        gpu.settings = ({device: "pci:missing"})
+        if (!gpu.panelItem.selectorVisible) return root.fail("missing pin cannot be reset")
         gpu.close()
         temperature.close()
         root.phase = 2

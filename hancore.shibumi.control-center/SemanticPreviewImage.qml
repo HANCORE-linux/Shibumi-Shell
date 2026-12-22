@@ -12,6 +12,8 @@ Item {
   property color foreground: Commons.Color.menu.text
   property color accent: Commons.Color.menu.selectedText
   property bool compact: false
+  readonly property var visibleHealthService: visible && semanticRoute === "health" && controller && controller.open === true ? controller.healthService : null
+  onVisibleHealthServiceChanged: if (visibleHealthService) visibleHealthService.ensureFresh(300)
   readonly property var workspacePreviewOptions: [
     { value: "default", label: "Default" },
     { value: "numbers", label: "Numbers" },
