@@ -9,6 +9,7 @@ Item {
   property alias iconFamily: glyph.font.family
   property alias title: heading.text
   property alias status: detail.text
+  property alias statusElide: detail.elide
   property bool singleLine: false
   property string value: ""
   default property alias actions: trailing.data

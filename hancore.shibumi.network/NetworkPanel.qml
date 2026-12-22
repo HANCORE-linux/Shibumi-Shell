@@ -111,7 +111,7 @@ ShibumiPanel {
     if (networkService.kind === "ethernet") fields.push("Ethernet")
     if (info.iface) fields.push(String(info.iface))
     if (networkService.kind !== "ethernet" && info.ip)
-      fields.push(String(info.ip) + (info.prefix ? "/" + info.prefix : ""))
+      fields.push(String(info.ip) + (networkService.kind !== "wifi" && info.prefix ? "/" + info.prefix : ""))
     if (networkService.kind === "wifi" && networkService.signalStrength >= 0)
       fields.push(networkService.signalStrength + "%")
     return fields.join(" · ")
@@ -523,6 +523,7 @@ ShibumiPanel {
           panel: panel
           title: panel.restartRequired() ? "NetworkManager" : panel.statusText()
           status: panel.restartRequired() ? "Restart the shell to restore" : panel.statusMeta()
+          statusElide: !panel.restartRequired() && panel.networkService.kind === "wifi" ? Text.ElideLeft : Text.ElideRight
           icon: panel.networkService.kind === "ethernet" ? "lan"
             : panel.networkService.kind === "wifi" ? panel.signalIcon(panel.networkService.signalStrength) : "\uE2C1"
 
@@ -1058,6 +1059,7 @@ ShibumiPanel {
       }
       Column {
         id: footer
+        topPadding: networks.visible && networks.implicitHeight > 0 ? header.spacing : 0
         width: parent.width; anchors.bottom: parent.bottom
         Ui.PanelSeparator { width: parent.width }
         PanelButton {

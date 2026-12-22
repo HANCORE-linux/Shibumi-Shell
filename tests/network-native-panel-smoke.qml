@@ -373,6 +373,8 @@ ShellRoot {
         return
       }
       const available = panel.filteredNetworks()
+      if (panel.statusMeta() !== "wlan0 · 192.0.2.10 · 72%")
+        return root.fail("Wi-Fi status must reserve the suffix for address and signal")
       if (!panel.open || available.length !== 2 || panel.savedCount !== 2
           || typeof panel.dnsText !== "undefined")
         return root.fail("native primitive panel projection failed")
