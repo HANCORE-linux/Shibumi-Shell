@@ -501,7 +501,7 @@ ShibumiPanel {
             entry: modelData
           }
         }
-        Rectangle { visible: panel.canManage; width: parent.width; height: 1; color: panel.dividerColor }
+        Rectangle { visible: panel.canManage && !modelRepeater.count; width: parent.width; height: 1; color: panel.dividerColor }
         Item {
           id: footer
           visible: panel.canManage

@@ -139,6 +139,11 @@ ShellRoot {
         agentsService.applyAgentRecord("claude", JSON.stringify(raw))
         agentsService.accountCommands = {use: "/usr/bin/true", terminal: "/usr/bin/true", add: "fixture"}
         emptyPanelOwner.opened = true
+        const footer = root.descendants(emptyAgentsPanel).find(n => n.Accessible.name === "Accounts" && n.activeFocusOnTab)
+        if (!footer || !emptyAgentsPanel.renderedModelCount) return root.fail("missing models or Accounts")
+        footer.parent.forceLayout()
+        if (Array.from(footer.parent.children).some(n => n.visible && n.height === 1 && n.y < footer.y && footer.y - n.y <= 12))
+          return root.fail("duplicate line after models")
         emptyAgentsPanel.focusTarget.textKey("a", Qt.NoModifier)
         const page = root.descendants(emptyAgentsPanel).find(n => typeof n.act === "function")
         if (!page) return root.fail("Accounts shortcut")
