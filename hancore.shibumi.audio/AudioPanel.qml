@@ -301,6 +301,11 @@ ShibumiPanel {
               }
             }
           }
+          Item {
+            visible: panel.renderedSourceCount > 0
+            width: parent.width
+            height: (outputSlider.height - outputSlider.trackHeight) / 2
+          }
           Repeater {
             model: panel.displaySources
             DeviceRow {
