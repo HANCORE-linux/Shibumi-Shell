@@ -163,6 +163,13 @@ ShellRoot {
           return
         }
         const cpuPanel = root.panels[0]
+        const buttons = item => Array.from(item.children || []).reduce((out, c) =>
+          out.concat(c.Accessible.role === Accessible.RadioButton ? [c] : buttons(c)), [])
+        const ranges = buttons(cpuPanel)
+        root.check(ranges.map(b => b.text).join() === "1m,3m,5m,10m" && ranges[2].Accessible.checked
+          && ranges.every(b => b.Accessible.name === b.text.replace("m", " m") && b.height >= 18), "CPU selection")
+        ranges[3].click()
+        root.check(cpuPanel.minutes === 10 && ranges[3].Accessible.checked, "CPU range switch")
         // Exercise the lazy FileView path, not synthetic parser success calls.
         if (telemetry.system.cpuModel.length === 0 || telemetry.system.uptimeMinutes < 0 || !telemetry.system.threadUsage.length) {
           root.check(root.ticks - root.detailReadStartedTick < 25,

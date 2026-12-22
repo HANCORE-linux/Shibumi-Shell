@@ -177,7 +177,8 @@ ShibumiPanel {
           id: selector
           anchors.right: parent.right
           panel: panel
-          labels: panel.windows.map(n => n + " m")
+          labels: panel.windows.map(n => n + "m")
+          accessibleLabels: panel.windows.map(n => n + " m")
           currentIndex: panel.windowIndex
           onIndexSelected: index => panel.windowIndex = index
         }

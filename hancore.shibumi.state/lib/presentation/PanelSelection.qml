@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import qs.Commons as Commons
 
-Rectangle {
+Item {
   id: choice
   required property var panel
   property string first
@@ -13,16 +13,13 @@ Rectangle {
   property bool firstEnabled: true
   property bool secondEnabled: true
   property var labels: [first, second]
+  property var accessibleLabels: labels
   property int currentIndex: secondSelected ? 1 : 0
   signal indexSelected(int index)
   signal selected(bool second)
 
   implicitHeight: Commons.Style.space(20)
-  implicitWidth: options.width + 2 * border.width
-  color: "transparent"
-  radius: panel.controlRadius
-  border.width: panel.controlBorderWidth
-  border.color: panel.controlBorderColor
+  implicitWidth: options.width
   Row {
     id: options
     anchors.centerIn: parent
@@ -38,9 +35,17 @@ Rectangle {
     id: segment
     required property int index
     readonly property bool current: index === choice.currentIndex
-    readonly property bool highlighted: choice.labels.length > 2 && current
-    height: choice.height - choice.border.width * 2
-    horizontalPadding: Commons.Style.space(8)
+    height: choice.height
+    padding: 0
+    // Keep the old hit width including the space removed from CPU captions.
+    TextMetrics {
+      id: target
+      text: choice.accessibleLabels[segment.index]
+      font.family: caption.font.family; font.pixelSize: Commons.Style.font.caption
+      renderType: Text.NativeRendering
+    }
+    leftPadding: Commons.Style.space(16) + Math.max(0, Math.ceil(target.advanceWidth) - implicitContentWidth)
+    Accessible.name: choice.accessibleLabels[index]
     hoverEnabled: true
     opacity: enabled ? 1 : 0.42
     Accessible.role: Accessible.RadioButton
@@ -52,25 +57,29 @@ Rectangle {
     Keys.onReturnPressed: click()
     Keys.onEnterPressed: click()
     HoverHandler { cursorShape: Qt.PointingHandCursor }
-    background: Rectangle {
-      radius: Math.max(0, choice.radius - choice.border.width)
-      topRightRadius: segment.index === choice.labels.length - 1 || segment.highlighted ? radius : 0
-      bottomRightRadius: topRightRadius
-      topLeftRadius: segment.index === 0 || segment.highlighted ? radius : 0
-      bottomLeftRadius: topLeftRadius
-      color: segment.highlighted ? choice.panel.controlAccent : segment.current ? choice.panel.controlActiveFillColor
-        : segment.hovered ? choice.panel.controlHoverFillColor : "transparent"
+    background: Item {
+      Rectangle {
+        visible: segment.current
+        anchors.right: parent.right; anchors.bottom: parent.bottom
+        width: segment.contentItem.implicitWidth; height: 1.5
+        color: choice.panel.controlAccent
+      }
+      Rectangle {
+        visible: segment.visualFocus
+        x: segment.leftPadding - width - 3; anchors.verticalCenter: parent.verticalCenter
+        width: 4; height: width; radius: 2; color: choice.panel.controlAccent
+      }
     }
-    contentItem: Text {
+    contentItem: PanelGlyph {
+      id: caption
+      inkAlignment: Text.AlignRight
       text: segment.text
       textFormat: Text.PlainText
-      color: segment.highlighted ? (choice.panel.bar ? choice.panel.bar.background : Commons.Color.background)
-        : segment.activeFocus ? choice.panel.controlAccent
-        : segment.current ? choice.panel.controlForeground : choice.panel.controlMutedHigh
+      color: segment.current ? choice.panel.controlForeground : segment.hovered
+        ? Qt.tint(choice.panel.controlMutedHigh, Commons.Util.alpha(choice.panel.controlForeground, 0.5))
+        : choice.panel.controlMutedHigh
       font.family: choice.panel.bar ? choice.panel.bar.fontFamily : Commons.Style.font.family
       font.pixelSize: Commons.Style.font.caption
-      verticalAlignment: Text.AlignVCenter
-      renderType: Text.NativeRendering
     }
   }
 }
