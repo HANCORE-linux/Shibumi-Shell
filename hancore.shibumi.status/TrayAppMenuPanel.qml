@@ -51,10 +51,7 @@ ShibumiPanel {
   function pushSubmenu(entry) {
     if (!entry || entry.hasChildren !== true) return false
     menuStack = menuStack.concat([entry])
-    Qt.callLater(function() {
-      if (panel.currentMenu !== entry) return
-      if (typeof entry.updateLayout === "function") entry.updateLayout()
-    })
+    updateSubmenu.restart()
     return true
   }
 
@@ -63,7 +60,6 @@ ShibumiPanel {
     const child = currentMenu
     menuStack = menuStack.slice(0, -1)
     selected = child
-    Qt.callLater(reveal)
     return true
   }
 
@@ -106,8 +102,27 @@ ShibumiPanel {
     else reveal()
   }
 
-  onEntriesChanged: Qt.callLater(ensureSelection)
-  onMenuStackChanged: { selected = null; scroll.contentY = 0; Qt.callLater(ensureSelection) }
+  // Coalesce row changes after layout. Both jobs belong to this panel,
+  // so unloading the menu also cancels work queued by its delegates.
+  property Timer selection: Timer {
+    interval: 0
+    onTriggered: if (panel.open) panel.ensureSelection()
+  }
+  property Timer updateSubmenu: Timer {
+    interval: 0
+    onTriggered: {
+      const entry = panel.currentMenu
+      if (panel.open && entry && typeof entry.updateLayout === "function") entry.updateLayout()
+    }
+  }
+  onEntriesChanged: if (open) selection.restart()
+  onMenuStackChanged: {
+    selected = null
+    scroll.contentY = 0
+    updateSubmenu.stop()
+    if (open) selection.restart()
+    else selection.stop()
+  }
   onOpenChanged: resetMenuStack()
   onRootMenuChanged: resetMenuStack()
   Component.onCompleted: resetMenuStack()
@@ -202,7 +217,7 @@ ShibumiPanel {
               height: Commons.Style.space(separator ? 7 : 26)
               radius: panel.controlRadius
               enabled: !!panel.selectable(modelData)
-              onEnabledChanged: Qt.callLater(panel.ensureSelection)
+              onEnabledChanged: if (panel.open) panel.selection.restart()
               color: enabled && panel.cursorIndex === index ? panel.controlActiveFillColor : "transparent"
               Rectangle {
                 visible: menuEntry.separator; anchors.verticalCenter: parent.verticalCenter
