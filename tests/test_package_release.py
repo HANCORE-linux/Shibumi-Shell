@@ -91,8 +91,7 @@ class PackageReleaseTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         count = len(suite["plugins"])
         self.assertEqual(count, 24)
-        self.assertIn(f'value: "{count} / {count}"', preview)
-        self.assertNotIn('value: "25 / 25"', preview)
+        self.assertNotRegex(preview, r'"\d+ (/|of) \d+"')
 
     def test_lifecycle_contract_pins_exact_release_identities(self) -> None:
         contract = json.loads(
