@@ -60,8 +60,8 @@ expected = {
     "hancore.shibumi.battery/BatteryPanel.qml": "206ca91629a5ffba449566fdf0c278287eaf6e7adaac9ddbc11dd91834594720",
     "hancore.shibumi.bluetooth/BluetoothPanel.qml": "44a5f3dd0346cf31ec470f783a46b97fd7dffbc4aa2e97cc6f8fabee533988fa",
     "hancore.shibumi.brightness/BrightnessPanel.qml": "44a5f3dd0346cf31ec470f783a46b97fd7dffbc4aa2e97cc6f8fabee533988fa",
-    "hancore.shibumi.center/CalendarPanel.qml": "4c4b6cd37c2284166e5f06bd037d1173952a855c6a8be91e45b9c359c8cd18f2",
-    "hancore.shibumi.center/WeatherPanel.qml": "ed9571177bf7690969eab4cb71746caedd3442722ae472b9bc6e8c430f49f818",
+    "hancore.shibumi.center/CalendarPanel.qml": "f548adef07179547330f129eefc7c4ebc461f73edc2ecbefdb196fab6854bc26",
+    "hancore.shibumi.center/WeatherPanel.qml": "90b6b341fd37ee3cb5fd443967f792ab6bc8a427a83558d842ea0481e251915d",
     "hancore.shibumi.control-center/ControlCenterPanel.qml": "c94871647554290ab86a21b2184c95525934be5cacf5b8e28ebcde7645323f26",
     "hancore.shibumi.cpu/CpuPanel.qml": "c8bd3c667882561c857c55b7b7e98345219c33cf4437d7040e38c0ff8c9a8009",
     "hancore.shibumi.gpu/GpuPanel.qml": "0fca054d78877aafb9844f608a76a79b5f6ef6189421c1b85b1afa8b726f4568",
@@ -100,7 +100,7 @@ for path in sorted(repo.glob("hancore.shibumi.*/*Panel.qml")):
             index += 1
             continue
         chunk = [lines[index]]
-        if match.group(1) == "centerOnBar" and match.group(2).strip() == "true":
+        if match.group(1) == "centerOnBar" and match.group(2).strip() == "!connectedSurfaceEnabled":
             centered += 1
         index += 1
         while index < len(lines) and (lines[index].startswith("    ") or not lines[index].strip()):
@@ -119,7 +119,7 @@ if found != expected:
     )
 if centered != 2:
     raise SystemExit(f"centered panel count drifted: {centered}")
-print("PANEL_DEFINITION_GEOMETRY_PASS count=21 anchored=19 centered=2")
+print("PANEL_DEFINITION_GEOMETRY_PASS count=21 anchored=19 centered_when_disconnected=2")
 PY
 
 "$repo_root/scripts/sync-shared.sh" --check >/dev/null

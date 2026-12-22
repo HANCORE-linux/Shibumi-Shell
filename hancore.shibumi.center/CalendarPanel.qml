@@ -28,7 +28,7 @@ ShibumiPanel {
   owner: ownerWidget
   open: ownerWidget.opened
   focusTarget: keyCatcher
-  centerOnBar: true
+  centerOnBar: !connectedSurfaceEnabled
   padding: 12
   contentWidth: fittedContentWidth(280)
   contentHeight: fittedContentHeight(content.implicitHeight)

@@ -208,6 +208,7 @@ PanelWindow {
     if (!anchorItem || !anchorWindow) return Qt.point(0, 0)
     return anchorItem.mapToItem(anchorWindow.contentItem, 0, 0)
   }
+  onAnchorScreenPosChanged: if (open && connectedSurfaceEnabled) Qt.callLater(() => card?.Window.window?.update())
   readonly property real anchorW: anchorItem ? anchorItem.width : 0
   readonly property real anchorH: anchorItem ? anchorItem.height : 0
   readonly property real screenW: screen ? screen.width : 0
@@ -449,7 +450,8 @@ PanelWindow {
     // overlap does not darken the edge at intermediate opacity.
     readonly property bool fading: opacity > 0 && opacity < 1
     readonly property bool pointsUp: root.barPos !== "bottom"
-    readonly property real centerX: Math.max(10, Math.min(width - 10,
+    readonly property real caretInset: radius + 6 // Reserve the full half-width throughout reveal.
+    readonly property real centerX: Math.max(caretInset, Math.min(width - caretInset,
       Math.round(root.anchorScreenPos.x + root.anchorW / 2 - x)))
     readonly property real resolvedScreenX: x + centerX
     readonly property real radius: root.surfaceOverrideEnabled

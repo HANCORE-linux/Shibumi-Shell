@@ -392,6 +392,8 @@ ShellRoot {
         if (!center.weatherWidget.toggleUnit()
             || fakeShell.weatherSettingCount !== 1)
           return root.fail("weather unit setting contract")
+        center.stage = 2
+        if (center.weatherWidget.panelItem.anchorItem.moduleName !== "omarchy.clock") return root.fail("hidden weather anchor")
         center.weatherWidget.close()
         center.weatherWidget.settings = {}; if (!center.weatherWidget.useImperial) return root.fail("saved country units")
         sharedWeather.configuredLocation = {}; if (center.weatherWidget.useImperial) return root.fail("report country units")
@@ -401,6 +403,8 @@ ShellRoot {
         if (!center.opened || !center.calendarLoaded
             || !center.calendarLoaderReady || secondCenter.calendarLoaded)
           return root.fail("lazy calendar open")
+        center.stage = 0
+        if (!center.calendarLoaderReady) return root.fail("calendar did not follow returning date")
         center.close()
         center.availableWidth = 80
       } else if (root.phase === 3) {

@@ -17,6 +17,7 @@ Item {
   property real contentWidth: 0
   property real contentHeight: 0
   readonly property string shellStyle: "shibumi"
+  readonly property bool connectedSurfaceEnabled: false
   readonly property string popoutScreenName: ""
   readonly property color renderedSurfaceColor: "#181818"
   readonly property real renderedSurfaceRadius: shibumiTokens.panelRadius

@@ -16,6 +16,7 @@ Ui.BarWidget {
     ? bar.foreground : Commons.Color.foreground
   property url panelSource: Qt.resolvedUrl("WeatherPanel.qml")
   property bool panelOpen: false
+  property Item panelAnchor: root
 
   readonly property var panelItem: panelLoader.item
   readonly property bool panelLoaded: panelItem !== null
@@ -55,7 +56,7 @@ Ui.BarWidget {
     panelLoader.setSource(panelSource, {
       ownerWidget: root,
       weatherService: root.weatherService,
-      anchorItem: root,
+      anchorItem: Qt.binding(() => root.panelAnchor),
       bar: root.bar
     })
   }
