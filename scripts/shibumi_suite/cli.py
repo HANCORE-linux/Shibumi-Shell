@@ -34,6 +34,8 @@ from .config import (
     reconcile_profile_services,
     remove_plugin_ids,
     remove_suite,
+    RETAINED_LAYOUT,
+    retained_layout,
     select_omarchy_image_picker,
     state_entry,
 )
@@ -978,6 +980,9 @@ def command_update(
             f"first ({'; '.join(drift)})"
         )
     desired = desired_for(current)
+    # A pending handoff alone must not trigger an update and shell restart.
+    if external and (entry := state_entry(original_config)) is not None:
+        entry.pop(RETAINED_LAYOUT, None)
     revision = suite.revision()
     plugin_digests = {spec.id: spec.payload_digest() for spec in specs}
     if (state.get("installOrigin", "checkout") == ("package" if suite.package_metadata() else "checkout")
@@ -1253,9 +1258,7 @@ def command_activate(
             set(profile.install),
             str(state.get("activeBar") or profile.active_bar),
             str(state["payloadDigest"]),
-            enabled_plugin_ids=runtime_enabled_plugin_ids(
-                suite, profile_id
-            ),
+            enabled_plugin_ids=external_runtime_enabled_plugin_ids(suite, desired) | {profile.active_bar},
         )
         activated_state = copy.deepcopy(state)
         current_bar = current.get("bar")
@@ -1307,8 +1310,14 @@ def command_deactivate(
                 )
             ), suite.retired_plugins)
             bar = desired_config.get("bar")
+            saved = retained_layout(config)
             if isinstance(bar, dict) and str(bar.get("id") or "") == active_bar:
+                if not external_activation(state, config):
+                    saved = copy.deepcopy(bar["layout"])
                 bar.pop("id", None)
+            if saved is not None and (entry := state_entry(desired_config)) is not None:
+                entry[RETAINED_LAYOUT] = {"schemaVersion": 1, "layout": saved}
+                retained_layout(desired_config)
             next_state = copy.deepcopy(state)
             activation = next_state.setdefault("activation", {})
             activation["mode"] = "external"
@@ -1443,7 +1452,7 @@ def command_uninstall(
                 str(state.get("activeBar") or "hancore.shibumi.bar"),
                 default_center_anchor(defaults),
                 args.keep_settings,
-                retain_layout=args.keep_settings,
+                retain_layout=args.keep_settings and not external_activation(state, config),
                 restore_empty=True,
                 restore_bar=(
                     previous_bar_for_state(state, defaults, suite, continuity=False)

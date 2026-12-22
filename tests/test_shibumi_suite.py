@@ -5245,6 +5245,32 @@ class SuiteLifecycleTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "manifest drifts"):
             Suite.load(self.source)
 
+    def test_kept_layout_restores_custom_order_and_placement(self) -> None:
+        self.install()
+        previous = load_install_state(self.paths, self.suite)["previousBar"]
+        config = json.loads(self.paths.config_file.read_text())
+        layout = config["bar"]["layout"]
+        layout["right"] = [{"id": "hancore.shibumi." + name} for name in (
+            "battery", "media", "quick-access", "network", "power-profile", "bluetooth",
+            "temperature", "gpu", "storage")] + [{"id": "omarchy.mv7plus"}]
+        atomic_write(self.paths.config_file, encode_config(config))
+        for repeat in (False, True):
+            with self.subTest(repeat=repeat):
+                for _ in range(2 if repeat else 1):
+                    self.assertEqual(command_deactivate(self.args(keep_layout=True), self.suite, self.paths, self.runtime), 0)
+                    kept = json.loads(self.paths.config_file.read_text())
+                    self.assertEqual(kept["bar"]["layout"], layout)
+                    self.assertEqual(command_status(self.suite, self.paths), 0)
+                if repeat:
+                    kept["bar"]["layout"]["right"].pop()
+                    layout["right"].pop()
+                    atomic_write(self.paths.config_file, encode_config(kept))
+                self.assertEqual(command_activate(self.args(), self.suite, self.paths, self.runtime), 0)
+                active = json.loads(self.paths.config_file.read_text())
+                self.assertEqual(active["bar"]["layout"], layout)
+                self.assertNotIn("shibumiRetainedLayout", state_entry(active))
+                self.assertEqual(load_install_state(self.paths, self.suite)["previousBar"], previous)
+
     def test_keep_layout_round_trip_and_poisoned_predecessor(self) -> None:
         self.install()
         previous = load_install_state(self.paths, self.suite)["previousBar"]
