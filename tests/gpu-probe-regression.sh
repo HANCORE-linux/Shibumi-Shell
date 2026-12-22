@@ -187,9 +187,12 @@ echo 49000 >"$hw/temp1_input"; echo junction >"$hw/temp2_label"
 echo 1240 >"$hw/fan1_input"; echo 82 >"$hw/pwm1"; echo 47500000 >"$hw/power1_average"
 rx=$(env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$amd_sys" SHIBUMI_GPU_AMDGPU_IDS="$fixture_root/amdgpu.ids" "$helper")
 [[ $rx == *'|73|49|-1|16384|Radeon RX 9070 XT|amdgpu|6.14.2|card10|Sapphire|AMD|1240|32|48|61'* ]] || fail 'AMD identity or sensors'
+echo 0x1022 >"$amd_dgpu/subsystem_vendor"
 echo 0 >"$hw/temp1_input"
 mkfifo "$amd_igpu/gpu_busy_percent"
 bounded=$(env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$amd_sys" timeout 2 "$helper")
 [[ $bounded == *'|sysfs|73|61|-1|16384|'*$'partial\nstatus|ok' ]] || fail 'one blocked GPU lost its peer'
+
+[[ $bounded == *'|card10||AMD|'* ]] || fail 'AMD subsystem reported as a board maker'
 
 printf 'GPU probe regression passed\n'

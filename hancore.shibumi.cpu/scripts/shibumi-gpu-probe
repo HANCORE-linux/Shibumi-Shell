@@ -124,6 +124,7 @@ identify_card() {
     model=${model#AMD }
   fi
   [[ $sub =~ ^0x[[:xdigit:]]{4}$ && ${sub,,} != "${vendor,,}" ]] || return
+  [[ $chip == AMD && ${sub,,} == 0x1022 ]] && return
   case ${sub,,} in
     0x0000|0xffff) ;;
     0x1da2|0x174b) maker=Sapphire ;; 0x1043) maker=ASUS ;; 0x1462) maker=MSI ;;

@@ -23,7 +23,8 @@ Scope {
   readonly property int deviceCount: Array.isArray(devices) ? devices.length : 0
   readonly property var defaultDevice: !deviceCount ? null
     : devices[0].retained ? devices[0] : devices.reduce(
-      (best, card) => card.memoryTotalMiB > best.memoryTotalMiB ? card : best)
+      (best, card) => (card.selectionMiB ?? card.memoryTotalMiB)
+        > (best.selectionMiB ?? best.memoryTotalMiB) ? card : best)
   readonly property int intervalMs: 1500
   readonly property int probeTimeoutSeconds: 2
 
@@ -135,13 +136,24 @@ Scope {
     }
 
     if (rows.length > 0) {
-      // A timed-out worker is not an unplug. Keep the last automatic
-      // sample alongside live peers until a complete inventory arrives.
-      const previous = defaultDevice
-      const retain = lines.includes("partial") && previous && !rows.some(d => d.id === previous.id)
-      if (retain) rows.unshift(Object.assign({}, previous, { retained: true }))
+      // A sleeping card has no live VRAM reading. Rank it by its last
+      // known capacity without publishing that as a fresh measurement.
+      for (const card of rows) {
+        if (card.memoryTotalMiB >= 0) continue
+        const last = deviceForId(card.id)
+        if (last) card.selectionMiB = last.selectionMiB ?? last.memoryTotalMiB
+      }
+      // A timed-out worker is not an unplug. Keep missing peers available
+      // for pinned selections, with the old automatic choice first if lost.
+      const missing = lines.includes("partial")
+        ? devices.filter(old => !rows.some(card => card.id === old.id)) : []
+      for (const old of missing) {
+        const sample = Object.assign({}, old, { retained: true })
+        if (old === defaultDevice) rows.unshift(sample)
+        else rows.push(sample)
+      }
       publishDevices(rows)
-      probeFailed = !!retain
+      probeFailed = missing.length > 0
       return
     }
     if (deviceRecordSeen) {

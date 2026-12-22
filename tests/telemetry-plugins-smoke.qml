@@ -360,6 +360,14 @@ ShellRoot {
         if (cpuService.gpu.utilization !== 75 || gpu.selectedDeviceId !== "pci:0000:04:00.0"
             || !cpuService.gpu.probeFailed || cpuService.gpu.devices.length !== 2)
           return root.fail("partial probe displaced automatic card")
+        gpu.settings = ({device: "pci:0000:03:00.0"})
+        const large = "device|pci:0000:04:00.0|sysfs|-1|-1|-1|"
+        cpuService.gpu.parse(large + "16384|AMD|amdgpu||card1\npartial\nstatus|ok")
+        if (gpu.selectedDeviceId !== "pci:0000:03:00.0") return root.fail("partial probe displaced pin")
+        gpu.settings = ({displayMode: "full", device: "auto"})
+        cpuService.gpu.parse(peer + large + "-1|AMD|amdgpu||card1\nstatus|ok")
+        if (gpu.selectedDeviceId !== "pci:0000:04:00.0" || gpu.selectedGpu.memoryTotalMiB !== -1)
+          return root.fail("sleep changed automatic GPU or invented a reading")
         cpuService.gpu.parse(peer + "status|ok")
         cpuService.gpu.parse("")
         const texts = root.gpuTexts(gpu.panelItem, false)
