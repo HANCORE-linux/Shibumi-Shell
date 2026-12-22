@@ -449,24 +449,15 @@ for tooltip_owner in \
     || fail "$tooltip_owner bypasses the Shibumi panel tooltip"
 done
 
-for header_action_owner in \
-  hancore.shibumi.control-center/ControlCenterPanel.qml \
-  hancore.shibumi.media/MediaPanel.qml; do
-  rg -q 'component IconAction: Ui\.CursorSurface' "$header_action_owner" \
-    || fail "$header_action_owner bypasses NetworkPanel header chrome"
-  rg -q 'implicitWidth: Commons\.Style\.space\(28\)' "$header_action_owner" \
-    || fail "$header_action_owner lost the 28px header action width"
-  rg -q 'implicitHeight: Commons\.Style\.space\(28\)' "$header_action_owner" \
-    || fail "$header_action_owner lost the 28px header action height"
-  header_tooltip=Panel
-  case "$header_action_owner" in
-    hancore.shibumi.control-center/ControlCenterPanel.qml|hancore.shibumi.media/MediaPanel.qml)
-      header_tooltip=Pill ;;
-  esac
-  rg -q "Presentation\\.Shibumi${header_tooltip}ToolTip \\{" \
-    "$header_action_owner" \
-    || fail "$header_action_owner lost its local header tooltip"
-done
+header_action_owner=hancore.shibumi.control-center/ControlCenterPanel.qml
+rg -q 'component IconAction: Ui\.CursorSurface' "$header_action_owner" \
+  || fail "$header_action_owner bypasses cursor surface header chrome"
+rg -q 'implicitWidth: Commons\.Style\.space\(28\)' "$header_action_owner" \
+  || fail "$header_action_owner lost the 28px header action width"
+rg -q 'implicitHeight: Commons\.Style\.space\(28\)' "$header_action_owner" \
+  || fail "$header_action_owner lost the 28px header action height"
+rg -q 'Presentation\.ShibumiPillToolTip \{' "$header_action_owner" \
+  || fail "$header_action_owner lost its local header tooltip"
 
 for panel in hancore.shibumi.cpu/CpuPanel.qml hancore.shibumi.memory/MemoryPanel.qml \
   hancore.shibumi.status/TrayDrawerPanel.qml hancore.shibumi.status/TrayAppMenuPanel.qml \

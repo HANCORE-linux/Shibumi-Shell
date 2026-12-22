@@ -556,6 +556,11 @@ ShellRoot {
         playerB.canGoNext = false
         if (panel.cursorIndex !== 1) return root.fail("cursor stayed on revoked next")
         playerB.canGoNext = true
+        root.mediaSettings = ({ spectrum: true, mediaStyle: "default" })
+        const pausedLevels = panel.levels
+        fakeSpectrum.levels = Array(24).fill(0.9)
+        if (panel.levels !== pausedLevels) return root.fail("paused panel published late spectrum")
+        root.mediaSettings = ({ spectrum: false, mediaStyle: "default" })
         playerB.shuffleSupported = true; playerB.loopSupported = true; playerB.canSeek = true
         panel.shuffleControl.clicked(); direct.selected = !panel.directAction("shuffle", playerA) && playerB.shuffle && playerA.shuffle && panel.directAction("repeat", playerB) && playerB.loopState === 1 && panel.directAction("seek", playerB, 50, 2) && playerB.position === 50
         playerB.uniqueId = 3; direct.stale = !panel.directAction("seek", playerB, 10, 2) && playerB.position === 50
