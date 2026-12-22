@@ -48,8 +48,9 @@ Item {
     Text {
       id: detail
       leftPadding: head.bearing
-      visible: !head.singleLine
-      width: parent.width; height: visible ? Commons.Style.space(14) : 0
+      // Column skips invisible rows, but the head reserves the status line.
+      visible: !head.singleLine && text !== ""
+      width: parent.width; height: head.singleLine ? 0 : Commons.Style.space(14)
       font.family: heading.font.family; font.pixelSize: Commons.Style.font.caption
       color: head.panel.controlMutedHigh
       textFormat: Text.PlainText; maximumLineCount: 1; elide: Text.ElideRight
