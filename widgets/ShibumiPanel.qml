@@ -430,6 +430,9 @@ PanelWindow {
     opacity: card.opacity
     z: 0
 
+    // Composite fill and stroke together only during the fade, so their
+    // overlap does not darken the edge at intermediate opacity.
+    readonly property bool fading: opacity > 0 && opacity < 1
     readonly property bool pointsUp: root.barPos !== "bottom"
     readonly property real centerX: Math.max(10, Math.min(width - 10,
       Math.round(root.anchorScreenPos.x + root.anchorW / 2 - x)))
@@ -447,8 +450,6 @@ PanelWindow {
     readonly property real caretTipControl: 1.75 * progress
     readonly property real topBaseY: maxCaretDepth + 0.5
     readonly property real topTipY: topBaseY - caretDepth
-    readonly property real bottomBaseY: height - 0.5
-    readonly property real bottomTipY: bottomBaseY + caretDepth
     readonly property color surfaceColor: root.surfaceOverrideEnabled
       ? root.surfaceColorOverride : root.shibumiTokens
       ? root.shibumiTokens.panelBackground : Commons.Color.popups.background
@@ -466,17 +467,18 @@ PanelWindow {
 
     Shape {
       x: 0
-      y: -connectedSurface.maxCaretDepth
+      y: connectedSurface.pointsUp ? -connectedSurface.maxCaretDepth : 0
       width: connectedSurface.width
       height: connectedSurface.height + connectedSurface.maxCaretDepth
-      visible: connectedSurface.pointsUp
+      // Reflect the same contour: a separately tessellated downward caret
+      // can leave a one-pixel gap at its base on fractional scales.
+      transform: Scale {
+        origin.y: (connectedSurface.height + connectedSurface.maxCaretDepth) / 2
+        yScale: connectedSurface.pointsUp ? 1 : -1
+      }
+      layer.enabled: connectedSurface.fading
       antialiasing: true
       preferredRendererType: Shape.CurveRenderer
-      layer.enabled: true
-      layer.samples: 8
-      layer.smooth: true
-      layer.mipmap: true
-      layer.textureSize: Qt.size(Math.ceil(width * 4), Math.ceil(height * 4))
 
       ShapePath {
         strokeColor: connectedSurface.strokeColor
@@ -549,95 +551,6 @@ PanelWindow {
         PathArc {
           x: connectedSurface.radius
           y: connectedSurface.topBaseY
-          radiusX: connectedSurface.radius
-          radiusY: connectedSurface.radius
-        }
-      }
-    }
-
-    Shape {
-      x: 0
-      y: 0
-      width: connectedSurface.width
-      height: connectedSurface.height + connectedSurface.maxCaretDepth
-      visible: !connectedSurface.pointsUp
-      antialiasing: true
-      preferredRendererType: Shape.CurveRenderer
-      layer.enabled: true
-      layer.samples: 8
-      layer.smooth: true
-      layer.mipmap: true
-      layer.textureSize: Qt.size(Math.ceil(width * 4), Math.ceil(height * 4))
-
-      ShapePath {
-        strokeColor: connectedSurface.strokeColor
-        strokeWidth: root.shibumiBorderWidth
-        fillColor: connectedSurface.surfaceColor
-        capStyle: ShapePath.FlatCap
-        joinStyle: ShapePath.MiterJoin
-        startX: connectedSurface.radius
-        startY: 0.5
-        PathLine {
-          x: connectedSurface.width - connectedSurface.radius
-          y: 0.5
-        }
-        PathArc {
-          x: connectedSurface.width - 0.5
-          y: connectedSurface.radius + 0.5
-          radiusX: connectedSurface.radius
-          radiusY: connectedSurface.radius
-        }
-        PathLine {
-          x: connectedSurface.width - 0.5
-          y: connectedSurface.height - connectedSurface.radius - 0.5
-        }
-        PathArc {
-          x: connectedSurface.width - connectedSurface.radius
-          y: connectedSurface.height - 0.5
-          radiusX: connectedSurface.radius
-          radiusY: connectedSurface.radius
-        }
-        PathLine {
-          x: connectedSurface.centerX + connectedSurface.caretHalfWidth
-          y: connectedSurface.bottomBaseY
-        }
-        PathCubic {
-          x: connectedSurface.centerX
-          y: connectedSurface.bottomTipY
-          control1X: connectedSurface.centerX
-            + connectedSurface.caretTangentControl
-          control1Y: connectedSurface.bottomBaseY
-          control2X: connectedSurface.centerX
-            + connectedSurface.caretTipControl
-          control2Y: connectedSurface.bottomTipY
-        }
-        PathCubic {
-          x: connectedSurface.centerX - connectedSurface.caretHalfWidth
-          y: connectedSurface.bottomBaseY
-          control1X: connectedSurface.centerX
-            - connectedSurface.caretTipControl
-          control1Y: connectedSurface.bottomTipY
-          control2X: connectedSurface.centerX
-            - connectedSurface.caretTangentControl
-          control2Y: connectedSurface.bottomBaseY
-        }
-        PathLine {
-          x: connectedSurface.radius
-          y: connectedSurface.height - 0.5
-        }
-        PathArc {
-          x: 0.5
-          y: connectedSurface.height - connectedSurface.radius - 0.5
-          radiusX: connectedSurface.radius
-          radiusY: connectedSurface.radius
-        }
-        PathLine {
-          x: 0.5
-          y: connectedSurface.radius + 0.5
-        }
-        PathArc {
-          x: connectedSurface.radius
-          y: 0.5
           radiusX: connectedSurface.radius
           radiusY: connectedSurface.radius
         }
