@@ -168,6 +168,7 @@ class LifecycleAdmissionTests(unittest.TestCase):
                                                            self.identities), identity["id"])
 
     def test_successor_updates_preserve_order_and_record_new_profile(self) -> None:
+        tree_digests = {pid: spec.payload_digest() for pid, spec in self.suite.plugins.items()}
         for change in ("plugin", "service", "layout"):
             successor = self.successor(change)
             for identity in self.identities:
@@ -176,7 +177,9 @@ class LifecycleAdmissionTests(unittest.TestCase):
                     fixture.setUp()
                     try:
                         revision = identity["sourceRevisions"][0]
-                        if identity["id"] == "current-release":
+                        if identity["id"] == "current-release" or (
+                            revision.startswith("package:") and identity["pluginDigests"] == tree_digests
+                        ):
                             fixture.suite = copy.copy(self.suite)
                         else:
                             ref = "v" + identity["suiteVersion"] if revision.startswith("package:") else revision
