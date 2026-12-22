@@ -199,22 +199,23 @@ ShibumiPanel {
           status: [panel.tierLabel(panel.provider), panel.aiService?.refreshing ? "Refreshing…"
             : panel.provider ? panel.provider.usageStatusText || panel.providerStatusLabel : ""].filter(Boolean).join(" · ")
           value: panel.headline ? Math.round(panel.headline.percent) + "%" : "—"
-          leading: Rectangle {
-            radius: panel.controlRadius; color: panel.controlActiveFillColor
+          leading: Item {
             TintedImage {
               id: mark
-              anchors.centerIn: parent
-              width: Commons.Style.space(14); height: panel.providerId === "opencode" ? Commons.Style.space(9) : width
+              // Compensate for the transparent inset in the Antigravity viewBox.
+              readonly property bool antigravity: panel.providerId === "agy"
+              x: antigravity ? -width / 20 : 0
+              anchors.verticalCenter: parent.verticalCenter
+              width: Commons.Style.space(panel.providerId === "opencode" ? 18 : antigravity ? 16 : 14)
+              height: panel.providerId === "opencode" ? Commons.Style.space(12) : width
               candidates: panel.providerId === "opencode" ? [Qt.resolvedUrl("assets/opencode-mark.svg")]
                 : panel.ownerWidget.markCandidates ?? []
               sourceSize: panel.providerId === "opencode" ? Qt.size(20, 12) : Qt.size(56, 56)
               tint: panel.controlAccent
             }
-            Presentation.BarGlyph {
+            Presentation.PanelGlyph {
               anchors.fill: parent
               visible: !mark.resolvedSource.toString()
-              symbol: panel.providerId === "claude"
-              nativeLineBox: false
               text: panel.providerId === "claude" ? "\udb85\ude7a" : "smart_toy"
               font.family: panel.providerId === "claude" ? panel.family : "Material Symbols Rounded"
               font.pixelSize: Commons.Style.font.heading; color: panel.controlAccent
