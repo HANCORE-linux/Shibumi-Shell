@@ -155,6 +155,10 @@ ShellRoot {
           && v.batA.visible && v.batB.visible && v.batA.tokens.stateService === state
           && v.batB.tokens.stateService === state && v.pwrA.tokens.stateService === state
           && v.pwrB.tokens.stateService === state, "late battery/State tokens")
+        battery.state = 4 // UPower FullyCharged, stale timeToEmpty
+        root.check(p.fullyCharged && !p.timeText, "full battery reported time left")
+        battery.state = 2
+        root.check(!!p.timeText, "discharging time not restored")
         v.batA.open(); v.pwrB.open()
       } else if (root.phase === 4) {
         if (!v.batA.panelItem || !v.pwrB.panelItem || p.batteryId !== "BATfixture" || p.busyWorkers) return

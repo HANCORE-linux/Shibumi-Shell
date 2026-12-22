@@ -56,7 +56,7 @@ Item {
   readonly property string batteryId: String(batteryInfo["battery-id"] || "")
   readonly property string batteryHealthText: batteryInfo.health !== undefined
     ? String(batteryInfo.health || "") : healthSupported ? healthPercent + "%" : ""
-  readonly property string timeText: PowerModel.duration(
+  readonly property string timeText: fullyCharged ? "" : PowerModel.duration(
     charging ? timeToFull : timeToEmpty) || String(batteryInfo.time || "")
   readonly property string helperBatteryState: String(batteryInfo.state || "")
   readonly property string batteryStatus: helperBatteryState === "holding" ? "Holding"
