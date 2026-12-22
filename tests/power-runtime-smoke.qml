@@ -166,6 +166,18 @@ ShellRoot {
         root.check(p.detailConsumers === 1 && panelA.powerService === p && panelB.powerService === p
           && panelA !== panelB && panelA.bar === barA && panelB.bar === barB
           && panelA.anchorItem !== panelB.anchorItem, "actual panels or exact detail lease")
+        const tree = item => Array.from(item.children || []).reduce((out, c) => out.concat(tree(c)), [item])
+        const nodes = tree(panelA)
+        const rows = () => nodes.filter(c => c.visible && c.label && c.value !== undefined)
+        root.check(rows().map(c => c.label).join() === "Time left,Power draw,Health,Battery size"
+          && rows()[3].value === "50 Wh", "single-pack battery table")
+        const ring = nodes.find(c => c.plasmaAnimating !== undefined)
+        ring.percent = 0; ring.displayedPercent = 0
+        root.check(ring.animating && ring.plasmaAnimating, "zero charge lost plasma clock")
+        p.batteryInfo = Object.assign({}, p.batteryInfo, {multiple: "1", "energy-now": 12500000,
+          "energy-full": 50000000, cycles: "42", threshold: "50-90%", temp: "291"})
+        root.check(rows().map(c => c.label).join() === "Time left,Power draw,Energy,Health (BATfixture),Charge cycles,Charge limit,Temperature"
+          && rows()[2].value === "12.5 / 50 Wh", "multi-pack battery table")
         v.batA.bar = barC
       } else if (root.phase === 5) {
         root.check(v.batA.panelItem === panelA && panelA.bar === barC && panelB.bar === barB,

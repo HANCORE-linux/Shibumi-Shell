@@ -193,9 +193,10 @@ Item {
     if (!ready || !hasBattery) return false
     if (batteryProc.busy) { detailRefreshPending = true; return true }
     var command = commandFor("battery", ["bash", "-c",
-      "omarchy-battery-status --shell; "
+      "omarchy-battery-status --shell; seen=0; "
       + "for sys in /sys/class/power_supply/BAT*; do "
       + "[[ -d $sys && ( ! -r $sys/present || $(<\"$sys/present\") == 1 ) ]] || continue; "
+      + "if (( seen )); then printf 'multiple\\t1\\n'; break; fi; seen=1; "
       + "printf 'battery-id\\t%s\\n' \"${sys##*/}\"; "
       + "for unit in charge energy; do "
       + "read -r full 2>/dev/null <\"$sys/${unit}_full\" && read -r design 2>/dev/null <\"$sys/${unit}_full_design\" || continue; "
@@ -205,7 +206,7 @@ Item {
       + "[[ $1 == open ]] || break; "
       + "for key in energy_now energy_full voltage_now current_now power_now temp charge_control_end_threshold charge_now charge_full; do "
       + "read -r value 2>/dev/null <\"$sys/$key\" && [[ $value =~ ^-?[0-9]+$ ]] && "
-      + "printf '%s\\t%s\\n' \"${key//_/-}\" \"$value\"; done; break; done; exit 0",
+      + "printf '%s\\t%s\\n' \"${key//_/-}\" \"$value\"; done; done; exit 0",
       "battery-details", detailConsumers > 0 ? "open" : "closed"])
     return command !== null && batteryProc.start(command)
   }

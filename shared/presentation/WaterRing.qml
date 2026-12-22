@@ -11,6 +11,8 @@ Canvas {
   property bool water: true
   property bool panelOpen: false
   property bool waves: true
+  // A continuous overlay can share this clock even when the ring is empty.
+  property int continuousInterval: 0
   property real waterOpacity: 0.35
   property bool bubbles: false
   property bool outlined: true
@@ -28,8 +30,8 @@ Canvas {
   function repaint() { if (!water || panelOpen) requestPaint() }
   Timer {
     id: clock
-    interval: 50
-    running: root.animationActive && (root.percent > 0 || root.displayedPercent > 0)
+    interval: root.continuousInterval || 50
+    running: root.animationActive && (root.continuousInterval > 0 || root.percent > 0 || root.displayedPercent > 0)
     repeat: true
     onTriggered: {
       root.waveFrame = (root.waveFrame + 1) % 72

@@ -49,46 +49,35 @@ ShibumiPanel {
 
       Row {
         x: -head.bearing
-        width: parent.width - x; spacing: Commons.Style.space(14)
+        width: parent.width - x; spacing: Commons.Style.space(18)
         BatteryRing {
           id: batteryRing
           anchors.verticalCenter: parent.verticalCenter
           percent: panel.powerState.percent
-          limit: panel.pack.limit
           foreground: panel.controlForeground; accent: panel.controlAccent
           panelOpen: panel.open; waves: true
         }
-        Grid {
+        Column {
           width: parent.width - batteryRing.width - parent.spacing
           anchors.verticalCenter: parent.verticalCenter
-          columns: 2; columnSpacing: Commons.Style.space(8); rowSpacing: Commons.Style.space(8)
           BatteryStat {
             label: panel.limited ? "Time to limit" : panel.powerState.charging ? "Time to full" : "Time left"
             value: panel.limited ? panel.pack.eta : panel.powerState.timeText
           }
-          BatteryStat { label: panel.pack.partial ? "Energy now" : "Energy"; value: panel.pack.energy || "" }
           BatteryStat {
             label: panel.powerState.charging ? "Charge rate" : "Power draw"
             value: panel.powerState.changeRate > 0 ? panel.powerState.changeRate.toFixed(1) + " W" : ""
           }
-          BatteryStat { label: "Pack"; value: panel.pack.electrical || "" }
+          BatteryStat { label: panel.pack.partial ? "Energy now" : "Energy"; value: panel.pack.energy || "" }
+          BatteryStat {
+            label: panel.info.multiple && panel.powerState.batteryId ? "Health (" + panel.powerState.batteryId + ")" : "Health"
+            value: parseFloat(panel.powerState.batteryHealthText) > 0 ? panel.powerState.batteryHealthText : ""
+          }
+          BatteryStat { label: "Charge cycles"; value: Number(panel.info.cycles) > 0 ? panel.info.cycles : "" }
+          BatteryStat { label: "Charge limit"; value: panel.pack.threshold || "" }
+          BatteryStat { label: "Temperature"; value: panel.pack.temperature || "" }
+          BatteryStat { label: "Battery size"; value: panel.pack.energy ? "" : panel.pack.size || "" }
         }
-      }
-
-      Grid {
-        x: -head.bearing
-        width: parent.width
-        columns: 2
-        columnSpacing: Commons.Style.space(8)
-        rowSpacing: Commons.Style.space(8)
-        BatteryStat {
-          label: "Battery health" + (panel.powerState.batteryId ? " (" + panel.powerState.batteryId + ")" : "")
-          value: parseFloat(panel.powerState.batteryHealthText) > 0 ? panel.powerState.batteryHealthText : ""
-        }
-        BatteryStat { label: "Charge cycles"; value: Number(panel.info.cycles) > 0 ? panel.info.cycles : "" }
-        BatteryStat { label: "Charge threshold"; value: panel.pack.threshold || "" }
-        BatteryStat { label: "Temperature"; value: panel.pack.temperature || "" }
-        BatteryStat { label: "Battery size"; value: panel.pack.energy ? "" : panel.pack.size || "" }
       }
       Rectangle { width: parent.width; height: 1; color: panel.dividerColor }
 
@@ -120,25 +109,22 @@ ShibumiPanel {
     }
   }
 
-  component BatteryStat: Column {
+  component BatteryStat: Item {
     required property string label
     required property string value
     visible: value !== ""
-    width: (parent.width - parent.columnSpacing) / 2
-    Text {
-      width: parent.width; height: Commons.Style.space(17)
-      text: parent.value; color: panel.controlForeground
-      font.family: panel.family; font.pixelSize: Commons.Style.font.body
-      minimumPixelSize: Commons.Style.font.caption; fontSizeMode: Text.HorizontalFit
-      verticalAlignment: Text.AlignVCenter; renderType: Text.NativeRendering
+    width: parent.width; height: Commons.Style.space(18)
+    readonly property int columnSpacing: Commons.Style.space(4)
+    Presentation.PanelGlyph {
+      width: (parent.width - parent.columnSpacing) / 2
+      height: parent.height; text: parent.label.toUpperCase(); color: panel.controlMutedHigh
+      font.family: panel.family; font.pixelSize: Commons.Style.font.caption
       textFormat: Text.PlainText; elide: Text.ElideRight
     }
-    Text {
-      width: parent.width; height: Commons.Style.space(14)
-      text: parent.label.toUpperCase(); color: panel.controlMutedHigh
-      font.family: panel.family; font.pixelSize: Commons.Style.font.caption
-      verticalAlignment: Text.AlignVCenter; renderType: Text.NativeRendering
-      textFormat: Text.PlainText; elide: Text.ElideRight
+    Presentation.PanelGlyph {
+      anchors.right: parent.right; height: parent.height; inkAlignment: Text.AlignRight
+      text: parent.value; color: panel.controlForeground
+      font.family: panel.family; textFormat: Text.PlainText
     }
   }
 }
