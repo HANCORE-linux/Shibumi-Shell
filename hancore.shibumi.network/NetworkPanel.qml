@@ -486,6 +486,8 @@ ShibumiPanel {
   Ui.PanelKeyCatcher {
     id: keyCatcher
     anchors.fill: parent
+    // Match the monitor button's bottom inset without moving the network columns.
+    anchors.bottomMargin: 12 - panel.padding
     objectName: "shibumiNetworkPanelKeyCatcher"
     blocked: panel.passwordKey !== "" || panel.actionFocusItem !== null
     onActiveFocusChanged: {
@@ -510,7 +512,7 @@ ShibumiPanel {
       id: contentColumn
       anchors.fill: parent
       implicitHeight: Math.max(qrDialog.opened ? Commons.Style.space(460) : 0,
-        header.height + networks.implicitHeight + footer.height)
+        header.height + networks.implicitHeight + footer.height + keyCatcher.anchors.bottomMargin)
 
       Column {
         id: header
@@ -1059,13 +1061,14 @@ ShibumiPanel {
       }
       Column {
         id: footer
+        spacing: 8
         topPadding: networks.visible && networks.implicitHeight > 0 ? header.spacing : 0
         width: parent.width; anchors.bottom: parent.bottom
         Ui.PanelSeparator { width: parent.width }
         PanelButton {
-          anchors.right: parent.right
+          width: parent.width
           label: "Network settings"
-          icon: "settings"; link: true
+          primary: true
           onClicked: panel.openNetworkSettings()
         }
       }
