@@ -1306,6 +1306,7 @@ done < <(jq -r '.plugins[].id' contracts/plugin-suite-v1.json)
 
 "$repo_root/tests/style-contract-regression.sh"
 "$repo_root/tests/panel-window-geometry-regression.sh"
+"$repo_root/tests/glass-regression.sh"
 "$repo_root/tests/picker-helper-regression.sh"
 "$repo_root/tests/plugin-suite-contract-regression.sh"
 "$repo_root/tests/plugin-self-containment-regression.sh"
