@@ -324,6 +324,7 @@ Ui.Panel {
     height: implicitHeight
 
     Presentation.PillSurface {
+      id: workspacePill
       tokenSource: root.tokens
       bar: root.bar
       settings: root.settings
@@ -614,7 +615,7 @@ Ui.Panel {
             active: root.renderStyle === "numbers"
             sourceComponent: Component { Item {
               anchors.fill: parent
-          Rectangle {
+          Item {
             id: numberMarker
             Presentation.BarInk { id: numberInk; target: numberMarker }
             property alias inkOffsetX: numberTranslation.x
@@ -628,10 +629,14 @@ Ui.Panel {
             anchors.centerIn: parent
             width: cell.numberWidth
             height: Commons.Style.space(20)
-            radius: root.numberMarkerRadius
-            color: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
-              root.widgetInk.b,
-              cell.focused ? 0.30 : cell.occupied ? 0.12 : 0.04)
+            Rectangle {
+              width: parent.width; height: parent.height
+              y: root.v2Mode || !numberInk.enabled ? 0 : numberInk.snapY(surfaceInk.origin.y + workspacePill.y
+                + (workspacePill.height - height) / 2 - numberInk.origin.y) - numberMarker.inkOffsetY
+              radius: root.numberMarkerRadius
+              color: Qt.rgba(root.widgetInk.r, root.widgetInk.g, root.widgetInk.b,
+                cell.focused ? 0.30 : cell.occupied ? 0.12 : 0.04)
+            }
 
             Presentation.IconText {
               barText: true

@@ -8,6 +8,7 @@
 - The bar shadow is no longer cut off below a top Dock or above a bottom bar.
 - Shadows no longer darken V1 bar islands and disappear when you turn on Glass.
 - The V1 workspace ring now follows the island’s corners with an even stroke and a 3 px gap.
+- V1 workspace numbers have even margins, and small-radius islands follow the corners of the widgets inside them.
 - Updates now shows linked Git themes, their folders and their status without changing them or counting them as updates.
 - Icons are centered in the Updates buttons and the Bluetooth forget button.
 

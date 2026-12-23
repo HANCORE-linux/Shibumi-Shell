@@ -209,6 +209,9 @@ ShellRoot {
       root.sample.referencePixels = extent(root.sample.reference)
       console.log("G2_MEASURE", JSON.stringify(root.sample))
       if (!tokens.v2Shell) {
+        root.check(tokens.islandRadius === tokens.pillRadius + 4, "V1 outer island radius")
+        root.check(workspaceWidget.workspacePadding + (workspaceWidget.workspaceCell(1).width - 20) / 2 === 2,
+          "V1 numbers side gap")
         root.check(tokens.workspacePillPadding("rings") === 2
           && workspaceWidget.frameMarkerRadius === tokens.pillRadius - 3, "V1 concentric ring inset")
         root.check(!tokens.inkSpacing && tokens.pillPaddingX === 9 && pair.width === 54,

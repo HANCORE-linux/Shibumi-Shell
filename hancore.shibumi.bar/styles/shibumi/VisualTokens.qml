@@ -34,7 +34,7 @@ Item {
   readonly property int pillRadius: Commons.Style.space(
     presentation.radius === "small" ? 6 : 12)
   readonly property int islandRadius: Commons.Style.space(
-    presentation.radius === "small" ? 8 : 16)
+    presentation.radius === "small" ? (v2Shell ? 8 : 10) : 16)
   readonly property int tileRadius: v2Shell
     ? Commons.Style.space(10)
     : Math.max(1, pillRadius - Commons.Style.space(2))
@@ -147,10 +147,7 @@ Item {
     if (!v2Shell && style === "rings") return Commons.Style.space(2)
     if (inkSpacing) return pillPaddingX
     if (style !== "numbers") return Commons.Style.space(4)
-    const outerRadius = v2Shell ? Commons.Style.space(12) : pillRadius
-    const badgeRadius = v2Shell ? Commons.Style.space(10)
-      : Commons.Style.space(presentation.radius === "small" ? 5 : 10)
-    return Math.max(1, outerRadius - badgeRadius)
+    return v2Shell ? Math.max(1, Commons.Style.space(12) - Commons.Style.space(10)) : Commons.Style.space(1)
   }
 
   function widgetColorId(settings) {
