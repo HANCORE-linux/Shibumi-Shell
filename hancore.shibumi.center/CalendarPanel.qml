@@ -213,8 +213,9 @@ ShibumiPanel {
     radius: panel.controlRadius
     color: "transparent"
 
-    Text {
+    Presentation.PanelGlyph {
       anchors.centerIn: parent
+      inkAlignment: Text.AlignHCenter; hintedInk: true
       text: action.iconText
       color: action.hovered ? panel.controlAccent : panel.controlMuted
       font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family

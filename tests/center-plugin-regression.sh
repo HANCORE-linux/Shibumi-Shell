@@ -274,6 +274,8 @@ if rg -U -q 'onLoaded: \{[^}]*root\.scheduleOfficialSync' "$center_widget"; then
   fail "loaded center children recursively reschedule their own loaders"
 fi
 calendar_panel="$repo_root/hancore.shibumi.center/CalendarPanel.qml"
+rg -Uq 'Presentation\.PanelGlyph \{[^}]*text: action\.iconText' "$calendar_panel" \
+  || fail "calendar arrows do not center their visible ink"
 rg -q 'component CalendarAction: Rectangle' "$calendar_panel" \
   || fail "calendar navigation does not own its V1 action appearance"
 rg -q 'Presentation\.ShibumiPillToolTip \{' "$calendar_panel" \
