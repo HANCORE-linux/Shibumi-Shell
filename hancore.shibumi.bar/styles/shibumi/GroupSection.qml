@@ -87,14 +87,13 @@ Item {
   }
   property string hoveredSeparatorGroupId: ""
   readonly property var stageBudgetWidths: contentItem
-    && contentItem.stageBudgetWidths ? contentItem.stageBudgetWidths : [0, 0, 0, 0]
+    && contentItem.stageBudgetWidths ? contentItem.stageBudgetWidths : []
   readonly property real editingWidthOverhead: slotEditing && contentItem
     ? Math.max(0, Number(contentItem.layoutWidth || 0)
       - Number(stageBudgetWidths[0] || 0))
     : 0
-  readonly property real minimumResponsiveWidth: contentItem
-    && contentItem.minimumResponsiveWidth !== undefined
-      ? Number(contentItem.minimumResponsiveWidth) || 0 : implicitWidth
+  readonly property var stageMinimumWidths: region === "center" && contentItem
+    && "stageWidths" in contentItem ? contentItem.stageWidths(true) : []
 
   implicitWidth: contentItem && "layoutWidth" in contentItem
     ? contentItem.layoutWidth : contentItem ? contentItem.implicitWidth : 0
@@ -237,7 +236,7 @@ Item {
   }
 
   function budgetWidthForStage(stage) {
-    var index = Math.max(0, Math.min(3, Number(stage) || 0))
+    var index = Math.max(0, Math.min(ResponsiveLayout.HideOrder.length, Number(stage) || 0))
     return Math.max(0, Number(stageBudgetWidths[index]) || 0)
   }
 
@@ -343,36 +342,26 @@ Item {
         }
         return Math.max(height, root.canAddSlot ? addSlotTarget.height : 0)
       }
-      readonly property real minimumResponsiveWidth: {
-        if (!root) return 0
+      readonly property var stageBudgetWidths: stageWidths(false)
+      function stageWidths(minimum) {
+        if (!root) return []
         void(root.groups)
-        var total = 0
-        var visibleCount = 0
-        for (var i = 0; i < horizontalRepeater.count; i++) {
-          var item = horizontalRepeater.itemAt(i)
-          if (!item || !item.groupHasContent) continue
-          total += item.minimumGroupWidth
-          if (item.separated) total += root.splitGrow
-          visibleCount++
-        }
-        return total + Math.max(0, visibleCount - 1) * root.groupSpacing
-      }
-      readonly property var stageBudgetWidths: {
-        if (!root) return [0, 0, 0, 0]
-        void(root.groups)
-        var widths = [0, 0, 0, 0]
-        for (var stage = 0; stage < 4; stage++) {
-          var visibleCount = 0
-          for (var i = 0; i < horizontalRepeater.count; i++) {
-            var item = horizontalRepeater.itemAt(i)
-            if (!item || !item.budgetHasContent
-                || !root.groupVisibleAtStage(item.modelData, stage)) continue
-            widths[stage] += item.naturalGroupWidth
-            if (horizontalRow.splitAfterAtStage(item.index, stage))
-              widths[stage] += root.splitGrow
-            visibleCount++
+        const widths = new Array(ResponsiveLayout.Stages.length).fill(0)
+        const gaps = []
+        const v2 = root.v2Mode, spacing = root.groupSpacing
+        for (let i = 0; i < horizontalRepeater.count; i++) {
+          const item = horizontalRepeater.itemAt(i)
+          if (!item || !item.budgetHasContent) continue
+          const width = minimum ? item.minimumGroupWidth : item.naturalGroupWidth
+          const last = ResponsiveLayout.lastVisibleStage(item.modelData)
+          if (horizontalRepeater.count === 1) return widths.fill(width, 0, last + 1)
+          // V2 splits follow the previous visible group; V1 splits precede this one.
+          const split = (v2 || i > 0) && root.splitAfter(v2 ? i : i - 1) ? root.splitGrow : 0
+          for (let stage = 0; stage <= last; stage++) {
+            if (gaps[stage] !== undefined) widths[stage] += v2 ? gaps[stage] : spacing + split
+            widths[stage] += width
+            gaps[stage] = spacing + split
           }
-          widths[stage] += Math.max(0, visibleCount - 1) * root.groupSpacing
         }
         return widths
       }
@@ -493,26 +482,6 @@ Item {
           if (item && item.contentShown) return i
         }
         return -1
-      }
-
-      function nextBudgetShownIndex(index, stage) {
-        if (!root) return -1
-        void(horizontalRepeater.count)
-        for (var i = index + 1; i < horizontalRepeater.count; i++) {
-          var item = horizontalRepeater.itemAt(i)
-          if (item && item.budgetHasContent
-              && root.groupVisibleAtStage(item.modelData, stage)) return i
-        }
-        return -1
-      }
-
-      function splitAfterAtStage(index, stage) {
-        if (!root) return false
-        var nextIndex = nextBudgetShownIndex(index, stage)
-        if (nextIndex <= index) return false
-        return root.v2Mode
-          ? root.splitAfter(index)
-          : root.splitAfter(nextIndex - 1)
       }
 
       Repeater {

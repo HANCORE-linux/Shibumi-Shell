@@ -23,16 +23,22 @@ Item {
   }
 
   Component.onCompleted: {
-    if (!expectVisible(1, ["G1", "G4", "G8"], ["G7", "G9", "G10"])
-        || !expectVisible(2, ["G1", "G8", "G11"],
-          ["G4", "G5", "G7", "G9", "G10"])
-        || !expectVisible(3, ["G1", "G2", "G6", "G8", "G11", "G14"],
-          ["G3", "G4", "G5", "G7", "G9", "G10", "G12", "G13", "G15"])) {
-      fail("V1 group priority")
-      return
+    const order = ["G10", "G9", "G7", "G4", "G5", "G18", "G16", "G17", "G13", "G15", "G3", "G12"]
+    const fixed = ["G1", "G2", "G6", "G8", "G11", "G14"]
+    const widths = [1000, 850, 650, 500, 450, 410, 390, 350, 300, 240, 190, 160, 120]
+    for (let i = 0; i <= order.length; i++) {
+      if (!expectVisible(i, fixed.concat(order.slice(i)), order.slice(0, i)))
+        return fail("group priority at " + i)
+      if (ResponsiveLayout.groupVisibleAtStage("G:custom.widget", i) !== (i < order.length))
+        return fail("third-party group must leave with G12")
+      if (i === 0 || i === order.length) continue
+      const next = ResponsiveLayout.nextNarrowStage
+      if (next(i, widths[i] + 24, widths) !== i
+          || next(i, widths[i] + 23, widths) !== i + 1
+          || next(i + 1, widths[i] + 47, widths) !== i + 1
+          || next(i + 1, widths[i] + 48, widths) !== i)
+        return fail("stage margins at " + i)
     }
-
-    const widths = [1000, 850, 650, 500]
     var stage = ResponsiveLayout.nextNarrowStage(0, 900, widths)
     if (stage !== 1) { fail("normal to compact"); return }
     stage = ResponsiveLayout.nextNarrowStage(stage, 700, widths)

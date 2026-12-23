@@ -1971,6 +1971,11 @@ ShellRoot {
             return
           }
 
+          // Only the second center group (G7) leaves between stages 2 and 3.
+          const widths = centerRunSurface.responsiveProbe.candidates
+          const removed = 10 + center.markerGapWidth(centerRunPhase === 0)
+          if (!test.closeEnough(widths[2] - widths[3], removed))
+            return test.fail("center stage budget lost G7 or its gap: " + widths)
           const cuts = test.cutsFromRuns(runChrome.runs)
           const leftCut = test.expectedSectionCut(left, runChrome)
           const centerCut = test.expectedSectionCut(center, runChrome)
@@ -2207,7 +2212,7 @@ ShellRoot {
         if (!narrowed) {
           narrowed = true
           attempts = 0
-          test.narrowStage = 3
+          test.narrowStage = 12
           return
         }
 

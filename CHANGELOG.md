@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 - The update notice next to the clock is back on Omarchy 4.6.2. Left-click to update or right-click to check again.
+- When the bar runs out of space, it hides one group at a time.
+- The bar no longer flickers when another group sits beside the clock in the middle.
 
 ## [0.2.11] - 2026-12-23
 
