@@ -144,6 +144,7 @@ Item {
   readonly property color fillPrimaryHover: Qt.lighter(seal, 1.15)
 
   function workspacePillPadding(style) {
+    if (!v2Shell && style === "rings") return Commons.Style.space(2)
     if (inkSpacing) return pillPaddingX
     if (style !== "numbers") return Commons.Style.space(4)
     const outerRadius = v2Shell ? Commons.Style.space(12) : pillRadius

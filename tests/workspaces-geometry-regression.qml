@@ -209,6 +209,8 @@ ShellRoot {
       root.sample.referencePixels = extent(root.sample.reference)
       console.log("G2_MEASURE", JSON.stringify(root.sample))
       if (!tokens.v2Shell) {
+        root.check(tokens.workspacePillPadding("rings") === 2
+          && workspaceWidget.frameMarkerRadius === tokens.pillRadius - 3, "V1 concentric ring inset")
         root.check(!tokens.inkSpacing && tokens.pillPaddingX === 9 && pair.width === 54,
           "V1 reservations changed")
         const a = root.sample.workspace, b = root.sample.reference

@@ -60,9 +60,7 @@ Ui.Panel {
         ? Commons.Style.space(5) : Commons.Style.space(10)
   readonly property real frameMarkerRadius: v2Mode
     ? Commons.Style.space(5)
-    : tokens && tokens.presentation
-      && tokens.presentation.radius === "small"
-        ? Commons.Style.space(6) : Commons.Style.space(9)
+    : (tokens ? tokens.pillRadius : Commons.Style.space(12)) - Commons.Style.space(3)
   readonly property var displayedWorkspaceIds: {
     if (displayMode === "full" || iconOnly) return workspaceIds
     for (var index = 0; index < workspaceIds.length; index++) {
@@ -358,9 +356,12 @@ Ui.Panel {
       // Animate in grid coordinates. Moving the outer ink edge must not
       // restart the frame's travel or add a pre-animation resize frame.
       transform: Translate { x: root.tightRings ? workspaceRow.x : 0 }
-      x: (root.tightRings ? 0 : workspaceRow.x) + (root.frameTarget ? root.frameTarget.x : 0)
+      readonly property real gridX: (root.tightRings ? 0 : workspaceRow.x) + (root.frameTarget ? root.frameTarget.x : 0)
         + (root.frameTarget ? (root.frameTarget.implicitWidth
           - Commons.Style.space(18)) / 2 : 0)
+      // Snap the destination, not the intermediate frames of the animation.
+      readonly property bool snap: !root.v2Mode && root.renderStyle === "rings" && surfaceInk.enabled
+      x: snap ? surfaceInk.snapX(gridX) : gridX
       anchors.verticalCenter: parent.verticalCenter
       width: Commons.Style.space(18)
       height: width
@@ -383,9 +384,34 @@ Ui.Panel {
       }
 
       Loader {
-        anchors.fill: parent
+        id: frameLoader
+        // Qt rounds the fractional Wayland buffer height up to a whole row.
+        readonly property real rows: frameMotion.snap && Window.window ? Window.window.height * surfaceInk.dpr : 0
+        readonly property real yDpr: rows ? Math.ceil(rows) / Window.window.height : surfaceInk.dpr
+        y: {
+          if (!frameMotion.snap) return 0
+          const top = surfaceInk.origin.y + surfaceInk.centerY - height * bufferScale.yScale / 2
+          return Math.round(top * yDpr) / yDpr - surfaceInk.origin.y - frameMotion.y
+        }
+        width: frameMotion.snap ? surfaceInk.rasterExtent(parent.width) : parent.width
+        height: width
+        transform: Scale { id: bufferScale; yScale: surfaceInk.dpr / frameLoader.yDpr }
         active: root.renderStyle === "rings"
-        sourceComponent: Component { Shape {
+        sourceComponent: root.v2Mode ? nativeFrame : roundFrame
+        Component {
+          id: roundFrame
+          Rectangle {
+            color: "transparent"
+            border.color: root.widgetInk
+            border.width: 1
+            border.pixelAligned: false
+            layer.enabled: true
+            layer.smooth: true
+            radius: root.frameMarkerRadius < frameMotion.width / 2 ? root.frameMarkerRadius : width / 2
+            antialiasing: true
+          }
+        }
+        Component { id: nativeFrame; Shape {
         id: frameShape
         anchors.fill: parent
         antialiasing: true

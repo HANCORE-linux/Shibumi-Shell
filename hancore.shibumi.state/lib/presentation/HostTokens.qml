@@ -94,6 +94,7 @@ Item {
   readonly property color fillPrimaryHover: Qt.lighter(seal, 1.15)
 
   function workspacePillPadding(style) {
+    if (style === "rings") return Commons.Style.space(2)
     if (style !== "numbers") return Commons.Style.space(4)
     const badgeRadius = Commons.Style.space(
       presentation.radius === "small" ? 5 : 10)

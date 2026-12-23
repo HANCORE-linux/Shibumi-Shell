@@ -24,7 +24,7 @@ Rectangle {
     : v1RadiusSmall ? Commons.Style.space(5) : Commons.Style.space(10)
   readonly property real frameMarkerRadius: v2Active
     ? Commons.Style.space(5)
-    : v1RadiusSmall ? Commons.Style.space(6) : Commons.Style.space(9)
+    : v1RadiusSmall ? Commons.Style.space(3) : Commons.Style.space(9)
   readonly property color pacmanActiveColor: paletteColor("color03", accent)
   readonly property color pacmanOccupiedColor: foreground
   readonly property color pacmanEmptyColor: foreground
