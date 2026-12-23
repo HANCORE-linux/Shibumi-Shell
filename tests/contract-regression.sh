@@ -1352,6 +1352,9 @@ QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qml \
   trap 'rm -rf -- "$resolver_root"' EXIT
   cp --parents tests/host-widget-resolver-regression.qml tests/fixtures/Resolver*Widget.qml hancore.shibumi.bar/services/HostWidgetResolver.qml hancore.shibumi.bar/core/GroupRegistry.js shared/runtime/HostWidgetEmbed.qml hancore.shibumi.update-center/manifest.json "$resolver_root"
   printf 'import QtQuick\nimport Quickshell\nShellRoot { Loader { source: "tests/host-widget-resolver-regression.qml" } }\n' >"$resolver_root/shell.qml"
+  if [[ -d ${OMARCHY_PATH}/shell/plugins/services/system-update ]]; then
+    export SHIBUMI_TEST_UPDATE_SERVICE=1
+  fi
   QT_QPA_PLATFORM=offscreen /usr/bin/quickshell -p "$resolver_root" --no-color
 )
 
@@ -1459,13 +1462,22 @@ OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/state-service-regression.sh"
       || fail "official power contract changed: $power_contract"
   done
   official_update_widget=${OMARCHY_PATH}/shell/plugins/bar/widgets/SystemUpdate.qml
+  official_update_service=$official_update_widget
+  if [[ -d ${OMARCHY_PATH}/shell/plugins/services/system-update ]]; then
+    official_update_widget=${OMARCHY_PATH}/shell/plugins/services/system-update/BarWidget.qml
+    official_update_service=${OMARCHY_PATH}/shell/plugins/services/system-update/Service.qml
+  fi
   official_tray_widget=${OMARCHY_PATH}/shell/plugins/bar/widgets/Tray.qml
   official_notification_service=${OMARCHY_PATH}/shell/plugins/notifications/Service.qml
   for status_source in "$official_update_widget" "$official_tray_widget" \
     "$official_notification_service"; do
     [[ -s $status_source ]] || fail "official Quattro status component is missing: $status_source"
   done
-  for status_contract in updateAvailable refresh clear runUpdate; do
+  for status_contract in updateAvailable refresh clear; do
+    rg -q "$status_contract" "$official_update_service" \
+      || fail "official update service contract changed: $status_contract"
+  done
+  for status_contract in updateAvailable runUpdate; do
     rg -q "$status_contract" "$official_update_widget" \
       || fail "official update widget contract changed: $status_contract"
   done

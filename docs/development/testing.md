@@ -49,16 +49,16 @@ baseline jobs. The installed-package job defaults to the package-managed host:
 ```
 
 The installed-source-parity job requires an explicit clean Git checkout of the
-official `v4.6.1` source revision used by the installed package:
+official `v4.6.2` source revision used by the installed package:
 
 ```bash
-SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH=/path/to/omarchy-v4.6.1 \
+SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH=/path/to/omarchy-v4.6.2 \
   ./tests/omarchy-installed-source-parity-contract-regression.sh
 ```
 
 Historical 4.0.2 compatibility requires its recorded Quickshell package as well
 as the exact source checkout. The following historical command is not a current
-validation-host gate. Release jobs pin 4.6.1 and never inherit this selector:
+validation-host gate. Release jobs pin 4.6.2 and never inherit this selector:
 
 ```bash
 OMARCHY_PATH=/path/to/omarchy-v4.0.2 \
@@ -71,15 +71,15 @@ The forward-compat job separately requires the immutable upstream snapshot used
 by the engineering audit:
 
 ```bash
-SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH=/path/to/omarchy-forward-compat-9cf54d39 \
+SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH=/path/to/omarchy-forward-compat-ce72105d \
   ./tests/omarchy-forward-compat-contract-regression.sh
 ```
 
 The AI Agents integration retains its own narrower revision-bound host
-contract against the official `v4.6.1` source baseline:
+contract against the official `v4.6.2` source baseline:
 
 ```bash
-SHIBUMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.6.1 \
+SHIBUMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.6.2 \
   ./tests/omarchy-agents-contract-regression.sh
 ```
 
@@ -90,10 +90,10 @@ Every host-bound test both imports `tests/lib/baselines.sh` and invokes its
 loader. The complete-host jobs select three repository-owned manifests with
 non-overlapping claims; the Agents job selects its separate narrower manifest:
 
-- `contracts/baselines/omarchy-installed-package-v4.6.1.json` binds the
-  package-managed `omarchy 4.6.1-1`, `omarchy-settings 4.6.1-1` layout;
-- `contracts/baselines/omarchy-installed-source-parity-v4.6.1.json` binds the
-  official `v4.6.1` source form at `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c`;
+- `contracts/baselines/omarchy-installed-package-v4.6.2.json` binds the
+  package-managed `omarchy 4.6.2-1`, `omarchy-settings 4.6.2-1` layout;
+- `contracts/baselines/omarchy-installed-source-parity-v4.6.2.json` binds the
+  official `v4.6.2` source form at `ce72105dcd52e2708d291c824a55683700d11928`;
 - 4.0.6/4.0.4 package/source and 4.0.5 source manifests remain historical. The native
   catalog resource/runtime source remains 4.0.4 (`c668141e`, 183 shell files).
   Supply `SHIBUMI_NATIVE_CATALOG_OMARCHY_PATH=/path/to/omarchy-v4.0.4` for the
@@ -105,8 +105,8 @@ non-overlapping claims; the Agents job selects its separate narrower manifest:
   remain immutable optional compatibility references alongside 4.0.2; choose
   a historical manifest with `SHIBUMI_OMARCHY_BASELINE_VERSION=4.0.3` or
   `SHIBUMI_OMARCHY_BASELINE_VERSION=4.0.2`;
-- `contracts/baselines/omarchy-forward-compat-9cf54d39.json` records
-  `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` for the separate forward gate.
+- `contracts/baselines/omarchy-forward-compat-ce72105d.json` records
+  `ce72105dcd52e2708d291c824a55683700d11928` for the separate forward gate.
   Its active Quickshell provenance is the independently verified Omarchy-repository
   `0.3.2.r7.g2b4501a-15` package; historical 4.0.6 package/parity pins retain `-1`;
   historical Arch `0.3.1-1` and edge-host `0.3.2-6` results remain separate.

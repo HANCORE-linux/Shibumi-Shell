@@ -170,7 +170,10 @@ shibumi_validate_omarchy_baseline_schema() {
     || shibumi_baseline_fail \
       "baseline provenance must be an object: $manifest" || return
   jq -e '
-    if .id == "installed-package-v4.6.1"
+    if .id == "installed-package-v4.6.2"
+        or .id == "installed-source-parity-v4.6.2"
+        or .id == "forward-compat-ce72105d"
+        or .id == "installed-package-v4.6.1"
         or .id == "installed-source-parity-v4.6.1"
         or .id == "forward-compat-9cf54d39"
         or .id == "installed-package-v4.6.0"
@@ -270,7 +273,8 @@ shibumi_validate_omarchy_baseline_schema() {
   case $profile in
     installed-package)
       jq -e '
-        if .id == "installed-package-v4.6.1"
+        if .id == "installed-package-v4.6.2"
+            or .id == "installed-package-v4.6.1"
             or .id == "installed-package-v4.6.0"
             or .id == "installed-package-v4.5.0"
             or .id == "installed-package-v4.0.6"
@@ -292,7 +296,7 @@ shibumi_validate_omarchy_baseline_schema() {
           and (.provenance.subtreeOwners | type == "object")
           and (.provenance.subtreeOwners | keys | sort
             == ["bin", "config", "shell"])
-          and (if .id == "installed-package-v4.5.0" or .id == "installed-package-v4.6.0" or .id == "installed-package-v4.6.1" then
+          and (if .id == "installed-package-v4.5.0" or .id == "installed-package-v4.6.0" or .id == "installed-package-v4.6.1" or .id == "installed-package-v4.6.2" then
             .provenance.subtreeOwners.bin == ["omarchy", "omarchy-settings"]
           else .provenance.subtreeOwners.bin == "omarchy" end)
           and .provenance.subtreeOwners.config == "omarchy-settings"
@@ -582,7 +586,8 @@ shibumi_validate_installed_package_provenance() {
     shibumi_validate_omarchy_baseline_schema "$requested_manifest" || return
   fi
   [[ $(jq -r '.profile' "$requested_manifest") == installed-package \
-      && ( $(jq -r '.id' "$requested_manifest") == installed-package-v4.6.1 \
+      && ( $(jq -r '.id' "$requested_manifest") == installed-package-v4.6.2 \
+        || $(jq -r '.id' "$requested_manifest") == installed-package-v4.6.1 \
         || $(jq -r '.id' "$requested_manifest") == installed-package-v4.6.0 \
         || $(jq -r '.id' "$requested_manifest") == installed-package-v4.5.0 \
         || $(jq -r '.id' "$requested_manifest") == installed-package-v4.0.6 \
@@ -664,8 +669,10 @@ shibumi_validate_agents_baseline_schema() {
         "shell/plugins/agents/Main.qml",
         "shell/plugins/agents/manifest.json"
       ])
-    elif .id == "omarchy-agents-v4.5.0" or .id == "omarchy-agents-v4.6.0" or .id == "omarchy-agents-v4.6.1" then
-      .sourceRevision == (if .id == "omarchy-agents-v4.6.1" then
+    elif .id == "omarchy-agents-v4.5.0" or .id == "omarchy-agents-v4.6.0" or .id == "omarchy-agents-v4.6.1" or .id == "omarchy-agents-v4.6.2" then
+      .sourceRevision == (if .id == "omarchy-agents-v4.6.2" then
+        "ce72105dcd52e2708d291c824a55683700d11928"
+      elif .id == "omarchy-agents-v4.6.1" then
         "9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c"
       elif .id == "omarchy-agents-v4.6.0" then
         "1b37ae97a9c2f52ed8ad156182f6b6505175d10e"
@@ -789,12 +796,14 @@ shibumi_load_omarchy_baseline() {
   shibumi_require_baseline_tools || return
 
   local profile=${SHIBUMI_OMARCHY_BASELINE_PROFILE:-installed-package}
-  local baseline_version=${SHIBUMI_OMARCHY_BASELINE_VERSION:-4.6.1}
+  local baseline_version=${SHIBUMI_OMARCHY_BASELINE_VERSION:-4.6.2}
   local requested_path manifest
   case $profile in
     installed-package)
       requested_path=/usr/share/omarchy
       case $baseline_version in
+        4.6.2)
+          manifest="$shibumi_baseline_repo_root/contracts/baselines/omarchy-installed-package-v4.6.2.json" ;;
         4.6.1)
           manifest="$shibumi_baseline_repo_root/contracts/baselines/omarchy-installed-package-v4.6.1.json" ;;
         4.6.0)
@@ -821,6 +830,8 @@ shibumi_load_omarchy_baseline() {
         || shibumi_baseline_fail \
           'OMARCHY_PATH is required for installed-source-parity' || return
       case $baseline_version in
+        4.6.2)
+          manifest="$shibumi_baseline_repo_root/contracts/baselines/omarchy-installed-source-parity-v4.6.2.json" ;;
         4.6.1)
           manifest="$shibumi_baseline_repo_root/contracts/baselines/omarchy-installed-source-parity-v4.6.1.json" ;;
         4.6.0)
@@ -848,14 +859,14 @@ shibumi_load_omarchy_baseline() {
       [[ -n $requested_path ]] \
         || shibumi_baseline_fail \
           'OMARCHY_PATH is required for forward-compat' || return
-      manifest="$shibumi_baseline_repo_root/contracts/baselines/omarchy-forward-compat-9cf54d39.json"
+      manifest="$shibumi_baseline_repo_root/contracts/baselines/omarchy-forward-compat-ce72105d.json"
       ;;
     agents-current)
       requested_path=${OMARCHY_PATH:-}
       [[ -n $requested_path ]] \
         || shibumi_baseline_fail \
           'OMARCHY_PATH is required for agents-current' || return
-      manifest="$shibumi_baseline_repo_root/contracts/baselines/omarchy-agents-v4.6.1.json"
+      manifest="$shibumi_baseline_repo_root/contracts/baselines/omarchy-agents-v4.6.2.json"
       ;;
     *)
       shibumi_baseline_fail "unsupported Omarchy baseline profile: $profile"

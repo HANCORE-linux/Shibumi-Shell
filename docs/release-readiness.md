@@ -6,8 +6,8 @@
 
 ## 0.2.11 release boundary
 
-The maintainer authorized the local 0.2.11 cut on 2026-12-22. The host contracts
-pin Omarchy 4.6.1. Round diagnostics and previous release results do not replace
+The maintainer authorized the local 0.2.11 cut on 2026-12-22. The development host contracts
+pin Omarchy 4.6.2. Round diagnostics and previous release results do not replace
 acceptance on the final commit. Runner and Actions variable changes require
 separate approval.
 
@@ -19,16 +19,16 @@ release status does not promise frozen plugin or configuration APIs. Approval
 of the release text and local cut is not publication approval.
 
 Supported presentation is horizontal Top and Bottom on Omarchy Quattro. The
-release source stack is Omarchy 4.6.1, Quickshell 0.3.2 and Qt 6.12, with exact
-identities below. Historical physical acceptance is single-output, not a live 4.6.1 pass; physical
+development source stack is Omarchy 4.6.2, Quickshell 0.3.2 and Qt 6.12, with exact
+identities below. Historical physical acceptance is single-output, not a live 4.6.2 pass; physical
 multi-output, mixed-scale, hotplug and DPMS/suspend/resume remain distinct gates.
 Enterprise Wi-Fi and Bluetooth device workflows also need their own hardware
 or credentials. Private fixtures do not replace those checks.
 
 The forward reference is fixed at
-`9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` (v4.6.1, 2026-12-09), recorded in
-`contracts/baselines/omarchy-forward-compat-9cf54d39.json`. Source parity and Agents
-pin the same v4.6.1; the installed-package gate pins 4.6.1-1.
+`ce72105dcd52e2708d291c824a55683700d11928` (v4.6.2, 2026-12-22), recorded in
+`contracts/baselines/omarchy-forward-compat-ce72105d.json`. Source parity and Agents
+pin the same v4.6.2; the installed-package gate pins 4.6.2-1.
 Neither pin transfers historical results to 0.2.11 or claims support
 for arbitrary newer hosts. Complete candidate aggregates, clean-commit release
 evidence and live acceptance must each identify their actual inputs.
@@ -292,20 +292,20 @@ permit another run. Real Polkit/root and owner-loss acceptance remain separate.
 
 ## Pinned host contracts
 
-The 0.2.11 release targets Omarchy 4.6.1-1 with source parity and Agents at v4.6.1;
-the installed-package gate pins 4.6.1-1.
+The development branch targets Omarchy 4.6.2-1 with source parity and Agents at v4.6.2;
+the installed-package gate pins 4.6.2-1.
 Pinned configuration is not a physical-acceptance claim.
 
 | Component | Required identity |
 | --- | --- |
-| Omarchy | `omarchy 4.6.1-1` |
-| Omarchy Settings | `omarchy-settings 4.6.1-1` |
+| Omarchy | `omarchy 4.6.2-1` |
+| Omarchy Settings | `omarchy-settings 4.6.2-1` |
 | Quickshell | `quickshell 0.3.2.r7.g2b4501a-15` |
-| Installed package profile | `installed-package-v4.6.1` |
-| Source parity | `installed-source-parity-v4.6.1`, `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` |
+| Installed package profile | `installed-package-v4.6.2` |
+| Source parity | `installed-source-parity-v4.6.2`, `ce72105dcd52e2708d291c824a55683700d11928` |
 | Native catalog source-only reference | `v4.0.4`, `c668141e9c42b13c80c9ca4ea108e11708c5e8a5` |
-| Agents reference | `v4.6.1`, `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` |
-| Forward reference | `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` |
+| Agents reference | `v4.6.2`, `ce72105dcd52e2708d291c824a55683700d11928` |
+| Forward reference | `ce72105dcd52e2708d291c824a55683700d11928` |
 
 The manifests in [`contracts/baselines/`](../contracts/baselines/) bind consumed
 files and subtrees. Historical 4.0.4/4.0.3/4.0.2 package/source and 4.0.5 source
@@ -351,8 +351,8 @@ was performed. Each operation needs its own maintainer Go.
   and those two controls are hidden because the host offers no history mutation. Clicking a
   Recent row only focuses the application. Notification focus remains limited when the
   sender provides no supported application identity.
-- Omarchy 4.6.1 compatibility is pinned to source tree 9cf54d39, not
-  a live 4.6.1 acceptance. Support for arbitrary builds is not implied.
+- Omarchy 4.6.2 compatibility is pinned to source tree ce72105d, not
+  a live 4.6.2 acceptance. Support for arbitrary builds is not implied.
 - Content-sized shells (Fit, Dock, Notch): after a layout change that crosses a responsive
   threshold (for example the centre group hiding or showing its date), the shell can settle
   through a few one-device-pixel steps for well under a second. The self-induced relayout
