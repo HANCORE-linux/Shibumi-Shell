@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- The update notice next to the clock is back on Omarchy 4.6.2. Left-click to update or right-click to check again.
+
 ## [0.2.11] - 2026-12-23
 
 Validated on Omarchy 4.6.1 (package 4.6.1-1, source v4.6.1 at 9cf54d396; source contracts and isolated fixtures); forward reference 9cf54d39 (v4.6.1 itself).

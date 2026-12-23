@@ -421,6 +421,7 @@ Ui.Panel {
           bar: root.bar
           settings: root.updateSettings
           backendWidget: updateLoader.item
+          shellCommand: SuiteRuntime.HostContract.shellCommand
           contentColor: root.widgetInk
         }
       }
@@ -430,9 +431,7 @@ Ui.Panel {
   Loader {
     id: updateLoader
     visible: false
-    onLoaded: {
-      root.injectChild(item, "omarchy.system-update", root.updateSettings)
-    }
+    onLoaded: root.injectChildren()
   }
 
   Loader { id: calendarLoader }
