@@ -126,6 +126,7 @@ ShellRoot {
             "hancore.shibumi.gpu",
             "hancore.shibumi.storage"
           ].indexOf(moduleName) >= 0
+        readonly property int nativeShadowCount: nativePillLoader.item?.renderedShadowCount ?? 0
         readonly property int nativeSurfaceCount: nativePillLoader.item
           ? nativePillLoader.item.renderedSurfaceCount : 0
 
@@ -432,6 +433,7 @@ ShellRoot {
       readonly property int barSize: 26
       readonly property bool transparent: false
       property bool testShadowEnabled: true
+      property bool testGlass: false
       readonly property string fontFamily: "monospace"
       readonly property color foreground: "#eeeeee"
       readonly property color background: "#181818"
@@ -455,6 +457,8 @@ ShellRoot {
         pillBorderWidth: 1,
         pillShadow: "#66000000",
         shadowEnabled: noSplitBar.testShadowEnabled,
+        glass: noSplitBar.testGlass,
+        paper: "#eff1f5",
         islandBorder: "#505050",
         v2Shell: false,
         widgetHasFill: function(settings) {
@@ -2315,6 +2319,11 @@ ShellRoot {
             test.fail("dynamic V2 group loaded a V1 pill shadow")
             return
           }
+          noSplitBar.testGlass = true
+          const nativePill = test.widgetSlots(dynamicSuiteV1FillGroup.contentItem, [])[0].activeItem
+          if (dynamicV1Group.dynamicShadowLoaded || nativePill.nativeShadowCount !== 0)
+            return test.fail("Glass kept a third-party or native V1 shadow")
+          noSplitBar.testGlass = false
           noSplitBar.testShadowEnabled = false
           shadowPhase = 1
           attempts = 0

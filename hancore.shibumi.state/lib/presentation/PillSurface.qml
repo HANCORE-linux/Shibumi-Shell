@@ -56,7 +56,7 @@ Item {
     && !customDecorated && !surfaceDisabled
   readonly property int renderedSurfaceCount: shellPillVisible ? 1 : 0
   readonly property int renderedShadowCount: shellPillVisible && tokens
-    && tokens.shadowEnabled === true ? 1 : 0
+    && tokens.shadowEnabled === true && !tokens.glass ? 1 : 0
 
   RectangularShadow {
     anchors.fill: pill
@@ -80,7 +80,9 @@ Item {
     anchors.fill: parent
     visible: root.shellPillVisible
     radius: root.tokens.pillRadius
-    color: root.renderedFillColor
+    // RectangularShadow also paints the interior. Blend the fill over paper, not black.
+    color: root.renderedShadowCount && root.tokens.paper !== undefined
+      ? Qt.tint(root.tokens.paper, root.renderedFillColor) : root.renderedFillColor
     border.color: root.tokens.pillBorder
     border.width: root.tokens.pillBorderWidth
   }
