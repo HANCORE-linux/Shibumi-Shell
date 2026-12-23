@@ -19,16 +19,17 @@ PanelWindow {
     && screen.name !== ""
     && screen.width > 0
     && screen.height > 0
-  // Let top shadows fade beyond barSize without enlarging layout or input:
-  // V1 uses 8px blur + 1px offset; Full/Fit use 9px + 2px independently
-  // of the V1 shadow toggle. Notch only needs its 1px antialiasing fringe.
-  readonly property int shadowPadding: !bar.vertical && bar.position === "top"
-    && bar.visualTokens
-      ? bar.visualTokens.shellStyle === "shibumi"
-        ? bar.visualTokens.shadowEnabled === true ? 9 : 0
-        : ["full", "fit"].indexOf(bar.visualTokens.shellStyle) >= 0 ? 11
-          : bar.visualTokens.shellStyle === "notch" ? 1 : 0
-      : 0
+  // Allow blur + offset (V1: 8 + 1, V2: 9 + 2) outside layout and input.
+  // Keep the existing top fringe. Bottom glass needs window-local blur rows at y=0.
+  readonly property int shadowPadding: {
+    const tokens = bar.visualTokens
+    if (bar.vertical || !tokens) return 0
+    const bottom = bar.position === "bottom"
+    if (tokens.shellStyle === "notch") return bottom ? 0 : 1
+    if (!tokens.v2Shell) return tokens.shadowEnabled && !(bottom && tokens.glass) ? 9 : 0
+    if (!bottom && tokens.shellStyle !== "dock") return 11
+    return tokens.v2ShadowEnabled && !tokens.glass ? 11 : 0
+  }
   readonly property var layoutSession: dragSession
   readonly property real surfaceWidth: barSurfaceLoader.item
     ? Number(barSurfaceLoader.item.width) || 0 : 0
@@ -113,7 +114,7 @@ PanelWindow {
         ? Math.max(0, barWindow.screen.width - barWindow.bar.barSize) : 0
     originY: !barWindow.bar.vertical && barWindow.bar.position === "bottom"
       && barWindow.validScreen
-        ? Math.max(0, barWindow.screen.height - barWindow.bar.barSize) : 0
+        ? Math.max(0, barWindow.screen.height - barWindow.height) : 0
     geometryKey: JSON.stringify([
       barWindow.screen ? String(barWindow.screen.name || "") : "",
       barWindow.screen ? Number(barWindow.screen.width) || 0 : 0,
@@ -177,6 +178,7 @@ PanelWindow {
 
     width: parent.width
     height: barWindow.bar.vertical ? parent.height : barWindow.bar.barSize
+    y: barWindow.bar.position === "bottom" ? parent.height - height : 0
     active: barWindow.bar.hostReady && barWindow.bar.styleReady
       && barWindow.validScreen && barWindow.bar.visualTokens !== null
     sourceComponent: active ? barWindow.bar.activeStyle.barSurfaceComponent : null

@@ -183,8 +183,16 @@ rg -q '^PanelWindow \{' hancore.shibumi.bar/core/BarPanel.qml \
   || fail "output surface must be a PanelWindow"
 rg -Fxq '  implicitHeight: !bar.vertical && validScreen ? bar.barSize + shadowPadding : 0' \
   hancore.shibumi.bar/core/BarPanel.qml \
-  && rg -Uq '^  readonly property int shadowPadding: !bar\.vertical && bar\.position === "top"\n    && bar\.visualTokens\n      \? bar\.visualTokens\.shellStyle === "shibumi"\n        \? bar\.visualTokens\.shadowEnabled === true \? 9 : 0\n        : \["full", "fit"\]\.indexOf\(bar\.visualTokens\.shellStyle\) >= 0 \? 11\n          : bar\.visualTokens\.shellStyle === "notch" \? 1 : 0\n      : 0$' hancore.shibumi.bar/core/BarPanel.qml \
-  || fail "horizontal host must remain bar-height during edit"
+  && rg -UFq '  readonly property int shadowPadding: {
+    const tokens = bar.visualTokens
+    if (bar.vertical || !tokens) return 0
+    const bottom = bar.position === "bottom"
+    if (tokens.shellStyle === "notch") return bottom ? 0 : 1
+    if (!tokens.v2Shell) return tokens.shadowEnabled && !(bottom && tokens.glass) ? 9 : 0
+    if (!bottom && tokens.shellStyle !== "dock") return 11
+    return tokens.v2ShadowEnabled && !tokens.glass ? 11 : 0
+  }' hancore.shibumi.bar/core/BarPanel.qml \
+  || fail "unexpected desktop-side shadow padding"
 rg -Fq 'implicitWidth: bar.vertical && validScreen ? bar.barSize : 0' \
   hancore.shibumi.bar/core/BarPanel.qml \
   || fail "vertical host must remain bar-width during edit"
@@ -236,12 +244,10 @@ if rg -q 'barOrigin[XY]' hancore.shibumi.bar/core/DragGhostPanel.qml hancore.shi
 fi
 awk '/^[[:space:]]*id: barSurfaceLoader$/,/^  }$/' hancore.shibumi.bar/core/BarPanel.qml \
   | awk '/^    width: parent[.]width$/ { width++ } /^    height: barWindow[.]bar[.]vertical [?] parent[.]height : barWindow[.]bar[.]barSize$/ { height++ }
-      /^[[:space:]]*((x|y|scale|rotation|transform)[[:space:]]*:|anchors[.:[:space:]{])/ { shifted=1 } END { exit !(width == 1 && height == 1 && !shifted) }' \
-  || fail "bar surface must fill the edge-local bar window from local origin zero"
-if rg -q 'barSurfaceLoader[[:space:]]*\.|id: barSurfaceLoader' hancore.shibumi.bar/core/BarPanel.qml \
-    && rg -q '^[[:space:]]+(x|y): .*barWindow\.bar\.position' hancore.shibumi.bar/core/BarPanel.qml; then
-  fail "bar surface retained a fullscreen-window edge offset"
-fi
+      /^    y: barWindow[.]bar[.]position === "bottom" [?] parent[.]height - height : 0$/ { edge++; next }
+      /^[[:space:]]*((x|y|scale|rotation|transform)[[:space:]]*:|anchors[.:[:space:]{])/ { shifted=1 } END { exit !(width == 1 && height == 1 && edge == 1 && !shifted) }' \
+  && rg -Fq 'Math.max(0, barWindow.screen.height - barWindow.height)' hancore.shibumi.bar/core/BarPanel.qml \
+  || fail "bar surface and drag origin must account for bottom shadow padding"
 rg -q '^Scope \{' hancore.shibumi.bar/core/WindowRecovery.qml \
   || fail "per-output window recovery scope is missing"
 rg -q 'function onResourcesLost\(\)' hancore.shibumi.bar/core/WindowRecovery.qml \

@@ -5,6 +5,7 @@
 - The update notice next to the clock is back on Omarchy 4.6.2. Left-click to update or right-click to check again.
 - When the bar runs out of space, it hides one group at a time.
 - The bar no longer flickers when another group sits beside the clock in the middle.
+- The bar shadow is no longer cut off below a top Dock or above a bottom bar.
 - Updates now shows linked Git themes, their folders and their status without changing them or counting them as updates.
 - Icons are centered in the Updates buttons and the Bluetooth forget button.
 
