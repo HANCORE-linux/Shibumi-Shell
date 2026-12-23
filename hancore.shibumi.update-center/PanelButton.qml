@@ -48,11 +48,13 @@ Rectangle {
   Row {
     id: content
     anchors.centerIn: parent
+    anchors.alignWhenCentered: root.iconText === ""
     spacing: root.iconText !== "" && root.text !== ""
       ? Commons.Style.space(5) : 0
 
     Presentation.PanelGlyph {
-      inkAlignment: 0
+      width: outlineWidth
+      inkAlignment: Text.AlignHCenter
       visible: root.iconText !== ""
       anchors.verticalCenter: parent.verticalCenter
       text: root.iconText

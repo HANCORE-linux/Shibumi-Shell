@@ -6,6 +6,7 @@
 - When the bar runs out of space, it hides one group at a time.
 - The bar no longer flickers when another group sits beside the clock in the middle.
 - Updates now shows linked Git themes, their folders and their status without changing them or counting them as updates.
+- Icons are centered in the Updates buttons and the Bluetooth forget button.
 
 ## [0.2.11] - 2026-12-23
 

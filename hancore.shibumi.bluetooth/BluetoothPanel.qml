@@ -410,8 +410,8 @@ ShibumiPanel {
           radius: panel.controlRadius
         }
         Presentation.PanelGlyph {
-          width: parent.width - head.gutter; height: parent.height
-          inkAlignment: Text.AlignRight
+          anchors.fill: parent
+          inkAlignment: Text.AlignHCenter
           text: "delete"
           color: forgetAction.containsMouse || (entryItem.selected && panel.actionFocused)
             ? panel.controlAccent : panel.controlForeground
