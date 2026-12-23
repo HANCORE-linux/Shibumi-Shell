@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.Commons as Commons
 import "Model.js" as Model
 import "../hancore.shibumi.state/lib/presentation" as Presentation
@@ -19,6 +20,18 @@ Item {
     ? updateService.themeState : Model.emptyThemeState()
   readonly property var themes: themeStatus
     && Array.isArray(themeStatus.themes) ? themeStatus.themes : []
+  readonly property var links: themeStatus?.linkedThemes || []
+  readonly property string home: Quickshell.env("HOME")
+  function linkedText(theme) {
+    if (theme.state === "unreachable") return "not reachable"
+    if (theme.state === "no-upstream") return "no remote branch"
+    if (theme.state === "invalid") return "not checked"
+    const parts = []
+    if (theme.behind > 0) parts.push(theme.behind + " behind")
+    if (theme.ahead > 0) parts.push(theme.ahead + " ahead")
+    if (theme.state === "local-edits") parts.push("local edits")
+    return parts.length ? parts.join(" · ") : "up to date"
+  }
   readonly property var currentTheme: updateService
     ? updateService.currentTheme() : null
   readonly property bool actionIdle: updateService
@@ -37,7 +50,7 @@ Item {
     if (updateService.themeError !== "") return updateService.themeError
     if (Number(themeStatus.checkedEpoch || 0) <= 0)
       return "User themes have not been checked"
-    if (themeStatus.total === 0) return "No user Git themes installed"
+    if (themeStatus.total === 0) return "No themes installed from Git"
     if (themeStatus.outdated === 0 && themeStatus.review === 0)
       return themeStatus.total + " user theme"
         + (themeStatus.total === 1 ? " is" : "s are") + " up to date"
@@ -148,12 +161,12 @@ Item {
     ColumnLayout {
       Layout.fillWidth: true
       spacing: 1
-      visible: (root.themes.length > 0 && (root.updateService.themeRefreshing || root.updateService.themeError !== ""))
+      visible: (themeList.visible && (root.updateService.themeRefreshing || root.updateService.themeError !== ""))
         || !!root.themeStatus.degraded || root.updateService.actionStatus !== "" || root.updateService.actionError !== ""
 
       Text {
         Layout.fillWidth: true
-        visible: root.themes.length > 0 && (root.updateService.themeRefreshing || root.updateService.themeError !== "")
+        visible: themeList.visible && (root.updateService.themeRefreshing || root.updateService.themeError !== "")
         text: root.summaryText()
         color: root.updateService.themeError !== ""
           ? root.urgent : root.foreground
@@ -191,8 +204,9 @@ Item {
     Item {
       Layout.fillWidth: true
       Layout.fillHeight: true
-      Layout.preferredHeight: Commons.Style.space(root.themes.length
-        ? 40 * root.themes.length + (root.confirmAction ? 24 : 0) : 64)
+      Layout.preferredHeight: Commons.Style.space(themeList.visible
+        ? 40 * root.themes.length + (root.confirmAction ? 24 : 0)
+          + (root.links.length ? 24 + 40 * root.links.length : 0) : 64)
 
       ListView {
         id: themeList
@@ -202,8 +216,54 @@ Item {
         clip: true
         spacing: 0
         model: root.themes
-        visible: root.themes.length > 0
+        visible: root.themes.length + root.links.length > 0
         boundsBehavior: Flickable.StopAtBounds
+        footer: Column {
+          width: themeList.width
+          spacing: Commons.Style.space(6)
+          Rectangle {
+            visible: root.links.length > 0 && root.themes.length > 0
+            width: parent.width; height: 1; color: root.panel.dividerColor
+          }
+          Text {
+            visible: root.links.length > 0
+            text: "LINKED"; color: root.panel.controlMutedHigh
+            leftPadding: -1 / (Window.window?.devicePixelRatio ?? 1)
+            font.family: root.fontFamily; font.pixelSize: Commons.Style.font.caption; font.letterSpacing: 1
+          }
+          Repeater {
+            model: root.links
+            delegate: Item {
+              id: link
+              required property var modelData
+              width: themeList.width; height: Commons.Style.space(34)
+              Column {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(0, parent.width - status.width - Commons.Style.space(12))
+                Text {
+                  width: parent.width; height: Commons.Style.space(16)
+                  text: link.modelData.name; textFormat: Text.PlainText; elide: Text.ElideRight
+                  color: link.modelData.current ? root.panel.controlAccent : root.foreground
+                  font.family: root.fontFamily; font.pixelSize: Commons.Style.font.bodySmall
+                }
+                Text {
+                  width: parent.width; height: Commons.Style.space(14)
+                  text: root.home && link.modelData.path.startsWith(root.home + "/")
+                    ? "~" + link.modelData.path.slice(root.home.length) : link.modelData.path
+                  textFormat: Text.PlainText; elide: Text.ElideMiddle; color: root.dim
+                  font.family: root.fontFamily; font.pixelSize: Commons.Style.font.caption
+                }
+              }
+              Text {
+                id: status
+                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                text: root.linkedText(link.modelData)
+                color: link.modelData.behind > 0 ? root.panel.controlAccent : root.dim
+                font.family: root.fontFamily; font.pixelSize: Commons.Style.font.bodySmall
+              }
+            }
+          }
+        }
 
         delegate: Item {
           id: themeRow
@@ -438,7 +498,7 @@ Item {
 
       Column {
         anchors.centerIn: parent
-        visible: root.themes.length === 0
+        visible: !themeList.visible
         spacing: Commons.Style.space(6)
 
         Text {

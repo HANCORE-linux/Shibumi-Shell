@@ -22,6 +22,11 @@ ShellRoot {
     Qt.exit(1)
   }
 
+  function showsText(item, text) {
+    return item.visible && (item.text === text
+      || Array.from(item.children).some(child => showsText(child, text)))
+  }
+
   function findObject(parent, objectName) {
     if (!parent) return null
     if (String(parent.objectName || "") === objectName) return parent
@@ -354,6 +359,23 @@ ShellRoot {
             || root.externalActionOrder.join(",")
               !== "launch,close,review-launch,close,launch,close")
           return root.fail("empty system updater did not close its source panel")
+        const linked = { name: "labra", current: true, linked: true, path: "/tmp/labra",
+          state: "update", behind: 3 }
+        fakeService.themeState = { checkedEpoch: 1, total: 0, themes: [], linkedThemes: [linked] }
+        if (themesPanel.links.length !== 1 || themesPanel.themes.length || reapplyButton.visible
+            || updateButton.enabled || themesPanel.linkedText(linked) !== "3 behind")
+          return root.fail("linked themes must stay read-only and outside the footer")
+        fakeService.themeRefreshing = true
+        if (!root.showsText(themesPanel, "Checking user Git themes…"))
+          return root.fail("linked-only check progress hidden")
+        fakeService.themeRefreshing = false
+        fakeService.themeError = "Theme update state is busy"
+        if (!root.showsText(themesPanel, fakeService.themeError))
+          return root.fail("linked-only check error hidden")
+        fakeService.themeError = ""
+        fakeService.themeState = { checkedEpoch: 1, total: 0, themes: [] }
+        if (themesPanel.links.length || themesPanel.summaryText() !== "No themes installed from Git")
+          return root.fail("empty legacy theme state")
         console.log("update center UI smoke passed")
         Qt.quit()
       })

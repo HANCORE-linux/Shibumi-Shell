@@ -109,6 +109,44 @@ run_review() {
     "$review_script" "$@"
 }
 
+fixture="$work/linked"
+create_theme "$fixture"
+themes="$fixture/home/.config/omarchy/themes"
+linked="$fixture/home/custom theme"
+mv "$themes/demo" "$linked"
+ln -s "$linked" "$themes/demo"
+ln -s "$fixture/missing" "$themes/broken"
+ln -s "$fixture/home/.cache" "$themes/plain"
+for change in one two three; do
+  target=$(commit_remote "$fixture" colors.toml "$change")
+done
+snapshot() {
+  find "$linked" -printf '%p %s %T@ %m\n' | sort
+  find "$linked" -type f -exec sha256sum {} + | sort
+}
+snapshot >"$fixture/before"
+run_check "$fixture" >"$fixture/check.json"
+jq -e --arg path "$linked" '
+  .schemaVersion == 1 and .themes == [] and .total == 0 and .actionable == 0 and
+  .outdated == 0 and .blocked == 0 and .review == 0 and (.degraded | not) and
+  (.linkedThemes | length) == 1 and (.linkedThemes[0] |
+    .linked and .current and .path == $path and .name == "demo" and .behind == 3)
+' "$fixture/check.json" >/dev/null
+if run_review "$fixture" demo "$target" >/dev/null 2>&1 ||
+    run_apply "$fixture" demo "$target" >/dev/null 2>&1; then
+  fail "linked theme accepted for review or update"
+fi
+snapshot >"$fixture/after"
+cmp "$fixture/before" "$fixture/after" || fail "linked checkout changed"
+pass "linked Git theme reports exact distance without writes or actions"
+mv "$linked" "$fixture/full"
+git_quiet clone --depth=1 "file://$fixture/remote.git" "$linked"
+commit_remote "$fixture" colors.toml fourth >/dev/null
+snapshot >"$fixture/before"
+run_check "$fixture" | jq -e '.linkedThemes[0] | .state == "update" and .behind == 1' >/dev/null || fail "shallow linked distance"
+cmp "$fixture/before" <(snapshot) || fail "shallow linked checkout changed"
+pass "linked shallow clone reports one commit behind without writes"
+
 fixture="$work/review"
 create_theme "$fixture"
 target=$(commit_remote "$fixture" colors.toml reviewed-theme-change)
@@ -244,6 +282,13 @@ git -C "$fixture/home/.config/omarchy/themes/demo" remote set-url origin "$fixtu
 run_check "$fixture" >"$fixture/check.json"
 jq -e '.themes[0].state == "unreachable" and .themes[0].reason == "remote-unreachable" and .actionable == 0' "$fixture/check.json" >/dev/null
 pass "theme check reports an unreachable remote without actionable state"
+printf '%s\n' '#!/bin/sh' 'echo $$ >"$HOME/ssh.pid"' 'exec sleep 30' >"$helper_bin/ssh"
+chmod +x "$helper_bin/ssh"
+git -C "$fixture/home/.config/omarchy/themes/demo" remote set-url origin ssh://example.invalid/theme
+run_check "$fixture" >/dev/null
+read -r pid <"$fixture/home/ssh.pid"
+if kill "$pid" 2>/dev/null; then fail "ssh survived the theme check timeout"; fi
+pass "theme check timeout leaves no ssh process"
 
 fixture="$work/provenance"
 create_theme "$fixture"
