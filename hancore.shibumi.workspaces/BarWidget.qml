@@ -318,7 +318,7 @@ Ui.Panel {
     Presentation.BarInk { id: surfaceInk; target: workspaceSurface }
     anchors.centerIn: parent
     implicitWidth: root.workspaceContentWidth + 2 * root.workspacePadding
-      - workspaceRow.startSlack - workspaceRow.endSlack
+      - 2 * workspaceRow.edgeSlack
     implicitHeight: root.bar ? root.bar.barSize : Commons.Style.space(28)
     width: implicitWidth
     height: implicitHeight
@@ -350,14 +350,10 @@ Ui.Panel {
     Item {
       id: frameMotion
       property bool placed: false
-      property int movingIndex: -1
       z: 0
       visible: root.renderStyle === "rings" && root.frameTarget !== null
       // Use resident animated cell geometry and the logical frame size.
-      // Animate in grid coordinates. Moving the outer ink edge must not
-      // restart the frame's travel or add a pre-animation resize frame.
-      transform: Translate { x: root.tightRings ? workspaceRow.x : 0 }
-      readonly property real gridX: (root.tightRings ? 0 : workspaceRow.x) + (root.frameTarget ? root.frameTarget.x : 0)
+      readonly property real gridX: workspaceRow.x + (root.frameTarget ? root.frameTarget.x : 0)
         + (root.frameTarget ? (root.frameTarget.implicitWidth
           - Commons.Style.space(18)) / 2 : 0)
       // Snap the destination, not the intermediate frames of the animation.
@@ -367,7 +363,6 @@ Ui.Panel {
       width: Commons.Style.space(18)
       height: width
       onXChanged: {
-        if (root.tightRings) movingIndex = root.focusedDisplayIndex
         if (placed || root.renderStyle !== "rings" || !root.frameTarget) return
         const cells = Array.from(workspaceRow.children)
           .filter(item => item.visible && item.implicitWidth > 0)
@@ -475,22 +470,9 @@ Ui.Panel {
       z: 1
       anchors.centerIn: parent
       anchors.alignWhenCentered: !root.tightRings
-      anchors.horizontalCenterOffset: (endSlack - startSlack) / 2
-      function edgeSlack(index) {
-        if (!root.tightRings || index < 0 || !root.displayedWorkspaceIds.length) return 0
-        const active = frameMotion.placed && root.frameTarget && frameMotion.movingIndex >= 0
-          ? frameMotion.movingIndex : root.focusedDisplayIndex
-        const label = root.workspaceLabel(root.displayedWorkspaceIds[index])
-        const extent = index === active ? frameMotion.width : ringMetrics.tightBoundingRect(label).width / 64
-        return (Commons.Style.space(20) - extent) / 2
-      }
-      FontMetrics {
-        id: ringMetrics
-        font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
-        font.pixelSize: Commons.Style.space(12) * 64
-      }
-      readonly property real startSlack: edgeSlack(0)
-      readonly property real endSlack: edgeSlack(root.displayedWorkspaceIds.length - 1)
+      // Reserve the same 12 px of ink in each outer 20 px cell, regardless of focus.
+      readonly property real edgeSlack: root.tightRings && root.displayedWorkspaceIds.length
+        ? (Commons.Style.space(20) - Commons.Style.space(12)) / 2 : 0
       spacing: root.workspaceGap
       width: root.Window.window ? implicitWidth : root.workspaceContentWidth
       onPositioningComplete: {

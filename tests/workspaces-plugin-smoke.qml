@@ -388,7 +388,7 @@ ShellRoot {
             || widget.numberMarkerRadius !== 5
             || widget.frameMarkerRadius !== 3)
           return root.fail("V1 Radius 6 marker contract")
-        const motion = widget.frameTarget.parent.parent.children.find(c => c.movingIndex !== undefined)
+        const motion = widget.frameTarget.parent.parent.children.find(c => c.gridX !== undefined)
         const ring = motion.children[0].item
         if (ring.radius !== 3 || ring.border.width !== 1)
           return root.fail("V1 small ring must paint a rounded square")
@@ -401,7 +401,7 @@ ShellRoot {
             || widget.numberMarkerRadius !== 10
             || widget.frameMarkerRadius !== 9)
           return root.fail("V1 Radius 12 marker contract")
-        const motion = widget.frameTarget.parent.parent.children.find(c => c.movingIndex !== undefined)
+        const motion = widget.frameTarget.parent.parent.children.find(c => c.gridX !== undefined)
         const ring = motion.children[0].item
         if (ring.radius !== ring.width / 2 || ring.border.width !== 1)
           return root.fail("V1 large ring must paint a circle")

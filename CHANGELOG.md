@@ -10,6 +10,7 @@
 - The V1 workspace ring now follows the island’s corners with an even stroke and a 3 px gap.
 - V1 workspace numbers have even margins, and small-radius islands follow the corners of the widgets inside them.
 - The calendar arrows now line up with the month title.
+- The V2 bar stays still when you switch workspaces with the Rings style.
 - Updates now shows linked Git themes, their folders and their status without changing them or counting them as updates.
 - Icons are centered in the Updates buttons and the Bluetooth forget button.
 
