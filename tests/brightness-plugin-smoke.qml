@@ -136,6 +136,7 @@ ShellRoot {
     }})
   }
 
+  Brightness.BrightnessPanel { id: panel; anchorItem: fakeBar; bar: null; ownerWidget: ({ opened: false }); monitorService: sharedMonitorService }
   Brightness.Service {
     id: sharedMonitorService
     bar: fakeBar
@@ -245,6 +246,12 @@ ShellRoot {
             || sharedMonitorService.visualBar !== fakeBar)
           return root.fail("visual bar leases or click targets")
 
+        panel.select("scale", 0)
+        panel.focusTarget.moveRequested(1, 0)
+        panel.select("scale", 0, false)
+        if (!panel.cursorActive || panel.cursorIndex !== 1) return root.fail("leave cleared keyboard mark")
+        panel.select("scale", 1, false)
+        if (panel.cursorActive) return root.fail("mark remained after leave")
         scopedBackend.open()
         root.teardownLease = teardownServiceLoader.item.acquireVisualBar(
           teardownLeaseHolder, fakeBar)

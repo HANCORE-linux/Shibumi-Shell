@@ -106,7 +106,7 @@ done
 for bar_surface in \
     "$repo_root/hancore.shibumi.bar/styles/shibumi/BarSurface.qml"; do
   rg -Fq 'visible: true' "$bar_surface" \
-    || fail "V1/V2 chrome is not explicitly opaque in ${bar_surface#"$repo_root"/}"
+    || fail "V1/V2 chrome is not explicitly visible in ${bar_surface#"$repo_root"/}"
   if rg -q 'bar\.transparent' "$bar_surface"; then
     fail "bar surface still consumes stock transparency in ${bar_surface#"$repo_root"/}"
   fi
@@ -225,6 +225,9 @@ python3 - "$tmpdir/hancore.shibumi.bar/Bar.qml" \
 import sys
 from pathlib import Path
 path, mode = Path(sys.argv[1]), sys.argv[2]
+# Feed the same two synthetic outputs to host accounting and the stub windows.
+path.write_text(path.read_text().replace('const values = Quickshell.screens || []',
+    'const values = barPanels.model || []'))
 controls = {
     'navigation-rollback': ('if (record.scheduled && live.restoreRevision !== record.restoreRevision) continue',
         'if (record.scheduled && (live !== record.scheduled || live.restoreRevision !== record.restoreRevision)) continue'),

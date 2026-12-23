@@ -1,20 +1,20 @@
-# Shibumi 0.2.10 release readiness
+# Shibumi 0.2.11 release readiness
 
 > **Document status: Revision-bound validation record.** This page separates
 > recorded product evidence from release, package, and physical acceptance.
 > It cannot override [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 
-## 0.2.10 release boundary
+## 0.2.11 release boundary
 
-The maintainer authorized the local 0.2.10 cut on 2026-12-22. The host contracts
+The maintainer authorized the local 0.2.11 cut on 2026-12-22. The host contracts
 pin Omarchy 4.6.1. Round diagnostics and previous release results do not replace
 acceptance on the final commit. Runner and Actions variable changes require
 separate approval.
 
 ## Stable-release scope and acceptance boundary
 
-0.2.10 is the panel release, with a shared panel grid, expanded GPU telemetry
-and lifecycle fixes. The `0.x` series is release-stable but API-unstable:
+0.2.11 is the glass release, with optional glass backgrounds for bars and
+panels and a choice of monitors for the bar. The `0.x` series is release-stable but API-unstable:
 release status does not promise frozen plugin or configuration APIs. Approval
 of the release text and local cut is not publication approval.
 
@@ -29,12 +29,12 @@ The forward reference is fixed at
 `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` (v4.6.1, 2026-12-09), recorded in
 `contracts/baselines/omarchy-forward-compat-9cf54d39.json`. Source parity and Agents
 pin the same v4.6.1; the installed-package gate pins 4.6.1-1.
-Neither pin transfers historical results to 0.2.10 or claims support
+Neither pin transfers historical results to 0.2.11 or claims support
 for arbitrary newer hosts. Complete candidate aggregates, clean-commit release
 evidence and live acceptance must each identify their actual inputs.
 
-The rolling predecessor for 0.2.10 is published 0.2.9 (release 476048395,
-2026-12-10T01:30:34Z). Tag `46619f6a` and main integration merge `1786b025`
+The rolling predecessor for 0.2.11 is published 0.2.10 (release 493265793,
+2026-12-22T17:40:04Z). Tag `35d454dc` and main integration merge `2618e3ef`
 share its release tree and unchanged payload. Older supported identities remain
 admitted. Use the [update and recovery guide](install.md#update); unknown or
 modified installations need diagnosis, not manually rewritten lifecycle state.
@@ -256,7 +256,7 @@ Beta.16.3 was published on 2026-10-10 as a GitHub prerelease from
 `1a13d6be7d5b4bc9aa03590b77b6531aefcad497`. It was the frozen rolling
 predecessor for Beta.16.4; [`release-predecessor.json`](../tests/fixtures/release-predecessor.json)
 recorded Beta.16.4 during Beta.16.5 preparation and Beta.16.5 for the hotfix.
-The current 0.2.10 selection is recorded above.
+The current 0.2.11 selection is recorded above.
 That exact tag checkout and the source-installation integration merge
 `494fa69b9e348fa595eb4d55d2e11b4aa2fd4470` (PR #77) are admitted by
 [`lifecycle-predecessors-v1.json`](../contracts/lifecycle-predecessors-v1.json),
@@ -292,7 +292,7 @@ permit another run. Real Polkit/root and owner-loss acceptance remain separate.
 
 ## Pinned host contracts
 
-The 0.2.10 release targets Omarchy 4.6.1-1 with source parity and Agents at v4.6.1;
+The 0.2.11 release targets Omarchy 4.6.1-1 with source parity and Agents at v4.6.1;
 the installed-package gate pins 4.6.1-1.
 Pinned configuration is not a physical-acceptance claim.
 
@@ -343,7 +343,7 @@ was performed. Each operation needs its own maintainer Go.
 
 ## Known limits and downgrade warning
 
-- Horizontal Top and Bottom bars are supported. Vertical bars are outside the 0.2.10 scope.
+- Horizontal Top and Bottom bars are supported. Vertical bars are outside the 0.2.11 scope.
 - Notifications: the host hands plugins only the Do-Not-Disturb switch, so Live rows are
   unavailable in the Shibumi panel. Recent comes from the host's persisted history. On
   Omarchy 4.0.6 the list, per-row removal and "Clear all" work as before; on the new
@@ -403,4 +403,4 @@ release checklist. Beta.16's published changes and limits remain in its
 revision `30746f5` passed the complete contract and 32-generation runtime;
 those fixtures retained known teardown warnings and did not establish blanket
 hardware acceptance. Earlier readiness snapshots remain in Git history; none
-confers acceptance on 0.2.10.
+confers acceptance on 0.2.11.

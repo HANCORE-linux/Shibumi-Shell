@@ -229,8 +229,9 @@ ownership is [`docs/multi-bar-extension-plan.md`](docs/multi-bar-extension-plan.
   starts no work and cannot replenish the startup-prime budget. There is no
   retry, settings-time rescan, stale Component retention, private registry
   access, lock IPC probe, or second shell process.
-- One shared controller creates one bar per real output and rejects placeholder
-  or zero-sized outputs.
+- One shared controller creates one bar per selected real output and rejects
+  placeholder or zero-sized outputs. An empty or entirely disconnected selection
+  shows bars on all real outputs. Host lifecycle counts are never filtered.
 - Screen-local panels, pickers, tooltips, focus, input masks, and drag state
   follow the invoking output and are destroyed when that output disappears.
 - Hotplug, hot-unplug, Display Power Management Signaling (DPMS), suspend,
@@ -464,9 +465,9 @@ barConfig
 `barConfig` is host-owned. Shibumi consumes supported fields and requests
 mutations through the host API; it must not maintain a competing `shell.json`
 representation. `bar.transparent` is exclusively the saved transparency
-preference of `omarchy.bar`. Shibumi V1 and V2 ignore it, render opaque, expose
-fixed-false compatibility facade values, and never create, remove, or rewrite
-the saved preference.
+preference of `omarchy.bar`. Shibumi V1 and V2 ignore it and expose fixed-false
+compatibility facade values. The background tiles call `omarchy-bar background`
+with `opaque` or `glassy`; Omarchy owns the write and legacy-field handling.
 
 ### Configuration and reset behavior
 
@@ -551,7 +552,7 @@ the saved preference.
 ## Non-Negotiable Invariants
 
 1. One Omarchy Shell process; Shibumi never starts another Quickshell instance.
-2. One bar window per real output, created from one shared root controller.
+2. One bar window per selected real output, created from one shared root controller.
 3. Service state is singleton unless it is genuinely screen-specific.
 4. Per-screen panels, focus, anchors, and drag state never leak across outputs.
 5. Split layout and drag-and-drop mutations are serialized through one model.

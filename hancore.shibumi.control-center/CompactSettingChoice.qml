@@ -41,6 +41,7 @@ Rectangle {
     anchors.verticalCenter: parent.verticalCenter
     anchors.leftMargin: root.horizontalPadding
     anchors.rightMargin: root.horizontalPadding
+    textFormat: Text.PlainText
     text: root.label
     color: root.selected || root.primary ? root.accent : root.foreground
     font.family: root.controller.marketFont

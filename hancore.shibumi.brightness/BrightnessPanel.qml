@@ -54,8 +54,9 @@ ShibumiPanel {
       ? monitorService.refresh() : false
   }
 
-  function select(section, index) {
-    cursorActive = true
+  function select(section, index, active = true) {
+    if (!active && (cursorSection !== section || cursorIndex !== index)) return
+    cursorActive = active
     cursorSection = section
     cursorIndex = index
   }
@@ -217,7 +218,7 @@ ShibumiPanel {
               panel: panel; icon: "add"; label: "Increase brightness by 5%"
               onClicked: panel.monitorService.setBrightness(panel.monitorService.brightnessPercent + 5)
             }
-            HoverHandler { onHoveredChanged: if (hovered) panel.select("brightness", -1) }
+            HoverHandler { onHoveredChanged: panel.select("brightness", -1, hovered) }
           }
         }
 
@@ -316,7 +317,7 @@ ShibumiPanel {
                   panel.monitorService.textSizeStops[index])
               }
             }
-            HoverHandler { onHoveredChanged: if (hovered) panel.select("textsize", -1) }
+            HoverHandler { onHoveredChanged: panel.select("textsize", -1, hovered) }
           }
         }
 
@@ -388,17 +389,12 @@ ShibumiPanel {
           label: row.section === "scale" ? modelData + "x" : row.section === "refresh"
             ? modelData.label : modelData.replace("x", "×")
           current: panel.isCurrent(row.section, modelData)
-          readonly property bool marked: panel.cursorActive && panel.cursorSection === row.section && panel.cursorIndex === index
+          marked: panel.cursorActive && panel.cursorSection === row.section && panel.cursorIndex === index
           onMarkedChanged: if (marked) panel.ensureVisible(choice)
-          onHoveredChanged: if (hovered) panel.select(row.section, index)
+          onHoveredChanged: panel.select(row.section, index, hovered)
           onClicked: {
             panel.select(row.section, index)
             panel.activate(row.section, index)
-          }
-          Rectangle {
-            visible: choice.marked; color: panel.controlAccent
-            width: parent.width / 2; height: 2
-            anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom
           }
         }
       }
@@ -438,7 +434,7 @@ ShibumiPanel {
       hoverEnabled: true
       enabled: panel.monitorService.displayToggleAvailable && (!row.modelData.enabled || panel.monitorService.enabledDisplayCount > 1)
       cursorShape: Qt.PointingHandCursor
-      onContainsMouseChanged: if (containsMouse) panel.select("displays", row.index)
+      onContainsMouseChanged: panel.select("displays", row.index, containsMouse)
       onClicked: panel.activate("displays", row.index)
     }
   }

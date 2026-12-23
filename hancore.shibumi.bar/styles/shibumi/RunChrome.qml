@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
+import Quickshell
 
 Item {
   id: root
@@ -32,6 +33,7 @@ Item {
   readonly property real desktopEdgeInset: shellStyle === "notch"
     ? notchShoulderInset
     : shellStyle === "fit" || shellStyle === "dock" ? cornerRadius : 0
+  readonly property color shellFill: bar.visualTokens.shellFill ?? bar.background
   readonly property color shellBorder:
     bar.visualTokens.shellBorder !== undefined
       ? bar.visualTokens.shellBorder : bar.visualTokens.islandBorder
@@ -70,11 +72,49 @@ Item {
   readonly property real borderInnerY: atTop
     ? borderEdgeY - connectedDepth : borderEdgeY + connectedDepth
 
+  readonly property var blurWindow: bar.visualTokens.glass ? QsWindow.window : null
+  readonly property var blurRows: {
+    if (!blurWindow || !visible || !width || !height) return undefined
+    const rows = [], tokens = bar.visualTokens
+    if (shellStyle === "shibumi") {
+      // A rasterized Region radius can overshoot the island at fractional scales.
+      for (const run of runs) for (let i = 1; i < height - 1; ++i) {
+        const r = Math.min(cornerRadius, run.width / 2)
+        const dy = Math.max(0, r - Math.min(i, height - i - 1))
+        const inset = Math.max(1, r - Math.sqrt(r * r - dy * dy))
+        const left = Math.ceil(x + run.x + inset)
+        rows.push({ x: left, y: y + i, width: Math.floor(x + run.x + run.width - inset) - left, height: 1 })
+      }
+      return rows
+    }
+    const notch = shellStyle === "notch", r = shellStyle === "full" ? 0 : cornerRadius
+    const center = x + (notch ? notchConnectedCenterX : connectedCenterX)
+    for (let i = 0; i < height; ++i) {
+      const desktop = height - i - 1, row = y + (atTop ? i : desktop)
+      const d = shellStyle === "fit" ? Math.min(i, desktop) : desktop
+      // Fit and Dock use quadratic corners. Dock's screen edge stays square.
+      const inset = notch ? tokens.cubicX((i + 1) / height, notchCurveKappa * wing,
+        wing - (1 - notchCurveKappa) * notchBodyRadius, desktopEdgeInset)
+        : d < r ? (Math.sqrt(r) - Math.sqrt(d)) ** 2 : 0
+      const left = Math.ceil(x + inset), right = Math.floor(x + width - inset)
+      rows.push({ x: left, y: row, width: right - left, height: 1 })
+      if (desktop < connectedDepth) {
+        const half = tokens.cubicX(1 - desktop / connectedDepth, connectedTipControl,
+          connectedTangentControl, connectedCurveHalfWidth)
+        const start = Math.floor(center - half)
+        rows.push({ x: start, y: row, width: Math.ceil(center + half) - start, height: 1, cut: true })
+      }
+    }
+    return rows
+  }
+  onBlurRowsChanged: bar.visualTokens.updateBlur(QsWindow.window, root, blurRows)
+
   // V2 owns one shadow for the complete shell. Individual widget shadows are
   // a V1/Shibumi presentation option and must not fragment Full/Fit/Dock.
   RectangularShadow {
     anchors.fill: parent
     visible: root.shellStyle !== "shibumi" && root.shellStyle !== "notch"
+      && root.bar.visualTokens.v2ShadowEnabled && !root.bar.visualTokens.glass
     radius: root.shellStyle === "full" ? 0 : root.cornerRadius
     blur: 9
     spread: 0
@@ -96,13 +136,13 @@ Item {
       width: Math.max(0, Number(modelData.width || 0))
       height: root.height
       radius: Math.min(height / 2, root.bar.visualTokens.islandRadius)
-      color: root.bar.background
+      color: root.shellFill
       border.width: root.bar.visualTokens.pillBorderWidth
       border.color: root.bar.visualTokens.islandBorder
 
       RectangularShadow {
         anchors.fill: parent
-        visible: root.bar.visualTokens.shadowEnabled === true
+        visible: root.bar.visualTokens.shadowEnabled === true && !root.bar.visualTokens.glass
         radius: parent.radius
         blur: 8
         spread: 0
@@ -127,7 +167,7 @@ Item {
         ? root.cornerRadius : 0
       strokeColor: "transparent"
       strokeWidth: 0
-      fillColor: root.bar.background
+      fillColor: root.shellFill
       capStyle: ShapePath.FlatCap
       joinStyle: ShapePath.RoundJoin
       startX: topCompactPath.r
@@ -196,7 +236,7 @@ Item {
         ? root.cornerRadius : 0
       strokeColor: "transparent"
       strokeWidth: 0
-      fillColor: root.bar.background
+      fillColor: root.shellFill
       capStyle: ShapePath.FlatCap
       joinStyle: ShapePath.RoundJoin
       startX: bottomCompactPath.r
@@ -324,7 +364,7 @@ Item {
     ShapePath {
       strokeColor: "transparent"
       strokeWidth: 0
-      fillColor: root.bar.background
+      fillColor: root.shellFill
       startX: 0
       startY: 0
       PathLine { x: root.width; y: 0 }
@@ -375,7 +415,7 @@ Item {
     ShapePath {
       strokeColor: "transparent"
       strokeWidth: 0
-      fillColor: root.bar.background
+      fillColor: root.shellFill
       startX: root.cornerRadius
       startY: 0
       PathLine {
@@ -428,7 +468,7 @@ Item {
     ShapePath {
       strokeColor: "transparent"
       strokeWidth: 0
-      fillColor: root.bar.background
+      fillColor: root.shellFill
       capStyle: ShapePath.FlatCap
       joinStyle: ShapePath.RoundJoin
       startX: 0.5

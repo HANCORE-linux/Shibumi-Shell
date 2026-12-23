@@ -105,12 +105,13 @@ function defaultWidgetConfig() {
 
 function defaultPresentationConfig() {
   return {
+    monitors: [],
     border: true,
     v1Border: true,
     v2Border: true,
     panelBorder: true,
     shadow: false,
-    frost: false,
+    v2Shadow: true,
     radius: "large",
     accent: "color01",
     shellStyle: "shibumi",
@@ -368,10 +369,23 @@ function normalizedPaletteId(value) {
   return PaletteIds.indexOf(candidate) !== -1 ? candidate : "color01"
 }
 
+function normalizedMonitors(value) {
+  if (!Array.isArray(value)) return []
+  var result = []
+  for (var i = 0; i < Math.min(value.length, 32); i++) {
+    var name = value[i]
+    if (typeof name !== "string" || name.length > 128 || !/^[ -~]+$/.test(name)) continue
+    name = name.trim()
+    if (name && !result.includes(name)) result.push(name)
+  }
+  return result
+}
+
 function normalizePresentation(value) {
   var result = defaultPresentationConfig()
   var v2Styles = ["full", "fit", "dock", "notch"]
   if (!isPlainObject(value)) return result
+  result.monitors = normalizedMonitors(value.monitors)
   if (typeof value.border === "boolean") result.border = value.border
   result.v1Border = typeof value.v1Border === "boolean"
     ? value.v1Border : result.border
@@ -380,7 +394,7 @@ function normalizePresentation(value) {
   if (typeof value.panelBorder === "boolean")
     result.panelBorder = value.panelBorder
   if (typeof value.shadow === "boolean") result.shadow = value.shadow
-  if (typeof value.frost === "boolean") result.frost = value.frost
+  if (typeof value.v2Shadow === "boolean") result.v2Shadow = value.v2Shadow
   if (["large", "small"].indexOf(String(value.radius || "")) !== -1)
     result.radius = String(value.radius)
   if (paletteIdValid(value.accent))

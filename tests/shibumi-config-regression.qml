@@ -121,12 +121,18 @@ TestCase {
       fail("widget defaults")
     if (!defaults.presentation.border || !defaults.presentation.v1Border
         || !defaults.presentation.v2Border || defaults.presentation.shadow
-        || defaults.presentation.frost || defaults.presentation.radius !== "large"
+        || defaults.presentation.v2Shadow !== true || defaults.presentation.radius !== "large"
         || defaults.presentation.height !== undefined
         || defaults.presentation.accent !== "color01"
         || defaults.presentation.shellStyle !== "shibumi"
         || defaults.presentation.v2ShellStyle !== "full")
       fail("invalid default presentation state")
+
+    const names = [" DP-1 ", "DP-1", false, "", "bad\nname", "x".repeat(129), "HDMI-A-1"]
+    if (!same(defaults.presentation.monitors, [])
+        || !same(Config.normalizePresentation({monitors: names}).monitors, ["DP-1", "HDMI-A-1"])
+        || Config.normalizedMonitors(Array.from({length: 40}, (_, i) => "DP-" + i)).length !== 32)
+      fail("monitor selection must be printable, unique and bounded")
 
     const absent = Config.normalize(null)
     if (!same(absent, defaults)) fail("missing state must use defaults")
@@ -196,7 +202,7 @@ TestCase {
       presentation: {
         border: false,
         shadow: true,
-        frost: true,
+        frost: true, v2Shadow: false,
         radius: "small",
         shellStyle: "notch",
         height: "minimal"
@@ -330,7 +336,8 @@ TestCase {
       fail("temperature settings were not normalized")
     if (valid.presentation.border || valid.presentation.v1Border
         || valid.presentation.v2Border || !valid.presentation.shadow
-        || !valid.presentation.frost || valid.presentation.radius !== "small"
+        || "frost" in valid.presentation || valid.presentation.v2Shadow !== false
+        || valid.presentation.radius !== "small"
         || valid.presentation.shellStyle !== "notch"
         || valid.presentation.v2ShellStyle !== "notch"
         || valid.presentation.height !== undefined)

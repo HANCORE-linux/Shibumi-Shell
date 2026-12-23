@@ -41,9 +41,8 @@ The Control Center exposes the supported product settings:
 - switch between the V1 and V2-derived shell styles;
 - place the bar at the top or bottom and select its shell shape;
 - choose a semantic accent from the active Omarchy theme;
-- configure V1 border, shadow, and Radius 12/6 or the V2 Bar border and
-  Panels (including tooltip borders);
-- enable Frost transparency in V1 and V2 Notch;
+- choose monitors, borders, V1 Radius 12/6 and V2 panel outlines;
+- switch between Opaque and Glass and adjust shadows except in Notch;
 - choose workspace presentation and picker style;
 - set per-widget presentation and enabled state; and
 - rearrange widgets and control split or separator boundaries.
@@ -64,10 +63,10 @@ before editing JSON or suite state by hand.
 
 ## Know the release boundary
 
-Shibumi 0.2.10 is the current stable release target. It supports Omarchy
+Shibumi 0.2.11 is the current stable release target. It supports Omarchy
 Quattro with horizontal Top and Bottom bars. "0.x" means APIs may still change between
 releases, not that a release is a prerelease. Use tagged releases and the documented update
-and recovery route. The 0.2.10 release pins Omarchy 4.6.1, Quickshell 0.3.2, Qt 6.12; forward
+and recovery route. The 0.2.11 release pins Omarchy 4.6.1, Quickshell 0.3.2, Qt 6.12; forward
 reference 9cf54d39. Historical physical acceptance is single-output, not a live 4.6.1 pass.
 
 Read [release readiness](release-readiness.md) for the current evidence and

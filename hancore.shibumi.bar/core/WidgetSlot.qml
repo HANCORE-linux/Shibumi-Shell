@@ -601,8 +601,10 @@ Item {
     const card = compatibilityCard
     if (!card || compatibilityAnchorX <= 0 || screenName === "")
       return false
+    const inset = card.radius + 6
+    const caretX = Math.max(card.x + inset, Math.min(card.x + card.width - inset, compatibilityAnchorX))
     const published = bar.publishConnectedPanel(owner, screenName,
-      compatibilityAnchorX, compatibilityConnectionReveal, {
+      caretX, compatibilityConnectionReveal, {
         hostCaret: true,
         cardX: Number(card.x) || 0,
         cardY: Number(card.y) || 0,
@@ -780,6 +782,7 @@ Item {
     function onXChanged() { root.publishCompatibilityConnection() }
     function onYChanged() { root.publishCompatibilityConnection() }
     function onWidthChanged() { root.publishCompatibilityConnection() }
+    function onRadiusChanged() { root.publishCompatibilityConnection() }
     function onHeightChanged() { root.publishCompatibilityConnection() }
   }
 

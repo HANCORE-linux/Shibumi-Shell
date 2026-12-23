@@ -71,6 +71,7 @@ Ui.Panel {
   readonly property bool centered: availableWidth > 0
   readonly property bool showWeather: displayMode === "full" && stage <= 1
   readonly property bool showDate: displayMode === "full" && stage === 0
+  readonly property Item clockAnchor: displayMode === "icon" ? scheduleGlyph : clockWidget
   readonly property real weatherNaturalWidth: weatherView.implicitWidth
   readonly property real indicatorNaturalWidth: statusIndicators.implicitWidth
   readonly property real updateNaturalWidth: updateView.implicitWidth
@@ -165,7 +166,7 @@ Ui.Panel {
       return
     }
     calendarLoader.setSource(calendarSource, {
-      anchorItem: dateButton,
+      anchorItem: Qt.binding(() => root.showDate ? dateButton : root.clockAnchor),
       bar: root.bar,
       ownerWidget: root,
       clockService: root.clock
@@ -240,6 +241,7 @@ Ui.Panel {
         anchors.centerIn: parent
         bar: root.bar
         settings: root.weatherSettings
+        panelAnchor: root.showWeather ? weatherView : root.clockAnchor
         weatherService: root.weather
         contentColor: root.widgetInk
       }

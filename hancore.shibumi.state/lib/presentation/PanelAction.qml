@@ -7,6 +7,7 @@ Rectangle {
   required property string label
   property string icon: ""
   property bool current: false
+  property bool marked: false
   property bool primary: false
   property color captionColor: panel.controlForeground
   property alias captionSize: caption.font.pixelSize
@@ -21,9 +22,9 @@ Rectangle {
   opacity: enabled ? 1 : 0.42
   color: primary ? (hovered ? panel.controlPrimaryHoverColor : panel.controlAccent)
     : current ? panel.controlActiveFillColor
-    : hovered ? panel.controlHoverFillColor : panel.controlFillColor
+    : hovered || marked ? panel.controlHoverFillColor : panel.controlFillColor
   border.width: primary ? 0 : panel.controlBorderWidth
-  border.color: current || hovered ? panel.controlAccent : panel.controlBorderColor
+  border.color: current || hovered || marked ? panel.controlAccent : panel.controlBorderColor
   Behavior on color { ColorAnimation { duration: Commons.Style.duration(100) } }
   Behavior on border.color { ColorAnimation { duration: Commons.Style.duration(100) } }
 
@@ -42,7 +43,7 @@ Rectangle {
     text: button.label
     textFormat: Text.PlainText
     color: button.primary ? (button.panel.bar?.background ?? Commons.Color.background)
-      : button.current || button.hovered ? button.panel.controlAccent : button.captionColor
+      : button.current || button.hovered || button.marked ? button.panel.controlAccent : button.captionColor
     font.family: button.panel.bar ? button.panel.bar.fontFamily : Commons.Style.font.family
     font.pixelSize: button.primary ? 11 : Commons.Style.font.caption
     horizontalAlignment: Text.AlignHCenter

@@ -92,7 +92,7 @@ def run_case(sources, service, marker, expected_failure=""):
         if service:
             config["plugins"][0]["shibumi"].update({
                 "futureState": {"nested": [False, "Malmö", {"n": 0}]},
-                "presentation": {"accent": "color02", "futurePresentation": {"v": [1, 2]}},
+                "presentation": {"accent": "color02", "frost": True, "futurePresentation": {"v": [1, 2]}},
                 "layoutProtection": {"futureVariant": True},
             })
         (base / "config/omarchy/shell.json").write_text(json.dumps(config))

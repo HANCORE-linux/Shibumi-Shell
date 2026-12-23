@@ -139,7 +139,7 @@ Ui.Panel {
         anchors.verticalCenter: parent.verticalCenter
         text: "MEM"
         color: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
-          root.widgetInk.b, 0.68)
+          root.widgetInk.b, root.tokens.glassLabelAlpha || 0.68)
         font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
         font.pixelSize: root.tokens.labelSize
         font.letterSpacing: 0.5

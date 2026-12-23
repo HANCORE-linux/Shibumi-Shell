@@ -91,8 +91,7 @@ class PackageReleaseTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         count = len(suite["plugins"])
         self.assertEqual(count, 24)
-        self.assertIn(f'value: "{count} / {count}"', preview)
-        self.assertNotIn('value: "25 / 25"', preview)
+        self.assertNotRegex(preview, r'"\d+ (/|of) \d+"')
 
     def test_lifecycle_contract_pins_exact_release_identities(self) -> None:
         contract = json.loads(
@@ -416,6 +415,16 @@ class PackageReleaseTests(unittest.TestCase):
             "settingsStorageVersion": 1,
             "payloadDigest": "f2588b91e55b09ab6d91d8f67525c35fa4596a445b68f9fe04572118ac858a88",
         }
+        expected["source-0.2.10"] = {
+            **expected["public-0.2.10"],
+            "sourceRevisions": ["35d454dca1e480228c29a265e57bd25f34b1cc74", "2618e3ef1440c8657aabb607f8639142261dacd6"],
+        }
+        expected["public-0.2.11"] = {
+            "suiteVersion": "0.2.11",
+            "sourceRevisions": ["package:0.2.11"],
+            "settingsStorageVersion": 1,
+            "payloadDigest": "2d324975eca2031811f8b2a6f7dae5c786bd0d2c8605462be303069d0ec6993b",
+        }
         self.assertEqual(set(states), set(expected))
         for identity_id, pinned in expected.items():
             with self.subTest(identity=identity_id):
@@ -438,7 +447,7 @@ class PackageReleaseTests(unittest.TestCase):
 
         suite = Suite.load(ROOT)
         current_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        current_id = "public-0.2.10"
+        current_id = "public-0.2.11"
         self.assertEqual(states[current_id]["suiteVersion"], current_version)
         current_plugin_digests = {
             plugin_id: spec.payload_digest()

@@ -43,9 +43,10 @@ PanelWindow {
     Math.max(0, Number(connectedPanelRecord.cardWidth) || 0)
   readonly property real cardHeight:
     Math.max(0, Number(connectedPanelRecord.cardHeight) || 0)
-  readonly property real centerX: Math.max(cardX + 10,
-    Math.min(cardX + cardWidth - 10,
-      Number(connectedPanelRecord.x) || 0))
+  readonly property real centerX: Number(connectedPanelRecord.x) || 0
+  readonly property real radius: bar?.visualTokens?.panelRadius ?? 0
+  readonly property real bridgeX: Math.max(cardX + radius,
+    Math.min(cardX + cardWidth - radius - 26, Math.round(centerX - 13)))
   readonly property real maxDepth: 5
   readonly property real halfWidth: 6 * progress
   readonly property real depth: maxDepth * progress
@@ -80,7 +81,7 @@ PanelWindow {
   mask: Region {}
 
   Rectangle {
-    x: Math.round(root.centerX - 13)
+    x: root.bridgeX
     y: root.pointsUp ? root.cardY : root.cardY + root.cardHeight - 2
     width: 26
     height: 2
@@ -94,7 +95,7 @@ PanelWindow {
   Shape {
     id: connectorShape
 
-    x: Math.round(root.centerX - 13)
+    x: root.bridgeX
     y: root.connectorY
     width: 26
     height: root.maxDepth + 1
@@ -112,7 +113,7 @@ PanelWindow {
       ? root.maxDepth + 0.5 : 0.5
     readonly property real tipY: root.pointsUp
       ? baseY - root.depth : baseY + root.depth
-    readonly property real centerX: width / 2
+    readonly property real centerX: Math.round(root.centerX) - x
 
     ShapePath {
       strokeColor: root.strokeColor

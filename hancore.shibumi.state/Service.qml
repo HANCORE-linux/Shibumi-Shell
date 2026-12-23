@@ -16,7 +16,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "hancore.shibumi.state"
-    implementationVersion: "0.2.10"
+    implementationVersion: "0.2.11"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -501,8 +501,12 @@ Item {
   function setPresentationSetting(key, value) {
     const name = String(key || "")
     let normalizedValue = value
-    if (["border", "panelBorder", "shadow", "frost"].indexOf(name) >= 0) {
+    if (["border", "panelBorder", "shadow", "v2Shadow"].indexOf(name) >= 0) {
       if (typeof value !== "boolean") return false
+    } else if (name === "monitors") {
+      if (!Array.isArray(value) || value.length > 32) return false
+      normalizedValue = ShibumiConfig.normalizedMonitors(value)
+      if (normalizedValue.length !== value.length) return false
     } else if (name === "radius") {
       if (["large", "small"].indexOf(String(value || "")) < 0) return false
     } else if (name === "accent") {

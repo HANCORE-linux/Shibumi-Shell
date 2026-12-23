@@ -312,7 +312,7 @@ ShellRoot {
   }
   Shared.ShibumiPanel {
     id: currentTopCentered
-    anchorItem: currentTopTarget; bar: topBar; open: true; centerOnBar: true
+    anchorItem: currentTopTarget; bar: topBar; open: true; centerOnBar: !connectedSurfaceEnabled
     contentWidth: 240; contentHeight: 180
   }
   Shared.ShibumiPanel {
@@ -418,6 +418,15 @@ ShellRoot {
       }
       driver.mouseClick(forwarder, 20, 180, Qt.LeftButton)
       if (currentTopAnchored.open) return root.fail("left click outside did not dismiss")
+      const panel = currentTopCentered
+      currentTopTarget.x = 588
+      tokens.shellStyle = "fit"
+      if (!root.near(panel.cardOrigin.x + panel.contentWidth / 2, 600)) return root.fail("missed off-center clock")
+      currentTopTarget.x = 0
+      const caret = root.findObject(panel, o => "resolvedScreenX" in o, [])
+      if (!caret || caret.centerX < tokens.panelRadius + 6) return root.fail("caret overlaps corner")
+      topBar.position = "left"
+      if (!root.near(panel.cardOrigin.y + panel.contentHeight / 2, panel.screenH / 2)) return root.fail("vertical centering")
       stop()
       console.log("PINNED_KEYBOARD_PANEL_COMPONENT_CASES main=308 settings=209 inset=384 anchor=35")
       console.log("PANEL_WINDOW_GEOMETRY_PASS component-stub-not-native-wayland")

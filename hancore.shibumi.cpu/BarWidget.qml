@@ -156,7 +156,7 @@ Ui.Panel {
         anchors.verticalCenter: parent.verticalCenter
         text: "CPU"
         color: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
-          root.widgetInk.b, 0.68)
+          root.widgetInk.b, root.tokens.glassLabelAlpha || 0.68)
         font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
         font.pixelSize: root.tokens.labelSize
         font.letterSpacing: 0.5
@@ -216,7 +216,7 @@ Ui.Panel {
         anchors.horizontalCenter: parent.horizontalCenter
         text: "CPU"
         color: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
-          root.widgetInk.b, 0.68)
+          root.widgetInk.b, root.tokens.glassLabelAlpha || 0.68)
         font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
         font.pixelSize: Commons.Style.font.caption
         renderType: Text.NativeRendering

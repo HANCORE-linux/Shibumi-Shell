@@ -46,7 +46,7 @@ ShibumiPanel {
   owner: ownerWidget
   open: ownerWidget.panelOpen && weatherService !== null
   focusTarget: keyCatcher
-  centerOnBar: true
+  centerOnBar: !connectedSurfaceEnabled
   centerOnBarOffset: 1
   padding: 12
   contentWidth: fittedContentWidth(300)

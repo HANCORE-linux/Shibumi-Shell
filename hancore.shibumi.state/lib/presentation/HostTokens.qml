@@ -65,7 +65,6 @@ Item {
     ? presentation.border !== false : presentation.v1Border !== false
   readonly property bool panelBorderEnabled: borderEnabled
   readonly property bool shadowEnabled: presentation.shadow === true
-  readonly property bool frostEnabled: presentation.frost === true
   readonly property color paper: bar && "background" in bar
     ? bar.background : Commons.Color.background
   readonly property color ink: bar && "foreground" in bar

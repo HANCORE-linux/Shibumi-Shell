@@ -24,8 +24,7 @@ unavailable rather than silently falling back. The settings include:
 - per-widget enabled state and appearance;
 - bar style and semantic accent;
 - V1 border, shadow, and Radius 12/6 settings;
-- V2 Bar border and Panels settings (Panels includes tooltip borders);
-- Frost transparency for V1 and V2 Notch;
+- V2 Border, Panels (including tooltip borders) and Shadow settings;
 - workspace mode and presentation;
 - G1 launcher identity;
 - image and media picker styles;
@@ -39,34 +38,42 @@ normalized when they violate the schema. Setters accept queued changes; only
 matching file readback confirms persistence. Unknown fields in the State entry,
 including nested settings, survive ordinary settings writes.
 
-### Frost and optional compositor blur
+### Show bar on
 
-**Bars → Frost** makes the V1 shell or V2 Notch translucent (alpha 0.68).
-It does not enable compositor blur. Full, Fit, and Dock retain their fixed
-shell shadows, which would mask the transparency, so they do not offer a
-Frost option. Notch remains shadowless. Saved Frost settings and panel
-surfaces remain unchanged.
+With multiple monitors, use **Bars → Show bar on** to select one or more.
+Selecting every monitor or clearing the last one returns to **All** (the
+initial setting). If none of your choices is connected, all monitors get a
+bar until a chosen one returns. Panel and edit requests from a monitor
+without a bar go to a monitor with one.
 
-For optional background blur on Hyprland 0.56, add the following to your own
-Lua configuration after the defaults. This enables global blur and applies a
-layer rule only to the `shibumi-bar` namespace. Enabling global blur affects
-every transparent window, not just layers with other blur rules. The alpha
-threshold below excludes the transparent area outside the shell from layer
-blur. Shibumi does not install or change compositor rules.
+State stores `presentation.monitors` as a list of output names. For example,
+`shibumi-suite` IPC accepts `setBarAppearance monitors ' ["DP-1","DP-2"]'`;
+use `' []'` for **All**. Keep the leading space inside the quotes so `qs ipc`
+passes the array as one argument.
 
-```lua
-hl.config({ decoration = { blur = { enabled = true } } })
-hl.layer_rule({
-    name = "shibumi-bar-blur",
-    match = { namespace = "^shibumi-bar$" },
-    blur = true,
-    ignore_alpha = 0.1,
-})
-```
+### Opaque or Glass
 
-The fields are defined in the [Hyprland 0.56 Lua rule parser](https://github.com/hyprwm/Hyprland/blob/36b2e0cfe0c6094dbc47bd42a437431315bb3087/src/config/lua/bindings/LuaBindingsConfigRules.cpp)
-and its [configuration example](https://github.com/hyprwm/Hyprland/blob/36b2e0cfe0c6094dbc47bd42a437431315bb3087/example/hyprland.lua).
-This optional compositor effect is separate from Frost's transparency.
+Choose **Bars → Bar Surface → Opaque** or **Glass**. These tiles change
+Omarchy’s own `bar.background` in `shell.json`, just like `omarchy bar
+background opaque` or `omarchy bar background glassy`. Omarchy’s `none`
+shows as **Opaque**.
+
+With glass, the bar is 55% opaque and Shibumi panels are 75% opaque. This
+works at the top and bottom in V1 and in Full, Fit, Dock and Notch. V1 labels
+such as NET and BAT become stronger; muted VOL stays dim. Buttons, tooltips,
+dialogs, the drag preview and other plugins’ panels keep their usual colors.
+
+Shibumi asks Quickshell to blur only the visible surfaces, leaving the gaps
+between islands clear. No layer rule is needed. Shibumi does not install
+rules or enable global blur. If glass looks opaque, check
+`hyprctl getoption decoration:blur:enabled`. When Hyprland disables blur
+(for example on software rendering) or the option cannot be read, Shibumi
+keeps the normal fills. It checks again when you select glass or reload
+Hyprland’s configuration.
+
+**Shadow** defaults off in V1 and on in Full, Fit and Dock. V1 and V2 keep
+separate choices. Notch has no shadow. **Glass** disables the Shadow tile
+without changing either preference.
 
 ### Appearance IPC
 
@@ -214,11 +221,9 @@ layout snapshots through the suite's continuity manager.
 - Native disable/removal of State deletes its entry. Use suite lifecycle
   commands; `uninstall --keep-settings` retains the complete dormant entry.
 
-`bar.transparent` belongs to the stock `omarchy.bar`. Shibumi V1 and V2 remain
-opaque regardless of that value and provide no transparency control. Suite
-install, update, activation, deactivation, and migration preserve an existing
-preference unchanged, so returning to `omarchy.bar` restores its previous
-transparent or opaque presentation.
+Shibumi ignores the legacy stock-bar field `bar.transparent`. Suite install,
+update, activation, deactivation and migration preserve it. Explicitly changing
+the background through Omarchy replaces that field with `bar.background`.
 
 ## Plugin installation and suite state
 
