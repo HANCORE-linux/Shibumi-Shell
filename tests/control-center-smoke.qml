@@ -719,6 +719,11 @@ ShellRoot {
             || stateService.groupAppearanceSettingForVariant(
               "G1", "v2", "color", "inherit") !== "inherit")
           return root.fail("V1 Launcher appearance was not isolated")
+        const savedTokens = fakeBar.visualTokens
+        fakeBar.visualTokens = Object.assign({}, savedTokens, {shadowEnabled: true, paper: "#ffffff"})
+        if (widget.children.find(c => "border" in c).color.toString() !== "#ebcfb4")
+          return root.fail("V1 launcher shadow leaked through the translucent fill")
+        fakeBar.visualTokens = savedTokens
         if (!appearance.controller.resetGroupAppearance("G1"))
           return root.fail("V1 Launcher appearance reset was rejected")
         widget.settings = stateService.groupSettingsForVariant("G1", "v1")

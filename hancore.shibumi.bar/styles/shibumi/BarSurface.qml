@@ -140,16 +140,15 @@ Item {
           - centerExtras.width)
       property int narrowStage: 0
       readonly property real responsiveSideInset: shellContentInset
-      readonly property real centerFloorWidth: Math.max(80,
-        Number(centerGroups.minimumResponsiveWidth) || 0)
-      readonly property var narrowCandidateWidths: [0, 1, 2, 3].map(function(stage) {
-        return leftGroups.budgetWidthForStage(stage)
-          + rightGroups.budgetWidthForStage(stage)
-          + horizontalSurface.centerFloorWidth
+      readonly property var centerFloors: centerGroups.stageMinimumWidths.map(w => Math.max(80, w))
+      readonly property var narrowCandidateWidths: {
+        const left = leftGroups.stageBudgetWidths, right = rightGroups.stageBudgetWidths
+        const center = centerFloors
+        const fixed = 2 * centerGap + 2 * responsiveSideInset
           + leftExtras.width + centerExtras.width + rightExtras.width
-          + 2 * horizontalSurface.centerGap
-          + 2 * horizontalSurface.responsiveSideInset
-      })
+        return ResponsiveLayout.Stages.map(i => (left[i] || 0) + (right[i] || 0)
+          + (center[i] || 80) + fixed)
+      }
       readonly property var responsiveProbe: ({
         shellWidth: Math.round(shellWidth),
         capacity: Math.round(responsiveCapacity),
@@ -160,7 +159,7 @@ Item {
         left: leftGroups.stageBudgetWidths,
         right: rightGroups.stageBudgetWidths,
         extras: [leftExtras.width, centerExtras.width, rightExtras.width],
-        centerFloor: Math.round(centerFloorWidth),
+        centerFloor: Math.round(centerFloors[narrowStage] || 80),
         centerAvailable: Math.round(centerAvailableWidth)
       })
       readonly property real idealCenterX: Math.round((width - centerRegion.width) / 2)

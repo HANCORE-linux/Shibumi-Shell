@@ -422,6 +422,8 @@ class LifecycleAdmissionTests(unittest.TestCase):
             "public-0.2.10",
             "source-0.2.10",
             "public-0.2.11",
+            "source-0.2.11",
+            "public-0.2.12",
         ):
             identity = next(
                 item for item in self.identities if item["id"] == identity_id

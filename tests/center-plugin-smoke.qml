@@ -155,6 +155,8 @@ ShellRoot {
 
   QtObject {
     id: fakeShell
+    property var updateService: null
+    function firstPartyServiceFor(id) { return id === "omarchy.system-update" ? updateService : null }
     property int weatherSettingCount: 0
     property color palette01: "#cc3355"
     function serviceFor(id) {
@@ -258,7 +260,8 @@ ShellRoot {
     function registeredWidgetSource(id) {
       return scopedResolver.entryPointUrl(id)
     }
-    function run(_command) {}
+    property string lastCommand: ""
+    function run(command) { lastCommand = command }
     function summonBarWidget(_module, _mode) {
       summonCount++
       return true
@@ -377,6 +380,13 @@ ShellRoot {
             || center.updateBackend.refreshCount !== 1
             || fakeBar.summonCount !== 0)
           return root.fail("update facade/backend contract")
+        fakeShell.updateService = { updateAvailable: false }
+        if (center.updateWidget.visible) return root.fail("no pending update")
+        fakeShell.updateService = { updateAvailable: true }
+        if (!center.updateWidget.visible || center.updateWidget.tooltipText !== "Omarchy update available"
+            || !center.updateWidget.activate() || center.updateBackend.runCount !== 2
+            || !center.updateWidget.refresh() || fakeBar.lastCommand !== "omarchy-shell omarchy.system-update refresh")
+          return root.fail("service update notice and actions")
         if (center.childPanelWidget("omarchy.weather") !== center.weatherWidget
             || center.childPanelWidget("omarchy.indicators") !== null)
           return root.fail("nested panel routing contract")

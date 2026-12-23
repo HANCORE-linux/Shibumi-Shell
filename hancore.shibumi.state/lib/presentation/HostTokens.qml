@@ -38,7 +38,7 @@ Item {
   readonly property int pillRadius: Commons.Style.space(
     presentation.radius === "small" ? 6 : 12)
   readonly property int islandRadius: Commons.Style.space(
-    presentation.radius === "small" ? 8 : 16)
+    presentation.radius === "small" ? 10 : 16)
   readonly property int tileRadius: Math.max(
     1, pillRadius - Commons.Style.space(2))
   readonly property int pillPaddingX: Commons.Style.space(9)
@@ -94,10 +94,9 @@ Item {
   readonly property color fillPrimaryHover: Qt.lighter(seal, 1.15)
 
   function workspacePillPadding(style) {
+    if (style === "rings") return Commons.Style.space(2)
     if (style !== "numbers") return Commons.Style.space(4)
-    const badgeRadius = Commons.Style.space(
-      presentation.radius === "small" ? 5 : 10)
-    return Math.max(1, pillRadius - badgeRadius)
+    return Commons.Style.space(1)
   }
 
   function widgetColorId(settings) {

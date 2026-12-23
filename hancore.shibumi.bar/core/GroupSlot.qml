@@ -165,7 +165,9 @@ Item {
       ? root.bar.visualTokens.widgetSurfaceOpacity(root.groupSettings) : 1
     color: root.dynamicV1Group && root.bar.visualTokens
       && root.bar.visualTokens.pill !== undefined
-      ? root.bar.visualTokens.pill : root.appearanceFill
+      ? (dynamicShadowLoader.active && root.bar.visualTokens.paper !== undefined
+          ? Qt.tint(root.bar.visualTokens.paper, root.bar.visualTokens.pill)
+          : root.bar.visualTokens.pill) : root.appearanceFill
       && typeof root.bar.visualTokens.widgetFillColor === "function"
       ? root.bar.visualTokens.widgetFillColor(root.groupSettings)
       : "transparent"
@@ -189,7 +191,7 @@ Item {
       anchors.fill: parent
       active: root.dynamicV1Group && !root.dynamicV1WidgetOwnsSurface
         && root.bar.visualTokens
-        && root.bar.visualTokens.shadowEnabled === true
+        && root.bar.visualTokens.shadowEnabled === true && !root.bar.visualTokens.glass
       sourceComponent: active ? dynamicV1Shadow : null
       z: -1
     }

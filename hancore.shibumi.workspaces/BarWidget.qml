@@ -60,9 +60,7 @@ Ui.Panel {
         ? Commons.Style.space(5) : Commons.Style.space(10)
   readonly property real frameMarkerRadius: v2Mode
     ? Commons.Style.space(5)
-    : tokens && tokens.presentation
-      && tokens.presentation.radius === "small"
-        ? Commons.Style.space(6) : Commons.Style.space(9)
+    : (tokens ? tokens.pillRadius : Commons.Style.space(12)) - Commons.Style.space(3)
   readonly property var displayedWorkspaceIds: {
     if (displayMode === "full" || iconOnly) return workspaceIds
     for (var index = 0; index < workspaceIds.length; index++) {
@@ -320,12 +318,13 @@ Ui.Panel {
     Presentation.BarInk { id: surfaceInk; target: workspaceSurface }
     anchors.centerIn: parent
     implicitWidth: root.workspaceContentWidth + 2 * root.workspacePadding
-      - workspaceRow.startSlack - workspaceRow.endSlack
+      - 2 * workspaceRow.edgeSlack
     implicitHeight: root.bar ? root.bar.barSize : Commons.Style.space(28)
     width: implicitWidth
     height: implicitHeight
 
     Presentation.PillSurface {
+      id: workspacePill
       tokenSource: root.tokens
       bar: root.bar
       settings: root.settings
@@ -351,21 +350,19 @@ Ui.Panel {
     Item {
       id: frameMotion
       property bool placed: false
-      property int movingIndex: -1
       z: 0
       visible: root.renderStyle === "rings" && root.frameTarget !== null
       // Use resident animated cell geometry and the logical frame size.
-      // Animate in grid coordinates. Moving the outer ink edge must not
-      // restart the frame's travel or add a pre-animation resize frame.
-      transform: Translate { x: root.tightRings ? workspaceRow.x : 0 }
-      x: (root.tightRings ? 0 : workspaceRow.x) + (root.frameTarget ? root.frameTarget.x : 0)
+      readonly property real gridX: workspaceRow.x + (root.frameTarget ? root.frameTarget.x : 0)
         + (root.frameTarget ? (root.frameTarget.implicitWidth
           - Commons.Style.space(18)) / 2 : 0)
+      // Snap the destination, not the intermediate frames of the animation.
+      readonly property bool snap: !root.v2Mode && root.renderStyle === "rings" && surfaceInk.enabled
+      x: snap ? surfaceInk.snapX(gridX) : gridX
       anchors.verticalCenter: parent.verticalCenter
       width: Commons.Style.space(18)
       height: width
       onXChanged: {
-        if (root.tightRings) movingIndex = root.focusedDisplayIndex
         if (placed || root.renderStyle !== "rings" || !root.frameTarget) return
         const cells = Array.from(workspaceRow.children)
           .filter(item => item.visible && item.implicitWidth > 0)
@@ -383,9 +380,34 @@ Ui.Panel {
       }
 
       Loader {
-        anchors.fill: parent
+        id: frameLoader
+        // Qt rounds the fractional Wayland buffer height up to a whole row.
+        readonly property real rows: frameMotion.snap && Window.window ? Window.window.height * surfaceInk.dpr : 0
+        readonly property real yDpr: rows ? Math.ceil(rows) / Window.window.height : surfaceInk.dpr
+        y: {
+          if (!frameMotion.snap) return 0
+          const top = surfaceInk.origin.y + surfaceInk.centerY - height * bufferScale.yScale / 2
+          return Math.round(top * yDpr) / yDpr - surfaceInk.origin.y - frameMotion.y
+        }
+        width: frameMotion.snap ? surfaceInk.rasterExtent(parent.width) : parent.width
+        height: width
+        transform: Scale { id: bufferScale; yScale: surfaceInk.dpr / frameLoader.yDpr }
         active: root.renderStyle === "rings"
-        sourceComponent: Component { Shape {
+        sourceComponent: root.v2Mode ? nativeFrame : roundFrame
+        Component {
+          id: roundFrame
+          Rectangle {
+            color: "transparent"
+            border.color: root.widgetInk
+            border.width: 1
+            border.pixelAligned: false
+            layer.enabled: true
+            layer.smooth: true
+            radius: root.frameMarkerRadius < frameMotion.width / 2 ? root.frameMarkerRadius : width / 2
+            antialiasing: true
+          }
+        }
+        Component { id: nativeFrame; Shape {
         id: frameShape
         anchors.fill: parent
         antialiasing: true
@@ -448,22 +470,9 @@ Ui.Panel {
       z: 1
       anchors.centerIn: parent
       anchors.alignWhenCentered: !root.tightRings
-      anchors.horizontalCenterOffset: (endSlack - startSlack) / 2
-      function edgeSlack(index) {
-        if (!root.tightRings || index < 0 || !root.displayedWorkspaceIds.length) return 0
-        const active = frameMotion.placed && root.frameTarget && frameMotion.movingIndex >= 0
-          ? frameMotion.movingIndex : root.focusedDisplayIndex
-        const label = root.workspaceLabel(root.displayedWorkspaceIds[index])
-        const extent = index === active ? frameMotion.width : ringMetrics.tightBoundingRect(label).width / 64
-        return (Commons.Style.space(20) - extent) / 2
-      }
-      FontMetrics {
-        id: ringMetrics
-        font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
-        font.pixelSize: Commons.Style.space(12) * 64
-      }
-      readonly property real startSlack: edgeSlack(0)
-      readonly property real endSlack: edgeSlack(root.displayedWorkspaceIds.length - 1)
+      // Reserve the same 12 px of ink in each outer 20 px cell, regardless of focus.
+      readonly property real edgeSlack: root.tightRings && root.displayedWorkspaceIds.length
+        ? (Commons.Style.space(20) - Commons.Style.space(12)) / 2 : 0
       spacing: root.workspaceGap
       width: root.Window.window ? implicitWidth : root.workspaceContentWidth
       onPositioningComplete: {
@@ -588,7 +597,7 @@ Ui.Panel {
             active: root.renderStyle === "numbers"
             sourceComponent: Component { Item {
               anchors.fill: parent
-          Rectangle {
+          Item {
             id: numberMarker
             Presentation.BarInk { id: numberInk; target: numberMarker }
             property alias inkOffsetX: numberTranslation.x
@@ -602,10 +611,14 @@ Ui.Panel {
             anchors.centerIn: parent
             width: cell.numberWidth
             height: Commons.Style.space(20)
-            radius: root.numberMarkerRadius
-            color: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
-              root.widgetInk.b,
-              cell.focused ? 0.30 : cell.occupied ? 0.12 : 0.04)
+            Rectangle {
+              width: parent.width; height: parent.height
+              y: root.v2Mode || !numberInk.enabled ? 0 : numberInk.snapY(surfaceInk.origin.y + workspacePill.y
+                + (workspacePill.height - height) / 2 - numberInk.origin.y) - numberMarker.inkOffsetY
+              radius: root.numberMarkerRadius
+              color: Qt.rgba(root.widgetInk.r, root.widgetInk.g, root.widgetInk.b,
+                cell.focused ? 0.30 : cell.occupied ? 0.12 : 0.04)
+            }
 
             Presentation.IconText {
               barText: true

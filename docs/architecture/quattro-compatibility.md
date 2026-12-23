@@ -8,30 +8,30 @@ by this evidence.
 
 ## Current pinned host
 
-The 0.2.11 release pins official Omarchy 4.6.1 source and Agents contracts,
-the installed 4.6.1-1 package gate, and
-the forward reference to the same release, 9cf54d39. These pins are not
+The 0.2.12 release pins official Omarchy 4.6.2 source and Agents contracts,
+the installed 4.6.2-1 package gate, and
+the forward reference to the same release, ce72105d. These pins are not
 physical release acceptance. The historical Beta.13 physical host acceptance
 below applies to its recorded single-output Omarchy 4.0.3 setup:
 
 | Component | Observed value |
 | --- | --- |
-| Pinned Omarchy package reference | `omarchy 4.6.1-1`, `omarchy-settings 4.6.1-1` |
-| Release package target | `omarchy 4.6.1-1`, `omarchy-settings 4.6.1-1` |
-| Pinned official Omarchy source tag | `v4.6.1` (`9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c`) |
-| Pinned source-parity revision | `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` |
+| Pinned Omarchy package reference | `omarchy 4.6.2-1`, `omarchy-settings 4.6.2-1` |
+| Release package target | `omarchy 4.6.2-1`, `omarchy-settings 4.6.2-1` |
+| Pinned official Omarchy source tag | `v4.6.2` (`ce72105dcd52e2708d291c824a55683700d11928`) |
+| Pinned source-parity revision | `ce72105dcd52e2708d291c824a55683700d11928` |
 | Native catalog source-only reference | `v4.0.4` (`c668141e9c42b13c80c9ca4ea108e11708c5e8a5`, 183 shell files) |
-| Immutable Agents reference | `v4.6.1` (`9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c`) |
-| Immutable forward-compatibility revision | `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c` |
+| Immutable Agents reference | `v4.6.2` (`ce72105dcd52e2708d291c824a55683700d11928`) |
+| Immutable forward-compatibility revision | `ce72105dcd52e2708d291c824a55683700d11928` |
 | Quickshell package | `quickshell 0.3.2.r7.g2b4501a-15` |
 | Recorded Beta.13 physical validation date (4.0.3) | 2026-09-13 |
 
 The installed package is the primary host-build identity. The new complete
-source-parity checkout is pinned to the official `v4.6.1` tag. The 4.6.0, 4.5.0, 4.0.6,
+source-parity checkout is pinned to the official `v4.6.2` tag. The 4.6.1, 4.6.0, 4.5.0, 4.0.6,
 4.0.4, 4.0.3 and 4.0.2 package/source manifests and 4.0.5 source manifest remain
-immutable history. The Agents-only gate pins `v4.6.1`: its consumed file hashes
-are unchanged from 4.6.0, but its exact Git revision needs a new manifest. The separate
-`9cf54d39` checkout supersedes `1b37ae97` as the bounded forward reference;
+immutable history. The Agents-only gate pins `v4.6.2`: its consumed file hashes
+are unchanged from 4.6.1, but its exact Git revision needs a new manifest. The separate
+`ce72105d` checkout supersedes `9cf54d39` as the bounded forward reference;
 all earlier manifests remain unchanged.
 Historical focused forward checks do not establish a new-stack candidate pass;
 complete candidate gates must be recorded separately. No pin follows a moving branch.
@@ -41,24 +41,24 @@ The package-managed baseline records these authoritative production anchors:
 | Contract-sensitive file | SHA-256 |
 | --- | --- |
 | `shell/services/PluginRegistry.qml` | `d1a7b5c76ba9f55aa30d5a270679d7a36dd896853e2e72982c24ff9c0abecc70` |
-| `shell/shell.qml` | `a4b943244aa023c10f1af4dc933d86903e7b2adc2540326b9031f6b64a8608f2` |
+| `shell/shell.qml` | `d22b2b4e2a6b66f6b6212e8bd675bffd2d3b5f93ba162393be5e221eb6b86bf0` |
 | `shell/Ui/KeyboardPanel.qml` | `083480613764e8342c254cfab8a4efd7e882b835e3b3717292b96e79989fda82` |
-| `shell/plugins/bar/Bar.qml` | `c6de96efd2f7f52fe64e83c580a37b80a9f209560a3d6d0012f3c77d472986dd` |
+| `shell/plugins/bar/Bar.qml` | `3a50521b7a97ba62daad190443754d7538f328b0cf563667d0b446ac6f90ba7f` |
 | `shell/plugins/bar/BarModel.js` | `c54906d2e6ad196cfd22a8e4b9589d8fb5ed76f898d8b9b5e2a1593e0920236e` |
 
 The table is a human-readable set of important anchors, not the complete
 machine identity. Three separate manifests bind every file or symlink below the
 consumed `shell`, `bin`, and `config` subtrees without conflating their claims:
 
-- [`omarchy-installed-package-v4.6.1.json`](../../contracts/baselines/omarchy-installed-package-v4.6.1.json)
-  records the package-managed `omarchy 4.6.1-1` and
-  `omarchy-settings 4.6.1-1` layout;
+- [`omarchy-installed-package-v4.6.2.json`](../../contracts/baselines/omarchy-installed-package-v4.6.2.json)
+  records the package-managed `omarchy 4.6.2-1` and
+  `omarchy-settings 4.6.2-1` layout;
   `bin/` is shared by omarchy and omarchy-settings.
-- [`omarchy-installed-source-parity-v4.6.1.json`](../../contracts/baselines/omarchy-installed-source-parity-v4.6.1.json)
-  records the full Git checkout of the official `v4.6.1` source tag;
+- [`omarchy-installed-source-parity-v4.6.2.json`](../../contracts/baselines/omarchy-installed-source-parity-v4.6.2.json)
+  records the full Git checkout of the official `v4.6.2` source tag;
 - the immutable 4.0.3 package/source manifests retain the previous physical
-  acceptance baseline without claiming that acceptance for 4.6.1;
-- [`omarchy-forward-compat-9cf54d39.json`](../../contracts/baselines/omarchy-forward-compat-9cf54d39.json)
+  acceptance baseline without claiming that acceptance for 4.6.2;
+- [`omarchy-forward-compat-ce72105d.json`](../../contracts/baselines/omarchy-forward-compat-ce72105d.json)
   records the immutable forward-compatibility snapshot at the recorded upstream
   revision. It does not follow the moving remote branch.
 
@@ -162,16 +162,16 @@ Run the repository contract suite separately against all four host proof gates:
 
 ```bash
 ./tests/omarchy-installed-package-contract-regression.sh
-SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH=/path/to/omarchy-v4.6.1 \
+SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH=/path/to/omarchy-v4.6.2 \
   ./tests/omarchy-installed-source-parity-contract-regression.sh
-SHIBUMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.6.1 \
+SHIBUMI_AGENTS_OMARCHY_PATH=/path/to/omarchy-v4.6.2 \
   ./tests/omarchy-agents-contract-regression.sh
-SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH=/path/to/omarchy-forward-compat-9cf54d39 \
+SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH=/path/to/omarchy-forward-compat-ce72105d \
   ./tests/omarchy-forward-compat-contract-regression.sh
 ```
 
-The 4.6.1 source and installed-package manifests record exact observed
-bytes and their separate provenance; neither establishes live 4.6.1 acceptance. If any recorded host file changes,
+The 4.6.2 source and installed-package manifests record exact observed
+bytes and their separate provenance; neither establishes live 4.6.2 acceptance. If any recorded host file changes,
 Shibumi remains on the previous accepted baseline until the affected contracts
 and live workflows pass again.
 

@@ -12,7 +12,7 @@ Item {
   property var manifest: null
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.update-center"
-    implementationVersion: "0.2.11"
+    implementationVersion: "0.2.12"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -121,7 +121,7 @@ Item {
   }
 
   function updateTheme(theme) {
-    if (!theme || actionProcess.running || theme.state !== "update") return
+    if (!theme || theme.linked || actionProcess.running || theme.state !== "update") return
     var name = String(theme.name || "")
     var target = String(theme.targetCommit || "")
     if (name === "" || target === "") return
@@ -177,7 +177,7 @@ Item {
   }
 
   function reinstallTheme(theme) {
-    if (!theme || actionProcess.running || themeRefreshing
+    if (!theme || theme.linked || actionProcess.running || themeRefreshing
         || !Model.canReinstallTheme(theme) || theme.current === true)
       return false
     actionName = String(theme.name || "")
@@ -237,7 +237,7 @@ Item {
   }
 
   function viewThemeChanges(theme) {
-    if (!theme || Number(theme.behind || 0) <= 0) return false
+    if (!theme || theme.linked || Number(theme.behind || 0) <= 0) return false
     var name = String(theme.name || "")
     var target = String(theme.targetCommit || "")
     if (!/^[A-Za-z0-9._-]+$/.test(name)

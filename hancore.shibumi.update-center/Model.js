@@ -156,6 +156,8 @@ function parseThemeStatus(raw) {
     blocked: blocked,
     review: review,
     degraded: data.degraded === true,
+    linkedThemes: Array.isArray(data.linkedThemes) ? data.linkedThemes.filter(row =>
+      row && row.linked === true && typeof row.name === "string" && typeof row.path === "string") : [],
     themes: themes
   }
 }

@@ -131,7 +131,7 @@ ShellRoot {
   Workspaces.WorkspaceService {
     id: workspaceState
     shell: fakeShell
-    manifest: ({id: "hancore.shibumi.workspaces", version: "0.2.11", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.workspaces", version: "0.2.12", kinds: ["service"]})
     stateService: preferenceState
     backendOverride: QtObject {
       property var focusedWorkspace: ({ id: 8 })
@@ -378,6 +378,7 @@ ShellRoot {
           return root.fail("interrupted Pacman animation jumped to its old target")
         const smallTokens = Object.assign({}, fakeBar.visualTokens)
         smallTokens.presentation = ({ radius: "small" })
+        smallTokens.pillRadius = 6
         fakeBar.visualTokens = smallTokens
         if (!workspaceState.setPreference("style", "rings"))
           return root.fail("V1 Frame workspace preference")
@@ -385,16 +386,25 @@ ShellRoot {
         if (widget.renderStyle !== "rings"
             || widget.pacmanTraveling
             || widget.numberMarkerRadius !== 5
-            || widget.frameMarkerRadius !== 6)
+            || widget.frameMarkerRadius !== 3)
           return root.fail("V1 Radius 6 marker contract")
+        const motion = widget.frameTarget.parent.parent.children.find(c => c.gridX !== undefined)
+        const ring = motion.children[0].item
+        if (ring.radius !== 3 || ring.border.width !== 1)
+          return root.fail("V1 small ring must paint a rounded square")
         const largeTokens = Object.assign({}, fakeBar.visualTokens)
         largeTokens.presentation = ({ radius: "large" })
+        largeTokens.pillRadius = 12
         fakeBar.visualTokens = largeTokens
       } else if (root.phase === 12) {
         if (widget.renderStyle !== "rings"
             || widget.numberMarkerRadius !== 10
             || widget.frameMarkerRadius !== 9)
           return root.fail("V1 Radius 12 marker contract")
+        const motion = widget.frameTarget.parent.parent.children.find(c => c.gridX !== undefined)
+        const ring = motion.children[0].item
+        if (ring.radius !== ring.width / 2 || ring.border.width !== 1)
+          return root.fail("V1 large ring must paint a circle")
         widget.settings = ({})
         if (!workspaceState.setPreference("style", "default")
             || !workspaceState.setPreference("mode", "10"))

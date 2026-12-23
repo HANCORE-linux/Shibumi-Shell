@@ -13,7 +13,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "hancore.shibumi.storage"
-    implementationVersion: "0.2.11"
+    implementationVersion: "0.2.12"
     owner: root
     host: root.shell
     manifest: root.manifest

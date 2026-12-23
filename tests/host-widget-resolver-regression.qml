@@ -63,7 +63,9 @@ Item {
   Embedded.HostWidgetEmbed { id: embed; bar: fakeBar; registry: fakeBar.barWidgetRegistry; registryOnly: true; manifestReader: Component { FileView { preload: false; blockLoading: true; printErrors: false; Component.onCompleted: root.manifestReads++ } } }
   property var lazyRows: [
     ["omarchy.tray", "/shell/plugins/bar/widgets", "Tray.qml"],
-    ["omarchy.system-update", "/shell/plugins/bar/widgets", "SystemUpdate.qml"],
+    Quickshell.env("SHIBUMI_TEST_UPDATE_SERVICE") === "1"
+      ? ["omarchy.system-update", "/shell/plugins/services/system-update", "BarWidget.qml"]
+      : ["omarchy.system-update", "/shell/plugins/bar/widgets", "SystemUpdate.qml"],
     ["omarchy.monitor", "/shell/plugins/panels/monitor", "Panel.qml"],
     ["omarchy.audio", "/shell/plugins/panels/audio", "Panel.qml"],
     ["hancore.shibumi.update-center", "", "BarWidget.qml"]

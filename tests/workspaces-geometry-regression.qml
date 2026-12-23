@@ -48,7 +48,8 @@ ShellRoot {
     property var visibleWorkspaceIds: [1, 2, 3, 4, 5]
     property var entries: []
     property string style: "numbers"
-    function workspaceState(id) { return {id: id, focused: id === 1, occupied: false, windowCount: 0} }
+    readonly property int activeId: [1, 3, 5][root.caseIndex % 3]
+    function workspaceState(id) { return {id: id, focused: id === activeId, occupied: false, windowCount: 0} }
     function focusWorkspace(id) { return false }
   }
   QtObject {
@@ -209,6 +210,11 @@ ShellRoot {
       root.sample.referencePixels = extent(root.sample.reference)
       console.log("G2_MEASURE", JSON.stringify(root.sample))
       if (!tokens.v2Shell) {
+        root.check(tokens.islandRadius === tokens.pillRadius + 4, "V1 outer island radius")
+        root.check(workspaceWidget.workspacePadding + (workspaceWidget.workspaceCell(1).width - 20) / 2 === 2,
+          "V1 numbers side gap")
+        root.check(tokens.workspacePillPadding("rings") === 2
+          && workspaceWidget.frameMarkerRadius === tokens.pillRadius - 3, "V1 concentric ring inset")
         root.check(!tokens.inkSpacing && tokens.pillPaddingX === 9 && pair.width === 54,
           "V1 reservations changed")
         const a = root.sample.workspace, b = root.sample.reference
@@ -240,6 +246,9 @@ ShellRoot {
         root.check(workspaceWidget.workspacePadding === 11
           && workspaceWidget.workspaceCell(2).x - workspaceWidget.workspaceCell(1).x === 20,
           "rings padding or pitch")
+        const inset = workspaceWidget.workspacePadding - 4
+        root.check(workspaceWidget.implicitWidth === 5 * 20 + 2 * inset
+          && workspaceWidget.workspaceCell(1).parent.x === inset, "V2 ring drift at " + workspace.activeId)
         const a = root.sample.workspace
         const margin = Math.round((a.parentHeight - tokens.pillHeight) / 2)
         root.check(a.parentHeight === tokens.barHeight

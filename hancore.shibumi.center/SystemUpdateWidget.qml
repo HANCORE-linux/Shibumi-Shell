@@ -11,6 +11,7 @@ Ui.BarWidget {
   id: root
 
   moduleName: "omarchy.system-update"
+  required property string shellCommand
   property var backendWidget: null
   readonly property var updateService: bar && bar.shell
     && typeof bar.shell.firstPartyServiceFor === "function"
@@ -18,17 +19,9 @@ Ui.BarWidget {
   property color contentColor: bar
     ? bar.urgent : Commons.Color.urgent
 
-  readonly property int updateCount: updateService
-    ? Number(updateService.totalUpdateCount || 0) : 0
-  readonly property bool updateAvailable: updateService
-    ? updateCount > 0 || updateService.needsAttention === true
-    : backendWidget ? backendWidget.updateAvailable === true : false
-  readonly property string tooltipText: updateService
-    ? updateCount > 0
-      ? updateCount + " update" + (updateCount === 1 ? "" : "s") + " available"
-      : updateService.needsAttention === true
-        ? "Update check needs attention" : "System is up to date"
-    : "Omarchy update available"
+  readonly property bool updateAvailable: updateService ? updateService.updateAvailable
+    : !!(backendWidget && backendWidget.updateAvailable)
+  readonly property string tooltipText: "Omarchy update available"
   readonly property string iconFamily: updateIcon.font.family
   readonly property real opticalCenterOffset: 1
   readonly property var interactionTarget: updateMouse
@@ -47,8 +40,9 @@ Ui.BarWidget {
   }
 
   function refresh() {
-    if (updateService && typeof updateService.refreshAll === "function") {
-      updateService.refreshAll()
+    if (updateService && bar) {
+      // The service proxy exposes availability, not its refresh method.
+      bar.run(shellCommand + " omarchy.system-update refresh")
       return true
     }
     if (backendWidget && typeof backendWidget.refresh === "function") {

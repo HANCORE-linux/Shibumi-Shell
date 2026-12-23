@@ -103,13 +103,15 @@ check_one() {
   local reason=""
   local files_json='[]'
 
-  name=$(basename "$dir")
+  name=${dir##*/}
+  local linked=false path=""
+  if [[ -L $dir ]]; then linked=true; path=$(realpath -- "$dir") || return 1; fi
 
   emit() {
     local state=$1
 
     jq -n \
-      --arg name "$name" \
+      --arg name "$name" --argjson linked "$linked" --arg path "$path" \
       --arg state "$state" \
       --arg reason "$reason" \
       --argjson files "$files_json" \
@@ -138,7 +140,7 @@ check_one() {
         trackingRef: $trackingRef,
         baseCommit: $baseCommit,
         targetCommit: $targetCommit
-      }' >"$out"
+      } | if $linked then {linked:true, $path, name, current, state, ahead, behind} else . end' >"$out.tmp" && mv "$out.tmp" "$out"
   }
 
   if [[ ! $name =~ ^[A-Za-z0-9._-]+$ || $name == "." || $name == ".." ]]; then
@@ -159,6 +161,7 @@ check_one() {
     -c protocol.https.allow=always
     -c protocol.ssh.allow=always)
 
+  if $linked; then git_theme+=(--no-optional-locks --no-lazy-fetch); fi
   if "${git_theme[@]}" config --local --get-regexp '^filter\..*\.(clean|smudge|process)$' >/dev/null 2>&1; then
     reason="executable-git-filter"
     emit invalid
@@ -205,12 +208,42 @@ check_one() {
     return 0
   fi
 
-  target_commit=$(timeout "$NETWORK_TIMEOUT" "${git_theme[@]}" ls-remote --quiet -- "$remote" "$upstream_ref" 2>/dev/null | awk 'NR == 1 { print $1 }') || target_commit=""
+  target_commit=$(timeout "$NETWORK_TIMEOUT" "${git_theme[@]}" ls-remote --quiet -- "$remote" "$upstream_ref" 2>/dev/null | awk 'NR == 1 { print $1 }') || target_commit=failed
+  if $linked && [[ -z $target_commit ]]; then emit no-upstream; return; fi
   if [[ ! $target_commit =~ ^[0-9A-Fa-f]{40}$ && ! $target_commit =~ ^[0-9A-Fa-f]{64}$ ]]; then
     target_commit=""
     reason="remote-unreachable"
     emit unreachable
     return 0
+  fi
+
+  if $linked; then
+    # Fetch into a bare repository owned by the parent scan's EXIT trap.
+    local store="$out.git" objects counts edits format=sha1
+    [[ ${#base_commit} == 64 ]] && format=sha256
+    local -a private=("${git_theme[@]}" --git-dir="$store")
+    if ! objects=$("${git_theme[@]}" rev-parse --path-format=absolute --git-path objects) ||
+      ! "${private[@]}" init -q --bare --template= --object-format="$format" ||
+      ! shallow=$("${git_theme[@]}" rev-parse --path-format=absolute --git-path shallow) ||
+      { [[ -f $shallow ]] && ! cp -- "$shallow" "$store/shallow"; } ||
+      ! printf '%s\n' "$objects" >"$store/objects/info/alternates"; then
+      emit invalid; return
+    fi
+    if ! "${private[@]}" cat-file -e "$target_commit^{commit}" 2>/dev/null &&
+      ! timeout "$FETCH_TIMEOUT" "${private[@]}" fetch -q --no-tags --no-auto-maintenance -- "$remote_url" "$upstream_ref"; then
+      emit unreachable; return
+    fi
+    if ! counts=$("${private[@]}" rev-list --left-right --count "$base_commit...$target_commit") ||
+      ! edits=$("${git_theme[@]}" status --porcelain --ignore-submodules=all); then
+      emit invalid; return
+    fi
+    read -r ahead behind <<<"$counts"
+    if [[ -n $edits ]]; then emit local-edits
+    elif (( behind && ahead )); then emit diverged
+    elif (( behind )); then emit update
+    elif (( ahead )); then emit local-commits
+    else emit clean; fi
+    return
   fi
 
   local local_target
@@ -293,19 +326,20 @@ write_state() {
 }
 
 directories=()
+total=0
 if [[ -d $THEMES_DIR ]]; then
   while IFS= read -r -d '' directory; do
-    [[ -L $directory || ! -d $directory/.git ]] && continue
+    [[ -d $directory/.git || ( -L $directory && -f $directory/.git ) ]] || continue
+    [[ -L $directory ]] || (( ++total ))
     directories+=("$directory")
-  done < <(find "$THEMES_DIR" -mindepth 1 -maxdepth 1 -type d -print0 | sort -z)
+  done < <(find "$THEMES_DIR" -mindepth 1 -maxdepth 1 \( -type d -o -type l \) -print0 | sort -z)
 fi
 
-total=${#directories[@]}
 checked=$(date -Is)
 checked_epoch=$(date +%s)
 scan_id="$checked_epoch-$$-$RANDOM"
 
-if (( total == 0 )); then
+if (( ${#directories[@]} == 0 )); then
   state=$(jq -n \
     --arg checked "$checked" \
     --arg scanId "$scan_id" \
@@ -335,15 +369,20 @@ for index in "${!directories[@]}"; do
   printf '%s\0%s\0' "${directories[$index]}" "$tmpdir/$index.json"
 done >"$tmpdir/jobs.z"
 
-worker_status=0
 # shellcheck disable=SC2016
-timeout "$BUDGET" xargs -0 -n 2 -P "$JOBS" bash -c 'check_one "$1" "$2"' _ <"$tmpdir/jobs.z" || worker_status=$?
+timeout "$BUDGET" xargs -0 -n 2 -P "$JOBS" bash -o pipefail -c 'check_one "$1" "$2"' _ <"$tmpdir/jobs.z" || :
 
+# A timed-out link is informational only, never a degraded managed scan.
+for index in "${!directories[@]}"; do
+  dir=${directories[$index]}
+  if [[ -L $dir && ! -s $tmpdir/$index.json ]]; then
+    jq -n --arg name "${dir##*/}" --arg path "$(realpath -- "$dir")" \
+      '{linked:true, $name, $path, state:"invalid"}' >"$tmpdir/$index.json"
+  fi
+done
 emitted=$(find "$tmpdir" -maxdepth 1 -name '*.json' -size +0c | wc -l)
 degraded=false
-if (( worker_status != 0 || emitted != total )); then
-  degraded=true
-fi
+if (( emitted != ${#directories[@]} )); then degraded=true; fi
 
 if (( emitted == 0 )); then
   state=$(jq -n \
@@ -372,7 +411,9 @@ else
     --argjson checkedEpoch "$checked_epoch" \
     --argjson total "$total" \
     --argjson degraded "$degraded" '
+      map(select(.linked)) as $links | map(select(.linked | not)) |
       {
+        linkedThemes: ($links | sort_by([(.current | not), (.state != "update"), .name])),
         schemaVersion: 1,
         scanId: $scanId,
         checked: $checked,
