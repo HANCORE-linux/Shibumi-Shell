@@ -1,18 +1,23 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.12] - 2026-12-23
 
-- The update notice next to the clock is back on Omarchy 4.6.2. Left-click to update or right-click to check again.
-- When the bar runs out of space, it hides one group at a time.
-- The bar no longer flickers when another group sits beside the clock in the middle.
-- The bar shadow is no longer cut off below a top Dock or above a bottom bar.
-- Shadows no longer darken V1 bar islands and disappear when you turn on Glass.
-- The V1 workspace ring now follows the island’s corners with an even stroke and a 3 px gap.
+Validated on Omarchy 4.6.2 (package 4.6.2-1, source v4.6.2 at ce72105dc; source contracts and isolated fixtures); forward reference ce72105d (v4.6.2 itself).
+
+### Added
+
+- Updates shows linked Git themes with their folder and status, without changing them or counting them as updates.
+
+### Fixed
+
+- The update notice next to the clock is back on Omarchy 4.6.2; left-click to update, right-click to check again.
+- The bar hides built-in groups one at a time when space runs out, and no longer flickers when another group sits beside the clock.
+- The V2 bar stays still when you switch workspaces with the Rings style and the workspace list stays the same.
+- The V1 workspace ring is a real circle, or follows the corners with the small radius, with even strokes and margins.
 - V1 workspace numbers have even margins, and small-radius islands follow the corners of the widgets inside them.
-- The calendar arrows now line up with the month title.
-- The V2 bar stays still when you switch workspaces with the Rings style.
-- Updates now shows linked Git themes, their folders and their status without changing them or counting them as updates.
-- Icons are centered in the Updates buttons and the Bluetooth forget button.
+- The bar shadow is no longer cut off below a top Dock or above a bottom bar.
+- V1 bar islands stay readable with the shadow on, and Glass turns their shadow off.
+- Icons are centered in the Updates buttons and the Bluetooth forget button, and the calendar arrows line up with the month.
 
 ## [0.2.11] - 2026-12-23
 
