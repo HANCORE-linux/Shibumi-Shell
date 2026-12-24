@@ -724,8 +724,8 @@ Ui.Panel {
       implicitWidth: root.sign.hitWidth
       implicitHeight: root.sign.lightRow.height
       readonly property bool cable: root.backendAvailable && root.mode === "ethernet"
-      readonly property bool connecting: root.backendAvailable && (root.networkService.actionKind?.startsWith("connect")
-        || root.networkService.deviceSnapshots?.some(d => d.state === "connecting") === true)
+      readonly property bool connecting: root.backendAvailable && root.networkValue(false, service => service.actionKind?.startsWith("connect")
+        || service.deviceSnapshots?.some(d => d.state === "connecting") === true)
       readonly property int level: !root.backendAvailable ? 0 : connecting ? 1
         : root.mode !== "wifi" || root.signal <= 0 ? 0 : root.wifiIcon === "signal_wifi_4_bar" ? 3
         : root.wifiIcon === "network_wifi_1_bar" ? 1 : 2

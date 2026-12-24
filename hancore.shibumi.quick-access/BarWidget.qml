@@ -91,7 +91,7 @@ Item {
     if (pickerHere) picker.close()
   }
   function toggle() { return light ? (opened ? close() : open()) : toggleMode('wallpaper') }
-  function lightY() { return height - light.quickBelow }
+  function lightY() { return height - (light?.quickBelow ?? 0) }
   readonly property Item tagIcon: ribsLoader.item?.mark ?? null
   function lightTag() { return [0xF06E8, 'Quick access', idleInhibited ? 'Keep awake on' : ''] }
   function toggleIdleInhibitor() {
@@ -165,7 +165,7 @@ Item {
     id: actionRow
     visible: !root.light
     anchors.centerIn: parent
-    spacing: root.light || root.actionGap ? 0 : Commons.Style.space(4)
+    spacing: root.actionGap ? 0 : Commons.Style.space(4)
 
     ActionIcon {
       visible: root.displayMode === "full"

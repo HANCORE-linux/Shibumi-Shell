@@ -160,7 +160,7 @@ Item {
             text: line.row[0] && !picture.visible ? String.fromCodePoint(line.row[0]) : ''
             Canvas {
               id: picture
-              visible: !line.index && !!root.mark
+              visible: !line.index && !!root.mark && tag.opacity > 0
               anchors.centerIn: parent
               width: 72; height: width
               scale: !plate.sheet && root.mark?.kind === 'quick' ? .26 : .4

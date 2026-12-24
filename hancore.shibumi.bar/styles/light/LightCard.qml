@@ -106,7 +106,7 @@ Item {
       }
     }
   }
-  readonly property alias corner: fill.radius
+  readonly property real corner: sheet ? 2 : fill.radius
   Loader {
     active: card.sheet && card.visible
     anchors.fill: parent
@@ -127,7 +127,7 @@ Item {
     id: fill
     visible: !card.sheet
     anchors.fill: parent
-    radius: card.sheet ? 2 : 8 + 6 * card.unfold
+    radius: 8 + 6 * card.unfold
     color: card.host.tokens.cardFill
     border.width: card.host.tokens.panelBorderWidth
     border.color: card.host.tokens.panelBorder

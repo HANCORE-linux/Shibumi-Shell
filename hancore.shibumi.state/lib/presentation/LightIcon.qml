@@ -12,11 +12,11 @@ Canvas {
   property string detail: ''
   property bool hot: cell.open || cell.hovered
   property bool inverse: false
-  readonly property var p: cell.m.palette
+  readonly property var p: cell.m?.palette ?? cell.p
   readonly property var colors: [p.core, p.dim, p.track, p.hot, p.glow, p.halo, p.warning, p.accent, p.plate, p.ink, p.strips]
   property var pieces: []
   readonly property var drawing: [kind, level, detail, hot, zoom, pen, colors, pieces, inverse]
-  onDrawingChanged: requestPaint()
+  onDrawingChanged: if (visible) requestPaint()
   onVisibleChanged: if (visible) requestPaint()
   visible: !cell.m.paper || kind === 'quick'
   width: 96; height: 96; scale: .5
