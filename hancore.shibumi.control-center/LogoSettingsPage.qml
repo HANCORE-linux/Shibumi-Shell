@@ -154,8 +154,7 @@ Column {
         Keys.onReturnPressed: root.controller.setLauncherSelection(root.activeMode, modelData)
         Keys.onSpacePressed: root.controller.setLauncherSelection(root.activeMode, modelData)
         readonly property bool selected: String(
-          root.side ? root.controller.launcherConfig.v3Icon
-            || (root.controller.launcherConfig.mode === "icon" ? root.controller.launcherConfig.icon : "dragon")
+          root.side ? root.controller.ownerWidget.sideEmblem(root.controller.sideName === "Paper")
           : root.controller.launcherConfig[root.activeMode]) === modelData
         width: (parent.width - parent.spacing * 3) / 4
         height: Commons.Style.space(56)

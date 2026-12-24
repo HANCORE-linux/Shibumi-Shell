@@ -64,6 +64,10 @@ Ui.Panel {
   readonly property var panelItem: panelLoader.item
   readonly property bool v1TintedLauncherIconVisible: iconMode
     && !stockOmarchyHost && launcherConfig.icon === "shibumi" && v1CustomFill
+  function sideEmblem(paper) {
+    return launcherConfig.v3Icon || (!paper ? "shibumi"
+      : launcherConfig.mode === "icon" ? launcherConfig.icon : "dragon")
+  }
   function lightTag() { return [0xF0F64, 'Shibumi settings'] }
   function lightY() { return light?.startAbove ?? height / 2 }
   readonly property var light: tokens.lightFor?.(root) ?? null
@@ -528,8 +532,7 @@ Ui.Panel {
       id: start
       m: root.light
       open: root.opened
-      readonly property string emblem: root.launcherConfig.v3Icon
-        || (root.launcherConfig.mode === 'icon' ? root.launcherConfig.icon : 'dragon')
+      readonly property string emblem: root.sideEmblem(m.paper)
       readonly property color ink: m.paper ? (root.tokens.dark ? root.tokens.paper : root.tokens.plate) : root.tokens.accent
       Rectangle {
         visible: start.m.paper; anchors.centerIn: parent; anchors.verticalCenterOffset: -1
@@ -547,11 +550,24 @@ Ui.Panel {
         limit: start.m.logo
         color: start.ink
       }
+      Loader {
+        anchors.fill: parent
+        active: !start.m.paper && start.emblem === 'shibumi'
+        sourceComponent: Item {
+          Presentation.LightStroke { cell: start; dy: -1; radius: 11.4; pen: 1.8 }
+          Presentation.LightStroke { cell: start; dy: -5.4; pen: 2.2; line: Qt.vector4d(-5.6, 0, 5.6, 0) }
+          Presentation.LightStroke { cell: start; dy: -.6; pen: 2.2; line: Qt.vector4d(-6.4, 0, 6.4, 0) }
+          Presentation.LightStroke {
+            cell: start; dy: 4.2; pen: 2.2; line: Qt.vector4d(-4.2, 0, 4.2, 0)
+            heat: !m.hot || m.hot === start ? 1 : 0
+          }
+        }
+      }
       FlatTintedImage {
-        visible: start.emblem === 'shibumi'
+        visible: start.m.paper && start.emblem === 'shibumi'
         anchors.centerIn: parent
-        width: start.m.paper ? 17 : start.m.logo; height: width
-        anchors.verticalCenterOffset: start.m.paper ? -1 : 0
+        width: 17; height: width
+        anchors.verticalCenterOffset: -1
         source: v1TintedLauncherIcon.source
         tint: start.ink
       }
