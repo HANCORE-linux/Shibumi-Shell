@@ -1092,7 +1092,7 @@ class ContinuityManagerTests(unittest.TestCase):
             settings(config)["lateSetting"] = {"city": "Malmö", "serial": target}
             config["foreignLateSetting"] = [False, target]
             paths["config"].write_text(json.dumps(config))
-        for target in ("omarchy", "v1", "v2"):
+        for target in ("omarchy", "v1", "v2", "v3"):
             paths["config"].write_text(json.dumps(self.active))
             with patch.dict(self.module["perform"].__globals__, paths=lambda: paths,
                             stop_shell=save_during_stop, reload_shell=Mock(), verify=Mock(), plugin_snapshot=Mock(return_value={})):
@@ -1147,14 +1147,23 @@ class ContinuityManagerTests(unittest.TestCase):
         original = copy.deepcopy(self.active)
         settings(original)["presentation"] = {"shellStyle": "light", "v2ShellStyle": "dock",
             "edges": {"horizontal": "bottom", "side": "right"}}
-        inactive = self.module["deactivate_config"](original, self.defaults, self.state)
-        inactive["bar"]["position"] = "top"
-        restored = self.module["activate_config"](inactive, self.state)
-        self.assertEqual(restored["bar"]["position"], "right")
-        for variant in ("v1", "v2"):
-            horizontal = self.module["apply_shibumi_variant"](restored, variant)
-            self.assertEqual(horizontal["bar"]["position"], "bottom")
-            self.assertEqual(settings(horizontal)["presentation"]["edges"]["side"], "right")
+        original["bar"]["position"] = "right"
+        def stock(config, side=None):
+            return self.module["deactivate_config"](config, self.defaults, self.state, stock_side=side)
+        self.assertEqual(stock(original)["bar"]["position"], "bottom")
+        self.assertEqual(stock(original, "left")["bar"]["position"], "left")
+        for edge in ("top", "bottom"):
+            inactive = stock(original)
+            inactive["bar"]["position"] = edge
+            restored = self.module["activate_config"](inactive, self.state)
+            self.assertEqual(restored["bar"]["position"], "right")
+            for variant in ("v1", "v2"):
+                horizontal = self.module["apply_shibumi_variant"](restored, variant)
+                self.assertEqual(horizontal["bar"]["position"], edge)
+                self.assertEqual(stock(horizontal, "left")["bar"]["position"], edge)
+                side = self.module["apply_shibumi_variant"](horizontal, "v3")
+                self.assertEqual(side["bar"]["position"], "right")
+                self.assertEqual(settings(side)["presentation"], settings(restored)["presentation"])
 
     def test_v2_return_keeps_the_saved_shell_form(self) -> None:
         for shell_style in ("full", "fit", "dock", "notch"):

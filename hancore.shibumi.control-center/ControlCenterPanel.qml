@@ -281,7 +281,7 @@ ShibumiPanel {
     ? switchService.busy === true : false
   readonly property real returnOnlyQuickPanelHeight:
     Commons.Style.space(28) + Commons.Style.spacing.sm * 2
-      + Commons.Style.space(1) + Commons.Style.space(130)
+      + Commons.Style.space(1) + Commons.Style.space(176)
       + Commons.Style.space(12)
       + (switchPhase === "error"
         ? Commons.Style.space(10) + Commons.Style.space(42) : 0)
@@ -289,6 +289,8 @@ ShibumiPanel {
   readonly property bool settingsFitsWidth: settings.fitsWidth
   readonly property bool settingsPageReady: settings.pageReady
   readonly property string settingsPage: settings.restorePage
+  onSettingsPageChanged: if (!keyCatcher.Window.window?.activeFocusItem?.visible && open)
+    keyCatcher.forceActiveFocus()
   readonly property var settingsPageItem: settings.pageItem
   readonly property int headerHealthErrorCount: settings.healthErrorCount
   readonly property var settingsPageOptions: settings.pageOptions
@@ -313,7 +315,7 @@ ShibumiPanel {
       ? fittedContentHeight(returnOnlyQuickPanelHeight,
           Commons.Style.space(260))
       : fittedContentHeight(Commons.Style.space(
-          switchPhase === "error" ? 488 : 436), Commons.Style.space(495))
+          switchPhase === "error" ? 534 : 482), Commons.Style.space(541))
     : settings.compactConfigureLanding
       ? fittedContentHeight(settings.compactConfigureLandingPanelHeight,
           Commons.Style.space(680))
@@ -347,8 +349,8 @@ ShibumiPanel {
   function switchShell(target) {
     let requested = String(target || "")
     if (requested === "shibumi")
-      requested = v2LayoutActive ? "v2" : "v1"
-    if (["v1", "v2", "omarchy"].indexOf(requested) < 0
+      requested = activeFamily
+    if (["v1", "v2", "v3", "omarchy"].indexOf(requested) < 0
         || managerCommand === "" || switchBusy
         || !switchService.begin(requested)) return false
     console.info("Shibumi continuity request:", requested)
@@ -1246,12 +1248,12 @@ ShibumiPanel {
 
   function setBarVariant(target) {
     const requested = String(target || "")
-    if (requested !== "v1" && requested !== "v2"
+    if (!["v1", "v2", "v3"].includes(requested)
         || !stateService
         || typeof stateService.setShellVariant !== "function") return false
     const state = stateService
     return runWithControlCenterRestore(function() {
-      return state.setShellVariant(requested)
+      return state.setShellVariant(requested, barPosition)
     })
   }
 
@@ -1548,6 +1550,19 @@ ShibumiPanel {
     anchors.fill: parent
     onCloseRequested: panel.handleEscape()
     onTabRequested: function(direction) { panel.ownerWidget.switchPanel(direction) }
+    // Tab belongs to panel switching. Up/down enter and walk the page's
+    // existing focus chain, including the Quick tiles in their visual order.
+    onMoveRequested: function(dx, dy) {
+      const page = panel.settingsPageItem
+      if (!dy || !page || !(["quick", "bars"].includes(panel.settingsPage)
+          || (panel.activeFamily === "v3" && ["logo", "functions", "workspaces"].includes(panel.settingsPage)))) return
+      const from = activeFocus ? page : Window.window.activeFocusItem
+      const next = from?.nextItemInFocusChain(dy > 0)
+      for (let item = next; item; item = item.parent) {
+        if (item === page) return next.forceActiveFocus(Qt.TabFocusReason)
+      }
+      forceActiveFocus()
+    }
 
     Column {
       anchors.fill: parent

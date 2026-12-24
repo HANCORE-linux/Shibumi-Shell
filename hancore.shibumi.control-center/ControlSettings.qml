@@ -76,6 +76,11 @@ Item {
         glyph: page.glyph
       }
     })
+    if (!returnOnly) values.push({
+      kind: "page", id: "quick", name: "V3 · Light", label: "V3 · Light",
+      description: "Shibumi light side bar", detail: "Quick", provider: "Settings",
+      searchTags: ["side", "bar", "switch"], kinds: ["setting"], glyph: "align_vertical_center"
+    })
     const plugins = (controller.pluginEntries || []).filter(function(entry) {
       return entry.userToggleable === true && entry.styleAvailable !== false
     }).map(function(entry) {

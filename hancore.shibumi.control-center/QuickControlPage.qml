@@ -21,7 +21,7 @@ Column {
   readonly property string confirmationActionLabel:
     pendingAction === "reboot" ? "Reboot now"
       : pendingAction === "shutdown" ? "Shutdown now" : ""
-  readonly property bool ready: barRepeater.count === 3
+  readonly property bool ready: barRepeater.count === barOptions.length
     && actionCount === (returnOnly ? 0 : 8)
   readonly property int barOptionCount: barRepeater.count
   readonly property int actionCount: shibumiActionRepeater.count
@@ -47,6 +47,12 @@ Column {
       label: "V2",
       detail: "Shibumi " + root.v2ShellStyle + " bar",
       active: root.activeBarId === "v2"
+    },
+    {
+      id: "v3",
+      label: "V3",
+      detail: "Shibumi light side bar",
+      active: root.activeBarId === "v3"
     },
     {
       id: "omarchy",
@@ -92,7 +98,7 @@ Column {
     }
   ]
   readonly property int activeBarIndex:
-    activeBarId === "omarchy" ? 2 : activeBarId === "v2" ? 1 : 0
+    Math.max(0, barOptions.findIndex(option => option.active))
   readonly property var previewBar: hoveredBarIndex >= 0
     && hoveredBarIndex < barOptions.length
     ? barOptions[hoveredBarIndex] : barOptions[activeBarIndex]
@@ -101,7 +107,7 @@ Column {
     ? "bar-v2-" + v2ShellStyle : "bar-" + String(previewBar.id || "v1")
   readonly property string previewDetail: previewBar.id === "v2"
     ? "V2 · " + v2ShellStyle.charAt(0).toUpperCase()
-      + v2ShellStyle.slice(1) : String(previewBar.label || "V1")
+      + v2ShellStyle.slice(1) : previewBar.id === "v3" ? "V3 · Light" : String(previewBar.label || "V1")
   readonly property color activeStateColor:
     typeof controller.paletteColor === "function"
       ? controller.paletteColor("color04") : accent
@@ -139,7 +145,7 @@ Column {
     if (switchBusy || requested === activeBarId) return false
     if (requested === "omarchy")
       return controller.switchShell("omarchy")
-    if (requested !== "v1" && requested !== "v2") return false
+    if (!["v1", "v2", "v3"].includes(requested)) return false
     if (controller.activeShell === "omarchy")
       return controller.switchShell(requested)
     return controller.setBarVariant(requested)
@@ -362,7 +368,8 @@ Column {
     property real routeGap: Commons.Style.space(34)
     property real portOffset: Commons.Style.space(6)
     width: parent.width
-    height: Commons.Style.space(130)
+    height: Commons.Style.space(176)
+    readonly property real tileHeight: (height - barButtonColumn.spacing * 3) / 4
 
     Canvas {
       id: routeCanvas
@@ -371,8 +378,7 @@ Column {
       antialiasing: true
 
       function drawRoute(context, index, emphasized) {
-        const buttonHeight = (barButtonColumn.height
-          - barButtonColumn.spacing * 2) / 3
+        const buttonHeight = barLanding.tileHeight
         const startX = barButtonColumn.width + barLanding.portOffset
         const startY = index * (buttonHeight + barButtonColumn.spacing)
           + buttonHeight / 2
@@ -404,7 +410,7 @@ Column {
         const context = getContext("2d")
         context.reset()
         context.clearRect(0, 0, width, height)
-        for (let index = 0; index < 3; index++) {
+        for (let index = 0; index < root.barOptions.length; index++) {
           if (index !== root.activeBarIndex)
             drawRoute(context, index, false)
         }
@@ -449,12 +455,11 @@ Column {
             ? root.surfaceFill(true, optionPointer.containsMouse)
             : root.surfaceFill(false, optionPointer.containsMouse)
           width: parent.width
-          height: (barButtonColumn.height
-            - barButtonColumn.spacing * 2) / 3
+          height: barLanding.tileHeight
           radius: root.controller.controlRadius
           color: barOption.optionFill
           border.width: root.controller.controlBorderWidth
-          border.color: root.surfaceBorder(
+          border.color: activeFocus ? root.foreground : root.surfaceBorder(
             barOption.modelData.active, optionPointer.containsMouse)
           activeFocusOnTab: true
           Accessible.role: Accessible.RadioButton

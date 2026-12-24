@@ -74,9 +74,9 @@ ShellRoot {
   }
 
   function quickBarStateError(panel, delegates, activeId, v2Detail) {
-    const ids = ["v1", "v2", "omarchy"]
-    const labels = ["V1", "V2", "Omarchy Bar"]
-    const details = ["Shibumi split bar", v2Detail, "Stock Omarchy bar"]
+    const ids = ["v1", "v2", "v3", "omarchy"]
+    const labels = ["V1", "V2", "V3", "Omarchy Bar"]
+    const details = ["Shibumi split bar", v2Detail, "Shibumi light side bar", "Stock Omarchy bar"]
     for (let index = 0; index < ids.length; index++) {
       const option = delegates[index]
       const active = ids[index] === activeId
@@ -2201,15 +2201,16 @@ ShellRoot {
           return
         }
         if (panel.settingsPage !== "quick" || !quick || !quick.ready
-            || quick.barOptionCount !== 3 || quick.actionCount !== 8
-            || quick.barOptions[2].label !== "Omarchy Bar")
+            || quick.barOptionCount !== 4 || quick.actionCount !== 8
+            || quick.barOptions[2].detail !== "Shibumi light side bar"
+            || quick.barOptions[3].label !== "Omarchy Bar")
           return root.fail("compact Quick switch/action deck did not instantiate")
         const barDelegates = panel.quickBarOptionDelegates()
         const barPointers = panel.quickBarOptionPointerAreas()
-        if (barDelegates.length !== 3 || barPointers.length !== 3
+        if (barDelegates.length !== 4 || barPointers.length !== 4
             || barDelegates.some(function(item) { return item === null })
             || barPointers.some(function(item) { return item === null }))
-          return root.fail("Quick bar delegate identity fixture did not find three options")
+          return root.fail("Quick bar delegate identity fixture did not find four options")
         if (root.quickBarIdentityStep === 0) {
           panel.v2LayoutActive = true
           root.quickBarIdentityStep = 1
@@ -2242,7 +2243,7 @@ ShellRoot {
           return
         }
         if (root.quickBarIdentityStep === 3) {
-          for (let index = 0; index < 3; index++) {
+          for (let index = 0; index < 4; index++) {
             if (barDelegates[index] !== root.quickBarDelegatesBefore[index])
               return root.fail(
                 "Quick bar delegate identity changed across V2 to V1")

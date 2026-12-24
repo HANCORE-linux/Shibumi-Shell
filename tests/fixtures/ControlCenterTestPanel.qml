@@ -707,8 +707,8 @@ Item {
     const optionId = option ? String(option.id || "") : ""
     const optionIndex = Number(item.index)
     if (typeof item.activate === "function"
-        && ["v1", "v2", "omarchy"].indexOf(optionId) >= 0
-        && optionIndex >= 0 && optionIndex < 3)
+        && ["v1", "v2", "v3", "omarchy"].indexOf(optionId) >= 0
+        && optionIndex >= 0 && optionIndex < result.length)
       result[optionIndex] = item
     const children = item.children || []
     for (let index = 0; index < children.length; index++)
@@ -716,7 +716,7 @@ Item {
   }
 
   function quickBarOptionDelegates() {
-    const result = [null, null, null]
+    const result = [null, null, null, null]
     collectQuickBarOptionDelegates(settings.pageItem, result)
     return result
   }

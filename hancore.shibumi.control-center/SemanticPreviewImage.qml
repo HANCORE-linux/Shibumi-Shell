@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import "LightPreview.js" as LightPreview
 import qs.Commons as Commons
 import "../hancore.shibumi.state/lib/presentation" as Presentation
 
@@ -97,6 +98,9 @@ Item {
 
   Canvas {
     id: preview
+    readonly property bool sideRight: root.semanticRoute === "bar-v3" &&
+      (root.controller.barPresentation.edges?.side || root.controller.barPosition) === "right"
+    onSideRightChanged: requestPaint()
     anchors.fill: parent
     visible: ["logo", "pickers", "workspaces", "appearance", "plugins",
       "health"].indexOf(root.semanticRoute) < 0
@@ -266,6 +270,8 @@ Item {
           mid - 4, contentWidth * 0.10, 8, false)
         moduleDot(context, contentInset + contentWidth * 0.915,
           mid, 3, false)
+      } else if (route === "bar-v3") {
+        LightPreview.draw(context, w, h, root.foreground, root.accent, sideRight, true)
       } else if (route === "bar-omarchy") {
         const y = mid - 13
         edgeLine(context, y - 7, w * 0.04, w * 0.96)

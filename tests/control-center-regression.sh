@@ -254,7 +254,7 @@ rg -Fq 'name === "shellStyle"' \
   || fail "bar shell style is not persisted by the state service"
 for variant_memory_contract in \
     'ShibumiConfig.js:v2ShellStyle: "full"' \
-    'Service.qml:function setShellVariant(target)' \
+    'Service.qml:function setShellVariant(target, outgoingPosition)' \
     'Service.qml:next.presentation.v2ShellStyle = current' \
     'ControlCenterPanel.qml:function setBarVariant(target)' \
     'QuickControlPage.qml:return controller.setBarVariant(requested)' \
@@ -834,8 +834,8 @@ for quick_contract in \
   'ControlSettings.qml:id: activePage' \
   'ControlSettings.qml:width: parent.width' \
   'ControlSettings.qml:const acceptedPages = Array.isArray(validPageIds)' \
-  'ControlCenterPanel.qml:switchPhase === "error" ? 488 : 436' \
-  'ControlCenterPanel.qml:Commons.Style.space(495))'; do
+  'ControlCenterPanel.qml:switchPhase === "error" ? 534 : 482' \
+  'ControlCenterPanel.qml:Commons.Style.space(541))'; do
   file=${quick_contract%%:*}
   label=${quick_contract#*:}
   rg -Fq "$label" "$control_dir/$file" \
