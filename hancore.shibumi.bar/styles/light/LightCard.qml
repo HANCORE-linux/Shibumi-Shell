@@ -8,28 +8,81 @@ Item {
   id: card
   required property var host
   required property int inset
+  property var panel: null
+  property real unfold: 0
+  property real reveal: 0
   function duration(ms) { return Commons.Style.duration?.(ms) ?? ms }
   // Direct opens also spend a frame mapping the input surface and settling
   // the loaded content. A tag or a previous card is already on screen.
   property bool direct: false
   readonly property int growth: duration(direct ? 230 : 260)
   readonly property alias clipItem: crop
+  // Store the lit centre with the other three moving dimensions. Retain the
+  // last painted target across Loader teardown, even within a switch.
   property rect bounds
+  readonly property rect destination: panel ? Qt.rect(host.center(panel.anchorItem),
+    panel.cardOrigin.y, panel.contentWidth, panel.contentHeight) : Qt.rect(0, 0, 0, 0)
+  // Coalesce the Loader's initial implicit-size changes before growing.
+  onDestinationChanged: if (panel) Qt.callLater(aim)
+  function aim() { if (panel) bounds = destination }
+  // Widget Loaders destroy their content synchronously. Keep the rectangle
+  // for a same-turn handoff, but never paint the plate without its content.
+  property bool retiring: false
+  property bool switching: false
+  function present(p, item) {
+    switching = retiring || !!panel
+    direct = !switching && !opacity
+    if (direct) {
+      unfold = 0
+      const y = host.center(p.anchorItem)
+      bounds = Qt.rect(y, y - 17, 40, 34)
+    }
+    panel = p
+    item.parent = content
+    p.activationFilter.parent = item
+    fade.stop()
+    reveal = switching ? 1 : 0
+    if (!switching) fade.start()
+    unfold = 1
+    opacity = 1
+    retiring = false
+  }
+  function retire(p) {
+    if (p !== panel) return
+    retiring = true
+    panel = null
+    // Do not unmap and rebuild the overlay between two synchronous owners.
+    Qt.callLater(finishClose)
+  }
+  function finishClose() {
+    if (!retiring) return
+    opacity = 0
+    retiring = false
+  }
+  readonly property real mixIn: switching ? 1 : panel ? Math.min(1, Math.max(0, (width / panel.contentWidth - 0.5) / 0.4)) : 0
   opacity: 0
-  visible: opacity > 0
+  visible: !retiring && opacity > 0
   x: host.onRight ? (host.screen?.width ?? 0) - inset - width : inset
   y: bounds.y
   width: bounds.width
   height: bounds.height
   Behavior on bounds {
-    enabled: card.opacity > 0
+    enabled: !!card.panel || card.opacity > 0
     PropertyAnimation {
       duration: card.growth
       easing.type: Easing.BezierSpline
       easing.bezierCurve: [0.37,0.02, 0.46,0.85, 0.80,0.99, 0.86,1.02, 0.94,1.005, 1,1]
     }
   }
-  Behavior on opacity { NumberAnimation { duration: card.duration(140); easing.type: Easing.OutCubic } }
+  Behavior on opacity {
+    enabled: !card.retiring
+    NumberAnimation { duration: card.duration(140); easing.type: Easing.OutCubic }
+  }
+  Behavior on unfold {
+    enabled: !!card.panel || card.opacity > 0
+    NumberAnimation { duration: card.growth; easing.type: Easing.OutCubic }
+  }
+  NumberAnimation { id: fade; target: card; property: 'reveal'; to: 1; duration: card.duration(170); easing.type: Easing.OutCubic }
   // Scissor the blur to four non-overlapping strips. The opaque plate
   // covers the rest, including on the largest (settings) surface.
   Repeater {
@@ -43,20 +96,43 @@ Item {
       height: index < 2 ? Math.max(0, card.height - 10) : 29
       RectangularShadow {
         x: -parent.x; y: -parent.y; width: card.width; height: card.height
-        radius: fill.radius; offset: Qt.vector2d(0, 2)
-        blur: 10; color: card.host.tokens.shade
+        radius: fill.radius; offset: Qt.vector2d(0, 2 + card.unfold)
+        blur: 10 + 7 * card.unfold; color: card.host.tokens.shade
       }
     }
   }
   Rectangle {
     id: fill
     anchors.fill: parent
-    radius: 8
+    radius: 8 + 6 * card.unfold
     color: card.host.tokens.plate
   }
   Item {
     id: crop
     anchors.fill: parent
     clip: true
+    Item {
+      id: content
+      // During a switch the new content travels with the moving clip.
+      x: card.switching && card.panel ? -card.panel.cardOrigin.x : -card.x
+      y: card.switching && card.panel ? -card.panel.cardOrigin.y : -card.y
+      opacity: card.mixIn * card.reveal
+    }
+  }
+  RectangularShadow {
+    anchors.fill: edge
+    visible: edge.visible
+    color: card.host.tokens.halo
+    blur: card.host.tokens.bloom
+    spread: 1
+    radius: 2
+  }
+  Rectangle {
+    id: edge
+    visible: height > 0 && card.height >= 60
+    x: (card.host.onRight ? card.width : 0) - 2
+    y: Math.max(30, Math.min(card.height - 30, card.bounds.x - card.y)) - height / 2
+    width: 4; height: 42 * card.unfold; radius: 2
+    color: card.host.tokens.hot
   }
 }

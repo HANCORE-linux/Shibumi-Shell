@@ -13,8 +13,48 @@ Item {
   readonly property var screen: host?.screen
   readonly property int screenWidth: screen?.width ?? 320
   readonly property bool onRight: bar.position === 'right'
-  readonly property bool showing: !!host?.visible && (plate.opacity > 0)
+  readonly property bool showing: !!host?.visible && (!!panel || plate.opacity > 0 || menu.opacity > 0)
   visible: showing
+  readonly property alias panel: plate.panel
+  function present(p, item) {
+    bar.hideTooltip(null)
+    shown = false
+    const sheet = p.companionOf ? menu : plate
+    sheet.present(p, item)
+  }
+  function retire(p) {
+    if (p === menu.panel) plate.panel?.focusTarget?.forceActiveFocus()
+    menu.retire(p)
+    plate.retire(p)
+  }
+
+  function neighbour(slots, owner, direction) {
+    const order = []
+    for (const slot of slots) {
+      const w = slot.activeItem
+      if (!w.visible || !w.height || w.picker || w.networkReady === false) continue
+      const pos = w.mapToItem(anchor, 0, 0)
+      order.push({ w, pos })
+    }
+    order.sort((a,b) => a.pos.y - b.pos.y || a.pos.x - b.pos.x)
+    const panels = []
+    for (const { w } of order) {
+      if (w.updatePresented) panels.push(w.updateWidget)
+      if (w.showWeather) panels.push(w.weatherWidget)
+      if (w.notificationPresented !== false) panels.push(w)
+      if (w.trayPresented) panels.push(w.openTrayDrawer)
+    }
+    const index = panels.indexOf(owner.trayDrawerOpen ? owner.openTrayDrawer : owner)
+    if (index < 0 || panels.length < 2) return false
+    const next = panels[(index + (direction < 0 ? -1 : 1) + panels.length) % panels.length]
+    if (typeof next === 'function') next()
+    else next.open()
+    return true
+  }
+  readonly property bool arrows: !!panel?.focusTarget?.activeFocus && !menu.panel
+  Shortcut { sequence: 'Left'; enabled: root.arrows; onActivated: root.bar.switchPanelFrom(root.panel.owner, -1) }
+  Shortcut { sequence: 'Right'; enabled: root.arrows; onActivated: root.bar.switchPanelFrom(root.panel.owner, 1) }
+
   function provider(item) {
     for (let p = item; p; p = p.parent) if (p.lightTag || p.lightY) return p
     return item
@@ -23,7 +63,7 @@ Item {
     const p = provider(item), row = p.sign?.lightRow
     return p.mapToItem(anchor, 0, p.lightY?.() ?? (p.height / 2 + (row?.dy ?? 0))).y
   }
-  readonly property Item target: bar.tooltipShown && bar.targetBelongsToWindow(bar.tooltipTarget, host)
+  readonly property Item target: !panel && bar.tooltipShown && bar.targetBelongsToWindow(bar.tooltipTarget, host)
     ? bar.tooltipTarget : null
   readonly property var offer: target ? { rows: rowsFor(provider(target)), y: center(target) } : null
   function rowsFor(p) {
@@ -46,11 +86,13 @@ Item {
   property bool shown: false
   onOfferChanged: Qt.callLater(updateTag)
   function updateTag() {
+    if (panel) return
     if (offer) {
       rows = offer.rows
       signY = offer.y
       tag.forceLayout()
       plate.direct = false
+      plate.unfold = 0
       plate.bounds = Qt.rect(signY, Math.max(10, Math.min(screen.height - 10 - tag.height,
         signY - tag.height / 2)), tag.width, tag.height)
     }
@@ -67,6 +109,8 @@ Item {
     Column {
       id: tag
       parent: plate.clipItem
+      opacity: plate.panel ? (1 - plate.mixIn) * (1 - plate.unfold)
+        : root.shown || !plate.unfold ? 1 : 0
       x: root.onRight ? parent.width - width : 0
       y: (parent.height - height) / 2
       topPadding: 6; bottomPadding: 6
@@ -112,5 +156,10 @@ Item {
         }
       }
     }
+  }
+  Light.LightCard {
+    id: menu
+    host: root
+    inset: plate.inset + (plate.panel?.contentWidth ?? plate.width) + 10
   }
 }

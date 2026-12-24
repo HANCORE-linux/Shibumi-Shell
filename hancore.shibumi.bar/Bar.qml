@@ -2558,6 +2558,8 @@ Item {
 
   function switchPanelFrom(owner, direction) {
     const slots = panelSlotsFor(owner)
+    const surface = vertical && targetWindow(owner)?.lightSurface
+    if (surface) return surface.neighbour(slots, owner, direction)
     if (slots.length < 2) return false
     const current = slots.findIndex(slot => slot.activeItem === owner)
     if (current < 0) return false

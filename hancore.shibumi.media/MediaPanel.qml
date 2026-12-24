@@ -27,7 +27,7 @@ ShibumiPanel {
   property real lastPositionRead: 0
   property bool motionStepping: false
   property int motionStep: 0
-  readonly property bool motionRunning: open && visible && playing
+  readonly property bool motionRunning: open && (visible || !!panel.lightHost?.visible) && playing
   readonly property bool progressShown: open && active && !!player
     && player.positionSupported === true && player.lengthSupported === true
     && isFinite(currentLength) && currentLength > 0
@@ -38,7 +38,7 @@ ShibumiPanel {
     ? mediaService.sourcePlayers : []
   readonly property bool active: !!(player && (player.trackTitle || player.trackArtist))
   readonly property bool playing: active && player.isPlaying === true
-  readonly property bool spectrumRequested: open && active && spectrumEnabled && visible
+  readonly property bool spectrumRequested: open && active && spectrumEnabled && (visible || !!panel.lightHost?.visible)
   readonly property var quietLevels: flatLevels(0.04)
   readonly property var pendingLevels: motionRunning && spectrumEnabled && spectrumService?.levels
     ? spectrumService.levels : quietLevels
@@ -516,7 +516,7 @@ ShibumiPanel {
             // Let the selection extend around the content, not indent the radio marks.
             x: -Commons.Style.space(6); width: parent.width - 2 * x
             height: Commons.Style.space(28)
-            radius: panel.renderedSurfaceRadius
+            radius: panel.lightHost ? Commons.Style.space(6) : panel.renderedSurfaceRadius
             color: cursor ? panel.controlHoverFillColor : selected ? panel.controlFillColor : "transparent"
             border.width: cursor || selected ? 1 : 0
             border.color: cursor ? panel.controlAccent : panel.controlBorderColor
@@ -642,7 +642,7 @@ ShibumiPanel {
     property string tooltipText: ""
     signal clicked()
     readonly property bool hot: enabled && (buttonMouse.containsMouse || panel.focusSection === "controls" && panel.cursorIndex === controlIndex)
-    width: Commons.Style.space(24); height: width; radius: panel.renderedSurfaceRadius; opacity: enabled ? 1 : 0.35
+    width: Commons.Style.space(24); height: width; radius: panel.lightHost ? Commons.Style.space(6) : panel.renderedSurfaceRadius; opacity: enabled ? 1 : 0.35
     color: accent ? panel.controlAccent : hot ? panel.controlHoverFillColor
       : checked ? panel.controlActiveFillColor : panel.controlFillColor
     border.width: 1; border.color: accent && hot ? panel.controlForeground

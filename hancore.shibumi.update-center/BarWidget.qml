@@ -13,6 +13,7 @@ Ui.Panel {
 
   property url panelSource: Qt.resolvedUrl("UpdateCenterPanel.qml")
   property var registeredBar: null
+  property Item lightAnchor
 
   readonly property bool vertical: bar ? bar.vertical === true : false
   readonly property int barSize: bar ? Number(bar.barSize || 0) : 0
@@ -146,7 +147,7 @@ Ui.Panel {
     panelLoader.source = ""
     if (!opened || !updateService) return
     panelLoader.setSource(panelSource, {
-      anchorItem: panelAnchor,
+      anchorItem: lightAnchor ?? panelAnchor,
       bar: root.bar,
       open: true,
       ownerWidget: root,

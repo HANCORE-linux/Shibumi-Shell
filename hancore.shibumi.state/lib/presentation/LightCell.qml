@@ -1,4 +1,7 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
+import qs.Commons as Commons
 
 Item {
   id: cell
@@ -18,9 +21,15 @@ Item {
   onTravelChanged: sample()
   readonly property bool hovered: pointer.hovered
   property real heat: m?.hot === cell ? 1 : 0
-  Behavior on heat { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+  // An IPC/key open has no hover transition to finish. Paint the selected
+  // sign once rather than redrawing every stroke alongside the unfolding card.
+  component Fade: Behavior {
+    onTargetValueChanged: enabled = !cell.m?.opened || !!cell.m.hover
+    NumberAnimation { duration: Commons.Style.duration?.(180) ?? 180; easing.type: Easing.OutCubic }
+  }
+  Fade on heat {}
   opacity: open || hovered ? 1 : m?.low ?? 1
-  Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+  Fade on opacity {}
   HoverHandler {
     id: pointer
     // Loaded ink sits above its sibling mouse area. Observe their common

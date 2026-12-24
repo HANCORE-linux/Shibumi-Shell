@@ -242,7 +242,7 @@ ShibumiPanel {
               readonly property bool hovered: tabMouse.containsMouse
               width: Math.max(0, (providerRow.width - (providerTabs.count - 1) * providerRow.spacing) / Math.max(1, providerTabs.count))
               height: parent.height
-              radius: panel.renderedSurfaceRadius
+              radius: panel.lightHost ? Commons.Style.space(6) : panel.renderedSurfaceRadius
               color: selected ? panel.controlActiveFillColor
                 : hovered ? panel.controlHoverFillColor : panel.controlFillColor
               border.width: panel.controlBorderWidth

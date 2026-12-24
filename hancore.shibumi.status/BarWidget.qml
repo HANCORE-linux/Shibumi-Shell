@@ -371,7 +371,7 @@ Item {
     // V1 popupOpened() makes the drawer and the DBus menu mutually exclusive.
     // Closing only after preserving the coordinate avoids leaving the
     // full-screen drawer layer above the newly opened menu.
-    trayDrawerOpen = false
+    if (!light) trayDrawerOpen = false
     trayAppMenuOpen = true
     return true
   }
@@ -603,6 +603,7 @@ Item {
     sourceComponent: Column {
       id: status
       readonly property var m: root.light
+      Binding { target: root.updateWidget; property: 'lightAnchor'; value: updates; when: !!root.updateWidget }
       readonly property alias bell: bellCell
       readonly property alias tray: trayCell
       readonly property real normal: implicitHeight + (updates.visible ? m.statusBelow - m.updateAbove : 0)

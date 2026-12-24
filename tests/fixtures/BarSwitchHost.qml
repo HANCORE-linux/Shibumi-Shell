@@ -119,13 +119,9 @@ ShellRoot {
       audio:childState(backend,b),monitor:childState(monitor.backend,b),brightness:!!m && m.bar===b}
     if (b?.vertical && c) {
       row.clock = c.clockAnchor.mapToItem(null, 0, c.clockAnchor.height/2).y
-      const surface = c.QsWindow.window.lightSurface
-      row.idle = !surface.visible && !surface.backingWindowVisible
-      const cpu = widget(hardware[1])
-      b.tooltipTarget = cpu
-      b.tooltipShown = true
-      row.highlight = surface.offer.rows.map(r => r[3])
-      b.hideTooltip(cpu)
+      const surface = descendants(c.Window.window.contentItem).find(x => x.lightSurface)?.lightSurface
+      row.idle = !surface.visible && !surface.shown
+      row.highlight = surface.rowsFor(widget(hardware[1])).map(r => r[3])
       row.cells = hardware.map(id => {
         const cell = widget(id), point = cell?.mapToItem(null, cell.width/2 + cell.sign.inkOffset, cell.height/2)
         return [point?.x, point?.y, cell?.width]

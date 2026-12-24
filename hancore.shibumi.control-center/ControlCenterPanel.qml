@@ -302,7 +302,7 @@ ShibumiPanel {
   readonly property bool pluginOperationRunning:
     pluginRemoval.running || settings.pluginInstallRunning
   open: ownerWidget.opened && stateService && stateService.ready
-  visible: open
+  visible: open && !panel.lightHost
   focusTarget: keyCatcher
   centerOnBar: false
   surfaceOverrideEnabled: false

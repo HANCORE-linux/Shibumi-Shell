@@ -36,7 +36,7 @@ Item {
     presentation.radius === "small" ? 6 : 12)
   readonly property int islandRadius: Commons.Style.space(
     presentation.radius === "small" ? (v2Shell ? 8 : 10) : 16)
-  readonly property int tileRadius: v2Shell
+  readonly property int tileRadius: v2Shell || family === 'v3'
     ? Commons.Style.space(10)
     : Math.max(1, pillRadius - Commons.Style.space(2))
   readonly property bool inkSpacing: v2Shell && !!bar && !bar.vertical
@@ -68,7 +68,7 @@ Item {
       ? presentation.border !== false : presentation.v2Border !== false)
     : (presentation.v1Border === undefined
       ? presentation.border !== false : presentation.v1Border !== false)
-  readonly property bool panelBorderEnabled: v2Shell
+  readonly property bool panelBorderEnabled: family === 'v3' ? false : v2Shell
     ? presentation.panelBorder !== false : borderEnabled
   readonly property bool shadowEnabled: presentation.shadow === true
   readonly property bool v2ShadowEnabled: presentation.v2Shadow !== false
@@ -76,12 +76,12 @@ Item {
   readonly property color ink: Commons.Color.foreground
   readonly property color sumi: Commons.Color.muted
   readonly property color sumiHi: mix(sumi, ink, 0.55)
-  readonly property color seal: stateService
+  readonly property color seal: family === 'v3' ? bar.urgent : stateService
     ? stateService.selectedColor : Commons.Color.bar.active
   readonly property color mutedInk: sumi
   readonly property color pill: Qt.rgba(paper.r, paper.g, paper.b, 0.18)
   readonly property color barBackground: Qt.rgba(paper.r, paper.g, paper.b, 0.94)
-  readonly property color panelBackground: Qt.rgba(paper.r, paper.g, paper.b, 0.94)
+  readonly property color panelBackground: family === 'v3' ? bar.background : Qt.rgba(paper.r, paper.g, paper.b, 0.94)
   readonly property bool glassRequested: family !== "v3" && bar?.barConfig?.background === "glassy"
   property var blurProbe: null
   property bool blurEnabled: false
@@ -136,7 +136,7 @@ Item {
   readonly property color panelBorder: pillBorder
   readonly property int panelBorderWidth: panelBorderEnabled ? 1 : 0
   readonly property int panelRadius: v2Shell
-    ? Commons.Style.space(6) : pillRadius
+    ? Commons.Style.space(6) : family === 'v3' ? 14 : pillRadius
   readonly property color shellShadow: Qt.rgba(0, 0, 0, 0.46)
   readonly property color separator: Qt.rgba(ink.r, ink.g, ink.b, 0.18)
   readonly property color fillActive: Qt.rgba(seal.r, seal.g, seal.b, 0.18)

@@ -912,6 +912,11 @@ Ui.Panel {
 
   Loader {
     id: signs
+    property int invoked: -1
+    function lightY() {
+      const slot = item?.slots[invoked] ?? item?.focusSlot
+      return slot ? slot.y + slot.len / 2 : height / 2
+    }
     active: !!root.light
     width: root.width
     sourceComponent: Presentation.LightCell {
@@ -919,6 +924,7 @@ Ui.Panel {
       property real wheelAccumulator: 0
       m: root.light
       open: root.opened
+      onOpenChanged: if (!open) signs.invoked = -1
       readonly property var slots: {
         let y = m.wsAbove
         return root.displayedWorkspaceIds.map(id => {
@@ -971,7 +977,11 @@ Ui.Panel {
             cursorShape: Qt.PointingHandCursor
             onEntered: root.bar.showTooltip(target, root.workspaceTooltip(target.slot.id))
             onExited: root.bar.hideTooltip(target)
-            onActivated: event => event.button === Qt.RightButton ? root.toggle() : root.activateWorkspace(target.slot.id)
+            onActivated: event => {
+              if (event.button !== Qt.RightButton) return root.activateWorkspace(target.slot.id)
+              signs.invoked = target.index
+              root.toggle()
+            }
             onWheel: event => {
               const wheel = Commons.Util.wheelSteps(spaces.wheelAccumulator, event.angleDelta.y)
               spaces.wheelAccumulator = wheel.remainder

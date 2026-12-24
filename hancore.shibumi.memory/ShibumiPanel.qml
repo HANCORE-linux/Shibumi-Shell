@@ -16,7 +16,7 @@ PanelWindow {
   required property Item anchorItem
   required property QtObject bar
   property var owner: null
-  property int margin: Commons.Style.gapsOut
+  property int margin: lightHost ? 14 : Commons.Style.gapsOut
   property int padding: Commons.Style.spacing.popupPadding
   property int contentWidth: Commons.Style.space(280)
   property int contentHeight: Commons.Style.space(200)
@@ -57,6 +57,10 @@ PanelWindow {
   readonly property var coordinatorKey: owner || root
   readonly property var anchorWindow: anchorItem
     ? anchorItem.QsWindow.window : null
+  // Light lends its output's already mapped tag window to the loaded card.
+  // The Loader still owns this panel and all its leases, focus and content.
+  readonly property var lightHost: shellStyle === 'light' ? anchorWindow?.lightSurface : null
+  property var companionOf: null
   readonly property string barPos: bar ? bar.position : "top"
   readonly property string popoutScreenName: screen
     ? String(screen.name || "") : ""
@@ -109,7 +113,7 @@ PanelWindow {
     ? controlForegroundOverride : bar
     ? bar.foreground : Commons.Color.popups.text
   readonly property color controlAccent: surfaceOverrideEnabled
-    ? controlAccentOverride : bar
+    ? controlAccentOverride : lightHost && owner?.low ? shibumiTokens.warning : bar
     ? bar.urgent : Commons.Color.accent
   readonly property color controlMuted: shibumiTokens
     && shibumiTokens.sumi !== undefined
@@ -174,7 +178,7 @@ PanelWindow {
   }
 
   screen: anchorWindow ? anchorWindow.screen : null
-  visible: open || card.opacity > 0 || popoutSwitching
+  visible: !lightHost && (open || card.opacity > 0 || popoutSwitching)
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
 
@@ -280,7 +284,11 @@ PanelWindow {
     if (!anchorItem || !bar) return Qt.point(margin, margin)
     let x = 0
     let y = 0
-    if (centerOnBar && (barPos === "top" || barPos === "bottom")) {
+    if (lightHost) {
+      const inset = barW + gap + (companionOf ? companionOf.contentWidth + gap : 0)
+      x = barPos === 'left' ? inset : screenW - inset - contentWidth
+      y = lightHost.center(anchorItem) - contentHeight / 2
+    } else if (centerOnBar && (barPos === "top" || barPos === "bottom")) {
       x = screenW / 2 - contentWidth / 2 + centerOnBarOffset
       y = barPos === "bottom"
         ? screenH - barH - contentHeight - gap : barH + gap
@@ -312,6 +320,16 @@ PanelWindow {
       focusPrimed = false
     }
     if (!bar) return
+    if (lightHost) {
+      if (open) {
+        bar.requestPopout(coordinatorKey, popoutScreenName)
+        lightHost.present(root, card)
+      } else {
+        lightHost.retire(root)
+        if (!companionOf) bar.releasePopout(coordinatorKey, popoutScreenName)
+      }
+      return
+    }
     const activeOwner = typeof bar.activePopoutForScreen === "function"
       ? bar.activePopoutForScreen(popoutScreenName) : bar.activePopout
     if (open) {
@@ -329,7 +347,8 @@ PanelWindow {
   }
 
   Component.onDestruction: {
-    if (bar && typeof bar.releasePopout === "function")
+    lightHost?.retire(root)
+    if (!companionOf && bar && typeof bar.releasePopout === "function")
       bar.releasePopout(coordinatorKey, popoutScreenName)
     if (bar && typeof bar.clearConnectedPanel === "function")
       bar.clearConnectedPanel(coordinatorKey)
@@ -594,7 +613,7 @@ PanelWindow {
     y: root.cardOrigin.y
     width: root.contentWidth
     height: root.contentHeight
-    color: root.connectedSurfaceEnabled ? "transparent"
+    color: root.lightHost || root.connectedSurfaceEnabled ? "transparent"
       : connectedSurface.surfaceColor
     borderSpec: root.connectedSurfaceEnabled
       ? Commons.Border.flat("transparent", 0) : root.borderSpec
@@ -609,7 +628,7 @@ PanelWindow {
     opacity: root.open || root.popoutSwitching ? 1 : 0
 
     Behavior on opacity {
-      enabled: !root.popoutSwitching && !root.popoutSwitchClosing
+      enabled: !root.lightHost && !root.popoutSwitching && !root.popoutSwitchClosing
       NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
     }
 

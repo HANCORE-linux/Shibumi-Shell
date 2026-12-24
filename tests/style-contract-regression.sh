@@ -572,7 +572,7 @@ for radius_owner in \
   case "$radius_owner" in
     hancore.shibumi.ai/AiUsagePanel.qml|hancore.shibumi.cpu/CpuPanel.qml|\
     hancore.shibumi.media/MediaPanel.qml|hancore.shibumi.memory/MemoryPanel.qml)
-      radius_pattern='radius: panel\.renderedSurfaceRadius' ;;
+      radius_pattern='radius: panel\.lightHost \? Commons\.Style\.space\(6\) : panel\.renderedSurfaceRadius' ;;
     *) radius_pattern='radius: (panel|controller|root\.controller)\.controlRadius' ;;
   esac
   rg -q "$radius_pattern" "$radius_owner" \

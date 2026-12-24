@@ -303,7 +303,7 @@ ShibumiPanel {
     required property string label
     signal triggered()
     width: (parent.width - 8) / 2; height: 28
-    radius: panel.renderedSurfaceRadius
+    radius: panel.lightHost ? Commons.Style.space(6) : panel.renderedSurfaceRadius
     opacity: enabled ? 1 : 0.45
     color: actionMouse.containsMouse ? panel.controlPrimaryHoverColor
       : panel.bar ? panel.bar.urgent : Commons.Color.accent
