@@ -61,7 +61,6 @@ Ui.Panel {
     return [0xF08AE, selectedLabel, parts.join(' · ')]
   }
   readonly property var sign: tokens.signFor?.(root) ?? null
-  readonly property real sideCellWidth: implicitWidth
   implicitWidth: surface.implicitWidth
   implicitHeight: sign ? sign.lightRow.height : bar ? bar.barSize : 28
   // Activation is a layout choice, not a hardware-capability probe. Keep the

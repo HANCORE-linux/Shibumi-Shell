@@ -59,7 +59,6 @@ Ui.Panel {
 
   function lightTag() { return [0xF050F, sourceLabel, temperatureText(temperatureC)] }
   readonly property var sign: tokens.signFor?.(root) ?? null
-  readonly property real sideCellWidth: implicitWidth
   implicitWidth: surface.implicitWidth
   implicitHeight: sign ? sign.lightRow.height : bar ? bar.barSize : 28
   visible: !!sign || root.temperatureC > 0

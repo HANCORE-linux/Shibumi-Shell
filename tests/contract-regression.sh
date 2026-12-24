@@ -305,8 +305,8 @@ fi
 if rg -U -q 'visible: root\.anchorIndex < 0\n[[:space:]]*bar: root\.bar\n[[:space:]]*region: "center"\n[[:space:]]*entries: root\.entries' hancore.shibumi.bar/core/CenterSection.qml; then
   fail "inactive center fallback must not instantiate duplicate widgets"
 fi
-[[ $(rg -c 'entries: root\.anchorIndex < 0 \? root\.entries : \[\]' hancore.shibumi.bar/core/CenterSection.qml) -eq 2 ]] \
-  || fail "both center orientations must suppress the inactive fallback model"
+[[ $(rg -c 'entries: root\.anchorIndex < 0 \? root\.entries : \[\]' hancore.shibumi.bar/core/CenterSection.qml) -eq 1 ]] \
+  || fail "the horizontal center must suppress the inactive fallback model"
 rg -q 'bar\.registeredWidgetComponent\(moduleName\)' hancore.shibumi.bar/core/WidgetSlot.qml \
   || fail "legacy widget slots lost their isolated host resolver"
 rg -Fq 'const widgets = registry ? registry.widgets : null' \

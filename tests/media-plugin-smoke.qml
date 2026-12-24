@@ -29,7 +29,7 @@ ShellRoot {
   readonly property var quietCases: [
     ["shibumi", "default", false, false], ["full", "default", false, false],
     ["shibumi", "full", false, false], ["full", "full", false, false],
-    ["shibumi", "default", true, false], ["full", "default", true, false],
+    ["fit", "default", false, false], ["dock", "default", false, false],
     ["shibumi", "default", false, true], ["full", "default", false, true],
     ["shibumi", "default", false, false, "paused"], ["full", "full", false, false, "paused"],
     ["shibumi", "default", false, false, "hidden"], ["full", "full", false, false, "hidden"],
@@ -110,8 +110,8 @@ ShellRoot {
 
   function checkPulseRevocation(media) {
     let valid = true
-    for (const vertical of [false, true]) {
-      fakeBar.vertical = vertical
+    for (const style of ["full", "shibumi"]) {
+      mediaShellStyle = style
       for (const panel of [false, true]) {
         playerA.isPlaying = true
         const pulse = visiblePulse(media)
@@ -128,7 +128,6 @@ ShellRoot {
         valid = valid && pulse.settling === false && !media.motionRunning
       }
     }
-    fakeBar.vertical = false
     console.log("MEDIA_PAUSE_REVOCATION", JSON.stringify({ valid: valid }))
     return valid
   }

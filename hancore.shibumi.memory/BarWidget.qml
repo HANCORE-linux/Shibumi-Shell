@@ -44,7 +44,6 @@ Ui.Panel {
 
   function lightTag() { return [0xF035B, 'Memory', usageLabel] }
   readonly property var sign: tokens.signFor?.(root) ?? null
-  readonly property real sideCellWidth: implicitWidth
   implicitWidth: memorySurface.implicitWidth
   implicitHeight: sign ? sign.lightRow.height : bar ? bar.barSize : 28
 

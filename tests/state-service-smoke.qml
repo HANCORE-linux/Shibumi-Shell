@@ -173,10 +173,10 @@ ShellRoot {
         && state.config.presentation.v2ShellStyle === "notch", "side seed")
       for (const id of ["G4", "G5", "G6"]) check(!state.groupEnabled(id), "side visibility seed " + id)
       const slots = copy(state.config.v3Layout); slots.left.reverse()
-      check(state.setLayoutFamilyTransition({v3Layout: slots}) && state.setLayoutProtection("v3", true)
+      check(state.setLayoutFamilyTransition({v3Layout: slots}) && !state.setLayoutProtection("v3", true)
         && state.setGroupEnabledForVariant("G4", "v3", true), "side edits")
     }, function() {
-      check(state.config.v3Layout.left[2] === "G1" && state.groupEnabled("G4") && state.config.layoutProtection.v3
+      check(state.config.v3Layout.left[2] === "G1" && state.groupEnabled("G4") && !("v3" in state.config.layoutProtection)
         && !state.same(state.config.v3Layout, state.config.v2Layout) && state.setShellVariant("v2"), "side ownership")
     }, function() {
       check(state.config.presentation.shellStyle === "notch" && !state.groupEnabled("G4")

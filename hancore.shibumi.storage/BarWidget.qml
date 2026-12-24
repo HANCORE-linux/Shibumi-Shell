@@ -55,7 +55,6 @@ Ui.Panel {
 
   function lightTag() { return [0xF02CA, selectedLabel, selectedPercent + '%'] }
   readonly property var sign: tokens.signFor?.(root) ?? null
-  readonly property real sideCellWidth: implicitWidth
   implicitWidth: surface.implicitWidth
   implicitHeight: sign ? sign.lightRow.height : bar ? bar.barSize : 28
   visible: !!sign || (root.storage && root.storage.available)

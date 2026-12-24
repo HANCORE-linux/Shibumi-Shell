@@ -59,7 +59,6 @@ Ui.Panel {
 
   function lightTag() { return [0xF0EE0, 'Processor', percent + '%'] }
   readonly property var sign: tokens.signFor?.(root) ?? null
-  readonly property real sideCellWidth: implicitWidth
   implicitWidth: cpuSurface.implicitWidth
   implicitHeight: sign ? sign.lightRow.height : bar ? bar.barSize : 28
 

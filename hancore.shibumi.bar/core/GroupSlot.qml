@@ -224,8 +224,7 @@ Item {
           ? root.contentItem.implicitHeight : 0)) / 2)
       : root.appearancePaddingY
     active: root.groupEnabled
-    sourceComponent: !active ? null
-      : root.bar.vertical ? verticalContent : horizontalContent
+    sourceComponent: active ? horizontalContent : null
   }
 
   Component {
@@ -233,6 +232,8 @@ Item {
 
     Item {
       id: horizontalRoot
+      // Light gives optional companions their own cells, so each row has at most one widget.
+      readonly property var primaryWidget: moduleRepeater.first?.activeItem ?? null
       readonly property bool hasLoadedWidgets: root
         ? root.anyLoadedWidget(moduleRepeater) : false
 
@@ -285,6 +286,9 @@ Item {
 
         Repeater {
           id: moduleRepeater
+          property Item first
+          onItemAdded: (i, slot) => { if (!i) first = slot }
+          onItemRemoved: (i, slot) => { if (first === slot) first = null }
           model: root.moduleIds
           WidgetSlot {
             required property string modelData
@@ -303,45 +307,6 @@ Item {
             availableWidth: root.availableWidth > 0
               ? Math.max(1, root.availableWidth - horizontalRoot.siblingWidth(index)) : 0
             horizontalHostHeight: root.v2Shell ? 0 : root.v1SlotHeight
-            layoutBusy: root.layoutBusy
-          }
-        }
-      }
-    }
-  }
-
-  Component {
-    id: verticalContent
-
-    Item {
-      readonly property bool hasLoadedWidgets: root
-        ? root.anyLoadedWidget(moduleRepeater) : false
-      // Provider identity must not depend on its assigned column width.
-      readonly property var primaryWidget: moduleRepeater.first?.activeItem ?? null
-      implicitWidth: moduleColumn.childrenRect.width
-      implicitHeight: moduleColumn.childrenRect.height
-
-      Column {
-        id: moduleColumn
-
-        Repeater {
-          id: moduleRepeater
-          property Item first
-          onItemAdded: (i, slot) => { if (!i) first = slot }
-          onItemRemoved: (i, slot) => { if (first === slot) first = null }
-          model: root.moduleIds
-          WidgetSlot {
-            required property string modelData
-            bar: root.bar
-            entry: root.resolvedEntry(modelData)
-            hostEntry: GroupRegistry.hostEntryFor(
-              modelData, root.bar.layoutConfig)
-            settingsOverrides: GroupRegistry.settingsOverridesFor(
-              root.effectiveGroupId, modelData, root.groupSettings,
-              root.bar.layoutConfig)
-            region: root.groupId
-            screenName: root.screenName
-            availableWidth: root.availableWidth
             layoutBusy: root.layoutBusy
           }
         }

@@ -48,9 +48,8 @@ Ui.Panel {
   readonly property real uploadRate: networkValue(0, service => Math.max(0, Number(service.uploadRate || 0)))
   readonly property bool v2Presentation: tokens && tokens.v2Shell === true
   readonly property string v2MonoFont: "JetBrainsMono Nerd Font"
-  // Keep the V2 wired service lease for Light, without the V1 history clock.
   readonly property bool trafficPresentationVisible: visible && !!bar && !!tokens
-    && (!bar.vertical || !!sign) && displayMode !== "icon" && displayMode !== "text"
+    && !bar.vertical && displayMode !== "icon" && displayMode !== "text"
   property var downloadHistory: []
   property var uploadHistory: []
   readonly property int trafficHistoryLimit: 30

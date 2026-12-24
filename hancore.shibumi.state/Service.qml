@@ -431,8 +431,7 @@ Item {
 
   function setLayoutProtection(variantValue, enabled) {
     const variant = String(variantValue || "").toLowerCase()
-    if (!Object.keys(Styles.families).includes(variant)
-        || typeof enabled !== "boolean") return false
+    if (!["v1", "v2"].includes(variant) || typeof enabled !== "boolean") return false
     return commit(function(next) {
       const protection = ShibumiConfig.normalizeLayoutProtection(
         next.layoutProtection)

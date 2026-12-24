@@ -51,8 +51,7 @@ Ui.Panel {
   readonly property var pendingLevels: spectrumService && spectrumService.levels
     ? spectrumService.levels : []
   property var museLevels: []
-  readonly property bool pulseSettling: (horizontalPulse.visible && horizontalPulse.settling)
-    || (verticalPulse.visible && verticalPulse.settling)
+  readonly property bool pulseSettling: horizontalPulse.visible && horizontalPulse.settling
   function lightY() { return light.mediaAbove }
   function lightTag() {
     const note = sign.item, seconds = Math.floor(note.duration * note.fraction)
@@ -91,7 +90,6 @@ Ui.Panel {
       if (playing) marqueeClip.advance(delta)
       horizontalPulse.advance(delta)
     }
-    if (verticalPulse.visible) verticalPulse.advance(delta)
     if (playing && muse.visible) {
       muse.advance(delta)
       if (!Motion.sameLevels(museLevels, pendingLevels)) museLevels = pendingLevels
@@ -176,8 +174,8 @@ Ui.Panel {
             : activeRow.implicitWidth)
           : root.tokens.inkSpacing ? idleIcon.inkWidth : idleIcon.implicitWidth)
         + 2 * root.tokens.pillPaddingX
-    implicitHeight: root.light ? root.light.mediaAbove + root.light.mediaBelow : root.bar && root.bar.vertical
-      ? Commons.Style.space(34) : root.tokens ? root.tokens.slotHeight : 28
+    implicitHeight: root.light ? root.light.mediaAbove + root.light.mediaBelow
+      : root.tokens ? root.tokens.slotHeight : 28
     width: implicitWidth
     height: implicitHeight
 
@@ -447,29 +445,6 @@ Ui.Panel {
       color: root.widgetInk
       font.pixelSize: root.tokens ? root.tokens.iconSize : 14
       fill: 1
-    }
-
-    Column {
-      visible: !root.light && root.active && !root.iconMode && root.bar && root.bar.vertical
-      anchors.centerIn: parent
-      spacing: Commons.Style.space(2)
-
-      Presentation.BarGlyph {
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: root.playing ? "pause" : "play_arrow"
-        color: root.widgetInk
-        font.pixelSize: root.tokens ? root.tokens.iconSize : Commons.Style.font.body
-        fill: 1
-      }
-
-      MediaPulse {
-        id: verticalPulse
-        admitted: root.visible && !root.opened
-        anchors.horizontalCenter: parent.horizontalCenter
-        playing: root.playing
-        tint: root.widgetInk
-        scale: 0.75
-      }
     }
   }
 

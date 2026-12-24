@@ -35,7 +35,7 @@ Item {
   Loader {
     id: contentLoader
     anchors.fill: parent
-    sourceComponent: root.bar.vertical ? verticalContent : horizontalContent
+    sourceComponent: horizontalContent
   }
 
   MouseArea {
@@ -552,70 +552,6 @@ Item {
         boundaryIndex: 1
         boundaryX: centerRegion.width > 0.5 && rightRegion.width > 0.5
           ? rightRegion.x - Commons.Style.space(9) : 0
-      }
-    }
-  }
-
-  Component {
-    id: verticalContent
-
-    Item {
-      Column {
-        anchors.top: parent.top
-        anchors.topMargin: Commons.Style.space(2)
-        anchors.horizontalCenter: parent.horizontalCenter
-
-        Shibumi.GroupSection {
-          bar: root.bar
-          region: "left"
-          screenName: root.screenName
-          layoutSession: root.layoutSession
-        }
-
-        Core.BarSection {
-          bar: root.bar
-          region: "left-extra"
-          screenName: root.screenName
-          entries: root.bar.unassignedLayoutEntries("left")
-        }
-      }
-
-      Shibumi.GroupSection {
-        id: centerGroups
-        bar: root.bar
-        region: "center"
-        screenName: root.screenName
-        layoutSession: root.layoutSession
-        anchors.centerIn: parent
-      }
-
-      Core.BarSection {
-        bar: root.bar
-        region: "center-extra"
-        screenName: root.screenName
-        entries: root.bar.unassignedLayoutEntries("center")
-        anchors.top: centerGroups.bottom
-        anchors.horizontalCenter: centerGroups.horizontalCenter
-      }
-
-      Column {
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: Commons.Style.space(2)
-        anchors.horizontalCenter: parent.horizontalCenter
-
-        Core.BarSection {
-          bar: root.bar
-          region: "right-extra"
-          screenName: root.screenName
-          entries: root.bar.unassignedLayoutEntries("right")
-        }
-
-        Shibumi.GroupSection {
-          bar: root.bar
-          region: "right"
-          screenName: root.screenName
-          layoutSession: root.layoutSession
-        }
       }
     }
   }

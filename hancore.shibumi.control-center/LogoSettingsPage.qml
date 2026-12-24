@@ -25,18 +25,7 @@ Column {
   function glyph(value) {
     const id = String(value)
     if (id === "shibumi") return ""
-    if (id === "omarchy") return String.fromCodePoint(0xE900)
-    if (id === "hyprland") return ""
-    if (id === "arch") return ""
-    if (id === "grid") return ""
-    if (id === "spark") return ""
-    if (id === "power") return ""
-    if (id === "dragon") return side ? "竜" : "⻯"
-    if (id === "mark") return ""
-    if (id === "nix") return ""
-    if (id === "branch") return ""
-    if (id === "rebel") return ""
-    return String.fromCodePoint(0xE900)
+    return side && id === "dragon" ? "竜" : controller.ownerWidget.iconGlyph(id)
   }
 
   PageHeaderHero {

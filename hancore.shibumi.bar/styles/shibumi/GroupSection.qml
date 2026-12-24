@@ -184,7 +184,6 @@ Item {
   Component.onCompleted: syncStableGroups()
 
   function splitAfter(index) {
-    if (bar.vertical) return false
     // Keep the replaced config object itself in the dependency graph. Method
     // calls across the plugin-service boundary do not reliably preserve the
     // nested config read, and revision is not forwarded by every host proxy.
@@ -254,7 +253,7 @@ Item {
 
   Loader {
     id: content
-    sourceComponent: root.bar.vertical ? verticalGroups : horizontalGroups
+    sourceComponent: horizontalGroups
   }
 
   // Separator markers may be painted into the gap owned by the following
@@ -266,7 +265,7 @@ Item {
 
     Repeater {
       id: separatorHitRepeater
-      model: root.bar.vertical ? [] : root.separatorGeometry
+      model: root.separatorGeometry
 
       delegate: MouseArea {
         required property var modelData
@@ -966,74 +965,4 @@ Item {
       }
     }
   }
-
-  Component {
-    id: verticalGroups
-
-    Column {
-      id: verticalColumn
-
-      spacing: 0
-      readonly property var groupGeometry: []
-      readonly property int lastVisibleIndex: {
-        var last = -1
-        for (var i = 0; i < verticalRepeater.count; i++) {
-          var item = verticalRepeater.itemAt(i)
-          if (item && item.groupHasContent) last = i
-        }
-        return last
-      }
-
-      function hasContentBefore(index) {
-        for (var i = index - 1; i >= 0; i--) {
-          var item = verticalRepeater.itemAt(i)
-          if (item && item.groupHasContent) return true
-        }
-        return false
-      }
-
-      Repeater {
-        id: verticalRepeater
-        model: stableGroupModel
-
-        delegate: Item {
-          id: verticalCell
-          required property string groupId
-          required property int index
-          readonly property string modelData: groupId
-          property var lifecycleBar: root ? root.bar : null
-          readonly property bool groupHasContent: groupSlot.hasContent
-          readonly property int leadingGap: root && verticalColumn
-            && groupHasContent && verticalColumn.hasContentBefore(index)
-            ? root.groupSpacing : 0
-          readonly property bool separated: root && verticalColumn
-            && groupHasContent && index < verticalColumn.lastVisibleIndex
-            ? root.splitAfter(index) : false
-          implicitWidth: groupHasContent ? groupSlot.implicitWidth : 0
-          implicitHeight: root && groupHasContent
-            ? leadingGap + groupSlot.implicitHeight
-              + (separated ? root.splitGrow : 0)
-            : 0
-          width: implicitWidth
-          height: implicitHeight
-
-          Component.onCompleted: {
-            const currentBar = lifecycleBar
-            lifecycleBar = currentBar
-          }
-
-          Core.GroupSlot {
-            id: groupSlot
-            bar: verticalCell.lifecycleBar
-            groupId: verticalCell.modelData
-            screenName: root ? root.screenName : ""
-            availableWidth: root ? root.availableWidth : 0
-            layoutBusy: root ? root.layoutBusy : false
-            y: verticalCell.leadingGap
-          }
-        }
-      }
-    }
-  }
-
 }

@@ -66,7 +66,6 @@ Ui.Panel {
 
   function lightTag() { return [muted ? 0xF075F : 0xF057E, !audioReady ? tooltipText : muted ? 'Muted' : 'Volume', audioReady ? volume + '%' : ''] }
   readonly property var sign: tokens.signFor?.(root) ?? null
-  readonly property real sideCellWidth: implicitWidth
   visible: audioReady
   implicitWidth: visible ? audioSurface.implicitWidth : 0
   implicitHeight: visible ? (sign ? sign.lightRow.height : bar ? bar.barSize : 28) : 0
