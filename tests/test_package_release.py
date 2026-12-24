@@ -2057,6 +2057,7 @@ time.sleep(30)
         module = importlib.util.module_from_spec(spec)
         loader.exec_module(module)
         files, directories = module.expected_package_inventory()
+        self.assertIn("usr/share/shibumi-shell/hancore.shibumi.bar/styles/light/PluginClick.qml", files)
         with tempfile.TemporaryDirectory(prefix="shibumi-package-inventory.") as temporary:
             extracted = Path(temporary)
             for directory in sorted(directories):

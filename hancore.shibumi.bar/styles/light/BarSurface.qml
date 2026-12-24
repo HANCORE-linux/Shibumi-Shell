@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtTest as Events
 import Quickshell
 import "." as Light
 import "../../core" as Core
@@ -32,7 +31,7 @@ Rectangle {
   }
   // The slot belongs to the output, not the short-lived drawer. Only its
   // visual parent changes. Native anchors must outlive the drawer row.
-  Events.TestEvent { id: input }
+  Loader { id: input; active: false; source: 'PluginClick.qml' }
   Item {
     id: parking
     visible: false
@@ -64,8 +63,11 @@ Rectangle {
               if (typeof w.triggerPress === 'function') return w.triggerPress(Qt.LeftButton)
               if (typeof w.click === 'function') return w.click()
               // MouseArea requires a real QQuickMouseEvent, not a JS record.
-              if (w instanceof MouseArea) return event ? w.clicked(event)
-                : input.mouseClick(w, w.width / 2, w.height / 2, Qt.LeftButton, Qt.NoModifier, 0)
+              if (w instanceof MouseArea) {
+                if (event) return w.clicked(event)
+                input.active = true
+                return input.item.mouseClick(w, w.width / 2, w.height / 2, Qt.LeftButton, Qt.NoModifier, 0)
+              }
               if (typeof w.pressed === 'function') return w.pressed(Qt.LeftButton)
               if (typeof w.clicked === 'function') return w.clicked()
               queue.push(...w.children)
