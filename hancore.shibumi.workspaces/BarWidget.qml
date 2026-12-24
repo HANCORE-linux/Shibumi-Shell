@@ -971,7 +971,7 @@ Ui.Panel {
               text: '一二三四五六七八九十'[n-1] || String(n)
               printed: true
               centerY: target.height/2; pixels: 15.5 * spaces.m.zoom; limit: 19; font.family: 'Noto Sans CJK JP'
-              font.weight: selected || target.slot.info.occupied ? Font.Bold : Font.Medium
+              font.weight: selected || target.slot.info.occupied ? Font.Bold : Font.Normal
               color: selected ? root.tokens.accent : target.slot.info.urgent ? root.tokens.warning
                 : target.slot.info.occupied ? root.tokens.ink : root.tokens.track
             }

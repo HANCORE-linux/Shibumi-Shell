@@ -94,7 +94,7 @@ Ui.BarWidget {
             : index < 2 ? face.m.palette.ink : face.m.palette.dim
           pixels: (index < 2 ? face.m.digits : face.m.date) * (face.m.paper ? face.m.zoom : 1)
           font.family: face.m.paper && index > 1 ? 'Noto Sans CJK JP' : root.bar.fontFamily
-          font.weight: index < 2 ? Font.DemiBold : Font.Medium
+          font.weight: index < 2 ? Font.DemiBold : face.m.paper ? Font.Normal : Font.Medium
         }
       }
     }
