@@ -19,7 +19,7 @@ Item {
   }
   onFractionChanged: quantize()
   onTravelChanged: quantize()
-  readonly property bool hovered: pointer.hovered
+  readonly property bool hovered: pointer.hovered && !m?.cutting
   property real heat: !m?.paper && m?.hot === cell ? 1 : 0
   // An IPC/key open has no hover transition to finish. Paint the selected
   // sign once rather than redrawing every stroke alongside the unfolding card.

@@ -26,6 +26,14 @@ QtObject {
   readonly property real air: 29 * space
   readonly property var seams: paper ? palette.stateService?.paperGaps ?? {} : ({})
   function seam(key) { return seams[key] ? air : 0 }
+  function directHit(gap, dy) {
+    if (gap.gap) return Math.abs(dy) < 4
+    // Numbered signs centre 17px ink at 11px. The workspace ring reaches the rim.
+    if (Math.abs(dy) >= 4 * factor || (gap.key === 'G2' && dy > .5)) return false
+    if (gap.above === 'G2' && dy < -.5) return false
+    if (gap.above === 'G8.clock' && dy < baselines[3] + date / 2 * zoom - clock) return false
+    return rows[gap.key]?.normal !== 33 || dy < 11 * factor - 8.5 * zoom
+  }
   readonly property real low: !paper && hot ? palette.fade : 1
   readonly property int start: 32
   readonly property int startSize: paper ? 17 : 16

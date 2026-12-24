@@ -552,6 +552,13 @@ Window {
         }
       }
     }
+    marks.palette = {strips: true}
+    for (const f of [1, .86, .72, .59]) {
+      marks.factor = f
+      if (!marks.directHit({key:'G5'}, .5) || marks.directHit({key:'G5'}, 11*f - 8*marks.zoom)
+          || marks.directHit({key:'G2'}, 1) || marks.directHit({above:'G2'}, -1) || marks.directHit({above:'G8.clock'}, -3.2)
+          || !marks.directHit({gap:2}, 3.9) || marks.directHit({gap:1}, 4)) fail('paper direct hit bounds')
+    }
     const recovered = ShibumiConfig.normalize({version: 1, presentation: {shellStyle: 'light'},
       v3Layout: {left: []}, widgets: {G4: {enabledV2: true, enabledV3: false}, G5: {enabledV2: true}}})
     if (recovered.widgets.G4.enabledV3 !== false || !recovered.widgets.G5.enabledV3) fail('side repair')

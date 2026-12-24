@@ -46,7 +46,8 @@ function sheets(lanes, k) {
       const boundary = !run, gap = Math.max(boundary ? 1 : 0, part.gap)
       const clipped = previous !== undefined && gap && y - previous < 29*k - .001
       if (previous !== undefined && !clipped && origin + part.y >= lane.y - .001)
-        gaps.push({ key: part.key, boundary, gap, y: (previous + y)/2 - (gap && !boundary ? 4*k : 0) })
+        gaps.push({ key: part.key, boundary, gap, above: run?.parts[run.parts.length - 1]?.key,
+          y: (previous + y)/2 - (gap && !boundary ? 4*k : 0) })
       previous = end
       if (!run || (gap && !clipped)) {
         run = { parts: [], top: Math.max(0, y - 13*k), cut: runs.length > 0 && part.gap === 2 }

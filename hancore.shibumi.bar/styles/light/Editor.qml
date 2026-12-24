@@ -10,12 +10,15 @@ MouseArea {
   readonly property var session: plate.layoutSession
   readonly property var marks: plate.signTokens
   readonly property var lane: laneAt(mouseY)
-  acceptedButtons: Qt.AllButtons
+  required property point pointer
+  readonly property bool editing: marks.editing
+  enabled: editing || !!selected
+  acceptedButtons: editing ? Qt.AllButtons : Qt.LeftButton
   hoverEnabled: marks.paper
   preventStealing: true
-  focus: true
+  focus: editing
   Keys.onEscapePressed: session.setEditing(false)
-  Component.onCompleted: {
+  onFocusChanged: if (editing && focus) {
     plate.bar.hideTooltip(null)
     plate.bar.dismissActivePopout(plate.screenName)
     forceActiveFocus()
@@ -55,19 +58,30 @@ MouseArea {
     let best = null, distance = 10
     for (const gap of gaps) {
       const d = Math.abs(gap.y - y)
-      if (d < distance) { best = gap; distance = d }
+      if (d < distance && (editing || marks.directHit(gap, y - gap.y))) { best = gap; distance = d }
     }
     return best
   }
-  readonly property var selected: containsMouse && !session.active ? near(mouseY) : null
+  // Observe passively until the pointer rests. A moving pointer belongs to the signs.
+  property bool rested: false
+  PointHandler { id: contact; parent: editor.parent; enabled: !editor.editing; acceptedButtons: Qt.AllButtons }
+  Timer { id: dwell; interval: 150; running: !editor.editing; onTriggered: editor.rested = !contact.active }
+  // A hand trembles: small moves neither restart the wait nor drop the scissors.
+  property point anchor
+  onPointerChanged: {
+    if (editing || Math.hypot(pointer.x - anchor.x, pointer.y - anchor.y) < (selected ? 5 : 2.5)) return
+    rested = false; pin = null; anchor = pointer; dwell.restart()
+  }
+  readonly property var selected: session.active || session.returning ? null
+    : editing ? (containsMouse ? near(mouseY) : null) : rested ? near(anchor.y) : null
   onExited: pin = null
   cursorShape: selected ? Qt.PointingHandCursor : Qt.ArrowCursor
   Repeater {
-    model: editor.gaps.length
+    model: editor.editing ? editor.gaps.length : editor.selected ? 1 : 0
     delegate: Item {
       id: seam
       required property int index
-      readonly property var part: editor.gaps[index]
+      readonly property var part: editor.editing ? editor.gaps[index] : editor.selected
       readonly property bool hot: !!part && part === editor.selected
       x: editor.width/2; y: part?.y ?? 0
       Row {
@@ -102,8 +116,9 @@ MouseArea {
   property point origin
   onPressed: event => {
     origin = Qt.point(event.x, event.y)
-    pressedGap = event.button === Qt.LeftButton ? near(event.y) : null
-    if (!pressedGap && event.button === Qt.LeftButton) beginMove('')
+    pressedGap = event.button !== Qt.LeftButton ? null : editing ? near(event.y) : selected
+    if (!editing) event.accepted = !!pressedGap
+    else if (!pressedGap && event.button === Qt.LeftButton) beginMove('')
   }
   function beginMove(fallback) {
     const v = laneAt(origin.y)
@@ -123,7 +138,8 @@ MouseArea {
     if (pressedGap && Math.hypot(event.x - origin.x, event.y - origin.y) >= 3) {
       const id = pressedGap.key.split('.')[0]
       pressedGap = pin = null
-      beginMove(id)
+      if (editing) beginMove(id)
+      else rested = false
     }
     if (!session.active) return
     const p = mapToItem(null, event.x, event.y)
@@ -131,7 +147,8 @@ MouseArea {
   }
   onCanceled: { pressedGap = pin = null; session.cancel() }
   onReleased: {
-    if (pressedGap) {
+    const moved = Math.hypot(mouseX - origin.x, mouseY - origin.y) >= 3
+    if (pressedGap && (editing || (pressedGap === selected && !moved))) {
       const gap = pressedGap
       pressedGap = null
       if (!pin) pin = {key: gap.key, x: origin.x, y: origin.y}
@@ -150,8 +167,9 @@ MouseArea {
     plate.bar.layoutController.insertSign(plate.blocks, id, t.region, t.index)
   }
   onWheel: event => {
-    event.accepted = true
+    event.accepted = editing
     pin = null
+    if (!editing) return
     const v = laneAt(event.y)
     if (v?.interactive && !session.active)
       v.contentY = Math.max(0, Math.min(v.end, v.contentY - event.angleDelta.y / 3))

@@ -22,7 +22,7 @@ Item {
     x: root.onRight ? root.screenWidth - width : 0
     y: { void(root.panel); return sign?.mapToItem(root.anchor, 0, 0).y ?? 0 }
   }
-  readonly property bool showing: !!host?.visible && !bar.sessionLocked && !anchor?.signTokens.editing
+  readonly property bool showing: !!host?.visible && !bar.sessionLocked && !anchor?.signTokens.editing && !anchor?.signTokens.cutting
     && (!!panel || !!popup || plate.opacity > 0 || menu.opacity > 0)
   visible: showing && (!!panel || !host.underFullscreen)
   readonly property alias panel: plate.panel

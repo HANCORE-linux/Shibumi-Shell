@@ -116,6 +116,7 @@ Rectangle {
     property Item traySign
     readonly property var plugins: Array.from(parking.children).filter(p => p.slot?.moduleEnabled)
     editing: !!root.layoutSession?.editing
+    readonly property bool cutting: !editing && !!tools.item?.selected
     mini: false
     readonly property bool cramped: !paper && (top.extent + before.extent + clock.layout.anchor > root.height / 2
       || clock.layout.normal - clock.layout.anchor + after.extent + bottom.extent > root.height / 2)
@@ -234,11 +235,19 @@ Rectangle {
     }
   }
 
+  HoverHandler {
+    id: observer
+    enabled: marks.paper && !marks.editing && !root.bar.layoutController.activeLayoutProtected
+  }
   Loader {
+    id: tools
     anchors.fill: parent
-    active: marks.editing
+    active: marks.editing || (observer.hovered && observer.enabled && root.QsWindow.window?.visible
+      && !root.bar.barHidden && !root.bar.sessionLocked && !root.bar.activePopoutForScreen(root.screenName)
+      && !marks.opened && !surface.item?.panel && !surface.item?.popup && !marks.plugins.some(p => p.opened))
     sourceComponent: Light.Editor {
       plate: root
+      pointer: observer.point.position
       lanes: [top, before, after, bottom]
     }
   }
