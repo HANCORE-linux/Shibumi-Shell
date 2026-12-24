@@ -54,6 +54,12 @@ Ui.Panel {
   property var museLevels: []
   readonly property bool pulseSettling: (horizontalPulse.visible && horizontalPulse.settling)
     || (verticalPulse.visible && verticalPulse.settling)
+  function lightY() { return light.mediaAbove }
+  function lightTag() {
+    const note = sign.item, seconds = Math.floor(note.duration * note.fraction)
+    return [playing ? 0xF075A : 0xF03E4, title || tooltipText,
+      note.duration ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : '', title ? artist : '']
+  }
   readonly property var light: tokens.lightFor?.(root) ?? null
   readonly property bool motionRunning: visible && !opened && (playing || pulseSettling) && !iconMode && !light
   property bool motionStepping: false

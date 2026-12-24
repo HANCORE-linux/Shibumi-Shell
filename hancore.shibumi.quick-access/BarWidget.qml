@@ -183,6 +183,10 @@ Item {
 
   component ActionIcon: Item {
     id: action
+    function lightY() { return height - root.light.quickBelow }
+    function lightTag() {
+      return nerdGlyph ? [icon.codePointAt(0), ...tooltip.split(': ')] : [0xF01D8, ...tooltip.split('  ')]
+    }
     required property string icon
     required property bool active
     required property string tooltip

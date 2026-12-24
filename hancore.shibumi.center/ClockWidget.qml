@@ -33,6 +33,7 @@ Ui.BarWidget {
   }
   implicitWidth: bar && bar.vertical ? bar.barSize
     : trim ? metrics.tightBoundingRect.width / 64 : label.implicitWidth
+  function lightTag() { return [0xF0954, tooltipText, timeText] }
   property var light: null
   property bool calendarOpen: false
   implicitHeight: light ? light.clock + 2 * light.clockPad : bar ? bar.barSize : 35

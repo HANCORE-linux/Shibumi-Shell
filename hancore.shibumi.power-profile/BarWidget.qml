@@ -46,6 +46,7 @@ Ui.Panel {
   property var profileOwner: null
 
   visible: profileAvailable
+  function lightTag() { return [0xF04C5, 'Power profile', profileLabel] }
   readonly property var sign: tokens.signFor?.(root) ?? null
   implicitWidth: visible ? surface.implicitWidth : 0
   implicitHeight: visible ? (sign ? sign.lightRow.height : bar ? bar.barSize : 28) : 0

@@ -55,6 +55,8 @@ Ui.Panel {
   readonly property var interactionTarget: actionButton
 
   visible: bluetoothReady && adapterAvailable
+  function lightTag() { return !adapterAvailable ? [0xF00B2, tooltipText]
+    : [radioEnabled ? 0xF00AF : 0xF00B2, 'Bluetooth', tooltipText.replace(/^Bluetooth (?:· )?/, '')] }
   readonly property var sign: tokens.signFor?.(root) ?? null
   implicitWidth: visible ? surface.implicitWidth : 0
   implicitHeight: visible ? (sign ? sign.lightRow.height : bar ? bar.barSize : 28) : 0

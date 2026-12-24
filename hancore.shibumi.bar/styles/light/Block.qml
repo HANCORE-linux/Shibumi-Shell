@@ -50,7 +50,7 @@ Item {
         const x = width / 2 + (i - (row.cells.length - 1) / 2) * row.pitch
         const left = i ? x - row.pitch / 2 : 0
         const right = i + 1 < row.cells.length ? x + row.pitch / 2 : width
-        places[cell.index] = { top, left, width: right - left, dx: x - (left + right) / 2 }
+        places[cell.index] = { top, left, width: right - left, dx: x - (left + right) / 2, peers: row.cells }
         if (cell.modelData === "G8") {
           pivot = top + (cell.widget?.sideClockCenter ?? cell.height / 2)
           anchor = normal + (cell.widget?.normalClockCenter ?? cell.height / 2)

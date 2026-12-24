@@ -64,6 +64,8 @@ Ui.Panel {
   readonly property var panelItem: panelLoader.item
   readonly property bool v1TintedLauncherIconVisible: iconMode
     && !stockOmarchyHost && launcherConfig.icon === "shibumi" && v1CustomFill
+  function lightTag() { return [0xF0F64, 'Shibumi settings'] }
+  function lightY() { return light.startAbove }
   readonly property var light: tokens.lightFor?.(root) ?? null
   readonly property bool animationActive: pointer.containsMouse && !light
   readonly property var launcherStateConfig: stateService

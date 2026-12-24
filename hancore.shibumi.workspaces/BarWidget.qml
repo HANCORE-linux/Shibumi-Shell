@@ -944,6 +944,8 @@ Ui.Panel {
           id: target
           required property int index
           readonly property var slot: spaces.slots[index]
+          function lightY() { return pad + slot.len / 2 }
+          function lightTag() { return [0xF0570, ...root.workspaceTooltip(slot.id).split(' · ')] }
           readonly property real pad: index ? spaces.m.gap / 2 : spaces.m.wsAbove
           property real over: mouse.containsMouse && !slot.info.focused ? 1 : 0
           Behavior on over { NumberAnimation { duration: 150 } }
@@ -967,6 +969,8 @@ Ui.Panel {
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
+            onEntered: root.bar.showTooltip(target, root.workspaceTooltip(target.slot.id))
+            onExited: root.bar.hideTooltip(target)
             onActivated: event => event.button === Qt.RightButton ? root.toggle() : root.activateWorkspace(target.slot.id)
             onWheel: event => {
               const wheel = Commons.Util.wheelSteps(spaces.wheelAccumulator, event.angleDelta.y)

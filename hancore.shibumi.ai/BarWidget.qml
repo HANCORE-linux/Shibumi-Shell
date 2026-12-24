@@ -85,6 +85,10 @@ Ui.Panel {
   readonly property string tooltipText: aiService
     ? aiService.tooltipText() : "No AI usage providers detected"
 
+  function lightTag() {
+    const [heading, ...details] = tooltipText.split('\n')
+    return [0xF06A9, heading, usagePercent >= 0 ? usagePercent + '%' : '', ...details]
+  }
   readonly property var sign: tokens.signFor?.(root) ?? null
   visible: !!aiService && aiService.providers.length > 0
   implicitWidth: visible ? aiSurface.implicitWidth : 0

@@ -34,6 +34,12 @@ Rectangle {
     return result
   }
 
+  readonly property alias lightSurface: surface.item
+  Loader {
+    id: surface
+    sourceComponent: root.bar.activeStyle.tooltipSurfaceComponent
+    onLoaded: item.anchor = root
+  }
   readonly property alias signTokens: marks
   Light.SignTokens {
     id: marks

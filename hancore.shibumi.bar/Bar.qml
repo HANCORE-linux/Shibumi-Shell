@@ -2440,9 +2440,16 @@ Item {
       hideTooltip(target)
       return
     }
+    const light = vertical && targetWindow(target)?.lightSurface
+    if (light?.panel) return
     pendingTooltipTarget = target
     pendingTooltipText = nextText
-    tooltipDelay.restart()
+    if (light?.visible) {
+      tooltipDelay.stop()
+      tooltipText = nextText
+      tooltipTarget = target
+      tooltipShown = true
+    } else tooltipDelay.restart()
   }
 
   function hideTooltip(target) {

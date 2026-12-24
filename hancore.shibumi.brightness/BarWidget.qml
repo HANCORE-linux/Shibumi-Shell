@@ -59,6 +59,7 @@ Ui.Panel {
   readonly property bool panelLoaded: panelItem !== null
   readonly property var interactionTarget: actionButton
 
+  function lightTag() { return [0xF00E0, ...tooltipText.split(' · ')] }
   readonly property var sign: tokens.signFor?.(root) ?? null
   readonly property real sideCellWidth: implicitWidth
   visible: sign ? brightnessAvailable : monitorReady

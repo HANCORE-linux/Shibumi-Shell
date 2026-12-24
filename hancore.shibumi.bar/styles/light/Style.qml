@@ -26,7 +26,7 @@ Item {
     Light.BarSurface { bar: root.bar; paletteTokens: tokens }
   }
   readonly property Component tooltipSurfaceComponent: Component {
-    Light.TooltipSurface { bar: root.bar }
+    Light.TooltipSurface { bar: root.bar; tokens: root.visualTokens }
   }
 
   visible: false

@@ -73,6 +73,11 @@ Ui.Panel {
   readonly property bool panelLoaded: panelItem !== null
   readonly property var interactionTarget: actionButton
 
+  function lightY() { return height / 2 + sign.lightRow.dy + sign.m.outer / 2 }
+  function lightTag() {
+    if (networkReady && mode === 'wifi') return [0xF0928, label || 'Wi-Fi', signal + '%']
+    return [0xF0928, ...tooltipText.split(' · ')]
+  }
   readonly property var sign: tokens.signFor?.(root) ?? null
   visible: !!sign || networkReady
   implicitWidth: visible ? surface.implicitWidth : 0

@@ -42,6 +42,7 @@ Ui.Panel {
   property var acquiredTelemetry: null
   readonly property var panelItem: panelLoader.item
 
+  function lightTag() { return [0xF035B, 'Memory', usageLabel] }
   readonly property var sign: tokens.signFor?.(root) ?? null
   readonly property real sideCellWidth: implicitWidth
   implicitWidth: memorySurface.implicitWidth

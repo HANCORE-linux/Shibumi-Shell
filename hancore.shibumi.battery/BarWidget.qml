@@ -65,6 +65,9 @@ Ui.Panel {
   readonly property var panelItem: panelLoader.item
 
   visible: hasBattery
+  function lightY() { return height / 2 + sign.lightRow.dy + sign.m.plugGap / 2 }
+  function lightTag() { return [low ? 0xF007B : 0xF0080, 'Battery', percent + '%',
+    [powerService?.batteryStatus, powerService?.timeText].filter(Boolean).join(' · ')] }
   readonly property var sign: tokens.signFor?.(root) ?? null
   implicitWidth: visible ? surface.implicitWidth : 0
   implicitHeight: visible ? (sign ? sign.lightRow.height : bar ? bar.barSize : 28) : 0

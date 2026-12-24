@@ -53,6 +53,7 @@ Ui.Panel {
   property var acquiredStorage: null
   readonly property var panelItem: panelLoader.item
 
+  function lightTag() { return [0xF02CA, selectedLabel, selectedPercent + '%'] }
   readonly property var sign: tokens.signFor?.(root) ?? null
   readonly property real sideCellWidth: implicitWidth
   implicitWidth: surface.implicitWidth

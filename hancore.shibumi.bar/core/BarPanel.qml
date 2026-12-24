@@ -186,16 +186,20 @@ PanelWindow {
     sourceComponent: active ? barWindow.bar.activeStyle.barSurfaceComponent : null
     z: 10
     onLoaded: {
+      if (item?.lightSurface) sideOverlay.createObject(item, { surface: item.lightSurface })
       if (item && "layoutSession" in item) item.layoutSession = dragSession
       if (item && "screenName" in item)
         item.screenName = barWindow.screen ? String(barWindow.screen.name || "") : ""
     }
   }
 
+  Component { id: sideOverlay; SideOverlay { bar: barWindow.bar; screen: barWindow.screen } }
+  readonly property var lightSurface: bar.vertical ? barSurfaceLoader.item?.lightSurface : null
+
   PopupWindow {
     id: tooltipWindow
 
-    visible: barWindow.bar.styleReady
+    visible: !barWindow.bar.vertical && barWindow.bar.styleReady
       && barWindow.bar.tooltipShown
       && barWindow.bar.targetBelongsToWindow(barWindow.bar.tooltipTarget, barWindow)
     color: "transparent"
@@ -241,7 +245,7 @@ PanelWindow {
       id: tooltipSurfaceLoader
 
       anchors.fill: parent
-      active: barWindow.bar.styleReady
+      active: !barWindow.bar.vertical && barWindow.bar.styleReady
         && barWindow.bar.visualTokens !== null
       sourceComponent: active ? barWindow.bar.activeStyle.tooltipSurfaceComponent : null
     }

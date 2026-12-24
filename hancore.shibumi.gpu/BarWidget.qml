@@ -53,6 +53,13 @@ Ui.Panel {
   readonly property bool panelLoaded: panelLoader.status === Loader.Ready
   readonly property var panelItem: panelLoader.item
 
+  function lightTag() {
+    if (!telemetryAvailable) return [0xF08AE, 'GPU telemetry unavailable']
+    const parts = []
+    if (selectedGpu.utilization >= 0) parts.push(selectedGpu.utilization + '%')
+    if (selectedGpu.temperatureC > 0) parts.push(selectedGpu.temperatureC + '°C')
+    return [0xF08AE, selectedLabel, parts.join(' · ')]
+  }
   readonly property var sign: tokens.signFor?.(root) ?? null
   readonly property real sideCellWidth: implicitWidth
   implicitWidth: surface.implicitWidth

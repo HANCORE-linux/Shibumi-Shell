@@ -44,6 +44,13 @@ Ui.BarWidget {
   }
 
   implicitWidth: bar && bar.vertical ? bar.barSize : iconSlotWidth
+  function lightTag() {
+    if (!weatherService?.loaded) return [weatherIcon.text.codePointAt(0), tooltipText]
+    const icon = weatherService.conditionIcon || weatherService.icon || ''
+    return [icon.codePointAt(0), weatherService.description || weatherService.place || 'Weather', temperature + unitSuffix,
+      weatherService.description ? weatherService.place : '', weatherService.unavailable ? 'Weather stale' : '']
+  }
+  function lightY() { return light.weatherAbove }
   property var light: null
   implicitHeight: light ? light.weatherAbove + light.weather - light.clockPad : bar ? bar.barSize : Commons.Style.space(35)
 

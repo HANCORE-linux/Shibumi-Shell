@@ -613,11 +613,24 @@ Item {
         width: status.width
         height: m.trayGap
         signal press(int which)
+        function lightY() { return this === updates ? m.updateAbove : this === bellCell ? bellCell.above : height / 2 }
+        function tip() {
+          return this === updates ? root.updateWidget.tooltipText()
+            : this === bellCell ? notificationView.tooltipText : trayView.drawerTooltipText
+        }
+        function lightTag() {
+          const head = this === updates ? [0xF03D7, 'Updates']
+            : this === bellCell ? [0xF009C, 'Notifications'] : [0xF01D8, 'Tray']
+          return head.concat(tip().split(' · '))
+        }
         Presentation.BarMouseArea {
           bar: root.bar
           anchors.fill: parent
           acceptedButtons: Qt.LeftButton | Qt.RightButton
           cursorShape: Qt.PointingHandCursor
+          hoverEnabled: true
+          onEntered: root.bar.showTooltip(button, button.tip())
+          onExited: root.bar.hideTooltip(button)
           onActivated: event => button.press(event.button)
         }
       }

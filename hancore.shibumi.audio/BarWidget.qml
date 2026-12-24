@@ -64,6 +64,7 @@ Ui.Panel {
     : muted ? "Muted · " + volume + "%" : "Audio " + volume + "%"
   readonly property var interactionTarget: actionButton
 
+  function lightTag() { return [muted ? 0xF075F : 0xF057E, !audioReady ? tooltipText : muted ? 'Muted' : 'Volume', audioReady ? volume + '%' : ''] }
   readonly property var sign: tokens.signFor?.(root) ?? null
   readonly property real sideCellWidth: implicitWidth
   visible: audioReady
