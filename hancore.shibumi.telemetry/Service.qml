@@ -15,7 +15,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "hancore.shibumi.telemetry"
-    implementationVersion: "0.2.12"
+    implementationVersion: "0.2.13"
     owner: root
     host: root.shell
     manifest: root.manifest

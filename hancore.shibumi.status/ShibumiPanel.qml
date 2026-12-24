@@ -29,6 +29,15 @@ PanelWindow {
   property bool popoutSwitching: false
   property bool popoutSwitchClosing: false
   property Item focusTarget: null
+  // Filter before PanelKeyCatcher discards isAutoRepeat; navigation still repeats.
+  readonly property Item activationFilter: Item {
+    parent: root.contentItem
+    Keys.onPressed: event => {
+      event.accepted = event.isAutoRepeat && (event.key === Qt.Key_Return
+        || event.key === Qt.Key_Enter || event.key === Qt.Key_Space
+        || event.key === Qt.Key_Delete || event.text === "x" || event.text === "X")
+    }
+  }
   property bool focusPrimed: false
   property bool surfaceOverrideEnabled: false
   property color surfaceColorOverride: "transparent"

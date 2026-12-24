@@ -19,9 +19,9 @@ Ui.ToggleSwitch {
   Accessible.role: Accessible.CheckBox
   Accessible.checked: checked
   Accessible.onPressAction: if (enabled && !busy) toggled()
-  Keys.onSpacePressed: if (!busy) toggled()
-  Keys.onReturnPressed: if (!busy) toggled()
-  Keys.onEnterPressed: if (!busy) toggled()
+  Keys.onSpacePressed: event => { if (!event.isAutoRepeat && !busy) toggled() }
+  Keys.onReturnPressed: event => { if (!event.isAutoRepeat && !busy) toggled() }
+  Keys.onEnterPressed: event => { if (!event.isAutoRepeat && !busy) toggled() }
 
   // A literal selected-color overrides both host colour inputs. Keep the
   // host track and input, but paint the knob independently of that token.

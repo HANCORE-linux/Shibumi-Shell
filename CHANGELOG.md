@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.13] - 2026-12-24
+
+Validated on Omarchy 4.6.2 (package 4.6.2-1, source v4.6.2 at ce72105dc; source contracts and isolated fixtures); forward reference ce72105d (v4.6.2 itself).
+
+### Fixed
+
+- Install, update and repair follow Omarchy's new Background submenu; Choose uses the configured picker, Loops and Intros stay available, and activate keeps the existing routing.
+- A missing theme or background action in the Omarchy menu now triggers a warning instead of blocking picker setup.
+- Holding an activation or delete key in a panel no longer repeats the action; before, a held key could repeatedly disconnect and reconnect Wi-Fi, confirm forgetting a network or forget another Bluetooth device.
+
 ## [0.2.12] - 2026-12-23
 
 Validated on Omarchy 4.6.2 (package 4.6.2-1, source v4.6.2 at ce72105dc; source contracts and isolated fixtures); forward reference ce72105d (v4.6.2 itself).
