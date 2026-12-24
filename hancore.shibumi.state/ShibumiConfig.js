@@ -582,7 +582,8 @@ function normalize(value) {
     result.v3Layout = sideLayout || defaultV3Layout()
   if (!sideLayout && result.v3Layout) {
     for (var settings of Object.values(result.widgets))
-      if (typeof settings.enabledV2 === "boolean") settings.enabledV3 = settings.enabledV2
+      if (typeof settings.enabledV3 !== "boolean" && typeof settings.enabledV2 === "boolean")
+        settings.enabledV3 = settings.enabledV2
   }
   result.workspace = normalizeWorkspace(value.workspace)
   var launcherSource = value.launcher

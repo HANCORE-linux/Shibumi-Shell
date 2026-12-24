@@ -318,8 +318,7 @@ ShibumiPanel {
     Commons.Style.space(900))
   contentHeight: settings.currentPage === "quick"
     ? settings.returnOnly
-      ? fittedContentHeight(returnOnlyQuickPanelHeight,
-          Commons.Style.space(260))
+      ? fittedContentHeight(returnOnlyQuickPanelHeight)
       : fittedContentHeight(Commons.Style.space(
           switchPhase === "error" ? 534 : 482), Commons.Style.space(541))
     : settings.compactConfigureLanding

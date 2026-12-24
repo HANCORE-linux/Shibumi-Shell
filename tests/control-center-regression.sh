@@ -179,7 +179,7 @@ rg -Fq 'HostIdentity.shellName(bar)' "$control_dir/ControlCenterPanel.qml" \
 rg -Fq 'readonly property real returnOnlyQuickPanelHeight:' \
   "$control_dir/ControlCenterPanel.qml" \
   || fail "Omarchy return panel does not derive its compact content height"
-rg -Fq '? fittedContentHeight(returnOnlyQuickPanelHeight,' \
+rg -Fq '? fittedContentHeight(returnOnlyQuickPanelHeight)' \
   "$control_dir/ControlCenterPanel.qml" \
   || fail "Omarchy return panel still reserves a full Control Center viewport"
 rg -Fq 'text: "shibumi"' "$repo_root/hancore.shibumi.state/ShibumiConfig.js" \

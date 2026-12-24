@@ -508,6 +508,9 @@ Window {
     const scale = marks.fitGaps(300.5, 4, after, bottom)
     if (Math.abs(4 + 92 + 125 + 12 + 115 * scale - 300.499) > 1e-6) fail('joint gap fit')
     const side = ShibumiConfig.defaultV3Layout()
+    const recovered = ShibumiConfig.normalize({version: 1, presentation: {shellStyle: 'light'},
+      v3Layout: {left: []}, widgets: {G4: {enabledV2: true, enabledV3: false}, G5: {enabledV2: true}}})
+    if (recovered.widgets.G4.enabledV3 !== false || !recovered.widgets.G5.enabledV3) fail('side repair')
     const old = JSON.parse(JSON.stringify(side))
     old.left.push("")
     old.right.pop()

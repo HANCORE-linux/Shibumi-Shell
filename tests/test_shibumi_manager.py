@@ -1160,7 +1160,12 @@ class ContinuityManagerTests(unittest.TestCase):
             for variant in ("v1", "v2"):
                 horizontal = self.module["apply_shibumi_variant"](restored, variant)
                 self.assertEqual(horizontal["bar"]["position"], edge)
-                self.assertEqual(stock(horizontal, "left")["bar"]["position"], edge)
+                self.assertEqual(stock(horizontal, "left")["bar"]["position"], "left")
+                moved = copy.deepcopy(horizontal)
+                moved["bar"]["position"] = "top" if edge == "bottom" else "bottom"
+                returned = stock(moved)
+                self.assertEqual(returned["bar"]["position"], moved["bar"]["position"])
+                self.assertEqual(settings(returned)["presentation"]["edges"]["horizontal"], moved["bar"]["position"])
                 side = self.module["apply_shibumi_variant"](horizontal, "v3")
                 self.assertEqual(side["bar"]["position"], "right")
                 self.assertEqual(settings(side)["presentation"], settings(restored)["presentation"])

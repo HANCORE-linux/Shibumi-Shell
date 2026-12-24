@@ -1222,7 +1222,7 @@ def command_activate(
         if entry is not None:
             position = entry.pop("shibumiRetainedPosition", None)
             if configured_bar_id(config) != profile.active_bar and position is not None:
-                desired["bar"]["position"] = profile_position(entry, position)
+                desired["bar"]["position"] = profile_position(entry, position, active=False)
             provider = entry.pop("shibumiRetainedImageStyle", None)
             picker = entry.get("shibumi", {}).get("picker")
             if (provider in ("tanzaku", "hearthstone") and isinstance(picker, dict)

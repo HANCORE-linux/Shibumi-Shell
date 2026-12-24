@@ -904,16 +904,16 @@ class Probe:
         form = "Unknown" if shell_style is None else (
             "Islands" if shell_style == "shibumi" else shell_style.title()
         )
-        position = str(bar.get("position") or "top")
+        position = str(bar.get("position") or "")
         if configured_id == "hancore.shibumi.bar" and shell_style:
             axis = SHELL_STYLES[shell_style]["axis"]
             allowed = ("left", "right") if axis == "side" else ("top", "bottom")
             edges = self.shell_edges
-            if isinstance(edges, dict):
+            if position not in allowed and isinstance(edges, dict):
                 position = edges.get(axis, position)
             if position not in allowed:
                 position = allowed[0]
-        position = position.title()
+        position = (position or "top").title()
         output_values = []
         for output in outputs:
             name = safe_text(output.get("name"), 48)

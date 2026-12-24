@@ -131,18 +131,20 @@ Item {
   readonly property string nativePosition: String(barConfig?.position || "")
   property string lastHorizontal: "top"
   property string lastSide: "left"
-  readonly property string position: rememberedEdges?.[layoutStateController.style.axis]
-    || (acceptsPosition(nativePosition) ? nativePosition : sideAxis ? lastSide : lastHorizontal)
+  readonly property string position: acceptsPosition(nativePosition) ? nativePosition
+    : rememberedEdges?.[layoutStateController.style.axis] || (sideAxis ? lastSide : lastHorizontal)
   // Observe actual edge changes, not unrelated shell.json rewrites. A wrong-axis
   // request must neither move this bar nor overwrite the other axis's memory.
   onNativePositionChanged: {
     if (!acceptsPosition(nativePosition)) return
     if (sideAxis) lastSide = nativePosition
     else lastHorizontal = nativePosition
-    if (hostReady && rememberedEdges) Qt.callLater(rememberNativeEdge)
   }
+  readonly property bool edgeStale: hostReady && !!rememberedEdges && acceptsPosition(nativePosition)
+    && rememberedEdges[layoutStateController.style.axis] !== nativePosition
+  onEdgeStaleChanged: if (edgeStale) Qt.callLater(rememberNativeEdge)
   function rememberNativeEdge() {
-    if (!shutdownPrepared && rememberedEdges && acceptsPosition(nativePosition) && position !== nativePosition)
+    if (!shutdownPrepared && edgeStale)
       layoutStateController.stateService.rememberEdge(nativePosition)
   }
   // Quattro keeps this facade surface for stock-widget compatibility, but
@@ -739,8 +741,6 @@ Item {
         || typeof shell.mutateShellConfig !== "function") return false
     root.scheduleOpenControlCenterRestores(
       "bars", false, ownerValue, screenName)
-    if (rememberedEdges && next === nativePosition && next !== position)
-      return layoutStateController.stateService.rememberEdge(next)
     writeNativePosition(next)
     return true
   }

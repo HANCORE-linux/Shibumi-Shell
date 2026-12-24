@@ -63,7 +63,7 @@ expected = {
     "hancore.shibumi.brightness/BrightnessPanel.qml": "44a5f3dd0346cf31ec470f783a46b97fd7dffbc4aa2e97cc6f8fabee533988fa",
     "hancore.shibumi.center/CalendarPanel.qml": "f548adef07179547330f129eefc7c4ebc461f73edc2ecbefdb196fab6854bc26",
     "hancore.shibumi.center/WeatherPanel.qml": "90b6b341fd37ee3cb5fd443967f792ab6bc8a427a83558d842ea0481e251915d",
-    "hancore.shibumi.control-center/ControlCenterPanel.qml": "4323bbdaab6af41b707fad01b8fb0fe4467a43ee4d2286da64714ff08316ac1a",
+    "hancore.shibumi.control-center/ControlCenterPanel.qml": "e5788d7e9ed1ea8be32bedeb2c8c159be67f761e313932dc5f0b04949a577d2d",
     "hancore.shibumi.cpu/CpuPanel.qml": "c8bd3c667882561c857c55b7b7e98345219c33cf4437d7040e38c0ff8c9a8009",
     "hancore.shibumi.gpu/GpuPanel.qml": "0fca054d78877aafb9844f608a76a79b5f6ef6189421c1b85b1afa8b726f4568",
     "hancore.shibumi.media/MediaPanel.qml": "11209c97c06d1dd0a7a9baf4a6b4d447fc038ec5525a2fe7f2c9460cc91a9f76",

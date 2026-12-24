@@ -467,12 +467,17 @@ def state_settings(config: dict[str, Any]) -> dict[str, Any]:
     return settings
 
 
-def restore_position(config: dict[str, Any], retained: Any = None) -> None:
+def restore_position(config: dict[str, Any], retained: Any = None, *, from_stock: bool = False) -> None:
     presentation = state_settings(config).get("presentation")
     presentation = presentation if isinstance(presentation, dict) else {}
     axis = STYLES.get(str(presentation.get("shellStyle")), FAMILIES["v1"])["axis"]
     allowed = ("left", "right") if axis == "side" else ("top", "bottom")
     edges = presentation.get("edges")
+    native = config["bar"].get("position")
+    if not from_stock and native in allowed:
+        if isinstance(edges, dict):
+            edges[axis] = native
+        return
     edge = edges.get(axis) if isinstance(edges, dict) else retained
     if edge not in allowed:
         if axis == "horizontal" and "position" not in config["bar"]:
@@ -524,7 +529,7 @@ def activate_config(
     if from_stock and edge in ("top", "bottom") and isinstance(presentation, dict):
         if isinstance(presentation.get("edges"), dict):
             presentation["edges"]["horizontal"] = edge
-    restore_position(result, position if from_stock else None)
+    restore_position(result, position if from_stock else None, from_stock=from_stock)
     picker = entry.get("shibumi", {}).get("picker")
     provider = entry.pop("shibumiRetainedImageStyle", None)
     if isinstance(picker, dict) and provider in ("tanzaku", "hearthstone") and picker.get("imageStyle") == "omarchy":
@@ -548,16 +553,16 @@ def deactivate_config(
     target_center_anchor: str | None = None,
     stock_side: str | None = None,
 ) -> dict[str, Any]:
-    presentation = state_settings(config).get("presentation")
     result = normalize(config)
+    presentation = state_settings(result).get("presentation")
     # Top/bottom are shared. Light's side never belongs to the stock bar.
-    if config["bar"].get("id") == state["activation"]["activeBar"] and isinstance(presentation, dict):
-        edges = presentation.get("edges")
-        horizontal = edges.get("horizontal") if isinstance(edges, dict) else None
-        if presentation.get("shellStyle") in FAMILIES["v3"]["styles"]:
-            result["bar"]["position"] = stock_side or ("bottom" if horizontal == "bottom" else "top")
-        elif horizontal in ("top", "bottom"):
-            result["bar"]["position"] = horizontal
+    if config["bar"].get("id") == state["activation"]["activeBar"]:
+        restore_position(result)
+        if stock_side:
+            result["bar"]["position"] = stock_side
+        elif isinstance(presentation, dict) and presentation.get("shellStyle") in FAMILIES["v3"]["styles"]:
+            edges = presentation.get("edges")
+            result["bar"]["position"] = "bottom" if isinstance(edges, dict) and edges.get("horizontal") == "bottom" else "top"
     managed_ids = set(state["plugins"])
     activation = state["activation"]
     result["bar"]["layout"] = copy_layout(
