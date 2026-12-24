@@ -34,7 +34,7 @@ Column {
     controller.barPresentation.shellStyle || "shibumi")
   readonly property string activeDetail: !shibumiActive
     ? "Stock Omarchy bar"
-    : side ? "Light · side and layout"
+    : side ? controller.sideName + " · side and layout"
     : motionDetailOpen && !v2Active
       ? "Nine direct previews for V1 animated gaps"
     : v2Active
@@ -66,7 +66,8 @@ Column {
     }
   ]
   readonly property var visibleShellStyleOptions: side
-    ? [{ value: "light", label: "V3 · Light", detail: "Strokes of light" }] : v2Active
+    ? [{ value: activeStyle, label: "V3 · " + controller.sideName,
+         detail: activeStyle === "paper" ? "Opaque strips on a thread" : "Strokes of light" }] : v2Active
     ? shellStyleOptions.slice(1) : [shellStyleOptions[0]]
   readonly property int surfaceEffectOptionCount:
     barSurfaceSettings.effectOptions.length

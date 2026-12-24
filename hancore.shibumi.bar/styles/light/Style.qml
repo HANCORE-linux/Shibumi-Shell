@@ -8,8 +8,8 @@ Item {
 
   property var bar: null
   readonly property int contractVersion: 1
-  readonly property string styleId: "light"
-  readonly property string displayName: "Light"
+  readonly property string styleId: bar?.styleId ?? "light"
+  readonly property string displayName: styleId === "paper" ? "Paper" : "Light"
   readonly property int sizeHorizontal: tokens.barHeight
   readonly property int exclusiveSizeHorizontal: tokens.exclusiveHeight
   readonly property bool vertical: true

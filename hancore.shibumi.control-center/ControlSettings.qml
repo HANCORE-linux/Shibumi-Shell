@@ -81,8 +81,8 @@ Item {
       }
     })
     if (!returnOnly) values.push({
-      kind: "page", id: "quick", name: "V3 · Light", label: "V3 · Light",
-      description: "Shibumi light side bar", detail: "Quick", provider: "Settings",
+      kind: "page", id: "quick", name: "V3 · " + controller.sideName, label: "V3 · " + controller.sideName,
+      description: "Shibumi side bar", detail: "Quick", provider: "Settings",
       searchTags: ["side", "bar", "switch"], kinds: ["setting"], glyph: "align_vertical_center"
     })
     const plugins = (controller.pluginEntries || []).filter(function(entry) {

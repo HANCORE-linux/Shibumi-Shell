@@ -19,7 +19,7 @@ Rectangle {
 
   signal chosen(string styleValue)
 
-  readonly property bool side: styleValue === "light"
+  readonly property bool side: controller.activeFamily === "v3"
   height: Commons.Style.space(side ? 144 : 92)
   radius: controller.controlRadius
   color: selected || pointer.containsMouse
@@ -108,7 +108,7 @@ Rectangle {
         context.clearRect(0, 0, width, height)
         if (root.side) {
           LightPreview.draw(context, width, height, root.foreground, root.accent,
-            root.controller.barPosition === "right", false)
+            root.controller.barPosition === "right", false, root.styleValue === "paper")
           return
         }
         const atTop = root.controller.barPosition !== "bottom"

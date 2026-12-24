@@ -435,7 +435,10 @@ function normalizePresentation(value) {
     result.panelBorder = value.panelBorder
   if (typeof value.shadow === "boolean") result.shadow = value.shadow
   if (typeof value.v2Shadow === "boolean") result.v2Shadow = value.v2Shadow
-  if (value.shellStyle === "light" || [value.v3Border, value.v3PanelBorder, value.v3Shadow]
+  const side = Styles.lookup(value.shellStyle)?.axis === "side"
+  if (side || Styles.lookup(value.v3ShellStyle)?.family === "v3")
+    result.v3ShellStyle = side ? value.shellStyle : value.v3ShellStyle
+  if (side || [value.v3Border, value.v3PanelBorder, value.v3Shadow]
       .some(choice => typeof choice === "boolean")) {
     result.v3Border = value.v3Border === true
     result.v3PanelBorder = value.v3PanelBorder === true

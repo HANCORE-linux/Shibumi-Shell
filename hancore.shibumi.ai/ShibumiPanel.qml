@@ -59,7 +59,7 @@ PanelWindow {
     ? anchorItem.QsWindow.window : null
   // Light lends its output's already mapped tag window to the loaded card.
   // The Loader still owns this panel and all its leases, focus and content.
-  readonly property var lightHost: shellStyle === 'light' ? anchorWindow?.lightSurface : null
+  readonly property var lightHost: shibumiTokens?.family === 'v3' ? anchorWindow?.lightSurface : null
   property var companionOf: null
   readonly property string barPos: bar ? bar.position : "top"
   readonly property string popoutScreenName: screen

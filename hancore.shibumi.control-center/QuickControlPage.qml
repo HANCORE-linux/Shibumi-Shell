@@ -51,7 +51,7 @@ Column {
     {
       id: "v3",
       label: "V3",
-      detail: "Shibumi light side bar",
+      detail: "Shibumi " + (root.controller.barPresentation.v3ShellStyle || "light") + " side bar",
       active: root.activeBarId === "v3"
     },
     {
@@ -107,7 +107,7 @@ Column {
     ? "bar-v2-" + v2ShellStyle : "bar-" + String(previewBar.id || "v1")
   readonly property string previewDetail: previewBar.id === "v2"
     ? "V2 · " + v2ShellStyle.charAt(0).toUpperCase()
-      + v2ShellStyle.slice(1) : previewBar.id === "v3" ? "V3 · Light" : String(previewBar.label || "V1")
+      + v2ShellStyle.slice(1) : previewBar.id === "v3" ? "V3 · " + controller.sideName : String(previewBar.label || "V1")
   readonly property color activeStateColor:
     typeof controller.paletteColor === "function"
       ? controller.paletteColor("color04") : accent

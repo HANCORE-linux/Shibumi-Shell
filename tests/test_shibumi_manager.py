@@ -1145,7 +1145,7 @@ class ContinuityManagerTests(unittest.TestCase):
 
     def test_side_memory_across_stock_and_variant_return(self) -> None:
         original = copy.deepcopy(self.active)
-        settings(original)["presentation"] = {"shellStyle": "light", "v2ShellStyle": "dock",
+        settings(original)["presentation"] = {"shellStyle": "light", "v3ShellStyle": "light", "v2ShellStyle": "dock",
             "edges": {"horizontal": "bottom", "side": "right"}}
         original["bar"]["position"] = "right"
         def stock(config, side=None):
@@ -1169,6 +1169,14 @@ class ContinuityManagerTests(unittest.TestCase):
                 side = self.module["apply_shibumi_variant"](horizontal, "v3")
                 self.assertEqual(side["bar"]["position"], "right")
                 self.assertEqual(settings(side)["presentation"], settings(restored)["presentation"])
+
+    def test_paper_survives_variant_switch(self) -> None:
+        apply = self.module["apply_shibumi_variant"]
+        current = copy.deepcopy(self.active)
+        settings(current)["presentation"] = {"shellStyle": "paper", "v2ShellStyle": "dock"}
+        horizontal = apply(current, "v2")
+        self.assertEqual(settings(horizontal)["presentation"]["shellStyle"], "dock")
+        self.assertEqual(settings(apply(horizontal, "v3"))["presentation"]["shellStyle"], "paper")
 
     def test_v2_return_keeps_the_saved_shell_form(self) -> None:
         for shell_style in ("full", "fit", "dock", "notch"):

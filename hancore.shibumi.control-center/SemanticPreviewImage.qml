@@ -273,7 +273,8 @@ Item {
         moduleDot(context, contentInset + contentWidth * 0.915,
           mid, 3, false)
       } else if (route === "bar-v3") {
-        LightPreview.draw(context, w, h, root.foreground, root.accent, sideRight, root.routeId === "bar-v3")
+        LightPreview.draw(context, w, h, root.foreground, root.accent, sideRight, root.routeId === "bar-v3",
+            root.controller.barPresentation.v3ShellStyle === "paper")
       } else if (route === "bar-omarchy") {
         const y = mid - 13
         edgeLine(context, y - 7, w * 0.04, w * 0.96)

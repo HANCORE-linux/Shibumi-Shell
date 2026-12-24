@@ -636,25 +636,18 @@ def apply_shibumi_variant(
     if not isinstance(presentation, dict):
         presentation = {}
         shibumi["presentation"] = presentation
-    v2_styles = FAMILIES["v2"]["styles"]
     current_style = str(presentation.get("shellStyle") or "")
-    if target != "v2":
-        if current_style in v2_styles:
-            presentation["v2ShellStyle"] = current_style
-        if target == "v3" and not isinstance(presentation.get("edges"), dict):
-            bottom = result["bar"].get("position") == "bottom"
-            presentation["edges"] = {"horizontal": "bottom" if bottom else "top", "side": "left"}
-        presentation["shellStyle"] = FAMILIES[target]["styles"][0]
-    else:
-        remembered = (
-            current_style
-            if current_style in v2_styles
-            else str(presentation.get("v2ShellStyle") or "")
-        )
-        if remembered not in v2_styles:
-            remembered = "full"
-        presentation["v2ShellStyle"] = remembered
-        presentation["shellStyle"] = remembered
+    family = STYLES.get(current_style, FAMILIES["v1"])["family"]
+    if family != "v1":
+        presentation[family + "ShellStyle"] = current_style
+    if target == "v3" and not isinstance(presentation.get("edges"), dict):
+        bottom = result["bar"].get("position") == "bottom"
+        presentation["edges"] = {"horizontal": "bottom" if bottom else "top", "side": "left"}
+    styles = FAMILIES[target]["styles"]
+    saved = presentation.get(target + "ShellStyle")
+    presentation["shellStyle"] = saved if saved in styles else styles[0]
+    if target != "v1":
+        presentation[target + "ShellStyle"] = presentation["shellStyle"]
     restore_position(result)
     return result
 

@@ -227,7 +227,7 @@ Item {
       layoutStateController.v1Slots, pluginRegistry, catalogObservation,
       suiteHostShell.scoped)
   }
-  readonly property string styleId: styleRegistry.resolvedId
+  readonly property alias styleId: styleRegistry.resolvedId
   property color foreground: styleReady ? activeStyle.foreground : Commons.Color.bar.text
   property color barForeground: styleReady ? activeStyle.barForeground : Commons.Color.bar.text
   property color background: styleReady ? activeStyle.background : Commons.Color.bar.background
@@ -812,7 +812,7 @@ Item {
   function setStyle(value) {
     if (!mutationAdmissionReady) return false
     const next = styleRegistry.normalizeId(value)
-    if (!styleRegistry.hasStyle(next) || next === "light") return false
+    if (!styleRegistry.hasStyle(next) || ShellStyles.lookup(next)?.axis === "side") return false
 
     if (shell && typeof shell.mutateShellConfig === "function") {
       shell.mutateShellConfig(function(config) {
@@ -3510,6 +3510,7 @@ Item {
     id: styleRegistry
     requestedId: root.requestedStyleId
     family: layoutStateController.family
+    sideStyle: layoutStateController.config.presentation?.v3ShellStyle || ShellStyles.families.v3.styles[0]
   }
 
   Services.HostWidgetResolver {

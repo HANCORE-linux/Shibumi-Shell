@@ -40,7 +40,7 @@ for style_id in "${style_dirs[@]}"; do
 
   rg -q 'readonly property int contractVersion: 1' "$style_dir/Style.qml" \
     || fail "$style_id does not implement style contract version 1"
-  rg -q "readonly property string styleId: \"${style_id}\"" "$style_dir/Style.qml" \
+  rg -q "readonly property string styleId: (bar\\?\\.styleId \\?\\? )?\"${style_id}\"" "$style_dir/Style.qml" \
     || fail "$style_id does not declare its directory id"
   rg -q 'property var layoutSession:' "$style_dir/BarSurface.qml" \
     || fail "$style_id bar surface does not accept per-output layout state"

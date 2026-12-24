@@ -548,14 +548,15 @@ Item {
   function setShellVariant(target, outgoingPosition) {
     const requested = String(target || "")
     if (requested === "v3")
-      return setPresentationSetting("shellStyle", "light", outgoingPosition)
+      return setPresentationSetting("shellStyle", requestedConfig.presentation.v3ShellStyle
+        || Styles.families.v3.styles[0], outgoingPosition)
     if (requested !== "v1" && requested !== "v2") return false
     const v2Styles = Styles.families.v2.styles
     return commit(function(next) {
       if (!ShibumiConfig.isPlainObject(next.presentation))
         next.presentation = {}
       const current = String(next.presentation.shellStyle || "shibumi")
-      if (current === "light" && !next.presentation.edges)
+      if (Styles.lookup(current)?.axis === "side" && !next.presentation.edges)
         next.presentation.edges = {horizontal: "top", side: outgoingPosition === "right" ? "right" : "left"}
       if (requested === "v1") {
         if (v2Styles.indexOf(current) >= 0)

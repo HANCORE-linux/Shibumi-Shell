@@ -516,7 +516,7 @@ Column {
             width: parent.width
             text: checkRow.check.id === "bar-runtime" && checkRow.check.status === "ok"
               && root.controller.activeFamily === "v3"
-              ? "Shibumi V3 · Light · " + (root.controller.barPosition === "right" ? "Right" : "Left")
+              ? "Shibumi V3 · " + root.controller.sideName + " · " + (root.controller.barPosition === "right" ? "Right" : "Left")
               : String(checkRow.check.value || "")
             color: root.foreground
             opacity: 0.52

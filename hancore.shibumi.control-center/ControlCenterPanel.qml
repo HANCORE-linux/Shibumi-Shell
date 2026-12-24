@@ -54,6 +54,7 @@ ShibumiPanel {
   readonly property var requestedStateConfig: stateService
     && stateService.requestedConfig ? stateService.requestedConfig : stateConfig
   readonly property var rawBarPresentation: stateConfig.presentation || ({})
+  readonly property string sideName: rawBarPresentation.v3ShellStyle === "paper" ? "Paper" : "Light"
   readonly property var barPresentation: {
     const source = rawBarPresentation
     const effective = {}

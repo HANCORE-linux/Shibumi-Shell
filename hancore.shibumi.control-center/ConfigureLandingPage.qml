@@ -46,7 +46,7 @@ Column {
     }
     if (root.controller.activeFamily === "v3") {
       Object.assign(details, { bars: "Side and surface", functions: "Widget visibility", logo: "Start sign", workspaces: "Visible count" })
-      Object.assign(previewDetails, { bars: "Light · side and layout", functions: "Show or hide signs and choose sources",
+      Object.assign(previewDetails, { bars: root.controller.sideName + " · side and layout", functions: "Show or hide signs and choose sources",
         logo: "Choose the start sign", workspaces: "Ten, five or active only" })
     }
     return {

@@ -82,7 +82,7 @@ Item {
   readonly property color pill: Qt.rgba(paper.r, paper.g, paper.b, 0.18)
   readonly property color barBackground: Qt.rgba(paper.r, paper.g, paper.b, 0.94)
   readonly property color panelBackground: family === 'v3' ? bar.background : Qt.rgba(paper.r, paper.g, paper.b, 0.94)
-  readonly property bool glassRequested: bar?.barConfig?.background === "glassy"
+  readonly property bool glassRequested: shellStyle !== "paper" && bar?.barConfig?.background === "glassy"
   property var blurProbe: null
   property bool blurEnabled: false
   onGlassRequestedChanged: refreshBlur()
