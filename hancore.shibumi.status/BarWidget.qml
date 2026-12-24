@@ -860,6 +860,7 @@ Item {
 
   Loader {
     id: trayLoader
+    visible: !root.light
     enabled: !root.light
     x: statusRow.x + trayView.x
     width: trayView.width
