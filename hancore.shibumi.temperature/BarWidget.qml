@@ -57,7 +57,7 @@ Ui.Panel {
   readonly property var panelItem: panelLoader.item
   property var acquiredTelemetry: null
 
-  function lightTag() { return [0xF050F, sourceLabel, temperatureText(temperatureC)] }
+  function lightTag() { return [0xF050F, sourceLabel, temperatureC > 0 ? temperatureText(temperatureC) : '–'] }
   readonly property var sign: tokens.signFor?.(root) ?? null
   implicitWidth: surface.implicitWidth
   implicitHeight: sign ? sign.lightRow.height : bar ? bar.barSize : 28

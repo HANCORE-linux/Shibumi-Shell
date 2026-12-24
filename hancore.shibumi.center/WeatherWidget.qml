@@ -132,7 +132,7 @@ Ui.BarWidget {
       m: root.light
       open: root.opened
       readonly property string icon: root.weatherService?.loaded
-        ? root.weatherService.conditionIcon ?? root.weatherService.icon : ''
+        ? root.weatherService.conditionIcon || root.weatherService.icon : ''
       readonly property string kind: !icon ? '' : icon === '\ue30d' ? 'day' : icon === '\ue32b' ? 'night'
         : '\ue32e\ue302\ue33d'.includes(icon) ? 'cloud' : icon === '\ue313' ? 'fog'
         : '\ue327\ue30a\ue31a\ue3ad'.includes(icon) ? 'snow' : icon === '\ue31d' ? 'bolt'

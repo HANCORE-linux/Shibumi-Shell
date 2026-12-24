@@ -158,13 +158,14 @@ Ui.Panel {
         }
         readonly property color ink: hovered || open ? m.palette.hot : usage.core
         Presentation.LightText {
-          text: root.providerId === 'claude' ? claudeGlyphBase.text : ''
-          font.family: claudeGlyphBase.font.family; font.weight: Font.Normal
+          text: root.providerId === 'claude' ? claudeGlyphBase.text : mark.visible ? '' : providerMark.fallbackText
+          font.family: root.providerId === 'claude' ? claudeGlyphBase.font.family : 'Material Symbols Rounded'; font.weight: Font.Normal
           pixels: 16; limit: 15; centerY: ring.height / 2; color: ring.ink
         }
         Canvas {
+          id: mark
           readonly property bool wide: root.providerId === 'opencode'
-          readonly property string asset: wide ? Qt.resolvedUrl('assets/opencode-mark.svg') : root.markCandidates[0] ?? ''
+          readonly property string asset: wide ? Qt.resolvedUrl('assets/opencode-mark.svg') : providerMark.resolvedSource
           visible: !!asset
           anchors.centerIn: parent; anchors.alignWhenCentered: false
           width: 64; height: 64; scale: .25
@@ -321,6 +322,7 @@ Ui.Panel {
             }
 
             TintedImage {
+              id: providerMark
               anchors.fill: parent
               candidates: root.markCandidates
               fallbackText: "smart_toy"
