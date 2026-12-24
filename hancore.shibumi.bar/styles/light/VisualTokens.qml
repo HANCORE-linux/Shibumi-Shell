@@ -3,6 +3,20 @@ import qs.Commons as Commons
 import "../shibumi" as Shared
 
 Shared.VisualTokens {
+  readonly property int bw: 46
+  readonly property real blur: 5
+  readonly property real bloom: 11
+  readonly property real warningBlur: 9
+  readonly property color glow: Commons.Util.alpha(ink, !dark ? 0 : mono ? 0.18 : 0.55)
+  readonly property color halo: Commons.Util.alpha(accent, dark ? 1 : mono ? 0.45 : 0.8)
+  readonly property color hot: mono ? ink : mix(accent, Qt.rgba(1,1,1,1), dark ? 0.74 : 0.08)
+  readonly property color warningCore: dark ? mix(warning, Qt.rgba(1,1,1,1), 0.25) : warning
+
+  function lightFor(item) {
+    for (let p = item.parent; p; p = p.parent)
+      if (p.signTokens) return p.signTokens
+    return null
+  }
   readonly property bool dark: paper.hslLightness < ink.hslLightness
   readonly property bool mono: Commons.Color.accent.hsvSaturation < 0.12
   readonly property color plate: dark ? mix(paper, Qt.rgba(0, 0, 0, 1), 0.45) : Commons.Util.alpha(paper, 1)

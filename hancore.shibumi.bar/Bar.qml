@@ -232,7 +232,7 @@ Item {
     && barWidgetRegistry !== null
     && Util.isPlainObject(barConfig)
   // Keep the outgoing widgets on their own axis through surface retirement.
-  readonly property bool vertical: activeStyle ? activeStyle.styleId === "light" : sideAxis
+  readonly property bool vertical: activeStyle ? activeStyle.vertical === true : sideAxis
   readonly property int barSize: styleReady
     ? (vertical ? activeStyle.sizeVertical : activeStyle.sizeHorizontal)
     : (vertical ? Style.bar.sizeVertical : Style.bar.sizeHorizontal)

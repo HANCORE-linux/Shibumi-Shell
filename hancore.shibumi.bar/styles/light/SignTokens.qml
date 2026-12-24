@@ -1,0 +1,83 @@
+import QtQuick
+
+// One instance per plate, never share hover or density across outputs.
+QtObject {
+  required property var palette
+  required property bool mini
+  property Flickable viewport
+  // Top slots are unscaled. Read each offset so layout and scroll both invalidate the test.
+  function fits(item, first, last) {
+    if (!viewport?.interactive) return true
+    let y = 0
+    for (let p = item; p; p = p.parent) {
+      if (p === viewport.contentItem)
+        return y + first >= viewport.contentY && y + last <= viewport.contentY + viewport.height
+      y += p.y
+    }
+    return true
+  }
+  property Item hover
+  property Item opened
+  readonly property Item hot: opened || hover
+  readonly property real low: hot ? 0.38 : 1
+  readonly property real cx: palette.bw / 2
+  readonly property int start: 32
+  readonly property int startSize: 16
+  readonly property int logo: 24
+  readonly property int wsY: 66
+  readonly property int gap: 11
+  readonly property int longActive: 30
+  readonly property int active: mini ? 22 : longActive
+  readonly property int occupied: 9
+  readonly property int dot: 5
+  readonly property real grow: 1.6
+  readonly property int longUpdateGap: 26
+  readonly property int longBellGap: 22
+  readonly property int updateGap: mini ? 18 : longUpdateGap
+  readonly property int bellGap: mini ? 17 : longBellGap
+  readonly property int trayGap: 22
+  readonly property int update: 7
+  readonly property int updateWidth: 4
+  readonly property real flare: 9
+  readonly property real flareWidth: 1.2
+  readonly property real trayRadius: 4.5
+  readonly property real small: 2.8
+  readonly property int pitch: 26
+  readonly property int longClock: 104
+  readonly property int clock: mini ? 66 : longClock
+  readonly property int radius: 17
+  readonly property real stroke: 3.4
+  readonly property real digits: 15.5
+  readonly property real date: 8.5
+  readonly property var baselines: mini ? [23.5, 42.5] : [29.5, 48.5, 67.5, 78.5]
+  readonly property int weather: 22
+  readonly property real sky: 3.2
+  readonly property real boltPen: 2.4
+  readonly property vector4d bolt: Qt.vector4d(1.5, -6, -3.5, 0)
+  readonly property real sun: 5.5
+  readonly property real rainX: 2.5
+  readonly property real rainY: 6
+  readonly property int cloud: 8
+  readonly property int mist: 5
+  readonly property int mediaGap: 30
+  readonly property int media: 13
+  readonly property real symbol: 2.2
+  readonly property real pauseX: 2.6
+  readonly property real pauseY: 3.2
+  readonly property vector4d play: Qt.vector4d(-1.9, -3.4, 3.3, 0)
+  readonly property int longQuickGap: 34
+  readonly property int quickGap: mini ? 26 : longQuickGap
+  readonly property int spacing: 7
+  // Hit extents, independent of the ink. Adjacent cells share one boundary.
+  readonly property int startAbove: 18
+  readonly property int startBelow: 20
+  readonly property int wsAbove: 10
+  readonly property int updateAbove: mini ? 9 : statusBelow
+  readonly property int statusBelow: 12
+  readonly property int clockPad: 4
+  readonly property int weatherAbove: 17
+  readonly property int mediaAbove: 22
+  readonly property int longMediaBelow: 19
+  readonly property int mediaBelow: mini ? 16 : longMediaBelow
+  readonly property int quickBelow: 13
+}

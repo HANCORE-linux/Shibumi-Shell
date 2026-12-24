@@ -12,7 +12,8 @@ Item {
   readonly property string displayName: "Light"
   readonly property int sizeHorizontal: tokens.barHeight
   readonly property int exclusiveSizeHorizontal: tokens.exclusiveHeight
-  readonly property int sizeVertical: 46
+  readonly property bool vertical: true
+  readonly property int sizeVertical: tokens.bw
   readonly property int tooltipGap: 10
   readonly property int colorTransitionDuration: tokens.colorDuration
   readonly property string fontFamily: tokens.fontFamily
