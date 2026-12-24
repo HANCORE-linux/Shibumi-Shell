@@ -75,8 +75,6 @@ QtObject {
   readonly property real quickBelow: paper ? 14 * factor : 13
 
   readonly property int foot: 12
-  readonly property int segments: 8
-  readonly property real sweep: 0.4 / (2 * Math.PI)
   readonly property real controlPen: 5.5
   readonly property int chargePen: 6
   readonly property int plugGap: 15
@@ -100,7 +98,13 @@ QtObject {
       dy: before * scale + (span - height) / 2,
       normal: before + length + after + fixed }
   }
-  readonly property var hardware: row(15, 36, 14, 26, 7.6)
+  readonly property var hardware: row(6, 24, 6, 24, 7.6)
+  // Extend the outer sectors to the edges. Below the hub, use the
+  // horizontal axis so the centre never flips to the opposite side.
+  function sector(dx, up, count) {
+    const angle = Math.atan2(dx, Math.max(.001, up))
+    return Math.max(0, Math.min(count - 1, Math.floor(angle / .6 + count / 2)))
+  }
   readonly property var controls: row(14, 46, 8.5, 32, 15)
   function sign(h) { return { normal: h, height: h * factor, dy: 0, pitch: 0 } }
   readonly property var rows: paper ? ({

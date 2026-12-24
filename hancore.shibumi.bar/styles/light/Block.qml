@@ -98,11 +98,22 @@ Item {
       readonly property var place: block.layout.places[index]
       readonly property real hitWidth: place?.width ?? block.width
       readonly property real inkOffset: place?.dx ?? 0
+      property Item meter
       readonly property bool whole: lightRow && block.viewport?.interactive
         ? block.y + y >= block.viewport.contentY - 0.001
           && block.y + y + height <= block.viewport.contentY + block.viewport.height + 0.001
         : modelData !== 'G1' || m.fits(cell, m.startAbove - m.logo / 2, m.startAbove + m.logo / 2)
       enabled: whole
+      readonly property bool inBow: lightRow === m.hardware
+      z: bow.active ? 1 : 0
+      Loader {
+        id: bow
+        active: cell.inBow && cell.place?.peers[0] === cell
+        width: block.width; height: cell.height
+        z: 1
+        // The meter lends the row its renderer without a cross-plugin import.
+        sourceComponent: active ? cell.meter?.bow ?? null : null
+      }
       // Ui.WidgetButton consumes even unassigned wheels. Let those buttons
       // scroll a cramped block without stealing volume, brightness or AI.
       function scrollBy(delta) {
@@ -113,6 +124,7 @@ Item {
       x: place?.left ?? 0
       y: place?.top || 0
       sourceComponent: Core.GroupSlot {
+        enabled: !cell.inBow
         bar: block.bar
         groupId: cell.modelData
         screenName: block.screenName

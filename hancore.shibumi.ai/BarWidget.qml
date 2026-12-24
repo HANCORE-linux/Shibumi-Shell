@@ -150,18 +150,37 @@ Ui.Panel {
         open: root.opened
         fraction: !root.provider || root.provider.ready === false || root.provider.fresh === false
           ? 0 : root.usagePercent / 100
-        travel: m.media * m.segments * m.sweep * 2 * Math.PI
-        Repeater {
-          model: ring.m.segments
-          delegate: Presentation.LightStroke {
-            required property int index
-            cell: ring
-            radius: m.media
-            track: true
-            sweep: m.sweep
-            rotation: 360 * ((index + 0.5) / m.segments - sweep / 2)
-            progress: Math.max(0, Math.min(1, ring.painted * m.segments - index))
-            warning: ring.fraction >= 0.9
+        travel: 2 * Math.PI * m.media
+        Presentation.LightStroke {
+          id: usage
+          cell: ring; radius: m.media; track: true
+          progress: ring.painted; warning: ring.fraction >= .9
+        }
+        readonly property color ink: hovered || open ? m.palette.hot : usage.core
+        Presentation.LightText {
+          text: root.providerId === 'claude' ? claudeGlyphBase.text : ''
+          font.family: claudeGlyphBase.font.family; font.weight: Font.Normal
+          pixels: 16; limit: 15; centerY: ring.height / 2; color: ring.ink
+        }
+        Canvas {
+          readonly property bool wide: root.providerId === 'opencode'
+          readonly property string asset: wide ? Qt.resolvedUrl('assets/opencode-mark.svg') : root.markCandidates[0] ?? ''
+          visible: !!asset
+          anchors.centerIn: parent; anchors.alignWhenCentered: false
+          width: 64; height: 64; scale: .25
+          onAssetChanged: if (asset) { loadImage(asset); requestPaint() }
+          onImageLoaded: requestPaint()
+          readonly property color tint: ring.ink
+          onTintChanged: requestPaint()
+          onPaint: {
+            const c = getContext('2d'), agy = root.providerId === 'agy'
+            // Compensate for Antigravity's padded viewBox, not its advance.
+            const w = agy ? 62 : 58, h = agy ? 54 : wide ? 37 : 58
+            c.reset()
+            if (!asset || !isImageLoaded(asset)) return
+            c.drawImage(asset, (width-w)/2, (height-h)/2, w, h)
+            c.globalCompositeOperation = 'source-in'
+            c.fillStyle = tint; c.fillRect(0,0,width,height)
           }
         }
       }

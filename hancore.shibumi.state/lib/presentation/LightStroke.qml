@@ -22,9 +22,9 @@ ShaderEffect {
   property int corners: 0 // 1: closed play triangle
   property color rail: !track ? 'transparent' : warning
     ? Qt.tint(palette.track, palette.warningTrack) : palette.track
-  readonly property color body: warning ? palette.warning : palette.body
-  readonly property color core: warning ? palette.warningCore : palette.core
-  readonly property color glow: warning ? palette.warning : palette.glow
+  property color body: warning ? palette.warning : palette.body
+  property color core: warning ? palette.warningCore : palette.core
+  property color glow: warning ? palette.warning : palette.glow
   readonly property color accent: palette.accent
   readonly property color hot: palette.hot
   readonly property color halo: palette.halo
