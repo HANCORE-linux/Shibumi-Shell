@@ -65,7 +65,8 @@ Ui.Panel {
   readonly property var panelItem: panelLoader.item
   readonly property bool v1TintedLauncherIconVisible: iconMode
     && !stockOmarchyHost && launcherConfig.icon === "shibumi" && v1CustomFill
-  readonly property bool animationActive: pointer.containsMouse
+  readonly property var light: tokens.lightFor?.(root) ?? null
+  readonly property bool animationActive: pointer.containsMouse && !light
   readonly property var launcherStateConfig: stateService
     && stateService.requestedConfig ? stateService.requestedConfig
     : stateService && stateService.config ? stateService.config : ({})
@@ -143,8 +144,8 @@ Ui.Panel {
   HealthService { id: healthState }
   SwitchService { id: switchState }
 
-  implicitWidth: Math.max(vertical ? barSize : 0, logoWidth + logoPadding)
-  implicitHeight: vertical ? logoWidth + logoPadding : barSize
+  implicitWidth: light ? barSize : Math.max(vertical ? barSize : 0, logoWidth + logoPadding)
+  implicitHeight: light ? light.startAbove + light.startBelow : vertical ? logoWidth + logoPadding : barSize
 
   TextMetrics {
     id: shibumiMetrics
@@ -316,7 +317,7 @@ Ui.Panel {
     id: pillShadow
     anchors.fill: pill
     radius: pill.radius
-    visible: root.nativePillSurfaceVisible
+    visible: !root.light && root.nativePillSurfaceVisible
       && root.tokens.shadowEnabled === true && !root.tokens.glass
     blur: 8
     spread: 0
@@ -327,6 +328,7 @@ Ui.Panel {
 
   Rectangle {
     id: pill
+    visible: !root.light
     anchors.centerIn: parent
     width: root.logoWidth + root.logoPadding
     height: root.tokens ? root.tokens.pillHeight : 24
@@ -389,7 +391,7 @@ Ui.Panel {
   }
 
   Item {
-    visible: !root.iconMode
+    visible: !root.light && !root.iconMode
     anchors.verticalCenter: parent.verticalCenter
     anchors.left: parent.left
     anchors.leftMargin: root.inkSpacing ? root.logoPadding / 2 - root.wordLeft
@@ -460,7 +462,7 @@ Ui.Panel {
   }
 
   Item {
-    visible: root.iconMode
+    visible: !root.light && root.iconMode
     anchors.verticalCenter: parent.verticalCenter
     anchors.left: parent.left
     anchors.leftMargin: (root.inkSpacing ? parent.width / 2 : Math.round(parent.width / 2)) - width / 2
@@ -514,6 +516,34 @@ Ui.Panel {
     id: panelLoader
 
     onLoaded: root.injectPanel(item)
+  }
+
+  Loader {
+    anchors.fill: parent
+    active: !!root.light
+    z: 1
+    sourceComponent: Presentation.LightCell {
+      id: start
+      m: root.light
+      open: root.opened
+      readonly property string emblem: root.iconMode ? root.launcherConfig.icon : 'dragon'
+      Presentation.LightText {
+        visible: start.emblem !== 'shibumi'
+        text: start.emblem === 'dragon' ? '竜' : root.iconGlyph(start.emblem)
+        font.family: start.emblem === 'dragon' ? 'Noto Sans CJK JP' : root.iconFont(start.emblem)
+        pixels: start.m.startSize
+        centerY: start.m.startAbove
+        limit: start.m.logo
+        color: root.tokens.accent
+      }
+      FlatTintedImage {
+        visible: start.emblem === 'shibumi'
+        anchors.centerIn: parent
+        width: start.m.logo; height: width
+        source: v1TintedLauncherIcon.source
+        tint: root.tokens.accent
+      }
+    }
   }
 
   MouseArea {

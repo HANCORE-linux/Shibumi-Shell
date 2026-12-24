@@ -48,7 +48,8 @@ Ui.Panel {
     ? workspaceService.style : "default"
   readonly property bool v2Mode: bar && bar.layoutController
     ? bar.layoutController.v2Mode === true : false
-  readonly property string renderStyle: iconOnly ? "default"
+  readonly property var light: tokens.lightFor?.(root) ?? null
+  readonly property string renderStyle: light || iconOnly ? "default"
     : displayMode === "icon" ? "rings"
     : displayMode === "text" ? "numbers" : workspaceStyle
   // V1 keeps the original QS Rise radius contract. The later V2 renderer has
@@ -69,7 +70,7 @@ Ui.Panel {
     }
     return workspaceIds.length > 0 ? [workspaceIds[0]] : []
   }
-  readonly property int renderedWorkspaceCount: workspaceRepeater.count
+  readonly property int renderedWorkspaceCount: light ? displayedWorkspaceIds.length : workspaceRepeater.count
   readonly property var panelItem: panelLoader.item
   readonly property bool panelLoaded: panelLoader.item !== null
   readonly property bool panelLoaderReady: panelLoader.item
@@ -151,9 +152,10 @@ Ui.Panel {
   }
 
   visible: workspaceService !== null
-  implicitWidth: !visible ? 0 : bar && bar.vertical
+  implicitWidth: !visible ? 0 : light ? bar.barSize : bar && bar.vertical
     ? Math.max(bar.barSize, workspaceSurface.implicitWidth) : workspaceSurface.implicitWidth
-  implicitHeight: !visible ? 0 : bar && bar.vertical
+  readonly property real normalSignHeight: signs.item?.normal ?? 0
+  implicitHeight: !visible ? 0 : light ? signs.implicitHeight : bar && bar.vertical
     ? workspaceSurface.implicitHeight : bar ? bar.barSize : 28
 
   // The three width-animated paints are centered in untransformed cell
@@ -274,7 +276,7 @@ Ui.Panel {
       : ({ id: Number(id) || 0, focused: false, occupied: false, windowCount: 0 })
     if (!perMonitorWorkspaces) return info
     return {id: info.id, focused: !!monitor && info.id === monitor.activeId,
-      occupied: info.occupied, windowCount: info.windowCount}
+      occupied: info.occupied, urgent: info.urgent, windowCount: info.windowCount}
   }
 
   function workspaceTooltip(id) {
@@ -291,7 +293,7 @@ Ui.Panel {
       return
     }
     panelLoader.setSource(panelSource, {
-      anchorItem: workspaceSurface,
+      anchorItem: light ? signs : workspaceSurface,
       bar: Qt.binding(function() { return root.bar }),
       ownerWidget: root,
       workspaceService: Qt.binding(function() { return root.workspaceService })
@@ -316,6 +318,7 @@ Ui.Panel {
 
   Item {
     id: workspaceSurface
+    visible: !root.light
     Presentation.BarInk { id: surfaceInk; target: workspaceSurface }
     anchors.centerIn: parent
     implicitWidth: root.workspaceContentWidth + 2 * root.workspacePadding
@@ -485,7 +488,7 @@ Ui.Panel {
 
       Repeater {
         id: workspaceRepeater
-        model: root.displayedWorkspaceIds
+        model: root.light ? [] : root.displayedWorkspaceIds
 
         delegate: Item {
           id: cell
@@ -909,5 +912,88 @@ Ui.Panel {
     ScriptAction { script: root.finishPacmanTravel() }
   }
 
+  Loader {
+    id: signs
+    active: !!root.light
+    width: root.width
+    sourceComponent: Presentation.LightCell {
+      id: spaces
+      property real wheelAccumulator: 0
+      m: root.light
+      open: root.opened
+      readonly property var slots: {
+        let y = m.wsAbove
+        return root.displayedWorkspaceIds.map(id => {
+          const info = root.workspaceState(id)
+          const len = info.focused ? m.active : info.occupied ? m.occupied : 0
+          const slot = { id, y, len, info }
+          y += len + m.gap
+          return slot
+        })
+      }
+      readonly property var focusSlot: slots[root.focusedDisplayIndex]
+      readonly property var last: slots[slots.length - 1]
+      // Reserve the prototype's occupied slots even while some are dots.
+      readonly property int used: slots.filter(s => s.info.occupied).length
+      readonly property int reserve: Math.min(slots.length - 1, Math.max(3, used))
+      implicitHeight: last ? m.wsAbove + m.active + reserve * m.occupied
+        + (slots.length - 1) * m.gap + m.updateGap - m.updateAbove : 0
+      readonly property real normal: implicitHeight + (focusSlot ? m.longActive - m.active : 0)
+        + m.longUpdateGap - m.updateGap + m.updateAbove - m.statusBelow
+      Repeater {
+        model: spaces.slots.length
+        delegate: Item {
+          id: target
+          required property int index
+          readonly property var slot: spaces.slots[index]
+          readonly property real pad: index ? spaces.m.gap / 2 : spaces.m.wsAbove
+          property real over: mouse.containsMouse && !slot.info.focused ? 1 : 0
+          Behavior on over { NumberAnimation { duration: 150 } }
+          width: spaces.width
+          y: slot.y - pad
+          height: index + 1 === spaces.slots.length ? spaces.height - y : pad + slot.len + spaces.m.gap / 2
+          Presentation.LightStroke {
+            cell: spaces
+            dy: target.pad + target.slot.len / 2 - parent.height / 2
+            line: Qt.vector4d(0, -target.slot.len / 2, 0, target.slot.len / 2)
+            pen: m.dot + m.grow * target.over
+            warning: !!target.slot.info.urgent
+            track: !target.slot.len
+            lit: target.slot.len || warning ? 1 : target.over * 0.8
+            heat: target.over * (track ? 0.7 : 0.55)
+          }
+          Presentation.BarMouseArea {
+            id: mouse
+            anchors.fill: parent
+            bar: root.bar
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            cursorShape: Qt.PointingHandCursor
+            onActivated: event => event.button === Qt.RightButton ? root.toggle() : root.activateWorkspace(target.slot.id)
+            onWheel: event => {
+              const wheel = Commons.Util.wheelSteps(spaces.wheelAccumulator, event.angleDelta.y)
+              spaces.wheelAccumulator = wheel.remainder
+              const next = spaces.slots[root.focusedDisplayIndex - wheel.steps]
+              if (wheel.steps && next) root.activateWorkspace(next.id)
+            }
+          }
+        }
+      }
+      Presentation.LightStroke {
+        id: slider
+        cell: spaces
+        visible: !!spaces.focusSlot
+        property real first: spaces.focusSlot?.y ?? 0
+        property real last: firstTarget + m.active
+        readonly property real firstTarget: spaces.focusSlot?.y ?? 0
+        Behavior on first { id: up; NumberAnimation { duration: up.targetValue < slider.first ? 130 : 240; easing.type: Easing.OutCubic } }
+        Behavior on last { id: down; NumberAnimation { duration: down.targetValue > slider.last ? 130 : 240; easing.type: Easing.OutCubic } }
+        dy: (first + last - parent.height) / 2
+        line: Qt.vector4d(0, (first-last)/2, 0, (last-first)/2)
+        pen: m.dot
+        heat: !m.hot || m.hot === spaces ? 1 : 0
+      }
+    }
+  }
   Loader { id: panelLoader }
 }

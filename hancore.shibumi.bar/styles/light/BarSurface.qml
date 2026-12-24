@@ -34,23 +34,44 @@ Rectangle {
     return result
   }
 
-  // Interim fit until the compact signs exist. Scale whole edge blocks,
-  // never crop individual rows or let neighbours displace the clock.
+  readonly property alias signTokens: marks
+  Light.SignTokens {
+    id: marks
+    palette: root.paletteTokens
+    viewport: scroll
+    // Compare uncompressed extents, never feed compact geometry back in.
+    // Cap the temporary vertical stack at the prototype bottom budget.
+    mini: false
+    readonly property bool cramped: top.y + top.layout.normal > root.height / 2 - middle.layout.anchor
+      || middle.layout.normal - middle.layout.anchor + Math.min(380, bottom.height + 12) > root.height / 2
+    function settle() { mini = cramped }
+    onCrampedChanged: Qt.callLater(settle)
+  }
+
+  // Only the bottom still has legacy full-width providers.
   function fit(space, extent) {
     return Math.max(0, Math.min(1, space / Math.max(1, extent)))
   }
 
   Item {
     anchors.fill: parent
-    clip: true
-    Light.Block {
-      bar: root.bar
-      screenName: root.screenName
-      entries: root.blocks.left
+    Flickable {
+      id: scroll
       width: parent.width
-      y: Math.max(14, 32 - firstCenter * scale)
-      scale: Math.min(root.fit(middle.y - 32 - gap, height - firstCenter),
-        root.fit(middle.y - 14 - gap, height))
+      height: Math.max(0, middle.y)
+      contentHeight: top.y + top.height
+      interactive: contentHeight > height
+      clip: interactive
+      boundsBehavior: Flickable.StopAtBounds
+      Light.Block {
+        id: top
+        bar: root.bar
+        marks: root.signTokens
+        screenName: root.screenName
+        entries: root.blocks.left
+        width: root.width
+        y: marks.start - marks.startAbove
+      }
     }
     Light.Block {
       id: middle
@@ -58,11 +79,14 @@ Rectangle {
       screenName: root.screenName
       entries: root.blocks.center
       width: parent.width
-      y: parent.height / 2 - pivot * scale
-      scale: root.fit(parent.height / 2 - 60, Math.max(pivot, height - pivot))
+      marks: root.signTokens
+      y: parent.height / 2 - pivot
     }
     Light.Block {
+      id: bottom
       bar: root.bar
+      marks: root.signTokens
+      legacy: true
       screenName: root.screenName
       entries: root.blocks.right
       width: parent.width

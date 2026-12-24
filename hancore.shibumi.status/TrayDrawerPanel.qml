@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell.Services.SystemTray
 import qs.Commons as Commons
 import qs.Ui as Ui
 import "../hancore.shibumi.state/lib/presentation" as Presentation
@@ -13,7 +12,7 @@ ShibumiPanel {
   required property var trayBackend
   readonly property var barWidgets: ownerWidget.trayBarWidgets || []
   readonly property var barWidgetRows: widgetRows
-  readonly property var drawerItems: trayBackend
+  readonly property var drawerItems: ownerWidget.light ? ownerWidget.sideTray : trayBackend
     && Array.isArray(trayBackend.drawerItems) ? trayBackend.drawerItems : []
   readonly property int attentionCount: drawerItems.filter(itemNeedsAttention).length
   readonly property string family: bar ? bar.fontFamily : Commons.Style.font.family
@@ -57,7 +56,7 @@ ShibumiPanel {
   }
 
   function itemNeedsAttention(item) {
-    return !!item && item.status === Status.NeedsAttention
+    return ownerWidget.needsAttention(item)
   }
 
   function togglePin(item) {
@@ -177,7 +176,8 @@ ShibumiPanel {
                 anchors.right: parent.right; anchors.rightMargin: head.gutter
                 anchors.verticalCenter: parent.verticalCenter; spacing: 8
                 Presentation.PanelAction {
-                  panel: panel; label: "Pin"; icon: "push_pin"
+                  panel: panel; icon: "push_pin"
+                  label: panel.ownerWidget.light && panel.trayBackend?.pinnedItems?.includes(appRow.modelData) ? "Unpin" : "Pin"
                   enabled: !!appRow.modelData.id
                   onClicked: panel.togglePin(appRow.modelData)
                 }

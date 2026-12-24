@@ -11,10 +11,11 @@ Item {
   required property var entries
   // Value-only State changes must not destroy an open panel.
   readonly property string structure: JSON.stringify(entries.map(e => e.id || ""))
-  readonly property real gap: 5
+  required property var marks
+  property bool legacy: false
+  readonly property real gap: legacy ? 5 : 0
   readonly property var layout: measure()
   readonly property real pivot: layout.pivot
-  readonly property real firstCenter: layout.firstCenter
   implicitHeight: layout.height
   transformOrigin: Item.Top
 
@@ -31,23 +32,32 @@ Item {
         rows.push(row)
       }
       row.cells.push(cell)
-      row.height = Math.max(row.height, cell.height * cell.fit)
+      row.height = Math.max(row.height, cell.foreign ? marks.pitch : cell.height * cell.fit)
     }
-    let y = 0, pivot = -1
+    let y = 0, pivot = -1, normal = 0, anchor = -1, previous = ''
     for (const row of rows) {
-      if (y) y += gap
+      const first = row.cells[0], id = first.modelData
+      const pad = !y ? 0 : previous === 'G1' && id === 'G2' ? marks.wsY - marks.wsAbove - marks.start - marks.startBelow
+        : previous === 'G8' ? marks.mediaGap - marks.mediaAbove - marks.clockPad
+        : first.foreign && previous === 'G3' ? 3 : gap
+      y += pad
+      normal += pad
+      previous = id
       for (let i = 0; i < row.cells.length; ++i) {
         const cell = row.cells[i]
         const top = y + (row.height - cell.height * cell.fit) / 2
         const offset = (i - (row.cells.length - 1) / 2) * row.pitch
         places[cell.index] = { top, offset }
-        if (cell.modelData === "G8")
+        if (cell.modelData === "G8") {
           pivot = top + (cell.widget?.sideClockCenter ?? cell.height / 2) * cell.fit
+          anchor = normal + (cell.widget?.normalClockCenter ?? cell.height / 2)
+        }
       }
+      normal += first.widget?.normalSignHeight ?? row.height
       y += row.height
     }
     return { places, height: y, pivot: pivot < 0 ? y / 2 : pivot,
-      firstCenter: rows.length ? rows[0].height / 2 : 0 }
+      normal, anchor: anchor < 0 ? normal / 2 : anchor }
   }
 
   Repeater {
@@ -60,7 +70,22 @@ Item {
       readonly property real pitch: !widget?.sideCellWidth ? 0
         : ["G4", "G5", "G16", "G17", "G18"].includes(modelData) && width <= 7.6 ? 7.6
         : ["G6", "G13"].includes(modelData) && width <= 14 ? 14 : 0
-      readonly property real fit: Math.min(1, block.width / Math.max(1, width))
+      readonly property bool foreign: !modelData || modelData.startsWith('G:')
+      readonly property real fit: Math.min(foreign ? block.marks.pitch / Math.max(1, height) : 1,
+        block.width / Math.max(1, width))
+      readonly property bool interim: foreign || block.legacy
+      readonly property bool whole: foreign ? block.marks.fits(cell, 0, height * fit)
+        : modelData !== 'G1' || block.marks.fits(cell, block.marks.startAbove - block.marks.logo / 2,
+          block.marks.startAbove + block.marks.logo / 2)
+      enabled: whole
+      HoverHandler { id: pointer; enabled: cell.interim; blocking: false }
+      readonly property bool open: interim && !!widget?.opened
+      onOpenChanged: if (open || block.marks.opened === cell) block.marks.opened = open ? cell : null
+      readonly property bool hovered: pointer.hovered
+      onHoveredChanged: if (hovered || block.marks.hover === cell) block.marks.hover = hovered ? cell : null
+      property real dim: !interim || open || hovered ? 1 : block.marks.low
+      Behavior on dim { NumberAnimation { duration: 180 } }
+      opacity: whole ? dim : 0
       readonly property var place: block.layout.places[index]
       x: (block.width - width * fit) / 2 + (place?.offset || 0)
       y: place?.top || 0

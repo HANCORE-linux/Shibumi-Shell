@@ -183,7 +183,8 @@ done
 rg -U -q 'Connections \{[^}]*target: root\.bar[^}]*onLayoutConfigChanged\(\)[^}]*root\.injectChildren\(\)' \
   "$status_widget" \
   || fail "embedded official widgets do not react to host layout settings"
-for tray_contract in 'title: "Tray"' 'label: "Pin"' \
+for tray_contract in 'title: "Tray"' \
+  'label: panel.ownerWidget.light && panel.trayBackend?.pinnedItems?.includes(appRow.modelData) ? "Unpin" : "Pin"' \
   'label: enabled ? "App menu" : "No menu"' \
   'trayBackend.togglePin' 'trayBackend.openTrayMenu'; do
   rg -Fq "$tray_contract" "$tray_panel" \

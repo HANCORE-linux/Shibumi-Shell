@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell.Services.SystemTray
 import qs.Commons as Commons
 import "../hancore.shibumi.state/lib/presentation" as Presentation
 
@@ -196,9 +197,13 @@ Item {
   readonly property real notificationSlotLayer: notificationView.z
   readonly property real notificationBadgeLayer: notificationView.badgeLayer
 
-  visible: ready && hasVisibleChild
-  implicitWidth: visible ? contentWidth + 2 * horizontalInset - startSlack - endSlack : 0
-  implicitHeight: visible ? (bar ? bar.barSize : Commons.Style.space(35)) : 0
+  readonly property var light: tokens.lightFor?.(root) ?? null
+  readonly property real normalSignHeight: signs.item?.normal ?? 0
+  readonly property var sideTray: light ? trayView.pinnedItems.concat(trayWidget?.drawerItems ?? []) : []
+  function needsAttention(item) { return !!item && item.status === Status.NeedsAttention }
+  visible: light ? updatePresented || notificationPresented || trayPresented : ready && hasVisibleChild
+  implicitWidth: light ? bar.barSize : visible ? contentWidth + 2 * horizontalInset - startSlack - endSlack : 0
+  implicitHeight: light ? signs.implicitHeight : visible ? (bar ? bar.barSize : Commons.Style.space(35)) : 0
 
   function childSettings(id) {
     return bar && typeof bar.widgetSettings === "function"
@@ -267,7 +272,7 @@ Item {
     trayDrawerLoader.setSource(trayDrawerSource, {
       ownerWidget: root,
       trayBackend: trayWidget,
-      anchorItem: trayView,
+      anchorItem: signs.item?.tray ?? trayView,
       bar: root.bar
     })
   }
@@ -291,7 +296,7 @@ Item {
     notificationPanelLoader.setSource(notificationPanelSource, {
       ownerWidget: root,
       notificationService: root.notificationService,
-      anchorItem: notificationView,
+      anchorItem: signs.item?.bell ?? notificationView,
       bar: root.bar
     })
   }
@@ -383,7 +388,7 @@ Item {
   }
 
   function toggleTrayDrawer() {
-    if (trayView.drawerCount <= 0 && trayBarWidgets.length === 0) return false
+    if (light ? !trayPresented : !trayView.hasDrawer) return false
     if (trayDrawerOpen) {
       closeTrayDrawer()
       return true
@@ -392,7 +397,7 @@ Item {
   }
 
   function openTrayDrawer() {
-    if (trayView.drawerCount <= 0 && trayBarWidgets.length === 0) return false
+    if (light ? !trayPresented : !trayView.hasDrawer) return false
     closeChild(updateWidget)
     closeNotificationPanel()
     closeTrayAppMenu()
@@ -591,7 +596,97 @@ Item {
     }
   }
 
+  Loader {
+    id: signs
+    active: !!root.light
+    width: root.width
+    sourceComponent: Column {
+      id: status
+      readonly property var m: root.light
+      readonly property alias bell: bellCell
+      readonly property alias tray: trayCell
+      readonly property real normal: implicitHeight + (updates.visible ? m.statusBelow - m.updateAbove : 0)
+        + (updates.visible && bell.visible ? m.longBellGap - m.bellGap : 0)
+      component Button: Presentation.LightCell {
+        id: button
+        m: status.m
+        width: status.width
+        height: m.trayGap
+        signal press(int which)
+        Presentation.BarMouseArea {
+          bar: root.bar
+          anchors.fill: parent
+          acceptedButtons: Qt.LeftButton | Qt.RightButton
+          cursorShape: Qt.PointingHandCursor
+          onActivated: event => button.press(event.button)
+        }
+      }
+      Button {
+        id: updates
+        visible: root.updatePresented
+        open: !!root.updateWidget?.opened
+        height: m.updateAbove + (bellCell.visible ? m.bellGap / 2 : m.statusBelow)
+        onPress: which => root.updateWidget.triggerPress(which)
+        Presentation.LightStroke {
+          cell: updates
+          pen: m.updateWidth
+          dy: m.updateAbove - parent.height / 2
+          line: Qt.vector4d(-m.update, 0, m.update, 0)
+          track: true
+          lit: root.updateWidget?.actualUpdateCount > 0 ? 1 : heat * 0.45
+        }
+      }
+      Button {
+        id: bellCell
+        visible: root.notificationPresented
+        open: root.notificationPanelOpen
+        readonly property real above: updates.visible ? m.bellGap / 2 : m.updateAbove
+        height: above + (trayCell.visible ? m.trayGap / 2 : m.statusBelow)
+        onPress: which => which === Qt.RightButton ? notificationView.dndRequested() : notificationView.toggleRequested()
+        Presentation.LightStroke {
+          id: bell
+          cell: bellCell
+          readonly property bool hollow: !!root.notificationService?.doNotDisturb
+          property real flash: 0
+          // The adapter clears and repopulates both models, including at the
+          // history limit. Compare arrivals once after the whole rebuild.
+          property double newest: -1
+          readonly property int count: root.notificationCount
+          function arrivals() {
+            let stamp = 0
+            for (const model of [root.notificationService?.pendingModel, root.notificationService?.pastModel])
+              for (let i = 0; i < (model?.count ?? 0); ++i)
+                stamp = Math.max(stamp, model.get?.(i)?.timestamp || count)
+            if (newest >= 0 && stamp > newest && !hollow) flare.restart()
+            newest = Math.max(newest, stamp)
+          }
+          onCountChanged: Qt.callLater(arrivals)
+          Component.onCompleted: arrivals()
+          NumberAnimation on flash { id: flare; running: false; from: 1; to: 0; duration: 240; easing.type: Easing.OutCubic }
+          dy: bellCell.above - parent.height / 2
+          pen: hollow ? m.dot / 4 : m.dot + flash * m.flareWidth
+          radius: hollow ? (m.dot - pen) / 2 : 0
+          line: Qt.vector4d(-m.flare * flash, 0, m.flare * flash, 0)
+          track: true
+          heat: Math.max(flash, cell.heat)
+          lit: count ? 1 : heat * 0.45
+        }
+      }
+      Button {
+        id: trayCell
+        visible: root.trayPresented
+        open: root.trayDrawerOpen || root.trayAppMenuOpen
+        onPress: trayView.drawerRequested()
+        Presentation.LightStroke {
+          cell: trayCell
+          radius: m.trayRadius; pen: m.small; track: true
+          lit: root.sideTray.some(root.needsAttention) ? 1 : heat * 0.45
+        }
+      }
+    }
+  }
   Presentation.PillSurface {
+    visible: !root.light
     tokenSource: root.tokens
     settings: root.settings
     v1AppearanceEnabled: true
@@ -605,6 +700,7 @@ Item {
 
   Row {
     id: statusRow
+    visible: !root.light
     anchors.verticalCenter: parent.verticalCenter
     x: root.horizontalInset - root.startSlack
     transform: Translate { x: -root.updateShift }
@@ -725,6 +821,7 @@ Item {
 
   Loader {
     id: trayLoader
+    enabled: !root.light
     x: statusRow.x + trayView.x
     width: trayView.width
     height: root.height
