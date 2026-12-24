@@ -160,9 +160,13 @@ ShellRoot {
       check(state.config.presentation.shellStyle === "notch" && state.config.presentation.v1Border
         && !state.config.presentation.v2Border, "V2 memory")
       for (const id of ["G4", "G5", "G6"]) check(state.setGroupEnabledForVariant(id, "v2", false), "hide " + id)
-      check(!state.config.v3Layout && state.setPresentationSetting("shellStyle", "light"), "first side use")
+      check(!state.config.v3Layout && state.setShellVariant("v3", "bottom"), "first side use")
     }, function() {
       const side = state.config.v3Layout
+      const p = state.config.presentation
+      check(!p.v3Border && !p.v3PanelBorder && p.v3Shadow && p.edges.horizontal === "bottom", "Light defaults")
+      check(state.setPresentationSetting("border", true) && state.setPresentationSetting("panelBorder", true)
+        && state.setPresentationSetting("shadow", false), "Light surface")
       check(state.activeShellVariant() === "v3" && !state.same(side, state.config.v2Layout)
         && side.left.filter(Boolean).join() === "G1,G2,G3" && side.center.join() === "G8,G9,G10"
         && side.right.join() === "G7,G4,G5,G16,G17,G18,G6,G13,G11,G15,G14,G12"
@@ -179,6 +183,8 @@ ShellRoot {
         && !state.config.layoutProtection.v2, "return to V2")
       for (const id of ["G4", "G5", "G6"]) check(state.setGroupEnabledForVariant(id, "v2", true), "show " + id)
     }, function() {
+      const p = state.config.presentation
+      check(p.v3Border && p.v3PanelBorder && !p.v3Shadow && !p.v2Border && p.v1Border, "Light memory")
       check(!state.groupEnabledForVariant("G5", "v3") && state.groupEnabledForVariant("G4", "v3"), "side edits retained")
       check(state.setImagePickerStyle("tanzaku") && state.setMediaPickerStyle("hearthstone"), "separate picker queue")
     }, function() {

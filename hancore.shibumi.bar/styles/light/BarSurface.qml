@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import "." as Light
 
 Rectangle {
@@ -11,7 +12,14 @@ Rectangle {
   property var layoutSession: null
   property string screenName: ""
 
-  color: paletteTokens.plate
+  color: paletteTokens.plateFill
+  border.width: paletteTokens.pillBorderWidth
+  border.color: paletteTokens.shellBorder
+
+  // The input strip is the entire plate; never include the glow overhang.
+  readonly property var blurRows: paletteTokens.glass && QsWindow.window && visible
+    ? [{ x: parent.x, y: 0, width, height }] : undefined
+  onBlurRowsChanged: paletteTokens.updateBlur(QsWindow.window, root, blurRows)
 
   // Native provider coordinates stay intact. Project foreign groups and
   // unslotted host entries to the top without moving them in V1/V2.
@@ -119,6 +127,7 @@ Rectangle {
   // Edge profile of the prototype's 14px blur, offset two pixels inward.
   Rectangle {
     id: shadow
+    visible: root.paletteTokens.castShadow
     readonly property color tint: root.paletteTokens.shade
     function fade(a) { return Qt.rgba(tint.r, tint.g, tint.b, tint.a * a) }
     readonly property bool onRight: root.bar.position === "right"

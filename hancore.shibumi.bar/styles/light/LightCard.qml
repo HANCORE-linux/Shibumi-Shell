@@ -86,7 +86,7 @@ Item {
   // Scissor the blur to four non-overlapping strips. The opaque plate
   // covers the rest, including on the largest (settings) surface.
   Repeater {
-    model: 4
+    model: card.host.tokens.castShadow ? 4 : 0
     delegate: Item {
       required property int index
       clip: true
@@ -101,11 +101,14 @@ Item {
       }
     }
   }
+  readonly property alias corner: fill.radius
   Rectangle {
     id: fill
     anchors.fill: parent
     radius: 8 + 6 * card.unfold
-    color: card.host.tokens.plate
+    color: card.host.tokens.cardFill
+    border.width: card.host.tokens.panelBorderWidth
+    border.color: card.host.tokens.panelBorder
   }
   Item {
     id: crop

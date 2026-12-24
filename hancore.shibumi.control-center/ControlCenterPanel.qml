@@ -58,6 +58,12 @@ ShibumiPanel {
     const source = rawBarPresentation
     const effective = {}
     for (const key in source) effective[key] = source[key]
+    if (activeFamily === "v3") {
+      effective.border = source.v3Border === true
+      effective.panelBorder = source.v3PanelBorder === true
+      effective.shadow = source.v3Shadow !== false
+      return effective
+    }
     const profileBorder = v2LayoutActive ? source.v2Border : source.v1Border
     effective.border = profileBorder === undefined
       ? source.border !== false : profileBorder !== false

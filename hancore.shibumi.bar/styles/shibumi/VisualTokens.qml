@@ -63,14 +63,14 @@ Item {
   readonly property int shellFitRadius: Commons.Style.space(6)
   readonly property int shellDockRadius: Commons.Style.space(8)
 
-  readonly property bool borderEnabled: v2Shell
+  readonly property bool borderEnabled: family === "v3" ? presentation.v3Border === true : v2Shell
     ? (presentation.v2Border === undefined
       ? presentation.border !== false : presentation.v2Border !== false)
     : (presentation.v1Border === undefined
       ? presentation.border !== false : presentation.v1Border !== false)
-  readonly property bool panelBorderEnabled: family === 'v3' ? false : v2Shell
+  readonly property bool panelBorderEnabled: family === "v3" ? presentation.v3PanelBorder === true : v2Shell
     ? presentation.panelBorder !== false : borderEnabled
-  readonly property bool shadowEnabled: presentation.shadow === true
+  readonly property bool shadowEnabled: family === "v3" ? presentation.v3Shadow !== false : presentation.shadow === true
   readonly property bool v2ShadowEnabled: presentation.v2Shadow !== false
   readonly property color paper: Commons.Color.background
   readonly property color ink: Commons.Color.foreground
@@ -82,7 +82,7 @@ Item {
   readonly property color pill: Qt.rgba(paper.r, paper.g, paper.b, 0.18)
   readonly property color barBackground: Qt.rgba(paper.r, paper.g, paper.b, 0.94)
   readonly property color panelBackground: family === 'v3' ? bar.background : Qt.rgba(paper.r, paper.g, paper.b, 0.94)
-  readonly property bool glassRequested: family !== "v3" && bar?.barConfig?.background === "glassy"
+  readonly property bool glassRequested: bar?.barConfig?.background === "glassy"
   property var blurProbe: null
   property bool blurEnabled: false
   onGlassRequestedChanged: refreshBlur()

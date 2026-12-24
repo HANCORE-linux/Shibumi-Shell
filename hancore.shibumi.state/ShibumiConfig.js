@@ -408,6 +408,12 @@ function normalizePresentation(value) {
     result.panelBorder = value.panelBorder
   if (typeof value.shadow === "boolean") result.shadow = value.shadow
   if (typeof value.v2Shadow === "boolean") result.v2Shadow = value.v2Shadow
+  if (value.shellStyle === "light" || [value.v3Border, value.v3PanelBorder, value.v3Shadow]
+      .some(choice => typeof choice === "boolean")) {
+    result.v3Border = value.v3Border === true
+    result.v3PanelBorder = value.v3PanelBorder === true
+    result.v3Shadow = value.v3Shadow !== false
+  }
   if (["large", "small"].indexOf(String(value.radius || "")) !== -1)
     result.radius = String(value.radius)
   if (paletteIdValid(value.accent))

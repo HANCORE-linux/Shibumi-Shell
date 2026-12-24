@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import "LightPreview.js" as LightPreview
 import qs.Commons as Commons
 
 Rectangle {
@@ -18,12 +19,19 @@ Rectangle {
 
   signal chosen(string styleValue)
 
-  height: Commons.Style.space(92)
+  readonly property bool side: styleValue === "light"
+  height: Commons.Style.space(side ? 144 : 92)
   radius: controller.controlRadius
   color: selected || pointer.containsMouse
     ? controller.controlHoverFillColor : controller.controlFillColor
   border.width: selected ? Math.max(1, controller.controlBorderWidth) : 1
-  border.color: selected ? accent : controller.controlBorderColor
+  border.color: activeFocus ? foreground : selected ? accent : controller.controlBorderColor
+  activeFocusOnTab: !side
+  Accessible.role: Accessible.RadioButton
+  Accessible.name: label
+  Accessible.checked: selected
+  Keys.onReturnPressed: if (!selected) chosen(styleValue)
+  Keys.onSpacePressed: if (!selected) chosen(styleValue)
 
   Item {
     id: preview
@@ -33,7 +41,7 @@ Rectangle {
     anchors.leftMargin: Commons.Style.space(9)
     anchors.rightMargin: Commons.Style.space(9)
     anchors.topMargin: Commons.Style.space(6)
-    height: Commons.Style.space(44)
+    height: Commons.Style.space(root.side ? 96 : 44)
     clip: true
 
     Canvas {
@@ -98,6 +106,11 @@ Rectangle {
         const context = getContext("2d")
         context.reset()
         context.clearRect(0, 0, width, height)
+        if (root.side) {
+          LightPreview.draw(context, width, height, root.foreground, root.accent,
+            root.controller.barPosition === "right", false)
+          return
+        }
         const atTop = root.controller.barPosition !== "bottom"
         const shellHeight = Math.max(20, Math.min(28, height - 14))
         const edgeY = atTop ? 5 : height - 5
@@ -338,6 +351,6 @@ Rectangle {
     anchors.fill: parent
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
-    onClicked: root.chosen(root.styleValue)
+    onClicked: if (!root.selected) root.chosen(root.styleValue)
   }
 }

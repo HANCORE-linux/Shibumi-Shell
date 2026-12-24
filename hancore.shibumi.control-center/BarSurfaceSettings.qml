@@ -17,7 +17,7 @@ Column {
   readonly property var effectOptions: {
     const options = [{ key: "border", label: "Border", detail: "Outline the bar" }]
     if (v2Active)
-      options.push({ key: "panelBorder", label: "Panels", detail: "Outline connected panels and tooltips" })
+      options.push({ key: "panelBorder", label: "Panels", detail: controller.activeFamily === "v3" ? "Outline panels and tags" : "Outline connected panels and tooltips" })
     if (!v2Active || controller.barPresentation.shellStyle !== "notch")
       options.push({ key: "shadow", label: "Shadow", detail: "Soft depth behind the bar" })
     options.push({ key: "opaque", label: "Opaque", detail: "Solid bar and panels" },
@@ -69,7 +69,8 @@ Column {
 
       delegate: SurfaceEffectChoice {
         required property var modelData
-        readonly property string setting: root.v2Active && effectKey === "shadow" ? "v2Shadow" : effectKey
+        readonly property string setting: root.v2Active && root.controller.activeFamily !== "v3"
+          && effectKey === "shadow" ? "v2Shadow" : effectKey
         width: (effectRow.width - effectRow.spacing * (root.effectOptions.length - 1))
           / root.effectOptions.length
         controller: root.controller
@@ -85,9 +86,9 @@ Column {
           : effectKey === "opaque" ? !root.glassRequested
           : root.controller.barPresentation[setting] ?? (setting !== "shadow")
         onClicked: {
-          if (effectKey === "opaque" || effectKey === "glass")
-            root.controller.bar.setBarBackground(effectKey === "glass")
-          else root.controller.setBarPresentation(setting, !selected)
+          if (effectKey === "opaque" || effectKey === "glass") {
+            if (!selected) root.controller.bar.setBarBackground(effectKey === "glass")
+          } else root.controller.setBarPresentation(setting, !selected)
         }
       }
     }

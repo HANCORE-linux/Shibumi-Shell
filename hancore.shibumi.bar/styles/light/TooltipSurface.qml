@@ -16,6 +16,11 @@ Item {
   readonly property bool showing: !!host?.visible && (!!panel || plate.opacity > 0 || menu.opacity > 0)
   visible: showing
   readonly property alias panel: plate.panel
+  readonly property var blurRows: tokens.glass && showing && QsWindow.window
+    ? [plate, menu].filter(c => c.visible).map(c => ({
+        x: c.x + 1, y: c.y + 1, width: c.width - 2, height: c.height - 2, radius: c.corner
+      })) : undefined
+  onBlurRowsChanged: tokens.updateBlur(QsWindow.window, root, blurRows)
   function present(p, item) {
     bar.hideTooltip(null)
     shown = false

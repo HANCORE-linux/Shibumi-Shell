@@ -27,12 +27,14 @@ Column {
     controller.activeShell === "shibumi"
   readonly property bool v2Active:
     shibumiActive && controller.v2LayoutActive === true
+  readonly property bool side: activeVariant === "v3"
   readonly property string activeLabel: !shibumiActive
     ? "OMARCHY" : activeVariant.toUpperCase()
   readonly property string activeStyle: String(
     controller.barPresentation.shellStyle || "shibumi")
   readonly property string activeDetail: !shibumiActive
     ? "Stock Omarchy bar"
+    : side ? "Light · side and layout"
     : motionDetailOpen && !v2Active
       ? "Nine direct previews for V1 animated gaps"
     : v2Active
@@ -66,7 +68,8 @@ Column {
       detail: "Flowing shoulders"
     }
   ]
-  readonly property var visibleShellStyleOptions: v2Active
+  readonly property var visibleShellStyleOptions: side
+    ? [{ value: "light", label: "V3 · Light", detail: "Strokes of light" }] : v2Active
     ? shellStyleOptions.slice(1) : [shellStyleOptions[0]]
   readonly property int surfaceEffectOptionCount:
     barSurfaceSettings.effectOptions.length
@@ -77,10 +80,10 @@ Column {
   readonly property int splitActionPreviewCount:
     v1SplitChoiceRow.visible ? 2 : 0
   readonly property int layoutActionCount:
-    shibumiActive && mainSettingsVisible ? 3 : 0
-  readonly property real layoutActionControlWidth: v2Active
+    shibumiActive && mainSettingsVisible ? (side ? 1 : 3) : 0
+  readonly property real layoutActionControlWidth: side ? v2RestoreAction.width : v2Active
     ? v2EditAction.width : v1EditAction.width
-  readonly property bool layoutActionLabelsFit: v2Active
+  readonly property bool layoutActionLabelsFit: side ? v2RestoreAction.labelFits : v2Active
     ? v2EditAction.labelFits && v2LockToggle.labelFits
       && v2RestoreAction.labelFits
     : v1EditAction.labelFits && v1LockToggle.labelFits
@@ -243,25 +246,25 @@ Column {
         CompactSettingChoice {
           width: (parent.width - parent.spacing) / 2
           controller: root.controller
-          label: "Top"
-          selected: root.controller.barPosition !== "bottom"
+          label: root.side ? "Left" : "Top"
+          selected: root.controller.barPosition !== (root.side ? "right" : "bottom")
           controlHeight: positionChoiceRow.height
           foreground: root.foreground
           accent: root.accent
           uiScale: root.uiScale
-          onClicked: root.controller.setBarPosition("top")
+          onClicked: if (!selected) root.controller.setBarPosition(root.side ? "left" : "top")
         }
 
         CompactSettingChoice {
           width: (parent.width - parent.spacing) / 2
           controller: root.controller
-          label: "Bottom"
-          selected: root.controller.barPosition === "bottom"
+          label: root.side ? "Right" : "Bottom"
+          selected: root.controller.barPosition === (root.side ? "right" : "bottom")
           controlHeight: positionChoiceRow.height
           foreground: root.foreground
           accent: root.accent
           uiScale: root.uiScale
-          onClicked: root.controller.setBarPosition("bottom")
+          onClicked: if (!selected) root.controller.setBarPosition(root.side ? "right" : "bottom")
         }
       }
     }
@@ -298,7 +301,7 @@ Column {
 
         delegate: BarStylePreviewCard {
           required property var modelData
-          width: root.v2Active
+          width: root.v2Active && !root.side
             ? (styleFlow.width - styleFlow.spacing) / 2
             : styleFlow.width
           controller: root.controller
@@ -390,7 +393,7 @@ Column {
     spacing: Commons.Style.space(8)
     visible: root.v2Active && root.mainSettingsVisible
 
-    SectionLabel { text: "V2 LAYOUT" }
+    SectionLabel { text: root.side ? "V3 LAYOUT" : "V2 LAYOUT" }
 
     Row {
       width: parent.width
@@ -399,6 +402,7 @@ Column {
 
       ActionCard {
         id: v2EditAction
+        visible: !root.side
         width: (parent.width - parent.spacing * 2) / 3
         controller: root.controller
         glyph: "splitscreen"
@@ -411,6 +415,7 @@ Column {
 
       LayoutProtectionToggle {
         id: v2LockToggle
+        visible: !root.side
         width: (parent.width - parent.spacing * 2) / 3
         controller: root.controller
         label: "Lock V2 layout"
@@ -428,11 +433,11 @@ Column {
 
       ActionCard {
         id: v2RestoreAction
-        width: (parent.width - parent.spacing * 2) / 3
+        width: root.side ? parent.width : (parent.width - parent.spacing * 2) / 3
         controller: root.controller
         glyph: "restart_alt"
         label: "Restore layout"
-        detail: "Reset slots and dividers"
+        detail: root.side ? "Reset the order" : "Reset slots and dividers"
         foreground: root.foreground
         accent: root.accent
         onClicked: root.controller.resetBarLayout()
@@ -476,7 +481,7 @@ Column {
           mode: modelData.value
           label: modelData.label
           selected: root.controller.reactorMode === modelData.value
-          motionEnabled: root.motionActive
+          motionEnabled: root.motionActive && reactorGrid.visible
           foreground: root.foreground
           accent: root.accent
           onClicked: root.controller.setReactorMode(modelData.value)

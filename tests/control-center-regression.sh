@@ -195,7 +195,6 @@ for contract in \
   'ControlMainPage.qml:RUNTIME' \
   'ActiveBarSettingsPage.qml:BAR FORM' \
   'ActiveBarSettingsPage.qml:V1 LAYOUT' \
-  'ActiveBarSettingsPage.qml:V2 LAYOUT' \
   'ActiveBarSettingsPage.qml:GAP ANIMATIONS' \
   'BarSurfaceSettings.qml:BAR SURFACE' \
   'BarSurfaceSettings.qml:BAR ACCENT' \
@@ -209,6 +208,8 @@ for contract in \
   rg -Fq "text: \"$section\"" "$control_dir/$file" \
     || fail "missing control-center section: $section"
 done
+
+rg -Fq 'text: root.side ? "V3 LAYOUT" : "V2 LAYOUT"' "$control_dir/ActiveBarSettingsPage.qml" || fail 'missing slot layout section'
 
 for launcher_owner_contract in \
     'BarWidget.qml:|| String(launcherConfig.mode || "text") === "icon"' \
@@ -2178,7 +2179,7 @@ for density_contract in \
     'LogoSettingsPage.qml:height: Commons.Style.space(56)' \
     'WordmarkPreview.qml:implicitHeight: 24' \
     'WorkspaceMarkerPreviewCard.qml:height: Commons.Style.space(68)' \
-    'BarStylePreviewCard.qml:height: Commons.Style.space(92)' \
+    'BarStylePreviewCard.qml:height: Commons.Style.space(side ? 144 : 92)' \
     'WidgetModuleTile.qml:implicitHeight: Commons.Style.space(58)' \
     'AppearanceWidgetTile.qml:implicitHeight: Commons.Style.space(62)'; do
   file=${density_contract%%:*}

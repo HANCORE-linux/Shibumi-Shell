@@ -532,10 +532,11 @@ Item {
 
     return commit(function(next) {
       if (!ShibumiConfig.isPlainObject(next.presentation)) next.presentation = {}
-      if (name === "border") {
-        const shellStyle = String(next.presentation.shellStyle || "shibumi")
-        next.presentation[Styles.lookup(shellStyle).family + "Border"] = normalizedValue
-      } else next.presentation[name] = normalizedValue
+      const family = Styles.lookup(next.presentation.shellStyle || "shibumi").family
+      if (name === "border") next.presentation[family + "Border"] = normalizedValue
+      else if (family === "v3" && name === "panelBorder") next.presentation.v3PanelBorder = normalizedValue
+      else if (family === "v3" && name === "shadow") next.presentation.v3Shadow = normalizedValue
+      else next.presentation[name] = normalizedValue
       if (name === "shellStyle") {
         const style = Styles.lookup(normalizedValue)
         if (style.family === "v2") next.presentation.v2ShellStyle = normalizedValue
