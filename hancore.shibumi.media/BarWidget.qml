@@ -54,7 +54,8 @@ Ui.Panel {
   property var museLevels: []
   readonly property bool pulseSettling: (horizontalPulse.visible && horizontalPulse.settling)
     || (verticalPulse.visible && verticalPulse.settling)
-  readonly property bool motionRunning: visible && !opened && (playing || pulseSettling) && !iconMode
+  readonly property var light: tokens.lightFor?.(root) ?? null
+  readonly property bool motionRunning: visible && !opened && (playing || pulseSettling) && !iconMode && !light
   property bool motionStepping: false
   property int motionStep: 0
   readonly property string spectrumState: spectrumService
@@ -67,6 +68,7 @@ Ui.Panel {
   readonly property int museBandCount: muse.renderedBandCount
   readonly property bool v1FullVisible: activeRow.visible
 
+  readonly property real normalSignHeight: light ? light.mediaAbove + light.longMediaBelow : 0
   visible: mediaService !== null
   implicitWidth: visible ? (bar && bar.vertical
     ? bar.barSize : mediaSurface.implicitWidth) : 0
@@ -94,10 +96,10 @@ Ui.Panel {
 
   // One clock per output-local widget, not one animation driver per primitive.
   Timer {
-    interval: 40
+    interval: sign.item?.step ?? 40
     repeat: true
-    running: root.motionRunning
-    onTriggered: root.advanceMotion()
+    running: root.motionRunning || (!!sign.item?.shown && root.playing && sign.item.duration > 0)
+    onTriggered: sign.item ? sign.item.sample() : root.advanceMotion()
   }
 
   onPendingLevelsChanged: {
@@ -169,12 +171,58 @@ Ui.Panel {
             : activeRow.implicitWidth)
           : root.tokens.inkSpacing ? idleIcon.inkWidth : idleIcon.implicitWidth)
         + 2 * root.tokens.pillPaddingX
-    implicitHeight: root.bar && root.bar.vertical
+    implicitHeight: root.light ? root.light.mediaAbove + root.light.mediaBelow : root.bar && root.bar.vertical
       ? Commons.Style.space(34) : root.tokens ? root.tokens.slotHeight : 28
     width: implicitWidth
     height: implicitHeight
 
+    Loader {
+      id: sign
+      active: !!root.light
+      anchors.fill: parent
+      z: 1
+      sourceComponent: Presentation.LightCell {
+        id: note
+        m: root.light
+        open: root.opened
+        readonly property real offset: m.mediaAbove - height / 2
+        readonly property var player: root.activePlayer
+        readonly property real duration: player?.lengthSupported && player.positionSupported ? player.length : 0
+        readonly property bool shown: visible && !!Window.window?.visible && !root.bar?.barHidden
+        property real fraction: 0
+        function sample() {
+          fraction = shown && duration > 0 ? Math.max(0, Math.min(1, Number(player?.position || 0) / duration)) : 0
+        }
+        onShownChanged: sample()
+        onDurationChanged: sample()
+        onPlayerChanged: sample()
+        Connections {
+          target: root
+          function onPlayingChanged() { note.sample() }
+          function onTitleChanged() { note.sample() }
+        }
+        readonly property int step: Math.max(1000, Math.min(10000, Math.ceil(1000 * duration /
+          (2 * Math.PI * m.media * (Window.window?.devicePixelRatio || 1)))))
+        Presentation.LightStroke {
+          cell: note; dy: note.offset; track: true; radius: m.media
+          progress: note.fraction
+        }
+        Repeater {
+          model: root.playing ? 2 : 1
+          delegate: Presentation.LightStroke {
+            required property int index
+            cell: note; dy: note.offset; pen: m.symbol
+            dx: root.playing ? (index ? 1 : -1) * m.pauseX : 0
+            track: !root.active
+            lit: track ? 0 : 1
+            corners: root.playing ? 0 : 1
+            line: root.playing ? Qt.vector4d(0, -m.pauseY, 0, m.pauseY) : m.play
+          }
+        }
+      }
+    }
     Presentation.PillSurface {
+      visible: !root.light
       tokenSource: root.tokens
       settings: root.settings
       v1AppearanceEnabled: true
@@ -211,7 +259,7 @@ Ui.Panel {
       id: idleIcon
       anchors.centerIn: parent
       anchors.alignWhenCentered: !(root.tokens && root.tokens.inkSpacing)
-      visible: !root.active && !root.iconMode
+      visible: !root.light && !root.active && !root.iconMode
       text: "music_note"
       color: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
         root.widgetInk.b, 0.45)
@@ -413,7 +461,7 @@ Ui.Panel {
     }
 
     Column {
-      visible: root.active && !root.iconMode && root.bar && root.bar.vertical
+      visible: !root.light && root.active && !root.iconMode && root.bar && root.bar.vertical
       anchors.centerIn: parent
       spacing: Commons.Style.space(2)
 

@@ -87,7 +87,8 @@ Item {
     return minutes < rise || minutes >= set
   }
 
-  function glyphForCode(code, night) {
+  property string conditionIcon: ''
+  function glyphForCode(code, night, fallback = "\ue33d") {
     const value = parseInt(code) || 0
     if (value === 113) return night ? "\ue32b" : "\ue30d"
     if (value === 116) return night ? "\ue32e" : "\ue302"
@@ -102,7 +103,7 @@ Item {
     if ([200, 386, 389, 392, 395].indexOf(value) >= 0) return "\ue31d"
     if ([299, 302, 305, 308, 356, 359].indexOf(value) >= 0) return "\ue318"
     if ([329, 332, 335, 338, 371].indexOf(value) >= 0) return "\ue31a"
-    return "\ue33d"
+    return fallback
   }
 
   function refresh(force) {
@@ -145,8 +146,8 @@ Item {
       unavailable = true
       return false
     }
-    icon = glyphForCode(candidate.code,
-      isNight(candidate.sunrise, candidate.sunset))
+    conditionIcon = glyphForCode(candidate.code, isNight(candidate.sunrise, candidate.sunset), '')
+    icon = conditionIcon || "\ue33d"
     tempC = candidate.tempC
     tempF = candidate.tempF
     feelsC = candidate.feelsC

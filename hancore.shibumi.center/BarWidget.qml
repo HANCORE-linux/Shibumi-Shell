@@ -70,8 +70,12 @@ Ui.Panel {
   readonly property string dateText: CalendarModel.dateLabel(displayDate)
   readonly property bool centered: availableWidth > 0
   readonly property bool side: bar?.vertical === true
+  readonly property var light: tokens.lightFor?.(root) ?? null
+  readonly property real weatherHeight: showWeather ? weatherView.height : 0
+  readonly property real normalSignHeight: light ? weatherHeight + light.longClock + 2 * light.clockPad : 0
+  readonly property real normalClockCenter: (normalSignHeight + weatherHeight) / 2
   readonly property real sideClockCenter: implicitHeight - clockWidget.height / 2
-  readonly property bool showWeather: side || (displayMode === "full" && stage <= 1)
+  readonly property bool showWeather: side ? weather?.enabled !== false : displayMode === "full" && stage <= 1
   readonly property bool showDate: !side && displayMode === "full" && stage === 0
   readonly property Item clockAnchor: !side && displayMode === "icon" ? scheduleGlyph : clockWidget
   readonly property real weatherNaturalWidth: weatherView.implicitWidth
@@ -112,7 +116,7 @@ Ui.Panel {
 
   implicitWidth: bar && bar.vertical ? bar.barSize
     : (inkSpacing ? centerRow.implicitWidth : Math.round(centerRow.implicitWidth)) + 2 * centerPadding
-  implicitHeight: side ? weatherView.height + clockWidget.height : bar ? bar.barSize : Commons.Style.space(35)
+  implicitHeight: side ? weatherHeight + clockWidget.height : bar ? bar.barSize : Commons.Style.space(35)
 
   function childSettings(id) {
     if (bar && typeof bar.widgetSettings === "function")
@@ -223,8 +227,10 @@ Ui.Panel {
     id: centerRow
     width: root.side ? clockWidget.width : implicitWidth
     height: root.side ? clockWidget.height : implicitHeight
-    anchors.centerIn: parent
-    anchors.verticalCenterOffset: root.side ? weatherView.height / 2 : 0
+    anchors.centerIn: root.light ? null : parent
+    anchors.left: root.light ? parent.left : undefined
+    anchors.bottom: root.light ? parent.bottom : undefined
+    anchors.verticalCenterOffset: root.side && !root.light ? root.weatherHeight / 2 : 0
     spacing: root.centerSpacing
 
     Item {
@@ -244,9 +250,12 @@ Ui.Panel {
 
       WeatherWidget {
         id: weatherView
+        light: root.light
+        visible: !root.side || root.showWeather
         parent: root.side ? root : weatherHolder
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: root.side ? -clockWidget.height / 2 : 0
+        anchors.centerIn: root.light ? null : parent
+        anchors.top: root.light ? parent.top : undefined
+        anchors.verticalCenterOffset: root.side && !root.light ? -clockWidget.height / 2 : 0
         bar: root.bar
         settings: root.weatherSettings
         panelAnchor: root.showWeather ? weatherView : root.clockAnchor
@@ -257,6 +266,8 @@ Ui.Panel {
 
     ClockWidget {
       id: clockWidget
+      light: root.light
+      calendarOpen: root.opened
       visible: root.side || root.displayMode !== "icon"
       onCalendarRequested: root.toggle()
       bar: root.bar

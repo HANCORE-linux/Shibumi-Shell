@@ -33,7 +33,9 @@ Ui.BarWidget {
   }
   implicitWidth: bar && bar.vertical ? bar.barSize
     : trim ? metrics.tightBoundingRect.width / 64 : label.implicitWidth
-  implicitHeight: bar ? bar.barSize : 35
+  property var light: null
+  property bool calendarOpen: false
+  implicitHeight: light ? light.clock + 2 * light.clockPad : bar ? bar.barSize : 35
 
   function pad(value) {
     return Number(value) < 10 ? "0" + Number(value) : String(Number(value))
@@ -63,8 +65,39 @@ Ui.BarWidget {
     return true
   }
 
+  Loader {
+    anchors.fill: parent
+    active: !!root.light
+    z: 1
+    sourceComponent: Presentation.LightCell {
+      id: face
+      m: root.light
+      open: root.calendarOpen
+      Presentation.LightStroke {
+        cell: face; track: true
+        radius: m.radius
+        rise: m.clock / 2 - radius
+        progress: root.displayDate.getMinutes() / 60
+      }
+      Repeater {
+        model: face.m.baselines.length
+        delegate: Presentation.LightText {
+          required property int index
+          centerY: face.m.clockPad + face.m.baselines[index]
+          limit: face.m.logo
+          text: index === 0 ? root.timeText.split(':')[0] : index === 1 ? root.pad(root.displayDate.getMinutes())
+            : root.displayDate.toLocaleDateString(Qt.locale(), index === 2 ? 'ddd' : 'd')
+          color: index < 2 ? face.m.palette.ink : face.m.palette.dim
+          pixels: index < 2 ? face.m.digits : face.m.date
+          font.family: root.bar.fontFamily
+          font.weight: index < 2 ? Font.DemiBold : Font.Medium
+        }
+      }
+    }
+  }
   Presentation.IconText {
     id: label
+    visible: !root.light
     barText: true
     anchors.centerIn: parent
     anchors.alignWhenCentered: !root.trim

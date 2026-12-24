@@ -44,7 +44,8 @@ Ui.BarWidget {
   }
 
   implicitWidth: bar && bar.vertical ? bar.barSize : iconSlotWidth
-  implicitHeight: bar ? bar.barSize : Commons.Style.space(35)
+  property var light: null
+  implicitHeight: light ? light.weatherAbove + light.weather - light.clockPad : bar ? bar.barSize : Commons.Style.space(35)
 
   function refresh() {
     if (weatherService) weatherService.refresh(true)
@@ -101,8 +102,47 @@ Ui.BarWidget {
   onWeatherServiceChanged: if (panelOpen) syncPanelLoader()
   onBarChanged: if (panelOpen) syncPanelLoader()
 
+  Loader {
+    active: !!root.light
+    anchors.fill: parent
+    z: 1
+    sourceComponent: Presentation.LightCell {
+      id: sky
+      m: root.light
+      open: root.opened
+      readonly property string icon: root.weatherService?.loaded
+        ? root.weatherService.conditionIcon ?? root.weatherService.icon : ''
+      readonly property string kind: !icon ? '' : icon === '\ue30d' ? 'day' : icon === '\ue32b' ? 'night'
+        : '\ue32e\ue302\ue33d'.includes(icon) ? 'cloud' : icon === '\ue313' ? 'fog'
+        : '\ue327\ue30a\ue31a\ue3ad'.includes(icon) ? 'snow' : icon === '\ue31d' ? 'bolt'
+        : '\ue333\ue308\ue318'.includes(icon) ? 'rain' : ''
+      Repeater {
+        model: ['day','night','bolt'].includes(sky.kind) ? 1 : sky.kind === 'cloud' ? 2 : 3
+        delegate: Presentation.LightStroke {
+          required property int index
+          cell: sky
+          pen: corners ? m.boltPen : m.sky
+          track: !sky.kind
+          lit: track ? 0 : 1
+          readonly property bool bars: sky.kind === 'fog' || sky.kind === 'cloud'
+          radius: ['day','night'].includes(sky.kind) ? m.sun : 0
+          progress: sky.kind === 'night' ? 0.72 : 1
+          corners: sky.kind === 'bolt' ? 2 : 0
+          dx: bars || radius || corners ? 0 : (index - 1) * m.cloud
+          dy: m.weatherAbove - sky.height / 2 + (bars ? (index - (sky.kind === 'fog' ? 1 : 0.5)) * m.mist : 0)
+          line: {
+            const half = index === 1 ? m.mist : m.cloud
+            if (bars) return Qt.vector4d(-half, 0, half, 0)
+            if (corners) return m.bolt
+            return sky.kind === 'rain' || track ? Qt.vector4d(m.rainX, -m.rainY, -m.rainX, m.rainY) : Qt.vector4d(0,0,0,0)
+          }
+        }
+      }
+    }
+  }
   Presentation.BarGlyph {
     id: weatherIcon
+    visible: !root.light
     optical: !root.bar || !root.bar.vertical
     anchors.centerIn: parent
     width: optical ? parent.width : implicitWidth

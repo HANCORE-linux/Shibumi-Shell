@@ -735,9 +735,10 @@ if rg -q 'Process \{|FileView \{|Animation.*\{|Qt\.callLater' hancore.shibumi.me
   || rg -q 'Process \{|Timer \{|FileView \{|Animation.*\{|Qt\.callLater' \
     hancore.shibumi.media/MediaPulse.qml hancore.shibumi.media/MediaSpectrum.qml hancore.shibumi.media/MediaMuse.qml \
   || [[ $(rg -c 'Timer \{' hancore.shibumi.media/BarWidget.qml) -ne 1 ]] \
-  || ! rg -q 'interval: 40' hancore.shibumi.media/BarWidget.qml \
-  || ! rg -q 'running: root.motionRunning' hancore.shibumi.media/BarWidget.qml \
-  || ! rg -Fq 'readonly property bool motionRunning: visible && !opened && (playing || pulseSettling) && !iconMode' hancore.shibumi.media/BarWidget.qml \
+  || ! rg -Fq 'interval: sign.item?.step ?? 40' hancore.shibumi.media/BarWidget.qml \
+  || ! rg -Fq 'step: Math.max(1000, Math.min(10000, Math.ceil(1000 * duration /' hancore.shibumi.media/BarWidget.qml \
+  || ! rg -Fq 'running: root.motionRunning || (!!sign.item?.shown && root.playing && sign.item.duration > 0)' hancore.shibumi.media/BarWidget.qml \
+  || ! rg -Fq 'readonly property bool motionRunning: visible && !opened && (playing || pulseSettling) && !iconMode && !light' hancore.shibumi.media/BarWidget.qml \
   || ! rg -Fq 'restElapsed = Math.min(480, restElapsed + milliseconds)' hancore.shibumi.media/MediaPulse.qml; then
   fail "media surface must own exactly one bounded cadence and no backend workers"
 fi

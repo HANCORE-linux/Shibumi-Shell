@@ -24,7 +24,8 @@ Item {
     : (bar ? bar.urgent : Commons.Color.accent)
   readonly property bool iconOnly: tokens && tokens.v2Shell !== true
     && settings && settings.displayMode === "icon-only"
-  readonly property string displayMode: iconOnly ? "full" : String(settings
+  readonly property var light: tokens.lightFor?.(root) ?? null
+  readonly property string displayMode: light || iconOnly ? "full" : String(settings
     && settings.displayMode !== undefined ? settings.displayMode
     : (settings && settings.compact === true ? "icon" : "full"))
   readonly property bool compact: displayMode === "icon"
@@ -44,8 +45,9 @@ Item {
 
   visible: bar !== null && tokens !== null && picker !== null
   readonly property real actionGap: tokens && tokens.inkSpacing && !textMode ? tokens.iconGap : 0
-  implicitWidth: visible ? actionRow.implicitWidth - actionGap + 2 * tokens.pillPaddingX : 0
-  implicitHeight: visible ? bar.barSize : 0
+  readonly property real normalSignHeight: light ? light.longQuickGap - light.longMediaBelow + light.quickBelow : 0
+  implicitWidth: light ? light.palette.bw : visible ? actionRow.implicitWidth - actionGap + 2 * tokens.pillPaddingX : 0
+  implicitHeight: light ? light.quickGap - light.mediaBelow + light.quickBelow : visible && bar ? bar.barSize : 0
 
   function showTip(owner, text) {
     if (bar) bar.showTooltip(owner, text)
@@ -101,6 +103,7 @@ Item {
   }
 
   Presentation.PillSurface {
+    visible: !root.light
     tokenSource: root.tokens
     settings: root.settings
     v1AppearanceEnabled: true
@@ -114,12 +117,13 @@ Item {
   Row {
     id: actionRow
     anchors.centerIn: parent
-    spacing: root.actionGap ? 0 : Commons.Style.space(4)
+    spacing: root.light || root.actionGap ? 0 : Commons.Style.space(4)
 
     ActionIcon {
       visible: root.displayMode === "full"
       icon: root.idleInhibited
         ? String.fromCodePoint(0xF06E8) : String.fromCodePoint(0xF06E9)
+      position: -1
       nerdGlyph: true
       inactiveOpacity: 0.45
       active: root.idleInhibited
@@ -139,6 +143,7 @@ Item {
 
     ActionIcon {
       visible: root.displayMode !== "text"
+      position: 1
       icon: "palette"
       active: root.picker && root.picker.opened && root.picker.imageMode
       tooltip: "Left: Themes  Right: Wallpapers"
@@ -182,6 +187,7 @@ Item {
     required property bool active
     required property string tooltip
     property bool nerdGlyph: false
+    property int position: 0
     property real inactiveOpacity: 0.62
     readonly property color iconColor: active ? root.widgetInk
       : Qt.rgba(root.widgetInk.r, root.widgetInk.g,
@@ -189,15 +195,31 @@ Item {
     signal triggered(int button)
 
     anchors.alignWhenCentered: !root.actionGap
-    implicitWidth: root.actionGap ? Math.max(21, root.actionGap
+    implicitWidth: root.light ? root.width / 3 : root.actionGap ? Math.max(21, root.actionGap
       + (nerdGlyph ? nerdIcon : symbolIcon).inkWidth) : Commons.Style.space(22)
-    implicitHeight: root.tokens ? root.tokens.slotHeight : Commons.Style.space(28)
+    implicitHeight: root.light ? root.height : root.tokens ? root.tokens.slotHeight : Commons.Style.space(28)
+    Loader {
+      active: !!root.light
+      anchors.fill: parent
+      z: 1
+      sourceComponent: Presentation.LightCell {
+        id: dot
+        m: root.light
+        open: action.position !== -1 && root.opened && action.active
+        Presentation.LightStroke {
+          cell: dot; track: true; pen: m.small
+          dx: action.position * (m.spacing - action.width)
+          dy: action.height / 2 - m.quickBelow
+          lit: (action.position === -1 ? action.active : dot.open) ? 1 : heat
+        }
+      }
+    }
 
     Presentation.BarGlyph {
       id: symbolIcon
       anchors.centerIn: parent
       anchors.alignWhenCentered: !root.actionGap
-      visible: !action.nerdGlyph
+      visible: !root.light && !action.nerdGlyph
       text: action.icon
       optical: !root.bar || !root.bar.vertical
       color: action.iconColor
@@ -211,7 +233,7 @@ Item {
       id: nerdIcon
       anchors.centerIn: parent
       anchors.alignWhenCentered: !root.actionGap
-      visible: action.nerdGlyph
+      visible: !root.light && action.nerdGlyph
       optical: !root.bar || !root.bar.vertical
       text: action.icon
       color: action.iconColor
