@@ -17,7 +17,7 @@ Column {
   readonly property bool glassRequested: !paper && controller.bar?.barConfig?.background === "glassy"
   readonly property var effectOptions: {
     const options = [{ key: "border", label: "Border", detail: "Outline the bar" }]
-    if (v2Active)
+    if (v2Active && !paper)
       options.push({ key: "panelBorder", label: "Panels", detail: controller.activeFamily === "v3" ? "Outline panels and tags" : "Outline connected panels and tooltips" })
     if (!v2Active || controller.barPresentation.shellStyle !== "notch")
       options.push({ key: "shadow", label: "Shadow", detail: "Soft depth behind the bar" })

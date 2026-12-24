@@ -4,8 +4,9 @@ import "../shibumi" as Shared
 
 Shared.VisualTokens {
   readonly property bool strips: shellStyle === 'paper'
-  readonly property int bw: strips ? 52 : 46
-  readonly property int cardInset: strips ? 56 : bw + 10
+  // Both treatments share the same centre line, input mask and reservation.
+  readonly property int bw: 46
+  readonly property int cardInset: strips ? bw / 2 + 19 + 11 : bw + 10
   readonly property int bindingSpace: strips ? 7 : 0
   readonly property real blur: 5
   readonly property real bloom: 11

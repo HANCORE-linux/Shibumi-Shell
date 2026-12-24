@@ -10,6 +10,7 @@ Rectangle {
   required property string label
   required property string detail
   required property bool splitAll
+  property int paperGap: -1
   property color foreground: Commons.Color.menu.text
   property color accent: Commons.Color.menu.selectedText
   property real uiScale: 1
@@ -39,6 +40,30 @@ Rectangle {
     width: Math.min(parent.width - Commons.Style.space(12),
       Commons.Style.space(52))
     height: Commons.Style.space(28)
+
+    Column {
+      anchors.centerIn: parent
+      spacing: Commons.Style.space(3)
+      Repeater {
+        model: root.paperGap < 0 ? 0 : root.paperGap ? 3 : 1
+        Rectangle {
+          required property int index
+          width: Commons.Style.space(9); height: Commons.Style.space(root.paperGap ? 6 : 24)
+          radius: 1.5; color: Commons.Util.alpha(root.foreground, .76)
+          Rectangle {
+            anchors.centerIn: parent
+            width: 1; height: parent.height + Commons.Style.space(4)
+            visible: root.paperGap === 1; color: root.accent
+          }
+          Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: -2; width: 3; height: 4; radius: 1.5
+            visible: root.paperGap === 2 || !parent.index
+            color: 'transparent'; border.color: root.accent
+          }
+        }
+      }
+    }
 
     Row {
       id: splitPreview
@@ -77,7 +102,7 @@ Rectangle {
       width: Commons.Style.space(44)
       height: Commons.Style.space(14)
       radius: height / 2
-      visible: !root.splitAll
+      visible: !root.splitAll && root.paperGap < 0
       color: Commons.Util.alpha(root.foreground, 0.11)
       border.width: 1
       border.color: Commons.Util.alpha(root.foreground, 0.64)

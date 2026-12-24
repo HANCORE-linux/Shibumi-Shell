@@ -1229,7 +1229,10 @@ ShibumiPanel {
     // the restore before touching state instead of consulting a binding that
     // can disappear during the mutation.
     const presentationName = String(name || "")
-    const preservePanel = [
+    // The two side styles share their owner, surface and output. No handoff
+    // is needed, and a delayed restore must not undo keyboard navigation.
+    const sideChange = presentationName === "shellStyle" && activeFamily === "v3" && ["light", "paper"].includes(value)
+    const preservePanel = !sideChange && [
       "accent", "border", "panelBorder", "shadow", "v2Shadow",
       "radius", "shellStyle", "monitors"
     ].indexOf(presentationName) >= 0

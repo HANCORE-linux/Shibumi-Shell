@@ -47,7 +47,7 @@ Item {
   }
   readonly property var settingsSearchEntries: {
     const pageKeywords = {
-      bars: side ? "bars layout edit drag signs restore reset order side position left right surface color accent border panels shadow opaque glass"
+      bars: side ? "bars light paper strips thread merge split cut gaps layout edit drag signs restore reset order side position left right surface color accent border panels shadow opaque glass"
         + (controller.bar?.monitorNames?.length > 1 ? " monitors outputs" : "")
         : "bars shell omarchy shibumi switch continuity layout v1 v2 "
         + "protect protection lock split gap slots divider separator "

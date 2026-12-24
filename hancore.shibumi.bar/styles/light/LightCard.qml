@@ -112,7 +112,7 @@ Item {
       readonly property var tokens: card.host.tokens
       readonly property vector4d bounds: Qt.vector4d(width, height, 20, card.height)
       readonly property vector4d edge: Qt.vector4d(card.host.onRight ? 1 : -1, tokens.dark ? .07 : .5,
-        tokens.panelBorderWidth, tokens.castShadow ? .4 : 0)
+        tokens.pillBorderWidth, tokens.castShadow ? .4 : 0)
       readonly property vector4d thread: Qt.vector4d(-card.width / 2, card.holeY, 1, 0)
       readonly property color paper: tokens.plate
       readonly property color border: tokens.panelBorder

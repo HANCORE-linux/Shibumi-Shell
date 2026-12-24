@@ -26,11 +26,12 @@ Rectangle {
     ? controller.controlHoverFillColor : controller.controlFillColor
   border.width: selected ? Math.max(1, controller.controlBorderWidth) : 1
   border.color: activeFocus ? foreground : selected ? accent : controller.controlBorderColor
-  activeFocusOnTab: !side
+  activeFocusOnTab: true
   Accessible.role: Accessible.RadioButton
   Accessible.name: label
   Accessible.checked: selected
   Keys.onReturnPressed: if (!selected) chosen(styleValue)
+  Keys.onEnterPressed: if (!selected) chosen(styleValue)
   Keys.onSpacePressed: if (!selected) chosen(styleValue)
 
   Item {

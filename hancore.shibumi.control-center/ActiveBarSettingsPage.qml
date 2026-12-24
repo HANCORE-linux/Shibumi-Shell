@@ -28,12 +28,14 @@ Column {
   readonly property bool v2Active:
     shibumiActive && controller.v2LayoutActive === true
   readonly property bool side: activeVariant === "v3"
+  readonly property bool paper: side && activeStyle === 'paper'
   readonly property string activeLabel: !shibumiActive
     ? "OMARCHY" : activeVariant.toUpperCase()
   readonly property string activeStyle: String(
     controller.barPresentation.shellStyle || "shibumi")
   readonly property string activeDetail: !shibumiActive
     ? "Stock Omarchy bar"
+    : paper ? "Paper · strips, thread and layout"
     : side ? controller.sideName + " · side and layout"
     : motionDetailOpen && !v2Active
       ? "Nine direct previews for V1 animated gaps"
@@ -66,8 +68,8 @@ Column {
     }
   ]
   readonly property var visibleShellStyleOptions: side
-    ? [{ value: activeStyle, label: "V3 · " + controller.sideName,
-         detail: activeStyle === "paper" ? "Opaque strips on a thread" : "Strokes of light" }] : v2Active
+    ? [{ value: "light", label: "V3 · Light", detail: "Strokes of light" },
+       { value: "paper", label: "V3 · Paper", detail: "Strips on a thread" }] : v2Active
     ? shellStyleOptions.slice(1) : [shellStyleOptions[0]]
   readonly property int surfaceEffectOptionCount:
     barSurfaceSettings.effectOptions.length
@@ -200,7 +202,7 @@ Column {
       spacing: Commons.Style.space(8)
 
       SectionLabel {
-        text: root.v2Active ? "POSITION" : "POSITION & LAYOUT"
+        text: root.v2Active && !root.paper ? "POSITION" : "POSITION & LAYOUT"
       }
 
       Row {
@@ -232,6 +234,29 @@ Column {
           accent: root.accent
           uiScale: root.uiScale
           onClicked: root.controller.setAllSplits(false)
+        }
+      }
+
+      Row {
+        width: parent.width
+        spacing: Commons.Style.space(8)
+        visible: root.paper
+        Repeater {
+          model: root.paper ? ["Merge all", "Split all", "Cut all"] : []
+          delegate: SplitLayoutChoice {
+            required property int index
+            required property string modelData
+            width: (parent.width - 2 * parent.spacing) / 3
+            controller: root.controller
+            label: modelData
+            detail: ["Join signs within each block", "Hang each sign on the thread", "Give each sign its own loop"][index]
+            paperGap: index
+            splitAll: false
+            foreground: root.foreground
+            accent: root.accent
+            uiScale: root.uiScale
+            onClicked: root.controller.stateService.setAllPaperGaps(index)
+          }
         }
       }
 
@@ -299,7 +324,7 @@ Column {
 
         delegate: BarStylePreviewCard {
           required property var modelData
-          width: root.v2Active && !root.side
+          width: root.v2Active
             ? (styleFlow.width - styleFlow.spacing) / 2
             : styleFlow.width
           controller: root.controller
@@ -404,7 +429,7 @@ Column {
         controller: root.controller
         glyph: "splitscreen"
         label: "Edit layout"
-        detail: root.side ? "Drag signs to a new place" : "Add slots, dividers and drag"
+        detail: root.paper ? "Move, split and cut" : root.side ? "Drag signs to a new place" : "Add slots, dividers and drag"
         foreground: root.foreground
         accent: root.accent
         onClicked: root.controller.beginBarEditing()
@@ -434,7 +459,7 @@ Column {
         controller: root.controller
         glyph: "restart_alt"
         label: "Restore layout"
-        detail: root.side ? "Reset the order" : "Reset slots and dividers"
+        detail: root.side ? "Reset order and gaps" : "Reset slots and dividers"
         foreground: root.foreground
         accent: root.accent
         onClicked: root.controller.resetBarLayout()

@@ -120,6 +120,8 @@ ShellRoot {
     if (b?.vertical && c) {
       row.clock = c.clockAnchor.mapToItem(null, 0, c.clockAnchor.height/2).y
       const surface = descendants(c.Window.window.contentItem).find(x => x.lightSurface)?.lightSurface
+      row.reserved = b.barExclusiveSize
+      row.owners = [b.activeStyle, c.Window.window, surface, c].map(item => String(item))
       row.idle = !surface.visible && !surface.shown
       const t = b.visualTokens, rail = Qt.tint(t.plate, t.track)
       const linear = x => x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)

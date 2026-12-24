@@ -461,7 +461,7 @@ for configure_contract in \
   'ActiveBarSettingsPage.qml:property bool motionDetailOpen: false' \
   'ActiveBarSettingsPage.qml:columns: 3' \
   'ActiveBarSettingsPage.qml:motionEnabled && (selected || previewPointer.containsMouse)' \
-  'ActiveBarSettingsPage.qml:detail: root.side ? "Drag signs to a new place" : "Add slots, dividers and drag"' \
+  'ActiveBarSettingsPage.qml:detail: root.paper ? "Move, split and cut" : root.side ? "Drag signs to a new place" : "Add slots, dividers and drag"' \
   'ControlSettings.qml:id: page.id === "main" ? "configure" : page.id' \
   'ControlCenterPanel.qml:: settings.restorePage === "configure" ? "CONFIGURE"'; do
   file=${configure_contract%%:*}
@@ -853,6 +853,10 @@ for route_contract in \
   'label: "V2 · Fit"' \
   'label: "V2 · Dock"' \
   'label: "V2 · Notch"' \
+  'label: "V3 · Light"' \
+  'label: "V3 · Paper"' \
+  'model: root.paper ? ["Merge all", "Split all", "Cut all"] : []' \
+  'onClicked: root.controller.stateService.setAllPaperGaps(index)' \
   'model: root.visibleShellStyleOptions' \
   '? shellStyleOptions.slice(1) : [shellStyleOptions[0]]' \
   'label: "Split all"' \
@@ -971,7 +975,7 @@ rg -Fq 'visible: root.shibumiActive && !root.v2Active' \
 rg -Fq 'visible: root.v2Active' \
   "$control_dir/ActiveBarSettingsPage.qml" \
   || fail "V2 slot and divider controls are not capability-gated"
-rg -Fq 'detail: root.side ? "Drag signs to a new place" : "Add slots, dividers and drag"' \
+rg -Fq 'root.side ? "Drag signs to a new place" : "Add slots, dividers and drag"' \
   "$control_dir/ActiveBarSettingsPage.qml" \
   || fail "V2 edit mode does not explain its layout capability"
 
@@ -1287,7 +1291,7 @@ if rg -Fq 'text: "ACTIVE BAR"' \
     "$control_dir/ActiveBarSettingsPage.qml"; then
   fail "Bars repeats the already explicit V1/V2 active state"
 fi
-position_line=$(rg -n -m1 'text: root.v2Active ? "POSITION"' -F \
+position_line=$(rg -n -m1 'text: root.v2Active && !root.paper ? "POSITION"' -F \
   "$control_dir/ActiveBarSettingsPage.qml" | cut -d: -f1)
 surface_line=$(rg -n -m1 'id: barSurfaceSettings' \
   "$control_dir/ActiveBarSettingsPage.qml" | cut -d: -f1)
@@ -1721,7 +1725,7 @@ rg -Fq 'function beginBarEditing()' \
 rg -Fq 'visible: root.shibumiActive && !root.v2Active' \
   "$control_dir/ActiveBarSettingsPage.qml" \
   || fail "V1-only split and gap controls are not capability-gated"
-rg -Fq 'detail: root.side ? "Drag signs to a new place" : "Add slots, dividers and drag"' \
+rg -Fq 'root.side ? "Drag signs to a new place" : "Add slots, dividers and drag"' \
   "$control_dir/ActiveBarSettingsPage.qml" \
   || fail "V2 layout action does not explain its capability contract"
 if rg -Fq 'label: "Group separator"' "$control_dir/BarFunctionsPage.qml"; then

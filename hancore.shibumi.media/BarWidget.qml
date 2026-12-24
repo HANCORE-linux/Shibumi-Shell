@@ -52,7 +52,7 @@ Ui.Panel {
     ? spectrumService.levels : []
   property var museLevels: []
   readonly property bool pulseSettling: horizontalPulse.visible && horizontalPulse.settling
-  function lightY() { return light.mediaAbove }
+  function lightY() { return light?.mediaAbove ?? height / 2 }
   function lightTag() {
     const note = sign.item, seconds = Math.floor(note ? note.duration * note.fraction : activePlayer?.position || 0)
     return [playing ? 0xF075A : 0xF03E4, title || tooltipText,
