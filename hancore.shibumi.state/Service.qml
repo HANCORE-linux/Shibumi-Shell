@@ -838,8 +838,27 @@ Item {
     return setLayoutFamilyTransition(activeShellVariant() === "v3" ? {v3Layout: value} : {v2Layout: value})
   }
 
+  readonly property var paperGaps: Object.assign({}, ShibumiConfig.PaperDefaults, config.v3Gaps)
+  function cyclePaperGap(key, boundary) {
+    if (!ShibumiConfig.PaperKeys.includes(key)) return false
+    return commit(next => {
+      const gaps = next.v3Gaps || (next.v3Gaps = {})
+      const old = gaps[key] ?? ShibumiConfig.PaperDefaults[key] ?? 0
+      gaps[key] = boundary ? (old === 2 ? 1 : 2) : (old + 1) % 3
+    })
+  }
+  function setAllPaperGaps(gap) {
+    if (![0, 1, 2].includes(gap)) return false
+    return commit(next => {
+      next.v3Gaps = {}
+      for (const key of ShibumiConfig.PaperKeys) next.v3Gaps[key] = gap
+    })
+  }
   function resetV3Layout() {
-    return setLayoutFamilyTransition({v3Layout: ShibumiConfig.defaultV3Layout()})
+    return commit(next => {
+      next.v3Layout = ShibumiConfig.defaultV3Layout()
+      delete next.v3Gaps
+    })
   }
 
   function resetV2Layout() {

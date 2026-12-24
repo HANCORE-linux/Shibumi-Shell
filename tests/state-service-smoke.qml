@@ -176,10 +176,16 @@ ShellRoot {
         && state.setPresentationSetting("shellStyle", "paper") && state.setShellVariant("v2")
         && state.requestedConfig.presentation.shellStyle === "notch" && state.setShellVariant("v3")
         && state.requestedConfig.presentation.shellStyle === "paper" && state.same(side, state.requestedConfig.v3Layout), "paper return")
+      check(!state.config.v3Gaps && state.paperGaps.G3 === 1 && state.paperGaps.G9 === 1, 'legacy seams')
+      check(!state.cyclePaperGap('G999', false) && !state.setAllPaperGaps('1'), 'bad paper request')
+      check(state.cyclePaperGap('G4', false) && state.cyclePaperGap('G4', false)
+        && state.cyclePaperGap('G3.bell', false) && state.cyclePaperGap('G8', true)
+        && state.cyclePaperGap('G8', true), 'queued paper cycles')
       const slots = copy(state.config.v3Layout); slots.left.reverse()
       check(state.setLayoutFamilyTransition({v3Layout: slots}) && !state.setLayoutProtection("v3", true)
         && state.setGroupEnabledForVariant("G4", "v3", true), "side edits")
     }, function() {
+      check(state.same(state.config.v3Gaps, {G4: 2, G8: 1, 'G3.bell': 1}), 'paper gaps did not travel')
       check(state.config.presentation.shellStyle === "paper" && state.config.v3Layout.left[2] === "G1" && state.groupEnabled("G4") && !("v3" in state.config.layoutProtection)
         && !state.same(state.config.v3Layout, state.config.v2Layout) && state.setShellVariant("v2"), "side ownership")
     }, function() {
@@ -190,6 +196,15 @@ ShellRoot {
       const p = state.config.presentation
       check(p.v3Border && p.v3PanelBorder && !p.v3Shadow && !p.v2Border && p.v1Border, "Light memory")
       check(!state.groupEnabledForVariant("G5", "v3") && state.groupEnabledForVariant("G4", "v3"), "side edits retained")
+      check(state.paperGaps.G4 === 2 && state.setAllPaperGaps(0), 'paper gaps lost on switch')
+    }, function() {
+      check(state.same(state.config.v3Gaps, {G3: 0, G9: 0}) && state.setAllPaperGaps(1), 'joined')
+    }, function() {
+      check(Object.keys(state.config.v3Gaps).length === 19 && state.setAllPaperGaps(2), 'threaded')
+    }, function() {
+      check(Object.keys(state.config.v3Gaps).length === 21 && state.resetV3Layout(), 'cut')
+    }, function() {
+      check(!state.config.v3Gaps && state.config.v3Layout.left[0] === 'G1', 'restore paper layout')
       check(state.setImagePickerStyle("tanzaku") && state.setMediaPickerStyle("hearthstone"), "separate picker queue")
     }, function() {
       check(state.config.picker.imageStyle === "tanzaku" && state.config.picker.mediaStyle === "hearthstone", "picker isolation")

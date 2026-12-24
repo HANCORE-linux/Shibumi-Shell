@@ -65,6 +65,19 @@ function defaultV2Layout() {
   }
 }
 
+// State belongs to the lower sign, never to its current position. Region
+// boundaries impose a minimum in the renderer, not in the saved preference.
+var PaperKeys = GroupIds.concat(['G3.bell', 'G3.tray', 'G8.clock'])
+var PaperDefaults = {G3: 1, G9: 1}
+function paperOverrides(value) {
+  const result = {}
+  if (isPlainObject(value)) for (const key of PaperKeys) {
+    const gap = value[key]
+    if ([0, 1, 2].includes(gap) && gap !== (PaperDefaults[key] || 0)) result[key] = gap
+  }
+  return result
+}
+
 function defaultV3Layout() {
   return {
     left: ["G1", "G2", "G3"],
@@ -579,6 +592,8 @@ function normalize(value) {
   result.widgets = mergeWidgetConfig(value.widgets)
   result.presentation = normalizePresentation(value.presentation)
   // Seed only on first use; never alias the V2 order.
+  const gaps = paperOverrides(value.v3Gaps)
+  if (Object.keys(gaps).length) result.v3Gaps = gaps
   var sideLayout = normalizedV3Layout(value.v3Layout, true)
   if (sideLayout || Styles.lookup(result.presentation.shellStyle).family === "v3")
     result.v3Layout = sideLayout || defaultV3Layout()

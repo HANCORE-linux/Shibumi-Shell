@@ -508,6 +508,18 @@ Window {
     const scale = marks.fitGaps(293.5, 4, after, bottom)
     if (Math.abs(4 + 92 + 125 + 5 + 115 * scale - 293.499) > 1e-6) fail('joint gap fit')
     const side = ShibumiConfig.defaultV3Layout()
+    const paper = {version: 1, v3Layout: side, presentation: {shellStyle: 'paper'}}
+    const clean = ShibumiConfig.normalize(paper)
+    if ('v3Gaps' in clean || !same(clean.v3Layout, side)) fail('legacy paper changed')
+    paper.v3Gaps = {G1: 0, G3: 1, G9: 0, G7: 2, 'G3.bell': 1, 'G3.tray': 2, 'G8.clock': 2,
+      G5: -1, G6: true, G8: 3, G11: '1', G12: null, G15: 1.5, 'G:demo': 1, unknown: 2}
+    const mixed = ShibumiConfig.normalize(paper)
+    if (!same(mixed.v3Gaps, {G7: 2, G9: 0, 'G3.bell': 1, 'G3.tray': 2, 'G8.clock': 2})
+        || !same(mixed, ShibumiConfig.normalize(mixed)) || !same(mixed.splits, clean.splits)) fail('paper gap readback')
+    for (const bad of [false, null, [], '2', 42, {G3: 1, G8: 0}]) {
+      paper.v3Gaps = bad
+      if (!same(ShibumiConfig.normalize(paper), clean)) fail('invalid or redundant paper gaps saved')
+    }
     const stored = JSON.parse(JSON.stringify(side))
     stored.right = 'G7 G4 G5 G16 G17 G18 G6 G13 G11 G15 G14 G12'.split(' ')
     if (!same(ShibumiConfig.normalizedV3Layout(stored, false), stored)) fail('stored side order changed')

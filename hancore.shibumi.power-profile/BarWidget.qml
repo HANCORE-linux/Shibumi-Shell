@@ -47,7 +47,7 @@ Ui.Panel {
 
   visible: profileAvailable
   readonly property Item tagIcon: content.item?.mark ?? null
-  function lightTag() { return [0xF04C5, 'Power profile', profileLabel] }
+  function lightTag() { return [profileIcon.codePointAt(0), 'Power profile', profileLabel] }
   readonly property var sign: tokens.signFor?.(root) ?? null
   implicitWidth: visible ? surface.implicitWidth : 0
   implicitHeight: visible ? (sign ? sign.lightRow.height : bar ? bar.barSize : 28) : 0

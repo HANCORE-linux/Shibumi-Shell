@@ -205,7 +205,9 @@ Item {
   function needsAttention(item) { return !!item && item.status === Status.NeedsAttention }
   visible: light ? updatePresented || notificationPresented || trayPresented : ready && hasVisibleChild
   implicitWidth: light ? bar.barSize : visible ? contentWidth + 2 * horizontalInset - startSlack - endSlack : 0
-  implicitHeight: light ? signs.implicitHeight : visible ? (bar ? bar.barSize : Commons.Style.space(35)) : 0
+  // Paper lays out the three seams synchronously, before Column's next polish.
+  implicitHeight: light?.paper ? signs.item?.paperHeight ?? 0
+    : light ? signs.implicitHeight : visible ? (bar ? bar.barSize : Commons.Style.space(35)) : 0
 
   function childSettings(id) {
     return bar && typeof bar.widgetSettings === "function"
@@ -608,6 +610,8 @@ Item {
       Binding { target: root.updateWidget; property: 'lightAnchor'; value: updates; when: !!root.updateWidget }
       readonly property alias bell: bellCell
       readonly property alias tray: trayCell
+      readonly property real paperHeight: (root.updatePresented ? updates.height : 0)
+        + (root.notificationPresented ? bellCell.height : 0) + (root.trayPresented ? trayCell.height : 0)
       readonly property real normal: implicitHeight + (updates.visible || bell.visible ? m.statusBelow - m.updateAbove : 0)
         + (updates.visible && bell.visible ? m.longBellGap - m.bellGap : 0)
       component Button: Presentation.LightCell {
@@ -625,7 +629,7 @@ Item {
         readonly property Item tagIcon: !m.paper ? this === updates ? box : this === bellCell ? bell : apps : null
         function lightTag() {
           const head = this === updates ? [0xF03D7, 'Updates']
-            : this === bellCell ? [0xF009C, 'Notifications'] : [0xF01D8, 'Tray']
+            : this === bellCell ? [bell.symbolCode, 'Notifications'] : [0xF01D8, 'Tray']
           return head.concat(this === trayCell ? root.traySummary : tip().split(' · '))
         }
         Loader {
@@ -638,15 +642,15 @@ Item {
               || (button === trayCell && root.sideTray.some(root.needsAttention))
             Presentation.LightText {
               printed: true
-              text: symbol(button === updates ? '\uF569' : button === trayCell ? '\uE5D3' : parent.mute ? '\uE7F6' : '\uE7F4')
-              font.family: root.bar.fontFamily; font.weight: Font.Normal; pixels: 17; limit: 20
+              text: button === bellCell ? String.fromCodePoint(bell.symbolCode) : symbol(button === updates ? '\uF569' : '\uE5D3')
+              font.family: root.bar.fontFamily; font.weight: Font.Normal; pixels: 17 * button.m.zoom; limit: 20
               color: parent.hot ? root.tokens.accent : parent.mute ? root.tokens.track : root.tokens.ink
               centerY: button.lightY(); x: parent.count ? -5 : 0
             }
             Presentation.LightText {
               printed: true
               text: parent.count > 0 ? Math.min(99,parent.count) : ''; font.family: root.bar.fontFamily
-              centerY: button.lightY(); x: 10; pixels: 9.5; limit: 13; color: root.tokens.accent
+              centerY: button.lightY(); x: 10; pixels: 9.5 * button.m.zoom; limit: 13; color: root.tokens.accent
             }
           }
         }
@@ -686,6 +690,7 @@ Item {
         Presentation.LightIcon {
           id: bell
           cell: bellCell; kind: 'bell'; pen: 1.9
+          readonly property int symbolCode: hollow ? 0xF009B : 0xF009C
           detail: hollow ? 'dnd' : ''
           readonly property bool hollow: !!root.notificationService?.doNotDisturb
           property real flash: 0

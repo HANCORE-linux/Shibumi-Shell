@@ -145,7 +145,7 @@ Item {
             elide: Text.ElideRight
           }
           Caption {
-            x: line.leading - (plate.sheet ? 0 : 4); width: 19; horizontalAlignment: Text.AlignHCenter
+            x: line.leading - 4; width: 19; horizontalAlignment: Text.AlignHCenter
             font.pointSize: 12
             color: line.hot ? root.tokens.accent : root.tokens.dim
             text: line.row[0] && !picture.visible ? String.fromCodePoint(line.row[0]) : ''

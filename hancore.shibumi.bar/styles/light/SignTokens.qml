@@ -1,5 +1,4 @@
 import QtQuick
-import "Paper.js" as Paper
 
 // One instance per plate, never share hover or density across outputs.
 QtObject {
@@ -25,7 +24,8 @@ QtObject {
   property real space: 1
   readonly property real zoom: paper ? Math.min(1, factor / .86) : 1
   readonly property real air: 29 * space
-  function seam(key) { return paper && Paper.gap(key) ? air : 0 }
+  readonly property var seams: paper ? palette.stateService?.paperGaps ?? {} : ({})
+  function seam(key) { return seams[key] ? air : 0 }
   readonly property real low: !paper && hot ? palette.fade : 1
   readonly property int start: 32
   readonly property int startSize: paper ? 17 : 16

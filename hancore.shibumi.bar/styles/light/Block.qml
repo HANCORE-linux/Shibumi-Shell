@@ -47,14 +47,14 @@ Item {
         let pos = y
         for (const [key, size] of Paper.parts(first)) {
           const boundary = !pos && !continuation
-          const gap = Paper.gap(key, boundary)
+          const gap = Math.max(boundary ? 1 : 0, marks.seams[key] || 0)
           if (gap && !boundary) {
             gaps += 29
             if (pos === y) pad = marks.air
             pos += marks.air
           }
           const end = pos + size * marks.factor
-          pieces.push({ gap, y: pos, end })
+          pieces.push({ key, boundary, gap, y: pos, end })
           pos = end
           compactInk += size
         }

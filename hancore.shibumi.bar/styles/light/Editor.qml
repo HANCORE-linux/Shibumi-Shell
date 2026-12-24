@@ -11,6 +11,7 @@ MouseArea {
   readonly property var marks: plate.signTokens
   readonly property var lane: laneAt(mouseY)
   acceptedButtons: Qt.AllButtons
+  hoverEnabled: marks.paper
   preventStealing: true
   focus: true
   Keys.onEscapePressed: session.setEditing(false)
@@ -31,15 +32,66 @@ MouseArea {
   }
   Rectangle {
     objectName: 'shibumi-editing-frame'
+    visible: !editor.marks.paper
     anchors.fill: parent
     color: 'transparent'
     border.width: 1
     border.color: editor.plate.bar.urgent
     SequentialAnimation on opacity {
-      running: (Commons.Style.duration?.(900) ?? 900) > 0
+      running: !editor.marks.paper && (Commons.Style.duration?.(900) ?? 900) > 0
       loops: Animation.Infinite
       NumberAnimation { from: 1; to: 0.45; duration: 900; easing.type: Easing.InOutSine }
       NumberAnimation { from: 0.45; to: 1; duration: 900; easing.type: Easing.InOutSine }
+    }
+  }
+
+  // Keep the click target under a stationary pointer through compression,
+  // including when the chosen gap jumps to the other side of a sign.
+  property var pin
+  property var pressedGap
+  readonly property var gaps: marks.paper ? marks.sheets.gaps : []
+  function near(y) {
+    if (pin) return gaps.find(g => g.key === pin.key)
+    let best = null, distance = 10
+    for (const gap of gaps) {
+      const d = Math.abs(gap.y - y)
+      if (d < distance) { best = gap; distance = d }
+    }
+    return best
+  }
+  readonly property var selected: containsMouse && !session.active ? near(mouseY) : null
+  onExited: pin = null
+  cursorShape: selected ? Qt.PointingHandCursor : Qt.ArrowCursor
+  Repeater {
+    model: editor.gaps.length
+    delegate: Item {
+      id: seam
+      required property int index
+      readonly property var part: editor.gaps[index]
+      readonly property bool hot: !!part && part === editor.selected
+      x: editor.width/2; y: part?.y ?? 0
+      Row {
+        visible: seam.hot || !seam.part?.gap
+        anchors.centerIn: parent; spacing: 3
+        Repeater {
+          model: 6
+          Rectangle {
+            width: 2.5; height: 1
+            color: seam.hot ? editor.marks.palette.accent : editor.marks.palette.track
+          }
+        }
+      }
+      Rectangle {
+        visible: seam.hot
+        x: editor.plate.bar.position === 'right' ? -42 : 22; y: -10
+        width: 20; height: 20; radius: 10; color: editor.marks.palette.accent
+        Text {
+          anchors.centerIn: parent; textFormat: Text.PlainText
+          font.family: editor.plate.bar.fontFamily; font.pixelSize: 12
+          text: String.fromCodePoint(seam.part?.gap === 2 ? 0xF0339 : 0xF0190)
+          color: editor.marks.palette.plate
+        }
+      }
     }
   }
 
@@ -50,22 +102,42 @@ MouseArea {
   property point origin
   onPressed: event => {
     origin = Qt.point(event.x, event.y)
-    const v = laneAt(event.y)
-    if (!v || event.button !== Qt.LeftButton) return
-    const y = localY(v)
-    const row = v.block.layout.rows.find(r => y >= r.y && y < r.y + r.height)
-    const cell = row?.cells.find(c => event.x >= c.place.left && event.x < c.place.left + c.hitWidth)
+    pressedGap = event.button === Qt.LeftButton ? near(event.y) : null
+    if (!pressedGap && event.button === Qt.LeftButton) beginMove('')
+  }
+  function beginMove(fallback) {
+    const v = laneAt(origin.y)
+    const y = v ? origin.y - v.y + v.contentY - v.block.y : 0
+    const row = v?.block.layout.rows.find(r => y >= r.y && y < r.y + r.height)
+    let cell = row?.cells.find(c => origin.x >= c.place.left && origin.x < c.place.left + c.hitWidth)
+    if (!cell && fallback) {
+      for (const lane of lanes) for (const r of lane.block.layout.rows)
+        if (r.cells[0].modelData === fallback) cell = r.cells[0]
+    }
     if (!cell?.whole) return
-    const p = mapToItem(null, event.x, event.y)
+    const p = mapToItem(null, origin.x, origin.y)
     session.begin(cell.modelData, cell, p.x, p.y)
   }
   onPositionChanged: event => {
+    if (pin && Math.hypot(event.x - pin.x, event.y - pin.y) >= 9) pin = null
+    if (pressedGap && Math.hypot(event.x - origin.x, event.y - origin.y) >= 3) {
+      const id = pressedGap.key.split('.')[0]
+      pressedGap = pin = null
+      beginMove(id)
+    }
     if (!session.active) return
     const p = mapToItem(null, event.x, event.y)
     session.move(p.x, p.y)
   }
-  onCanceled: session.cancel()
+  onCanceled: { pressedGap = pin = null; session.cancel() }
   onReleased: {
+    if (pressedGap) {
+      const gap = pressedGap
+      pressedGap = null
+      if (!pin) pin = {key: gap.key, x: origin.x, y: origin.y}
+      marks.palette.stateService.cyclePaperGap(gap.key, gap.boundary)
+      return
+    }
     if (!session.active) return
     const t = target
     if (!t) {
@@ -79,6 +151,7 @@ MouseArea {
   }
   onWheel: event => {
     event.accepted = true
+    pin = null
     const v = laneAt(event.y)
     if (v?.interactive && !session.active)
       v.contentY = Math.max(0, Math.min(v.end, v.contentY - event.angleDelta.y / 3))

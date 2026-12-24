@@ -113,7 +113,7 @@ Rectangle {
     readonly property bool cramped: !paper && (top.extent + before.extent + clock.layout.anchor > root.height / 2
       || clock.layout.normal - clock.layout.anchor + after.extent + bottom.extent > root.height / 2)
     readonly property real gapTarget: paper ? .64 : fitGaps(after.room, after.pad, after.block.layout, bottom.block.layout)
-    property var runs: []
+    property var sheets: ({ runs: [], gaps: [] })
     function settle() {
       mini = cramped
       compactGapScale = gapTarget
@@ -122,7 +122,7 @@ Rectangle {
         clock.layout, after.block.layout, bottom.block.layout)
       space = fit.k
       factor = fit.f
-      runs = Paper.sheets([top,before,clock,after,bottom], space)
+      sheets = Paper.sheets([top,before,clock,after,bottom], space)
     }
     onPaperChanged: Qt.callLater(settle)
     onGapTargetChanged: Qt.callLater(settle)
@@ -169,13 +169,14 @@ Rectangle {
       palette: root.paletteTokens
       onRight: root.bar.position === 'right'
       k: marks.space
-      runs: marks.runs
+      runs: marks.sheets.runs
     }
   }
   Item {
     id: lanes
     anchors.fill: parent
     enabled: !marks.editing
+    opacity: marks.paper && marks.editing && !marks.lifted ? .48 : 1
     readonly property real air: marks.paper ? marks.air : 0
     Lane {
       id: top
