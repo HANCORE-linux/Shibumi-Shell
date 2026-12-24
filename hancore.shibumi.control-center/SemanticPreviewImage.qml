@@ -76,6 +76,8 @@ Item {
   readonly property int healthPreviewWarningCount: healthGroups.warning.length
   readonly property string semanticRoute: {
     const route = String(routeId || "").split(":")[0]
+    if (controller.activeFamily === "v3" && ["bars", "appearance", "functions", "workspaces", "logo"].includes(route))
+      return "bar-v3"
     if (route === "quick" || route === "layout") return "bars"
     if (route === "functions") return "appearance"
     if (route === "preferences") return "health"
@@ -271,7 +273,7 @@ Item {
         moduleDot(context, contentInset + contentWidth * 0.915,
           mid, 3, false)
       } else if (route === "bar-v3") {
-        LightPreview.draw(context, w, h, root.foreground, root.accent, sideRight, true)
+        LightPreview.draw(context, w, h, root.foreground, root.accent, sideRight, root.routeId === "bar-v3")
       } else if (route === "bar-omarchy") {
         const y = mid - 13
         edgeLine(context, y - 7, w * 0.04, w * 0.96)

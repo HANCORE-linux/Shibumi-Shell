@@ -11,8 +11,8 @@ Column {
   property color foreground: Commons.Color.menu.text
   property color accent: Commons.Color.menu.selectedText
   property bool motionActive: false
-  readonly property string activeMode:
-    String(controller.launcherConfig.mode || "text")
+  readonly property bool side: controller.activeFamily === "v3"
+  readonly property string activeMode: side ? "icon" : String(controller.launcherConfig.mode || "text")
   readonly property var activeOptions: activeMode === "icon"
     ? controller.launcherIconOptions : controller.launcherTextOptions
   readonly property int optionRowCount: Math.ceil(activeOptions.length / 4)
@@ -31,7 +31,7 @@ Column {
     if (id === "grid") return ""
     if (id === "spark") return ""
     if (id === "power") return ""
-    if (id === "dragon") return "⻯"
+    if (id === "dragon") return side ? "竜" : "⻯"
     if (id === "mark") return ""
     if (id === "nix") return ""
     if (id === "branch") return ""
@@ -51,9 +51,10 @@ Column {
     uiScale: root.uiScale
   }
 
-  SectionLabel { text: "FORMAT" }
+  SectionLabel { visible: !root.side; text: "FORMAT" }
 
   Row {
+    visible: !root.side
     width: parent.width
     spacing: Commons.Style.space(7)
 
@@ -159,10 +160,14 @@ Column {
       delegate: Rectangle {
         id: optionCard
         required property string modelData
+        activeFocusOnTab: root.side
+        Accessible.name: root.controller.launcherLabel(modelData)
+        Keys.onReturnPressed: root.controller.setLauncherSelection(root.activeMode, modelData)
+        Keys.onSpacePressed: root.controller.setLauncherSelection(root.activeMode, modelData)
         readonly property bool selected: String(
-          root.activeMode === "text"
-            ? root.controller.launcherConfig.text
-            : root.controller.launcherConfig.icon) === modelData
+          root.side ? root.controller.launcherConfig.v3Icon
+            || (root.controller.launcherConfig.mode === "icon" ? root.controller.launcherConfig.icon : "dragon")
+          : root.controller.launcherConfig[root.activeMode]) === modelData
         width: (parent.width - parent.spacing * 3) / 4
         height: Commons.Style.space(56)
         radius: root.controller.controlRadius
@@ -171,7 +176,7 @@ Column {
           : root.controller.controlFillColor
         border.width: selected ? Math.max(
           1, root.controller.controlBorderWidth) : 1
-        border.color: selected
+        border.color: activeFocus ? root.foreground : selected
           ? root.accent : root.controller.controlBorderColor
 
         WordmarkPreview {

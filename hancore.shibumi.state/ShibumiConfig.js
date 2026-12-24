@@ -453,14 +453,13 @@ function normalizeLauncher(value) {
   var result = defaultLauncherConfig()
   if (!isPlainObject(value)) return result
   if (["text", "icon"].indexOf(String(value.mode || "")) !== -1)
-      result.mode = String(value.mode)
-    if (["shibumi", "omarchy", "hyprland", "arch", "omacom"]
-        .indexOf(String(value.text || "")) !== -1)
-      result.text = String(value.text)
-    if (["shibumi", "omarchy", "hyprland", "arch", "grid", "spark", "power",
-         "dragon", "mark", "nix", "branch", "rebel"]
-        .indexOf(String(value.icon || "")) !== -1)
-      result.icon = String(value.icon)
+    result.mode = String(value.mode)
+  if (["shibumi", "omarchy", "hyprland", "arch", "omacom"].includes(value.text))
+    result.text = value.text
+  var icons = ["shibumi", "omarchy", "hyprland", "arch", "grid", "spark", "power",
+               "dragon", "mark", "nix", "branch", "rebel"]
+  if (icons.includes(value.icon)) result.icon = value.icon
+  if (icons.includes(value.v3Icon)) result.v3Icon = value.v3Icon
   return result
 }
 

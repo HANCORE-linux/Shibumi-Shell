@@ -32,6 +32,7 @@ Item {
     && normalizedInstallUrl !== installUrl.trim()
   readonly property bool returnOnly: controller.stockOmarchyHost === true
 
+  readonly property bool side: controller.activeFamily === "v3"
   readonly property var pageOptions: {
     const pages = [
       { id: "bars", label: "Bars", glyph: "align_vertical_center" },
@@ -46,16 +47,19 @@ Item {
   }
   readonly property var settingsSearchEntries: {
     const pageKeywords = {
-      bars: "bars shell omarchy shibumi switch continuity layout v1 v2 "
+      bars: side ? "bars layout restore reset order side position left right surface color accent border panels shadow opaque glass"
+        + (controller.bar?.monitorNames?.length > 1 ? " monitors outputs" : "")
+        : "bars shell omarchy shibumi switch continuity layout v1 v2 "
         + "protect protection lock split gap slots divider separator "
         + "full fit dock notch position monitors outputs "
         + "surface color accent border panel tooltip shadow opaque glass",
       plugins: "widgets modules plugins add install enable disable remove "
         + "delete provider active available",
-      workspaces: "workspace workspaces count active marker style navigation",
+      workspaces: side ? "workspace workspaces count ten five active" : "workspace workspaces count active marker style navigation",
       pickers: "picker pickers theme wallpaper screenshot video media browser",
-      logo: "logo launcher identity wordmark icon",
-      functions: "icons icon appearance widget color surface style content "
+      logo: side ? "logo launcher icon start sign" : "logo launcher identity wordmark icon",
+      functions: side ? "icons widget enable disable temperature sensor drive storage gpu source"
+        : "icons icon appearance widget color surface style content "
         + "tone shape spacing opacity outline",
       health: "health runtime diagnostics errors warnings lifecycle plugins "
         + "source git drift versions updates"
@@ -187,16 +191,16 @@ Item {
     && configureDetailPage === "workspaces"
     && settingsQuery.trim() === ""
     && pageLoader.item !== null
-  readonly property real compactWorkspacesPanelHeight:
-    configureDetailPanelChromeHeight
+  readonly property real compactWorkspacesPanelHeight: side ? Commons.Style.space(470)
+    : configureDetailPanelChromeHeight
     + Math.max(1, Number(pageLoader.item
       ? pageLoader.item.implicitHeight : 1))
   readonly property bool compactLogoPage:
     currentPage === "configure"
     && configureDetailPage === "logo"
     && settingsQuery.trim() === ""
-  readonly property real compactLogoPanelHeight:
-    Commons.Style.space(470)
+  readonly property real compactLogoPanelHeight: side ? Commons.Style.space(470)
+    : Commons.Style.space(470)
     + Math.max(0, Number(pageLoader.item
       ? pageLoader.item.optionRowCount : 2) - 2)
       * Commons.Style.space(63)

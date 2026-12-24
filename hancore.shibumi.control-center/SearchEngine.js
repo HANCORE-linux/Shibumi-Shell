@@ -167,7 +167,7 @@ function completionCandidates(entries) {
   for (let index = 0; index < source.length; index++) {
     const entry = source[index]
     result.push({
-      type: "plugin",
+      type: entry.kind === "page" ? "page" : "plugin",
       value: String(entry.name || entry.id || ""),
       label: String(entry.name || entry.id || "")
     })
@@ -215,7 +215,7 @@ function completions(entries, queryValue, limitValue) {
       }
     }
   }
-  const typeOrder = { plugin: 0, provider: 1, author: 2, tag: 3 }
+  const typeOrder = { page: 0, plugin: 0, provider: 1, author: 2, tag: 3 }
   const result = Object.keys(matches).map(function(key) {
     return matches[key]
   }).sort(function(left, right) {

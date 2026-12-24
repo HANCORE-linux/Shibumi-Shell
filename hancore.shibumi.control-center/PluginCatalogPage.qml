@@ -25,7 +25,7 @@ Column {
         || typeof layout.unplacedPluginIdsFor !== "function") return []
     const specs = bar.activePluginSpecs()
     if (!Array.isArray(specs)) return []
-    const providers = !layout.v2Mode && "v1FamilySlotBindings" in bar ? Object.values(bar.v1FamilySlotBindings || {}) : []
+    const providers = !(layout.usesSlots ?? layout.v2Mode) && "v1FamilySlotBindings" in bar ? Object.values(bar.v1FamilySlotBindings || {}) : []
     return layout.unplacedPluginIdsFor(specs.filter(function(spec) {
       return !spec || providers.indexOf(spec.pluginId) < 0
     }))

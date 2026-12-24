@@ -11,7 +11,8 @@ Column {
   property color foreground: Commons.Color.menu.text
   property color accent: Commons.Color.menu.selectedText
   property bool motionActive: false
-  readonly property var workspaceStyleOptions: [
+  readonly property bool side: controller.activeFamily === "v3"
+  readonly property var workspaceStyleOptions: side ? [] : [
     { value: "default", label: "Default" },
     { value: "numbers", label: "Numbers" },
     { value: "magic", label: "Magic" },
@@ -32,7 +33,8 @@ Column {
     pageKey: "workspaces"
     eyebrow: "NAVIGATION"
     title: "Workspaces"
-    description: "Choose how many workspaces the bar shows and how their markers look."
+    description: root.side ? "Choose how many workspaces the bar shows."
+      : "Choose how many workspaces the bar shows and how their markers look."
     foreground: root.foreground
     accent: root.accent
     uiScale: root.uiScale
@@ -69,9 +71,10 @@ Column {
     }
   }
 
-  SectionLabel { text: "MARKER STYLE" }
+  SectionLabel { visible: !root.side; text: "MARKER STYLE" }
 
   Flow {
+    visible: !root.side
     width: parent.width
     spacing: Commons.Style.space(7)
 

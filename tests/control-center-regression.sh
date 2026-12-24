@@ -847,8 +847,8 @@ if rg -q 'AT A GLANCE|label: "POSITION"|statRepeater|statGrid' \
   fail "Quick page reintroduced the oversized ambiguous status grid"
 fi
 for route_contract in \
-  'label: "Top"' \
-  'label: "Bottom"' \
+  'label: root.side ? "Left" : "Top"' \
+  'label: root.side ? "Right" : "Bottom"' \
   'label: "V1 · Islands"' \
   'label: "V2 · Full"' \
   'label: "V2 · Fit"' \

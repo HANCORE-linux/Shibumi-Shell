@@ -15,6 +15,7 @@ Column {
   property string selectedWidgetGroup: "G4"
   property string selectedWidgetId: ""
   property bool detailOpen: false
+  readonly property bool side: controller.activeFamily === "v3"
   property bool resetActionVisible: false
   property string resetActionLabel: ""
   property color resetActionColor: accent
@@ -1351,14 +1352,17 @@ Column {
     readonly property bool hasToggleError:
       root.toggleErrorGroup === String(option.catalogGroup || "")
     readonly property bool appearanceChanged:
-      root.widgetAppearanceChanged(option.group)
+      !root.side && root.widgetAppearanceChanged(option.group)
+    readonly property bool hasSource: root.side && active && ["G16", "G17", "G18"].includes(option.catalogGroup)
+    readonly property string sideAction: stateLocked ? "Logo" : hasSource ? "Source"
+      : active ? "Hide" : "Show"
     readonly property bool stateLocked:
       String(option.catalogGroup || "") === "G1"
 
     height: Commons.Style.space(38)
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
-    Accessible.name: option.label + (active
+    Accessible.name: root.side ? option.label + ". " + sideAction : option.label + (active
       ? ". Active. Move right to deactivate."
       : ". Inactive. Move left to activate.")
     radius: root.controller.controlRadius
@@ -1371,6 +1375,7 @@ Column {
 
     Keys.onReturnPressed: openEditor()
     Keys.onEnterPressed: openEditor()
+    Keys.onSpacePressed: if (root.side) openEditor()
     Keys.onRightPressed: {
       if (active && !stateLocked) root.setWidgetActive(option, false)
     }
@@ -1379,6 +1384,11 @@ Column {
     }
 
     function openEditor() {
+      if (root.side) {
+        if (stateLocked) return root.controller.showSettingsPage("logo")
+        if (hasSource) return root.controller.bar.summonBarWidget(option.id, root.controller.popoutScreenName)
+        return root.setWidgetActive(option, !active)
+      }
       root.selectedWidgetGroup = String(option.group || "")
       root.selectedWidgetId = String(option.id || "")
       root.widgetRequested(root.selectedWidgetGroup, root.selectedWidgetId)
@@ -1422,9 +1432,9 @@ Column {
 
         Text {
           width: parent.width
-          visible: widgetRow.active || widgetRow.hasToggleError
+          visible: root.side || widgetRow.active || widgetRow.hasToggleError
           text: widgetRow.hasToggleError
-            ? root.toggleErrorMessage
+            ? root.toggleErrorMessage : root.side ? widgetRow.sideAction
             : root.widgetPresentationLabel(widgetRow.option.group,
                 widgetRow.option.catalogGroup)
           color: widgetRow.hasToggleError

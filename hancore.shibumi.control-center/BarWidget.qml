@@ -527,7 +527,8 @@ Ui.Panel {
       id: start
       m: root.light
       open: root.opened
-      readonly property string emblem: root.iconMode ? root.launcherConfig.icon : 'dragon'
+      readonly property string emblem: root.launcherConfig.v3Icon
+        || (root.launcherConfig.mode === 'icon' ? root.launcherConfig.icon : 'dragon')
       Presentation.LightText {
         visible: start.emblem !== 'shibumi'
         text: start.emblem === 'dragon' ? '竜' : root.iconGlyph(start.emblem)

@@ -628,7 +628,7 @@ ShibumiPanel {
         conflictingProviderStates: conflictingProviderStates,
         replacementTargetEnabled: replacementGroups.some(function(groupId) {
           const states = replacementTargetStates[groupId] || ({})
-          return states.v1 === true || states.v2 === true
+          return states.v1 === true || states.v2 === true || states.v3 === true
         }),
         replacementInEffect: false,
         replaced: false,
@@ -663,7 +663,7 @@ ShibumiPanel {
         entry.replacementInEffect = entry.installedInBar === true
           && replacementGroups.every(function(groupId) {
             const states = targetStates[groupId] || ({})
-            return states.v1 === false && states.v2 === false
+            return states.v1 === false && states.v2 === false && states.v3 !== true
           })
         continue
       }
@@ -1378,8 +1378,13 @@ ShibumiPanel {
         ? launcherIconOptions : []
     if (options.indexOf(nextValue) < 0) return false
     const next = JSON.parse(JSON.stringify(launcherConfig))
-    next.mode = nextMode
-    next[nextMode] = nextValue
+    if (activeFamily === "v3") {
+      if (nextMode !== "icon") return false
+      next.v3Icon = nextValue
+    } else {
+      next.mode = nextMode
+      next[nextMode] = nextValue
+    }
     return stateService.setLauncherConfig(next)
   }
 
