@@ -12,6 +12,7 @@ Item {
   required property var entries
   // Value-only State changes must not destroy an open panel.
   readonly property string structure: JSON.stringify(entries.map(e => e.id || ""))
+  onStructureChanged: if (marks.paper && marks.sheets.runs.length) marks.reflow.restart()
   required property var marks
   property Flickable viewport
   property bool continuation: false

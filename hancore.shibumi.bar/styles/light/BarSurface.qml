@@ -113,15 +113,21 @@ Rectangle {
     readonly property bool cramped: !paper && (top.extent + before.extent + clock.layout.anchor > root.height / 2
       || clock.layout.normal - clock.layout.anchor + after.extent + bottom.extent > root.height / 2)
     readonly property real gapTarget: paper ? .64 : fitGaps(after.room, after.pad, after.block.layout, bottom.block.layout)
+    // A reorder reloads the sign slots and then the nested status providers.
+    readonly property FrameAnimation reflow: FrameAnimation {
+      onTriggered: if (currentFrame >= 2) { stop(); Qt.callLater(marks.settle) }
+    }
+    property real clockOffset: 0
     property var sheets: ({ runs: [], gaps: [] })
     function settle() {
       mini = cramped
       compactGapScale = gapTarget
-      if (!paper) return
+      if (!paper || reflow.running) return
       const fit = Paper.fit(root.height, top.block.layout, before.block.layout,
         clock.layout, after.block.layout, bottom.block.layout)
       space = fit.k
       factor = fit.f
+      clockOffset = fit.offset
       sheets = Paper.sheets([top,before,clock,after,bottom], space)
     }
     onPaperChanged: Qt.callLater(settle)
@@ -200,7 +206,7 @@ Rectangle {
       continuation: before.block.height > 0
       width: parent.width
       marks: root.signTokens
-      y: parent.height / 2 - pivot
+      y: parent.height / 2 - pivot + (marks.paper ? marks.clockOffset : 0)
     }
     Lane {
       id: after

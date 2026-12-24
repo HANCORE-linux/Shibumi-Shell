@@ -1,6 +1,7 @@
 import QtQuick
 import "../hancore.shibumi.bar/core" as Core
 import "../hancore.shibumi.bar/styles/light" as Light
+import "../hancore.shibumi.bar/styles/light/Paper.js" as Paper
 import "../hancore.shibumi.bar/core/V2LayoutModel.js" as V2LayoutModel
 import "../hancore.shibumi.state/ShibumiConfig.js" as ShibumiConfig
 
@@ -507,6 +508,16 @@ Window {
     const after = {compactInk: 92, gaps: 71}, bottom = {compactInk: 125, gaps: 44, normal: 207}
     const scale = marks.fitGaps(293.5, 4, after, bottom)
     if (Math.abs(4 + 92 + 125 + 5 + 115 * scale - 293.499) > 1e-6) fail('joint gap fit')
+    const block = (compactInk, seams = 0) => ({compactInk, gaps: 29 * seams})
+    const fitPaper = (h, ws) => Paper.fit(h, block(118 + 28.6*ws, 4), block(0), block(112, 1), block(58, 2), block(381, 11))
+    const full = fitPaper(1125, 5), tight = fitPaper(900, 10)
+    if (full.f < .8 || full.k !== .66 || Math.abs(full.offset + 479*full.f + 400*full.k - 533.5) > 1e-6)
+      fail('paper lower block clearance')
+    if (tight.f < .65 || Math.abs(955*tight.f + 576*tight.k - 842) > 1e-6) fail('paper ten workspace fit')
+    const centered = Paper.fit(1125, block(261, 1), block(0), block(112), block(58, 1), block(381))
+    if (centered.offset || centered.k !== 1 || centered.f !== 1) fail('paper default centre')
+    if (Paper.fit(1125, block(500), block(0), block(112), block(0), block(50)).offset !== 69.5)
+      fail('paper upper block clearance')
     const side = ShibumiConfig.defaultV3Layout()
     const paper = {version: 1, v3Layout: side, presentation: {shellStyle: 'paper'}}
     const clean = ShibumiConfig.normalize(paper)

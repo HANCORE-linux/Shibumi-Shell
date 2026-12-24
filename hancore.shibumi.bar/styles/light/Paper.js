@@ -11,23 +11,24 @@ function parts(cell) {
     : id === 'G9' ? 30 : 28)]]
 }
 
-// Each half pays for both facing sheet ends. Only the outer edge stays fixed.
+// Reserve 16px at each edge and 13px between blocks. Only the sheet ends
+// and internal threads scale; measure them before applying either scale.
 function fit(height, top, before, clock, after, bottom) {
-  const half = (a,b,face,margin) => ({room: height/2 - 16,
-    ink: a.compactInk + b.compactInk + face, gaps: a.gaps + b.gaps + 29 + margin})
+  const room = height - 2*(16 + 13), floor = 900 - 2*(16 + 13)
   const down = clock.compactInk ? 40 : 0
-  const halves = [half(top,before,clock.compactInk - down,13), half(bottom,after,down,5)]
-  halves[0].gaps += clock.gaps
-  // Preserve the usual compression first. Many cuts can consume more than
-  // half the available height in thread alone. Shorten those ends before
-  // shrinking the ink further; below the 900px fit the lanes scroll.
-  const floor = 900/2 - 16
-  const ordinary = Math.max(.66, Math.min(1, ...halves.map(h => (h.room - h.ink) / h.gaps)))
-  const k = Math.min(ordinary, ...halves.map(h => Math.max(.35, (Math.max(floor,h.room) - .72*h.ink) / h.gaps)))
-  const inkFit = room => Math.min(...halves.map(h => (room - h.gaps*k) / Math.max(1,h.ink)))
-  const minimum = Math.max(.59, Math.min(.72, inkFit(floor)))
-  const f = Math.max(minimum, Math.min(1, inkFit(height/2 - 16)))
-  return { k, f }
+  const upper = top.compactInk + before.compactInk + clock.compactInk - down
+  const lower = bottom.compactInk + after.compactInk + down
+  const above = top.gaps + before.gaps + clock.gaps + 13 + 18
+  const below = bottom.gaps + after.gaps + 5 + 18
+  const ink = Math.max(1, upper + lower), gaps = above + below
+  // Shorten threads before shrinking ink below .72; below the 900px fit the lanes scroll.
+  const ordinary = Math.max(.66, Math.min(1, (room - ink) / gaps))
+  const k = Math.min(ordinary, Math.max(.35, (Math.max(floor,room) - .72*ink) / gaps))
+  const minimum = Math.max(.59, Math.min(.72, (floor - gaps*k) / ink))
+  const f = Math.max(minimum, Math.min(1, (room - gaps*k) / ink))
+  const low = upper*f + above*k - room/2, high = room/2 - lower*f - below*k
+  const offset = low > high + .001 ? 0 : Math.max(low, Math.min(0, high))
+  return { k, f, offset }
 }
 
 function sheets(lanes, k) {
