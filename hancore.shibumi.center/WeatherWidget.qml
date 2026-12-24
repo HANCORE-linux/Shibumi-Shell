@@ -45,9 +45,13 @@ Ui.BarWidget {
 
   implicitWidth: bar && bar.vertical ? bar.barSize : iconSlotWidth
   readonly property Item tagIcon: skyLoader.item?.mark ?? null
+  readonly property string paperIcon: {
+    const glyph = weatherService?.conditionIcon || weatherIcon.text || '–'
+    return glyph === '\ue318' ? String.fromCodePoint(0xF0597) : glyph
+  }
   function lightTag() {
     if (!weatherService?.loaded) return [weatherIcon.text.codePointAt(0), tooltipText]
-    const icon = weatherService.conditionIcon || weatherService.icon || ''
+    const icon = light?.paper ? paperIcon : weatherService.conditionIcon || weatherService.icon || ''
     return [icon.codePointAt(0), weatherService.description || weatherService.place || 'Weather', temperature + unitSuffix,
       weatherService.description ? weatherService.place : '', weatherService.unavailable ? 'Weather stale' : '']
   }
@@ -114,7 +118,7 @@ Ui.BarWidget {
     active: !!root.light?.paper; anchors.fill: parent; z: 1
     sourceComponent: Presentation.PaperSign {
       provider: root; faint: !root.weatherService?.loaded || !!root.weatherService.unavailable
-      glyph: root.weatherService?.conditionIcon || weatherIcon.text || '–'
+      glyph: root.paperIcon
     }
   }
   Loader {

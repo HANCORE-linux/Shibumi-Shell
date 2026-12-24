@@ -149,7 +149,7 @@ Item {
         id: glyph
         cell: ribs; kind: 'quick'; level: root.idleInhibited ? 1 : 0
         dy: root.lightY() - ribs.height / 2
-        scale: ribs.m.paper ? .4 * ribs.m.zoom : .5
+        scale: .5 * ribs.m.zoom
       }
       Presentation.BarMouseArea {
         bar: root.bar; anchors.fill: parent

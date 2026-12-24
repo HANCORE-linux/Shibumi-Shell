@@ -47,7 +47,10 @@ Ui.Panel {
 
   visible: profileAvailable
   readonly property Item tagIcon: content.item?.mark ?? null
-  function lightTag() { return [profileIcon.codePointAt(0), 'Power profile', profileLabel] }
+  function lightTag() {
+    const gauge = profile === 'power-saver' ? 0xF0F86 : profile === 'performance' ? 0xF04C5 : 0xF0F85
+    return [gauge, 'Power profile', profileLabel]
+  }
   readonly property var sign: tokens.signFor?.(root) ?? null
   implicitWidth: visible ? surface.implicitWidth : 0
   implicitHeight: visible ? (sign ? sign.lightRow.height : bar ? bar.barSize : 28) : 0
@@ -147,7 +150,7 @@ Ui.Panel {
 
   Loader { id: panelLoader }
 
-  Component { id: paper; Presentation.PaperSign { provider: root; glyph: root.profileIcon; faint: !root.powerService?.profiles?.includes(root.profile) } }
+  Component { id: paper; Presentation.PaperSign { provider: root; faint: !root.powerService?.profiles?.includes(root.profile) } }
   Component {
     id: profileSign
     Presentation.LightCell {

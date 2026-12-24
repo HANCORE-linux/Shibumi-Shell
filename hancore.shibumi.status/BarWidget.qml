@@ -627,24 +627,23 @@ Item {
             : this === bellCell ? notificationView.tooltipText : trayView.drawerTooltipText
         }
         readonly property Item tagIcon: !m.paper ? this === updates ? box : this === bellCell ? bell : apps : null
+        readonly property int symbolCode: this === updates ? 0xF03D7 : this === trayCell ? 0xF11D9 : bell.hollow ? 0xF0A91 : 0xF009C
         function lightTag() {
-          const head = this === updates ? [0xF03D7, 'Updates']
-            : this === bellCell ? [bell.symbolCode, 'Notifications'] : [0xF01D8, 'Tray']
-          return head.concat(this === trayCell ? root.traySummary : tip().split(' · '))
+          const label = this === updates ? 'Updates' : this === bellCell ? 'Notifications' : 'Tray'
+          return [symbolCode, label].concat(this === trayCell ? root.traySummary : tip().split(' · '))
         }
         Loader {
           active: button.m.paper; anchors.fill: parent
           sourceComponent: Item {
             readonly property int count: button === updates ? root.updateWidget?.actualUpdateCount ?? 0
               : button === bellCell ? root.notificationCount : 0
-            readonly property bool mute: button === bellCell && bell.hollow
             readonly property bool hot: button.hovered || button.open || count > 0
               || (button === trayCell && root.sideTray.some(root.needsAttention))
             Presentation.LightText {
               printed: true
-              text: button === bellCell ? String.fromCodePoint(bell.symbolCode) : symbol(button === updates ? '\uF569' : '\uE5D3')
+              text: String.fromCodePoint(button.symbolCode)
               font.family: root.bar.fontFamily; font.weight: Font.Normal; pixels: 17 * button.m.zoom; limit: 20
-              color: parent.hot ? root.tokens.accent : parent.mute ? root.tokens.track : root.tokens.ink
+              color: parent.hot ? root.tokens.accent : root.tokens.ink
               centerY: button.lightY(); x: parent.count ? -5 : 0
             }
             Presentation.LightText {
@@ -690,7 +689,6 @@ Item {
         Presentation.LightIcon {
           id: bell
           cell: bellCell; kind: 'bell'; pen: 1.9
-          readonly property int symbolCode: hollow ? 0xF009B : 0xF009C
           detail: hollow ? 'dnd' : ''
           readonly property bool hollow: !!root.notificationService?.doNotDisturb
           property real flash: 0

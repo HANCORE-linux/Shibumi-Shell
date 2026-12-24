@@ -154,7 +154,7 @@ Item {
               visible: !line.index && !!root.mark
               anchors.centerIn: parent
               width: 72; height: width
-              scale: root.mark?.kind === 'quick' ? .26 : .4
+              scale: !plate.sheet && root.mark?.kind === 'quick' ? .26 : .4
               readonly property var ink: visible ? root.mark?.drawing : null
               onInkChanged: if (ink) requestPaint()
               onPaint: if (visible) root.mark?.draw(getContext('2d'), true)

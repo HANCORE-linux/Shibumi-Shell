@@ -65,7 +65,7 @@ Ui.Panel {
   readonly property var panelItem: panelLoader.item
 
   visible: hasBattery
-  function lightTag() { return [low ? 0xF007B : 0xF0080, 'Battery', percent + '%',
+  function lightTag() { return [content.item?.glyph?.codePointAt(0) ?? (low ? 0xF007B : 0xF0080), 'Battery', percent + '%',
     [powerService?.batteryStatus, powerService?.timeText].filter(Boolean).join(' · ')] }
   readonly property var sign: tokens.signFor?.(root) ?? null
   implicitWidth: visible ? surface.implicitWidth : 0

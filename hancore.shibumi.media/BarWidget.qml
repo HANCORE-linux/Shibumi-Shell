@@ -55,7 +55,7 @@ Ui.Panel {
   function lightY() { return light?.mediaAbove ?? height / 2 }
   function lightTag() {
     const note = sign.item, seconds = Math.floor(note ? note.duration * note.fraction : activePlayer?.position || 0)
-    return [playing ? 0xF075A : 0xF03E4, title || tooltipText,
+    return [playing || light?.paper ? 0xF075A : 0xF03E4, title || tooltipText,
       (note ? note.duration : activePlayer?.positionSupported) ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : '', title ? artist : '']
   }
   readonly property var light: tokens.lightFor?.(root) ?? null
@@ -181,7 +181,7 @@ Ui.Panel {
 
     Loader {
       active: !!root.light?.paper; anchors.fill: parent; z: 1
-      sourceComponent: Presentation.PaperSign { provider: root; glyph: String.fromCodePoint(0xF075A); faint: !root.active; marked: root.playing }
+      sourceComponent: Presentation.PaperSign { provider: root; glyph: String.fromCodePoint(0xF075A); faint: !root.active }
     }
     Loader {
       id: sign

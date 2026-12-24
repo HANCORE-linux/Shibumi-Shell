@@ -7,14 +7,12 @@ LightCell {
   id: sign
   required property var provider
   property string glyph: String.fromCodePoint(provider.lightTag()[0])
-  function radioIcon(state) { return Symbols.glyph(state) }
   function connectionIcon(kind, strength) { return Symbols.connectionIcon(kind, strength) }
   function batteryIcon(level, charging, full) { return Symbols.verticalBatteryIcon(level, charging, full) }
   property real number: NaN
   property bool faint: false
   property bool critical: false
-  property bool marked: false
-  readonly property bool highlighted: open || hovered || marked
+  readonly property bool highlighted: open || hovered
   readonly property bool unknown: !isNaN(number) && number < 0
   readonly property var colors: m?.palette
   readonly property color ink: highlighted ? colors.accent : critical ? colors.warning

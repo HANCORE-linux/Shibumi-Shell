@@ -13,7 +13,7 @@ Canvas {
   property bool hot: cell.open || cell.hovered
   property bool inverse: false
   readonly property var p: cell.m.palette
-  readonly property var colors: [p.core, p.dim, p.track, p.hot, p.glow, p.halo, p.warning, p.accent, p.plate]
+  readonly property var colors: [p.core, p.dim, p.track, p.hot, p.glow, p.halo, p.warning, p.accent, p.plate, p.ink, p.strips]
   property var pieces: []
   readonly property var drawing: [kind, level, detail, hot, zoom, pen, colors, pieces, inverse]
   onDrawingChanged: requestPaint()
@@ -26,6 +26,11 @@ Canvas {
   onPaint: {
     if (!visible) return
     draw(getContext('2d'), false)
+  }
+  function paperQuick(c, color) {
+    c.beginPath(); c.path = 'M0,-7V1.5M-3,2.6L-7.6,-2.6M3,2.6L7.6,-2.6'
+    c.lineWidth = 1.7; c.strokeStyle = color; c.stroke()
+    c.beginPath(); c.arc(0,6,1.3,0,2*Math.PI); c.fillStyle = color; c.fill()
   }
   function draw(c, tag) {
     const pi = Math.PI
@@ -60,6 +65,7 @@ Canvas {
     }
     switch (kind) {
     case 'quick':
+      if (p.strips) return paperQuick(c, tag || hot ? p.accent : p.ink)
       c.translate(0,9)
       for (const i of [-1,0,1]) {
         c.save(); c.rotate(i * .8)

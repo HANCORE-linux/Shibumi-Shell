@@ -166,7 +166,7 @@ Ui.Panel {
     }
   }
 
-  Component { id: paper; Presentation.PaperSign { provider: root; glyph: radioIcon(root.stateIcon); faint: !root.radioEnabled } }
+  Component { id: paper; Presentation.PaperSign { provider: root; faint: !root.radioEnabled } }
   Component {
     id: radioSign
     Presentation.LightCell {

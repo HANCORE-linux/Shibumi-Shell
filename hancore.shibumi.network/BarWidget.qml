@@ -74,8 +74,9 @@ Ui.Panel {
 
   readonly property Item tagIcon: content.item?.mark ?? null
   function lightTag() {
-    if (networkReady && mode === 'wifi') return [0xF0928, label || 'Wi-Fi', signal + '%']
-    return [0xF0928, ...tooltipText.split(' · ')]
+    const icon = content.item?.glyph?.codePointAt(0) ?? 0xF0928
+    if (networkReady && mode === 'wifi') return [icon, label || 'Wi-Fi', signal + '%']
+    return [icon, ...tooltipText.split(' · ')]
   }
   readonly property var sign: tokens.signFor?.(root) ?? null
   visible: !!sign || networkReady

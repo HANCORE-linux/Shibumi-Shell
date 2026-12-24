@@ -1,9 +1,7 @@
 import QtQuick
-import "BarSymbols.js" as Symbols
 
 Text {
   id: label
-  function symbol(name) { return Symbols.glyph(name) }
   property bool printed: false
   required property real centerY
   required property real pixels
