@@ -39,6 +39,7 @@ Item {
   }
 
   Rectangle {
+    visible: !root.layoutSession?.side
     anchors.fill: parent
     anchors.margins: -Commons.Style.space(1)
     radius: Math.min(height / 2, root.tokens ? root.tokens.pillRadius : 0)
@@ -56,7 +57,7 @@ Item {
     source: root.layoutSession ? root.layoutSession.ghostImageUrl : ""
     fillMode: Image.Stretch
     smooth: true
-    opacity: root.layoutSession && root.layoutSession.active
+    opacity: root.layoutSession?.side ? 1 : root.layoutSession && root.layoutSession.active
       ? (root.layoutSession.targetGroupId !== "" ? 0.95 : 0.45) : 0.92
     scale: root.layoutSession && root.layoutSession.active ? 1.06 : 1
     Behavior on opacity { NumberAnimation { duration: 120 } }

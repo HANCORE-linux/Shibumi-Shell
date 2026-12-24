@@ -11,7 +11,7 @@ Item {
   property real originY: 0
   property string geometryKey: ""
   readonly property bool side: layoutController?.family === "v3"
-  onSideChanged: if (side) { setEditing(false); cancel() }
+  onSideChanged: { setEditing(false); cancel() }
   property bool editing: false
   property bool active: false
   property bool returning: false
@@ -64,6 +64,7 @@ Item {
   }
 
   function cancelForGeometryChange() {
+    if (side && editing) return setEditing(false)
     if (!active && !returning) return false
     cancel()
     return true
@@ -76,7 +77,7 @@ Item {
   }
 
   function setEditing(value) {
-    const next = value === true && !side
+    const next = value === true
     if (editing === next) return false
     editing = next
     if (!editing) cancel()
@@ -193,7 +194,7 @@ Item {
   function begin(groupId, item, windowX, windowY) {
     const source = String(groupId || "")
     cancel()
-    if (side || !groupExists(source) || !item || !item.visible || !positiveSize(item)
+    if ((side ? !editing || source === "G8" : !groupExists(source)) || !item || !item.visible || !positiveSize(item)
         || typeof item.mapToItem !== "function"
         || typeof item.grabToImage !== "function") return false
     const window = item.Window.window
@@ -207,8 +208,8 @@ Item {
     sourceWindow = window
     ghostHomeX = origin.x
     ghostHomeY = origin.y
-    ghostWidth = item.width
-    ghostHeight = item.height
+    ghostWidth = item.width * (side ? item.scale : 1)
+    ghostHeight = item.height * (side ? item.scale : 1)
     ghostX = pointer ? pointer.x - ghostWidth / 2 : ghostHomeX
     ghostY = pointer ? pointer.y - ghostHeight / 2 : ghostHomeY
     const generation = captureGeneration

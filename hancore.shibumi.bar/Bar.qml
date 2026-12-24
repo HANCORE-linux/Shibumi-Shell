@@ -866,7 +866,7 @@ Item {
         const id = entryId(entry)
         if (isV1AdditionalSuiteWidget(id) || removing.indexOf(id) >= 0) return false
         const groupId = GroupRegistry.dynamicGroupIdForModule(id)
-        return groupId === "" || !layoutStateController.groupLocation(groupId)
+        return layoutStateController.family === "v3" || groupId === "" || !layoutStateController.groupLocation(groupId)
       }))
     }
     const familyProviders = Object.values(v1FamilySlotBindings)
@@ -1325,7 +1325,7 @@ Item {
   function requestV2LayoutTransition(patch) {
     if (!mutationAdmissionReady) return false
     const slots = patch && patch.v2Layout
-    if (layoutStateController.family === "v3") patch = {v3Layout: slots}
+    if (layoutStateController.family === "v3") return false
     return layoutTransition.request(patch, {
       kind: "v2-layout", slots: slots
     })
@@ -1721,7 +1721,9 @@ Item {
     if (!Util.isPlainObject(nextLayout)) return null
     const specs = activePluginSpecsForLayout(nextLayout)
     const patch = ({})
-    if (layoutStateController.usesSlots) {
+    if (layoutStateController.family === "v3") {
+      patch.v3Layout = layoutStateController.order
+    } else if (layoutStateController.usesSlots) {
       const planned = V2LayoutModel.reconcilePluginGroups(
         layoutStateController.v2Slots, specs, true)
       if (!planned || planned.unplaced.length > 0) return null
@@ -3543,7 +3545,7 @@ Item {
           || !Object.keys(ShellStyles.families).includes(saved.variant)
           || !Util.isPlainObject(saved.transitionPatch)) return
       let expectedStatePatch = JSON.parse(JSON.stringify(context.patch))
-      if (saved.variant === "v2" || saved.variant === "v3") {
+      if (saved.variant === "v2") {
         const specs = root.activePluginSpecsForLayout(context.nativeAfter)
         const planned = V2LayoutModel.reconcilePluginGroups(
           saved.v2Layout, specs, true)

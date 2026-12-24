@@ -21,27 +21,36 @@ Rectangle {
     ? [{ x: parent.x, y: 0, width, height }] : undefined
   onBlurRowsChanged: paletteTokens.updateBlur(QsWindow.window, root, blurRows)
 
-  // Native provider coordinates stay intact. Project foreign groups and
-  // unslotted host entries to the top without moving them in V1/V2.
+  // Side order never moves providers in the host. Unplaced widgets start at
+  // the top. Multiple instances keep their occurrence in native order.
   readonly property var blocks: {
     const order = bar.layoutController.order
     const result = { left: [], center: [], right: [] }
-    const foreign = []
+    const foreign = new Map(), counts = new Map()
     for (const region of Object.keys(result)) {
-      for (const id of order[region]) {
-        if (id.startsWith("G:")) foreign.push({ id })
-        else result[region].push({ id })
-      }
       for (const entry of bar.unassignedLayoutEntries(region)) {
-        const id = bar.entryId(entry)
-        // A single provider keeps its group visibility before slot reconciliation.
-        foreign.push(bar.widgetAllowsMultiple(id) ? { entry } : { id: "G:" + id })
+        const name = bar.entryId(entry), key = 'G:' + name
+        if (bar.widgetAllowsMultiple(name)) {
+          const n = (counts.get(key) || 0) + 1
+          counts.set(key, n)
+          const id = key + '#' + n
+          foreign.set(id, { id, entry })
+        } else foreign.set(key, { id: key })
       }
     }
-    result.left.push(...foreign)
+    for (const region of Object.keys(result)) {
+      for (const id of order[region]) {
+        if (!id.startsWith('G:')) result[region].push({ id })
+        else if (foreign.has(id)) {
+          result[region].push(foreign.get(id))
+          foreign.delete(id)
+        }
+      }
+    }
+    result.left.push(...foreign.values())
     return result
   }
-
+  readonly property int pivotIndex: blocks.center.findIndex(e => e.id === 'G8')
   readonly property alias lightSurface: surface.item
   Loader {
     id: surface
@@ -52,15 +61,13 @@ Rectangle {
   Light.SignTokens {
     id: marks
     palette: root.paletteTokens
-    viewport: scroll
-    // Compare uncompressed extents, never feed compact geometry back in.
+    editing: !!root.layoutSession?.editing
     mini: false
-    readonly property bool cramped: top.y + top.layout.normal > root.height / 2 - middle.layout.anchor
-      || middle.layout.normal - middle.layout.anchor + bottom.layout.normal + foot > root.height / 2
+    readonly property bool cramped: top.extent + before.extent + clock.layout.anchor > root.height / 2
+      || clock.layout.normal - clock.layout.anchor + after.extent + bottom.extent > root.height / 2
     readonly property real gapTarget: {
-      const { gaps, compactInk } = bottom.layout
-      // Leave a rounding margin so an exact fit doesn't enable scrolling.
-      const room = lower.height - foot - compactInk - 0.001
+      const { gaps, compactInk } = bottom.block.layout
+      const room = bottom.height - foot - compactInk - 0.001
       return gaps ? Math.max(0.45, Math.min(0.64, room / gaps)) : 0.64
     }
     function settle() {
@@ -71,56 +78,81 @@ Rectangle {
     onCrampedChanged: Qt.callLater(settle)
   }
 
+  // The two halves of the centre scroll independently of the clock. Give
+  // each occupied run room even when both want the entire half-screen.
+  component Lane: Flickable {
+    id: lane
+    property alias block: strip
+    property alias entries: strip.entries
+    property int pad: 0
+    property bool fromEnd: false
+    readonly property real extent: strip.layout.normal + pad
+    readonly property real end: contentHeight - height
+    width: root.width
+    contentHeight: Math.max(height, strip.height + pad)
+    interactive: end > 0.001
+    clip: interactive
+    boundsBehavior: Flickable.StopAtBounds
+    onEndChanged: contentY = fromEnd ? end : Math.min(end, contentY)
+    Light.Block {
+      id: strip
+      viewport: lane
+      bar: root.bar
+      marks: root.signTokens
+      screenName: root.screenName
+      width: root.width
+      y: lane.fromEnd ? lane.contentHeight - lane.pad - height : lane.pad
+    }
+  }
   Item {
     anchors.fill: parent
-    Flickable {
-      id: scroll
-      width: parent.width
-      height: Math.max(0, middle.y)
-      contentHeight: top.y + top.height
-      interactive: contentHeight > height
-      clip: interactive
-      boundsBehavior: Flickable.StopAtBounds
-      Light.Block {
-        id: top
-        bar: root.bar
-        marks: root.signTokens
-        screenName: root.screenName
-        entries: root.blocks.left
-        width: root.width
-        y: marks.start - marks.startAbove
-      }
+    enabled: !marks.editing
+    Lane {
+      id: top
+      entries: root.blocks.left
+      pad: marks.start - marks.startAbove
+      height: before.y
+    }
+    Lane {
+      id: before
+      entries: root.blocks.center.slice(0, root.pivotIndex)
+      fromEnd: true
+      y: clock.y - height
+      height: Math.min(block.height, Math.max(clock.y / 2, clock.y - top.extent))
     }
     Light.Block {
-      id: middle
+      id: clock
       bar: root.bar
       screenName: root.screenName
-      entries: root.blocks.center
+      entries: [{ id: 'G8' }]
       width: parent.width
       marks: root.signTokens
       y: parent.height / 2 - pivot
     }
-    Flickable {
-      id: lower
-      width: parent.width
-      y: middle.y + middle.height
-      height: Math.max(0, parent.height - y)
-      contentHeight: Math.max(height, bottom.height + marks.foot)
-      interactive: contentHeight > height
-      clip: interactive
-      boundsBehavior: Flickable.StopAtBounds
-      readonly property real end: contentHeight - height
-      onEndChanged: contentY = end
-      Light.Block {
-        id: bottom
-        viewport: lower
-        bar: root.bar
-        marks: root.signTokens
-        screenName: root.screenName
-        entries: root.blocks.right
-        width: root.width
-        y: lower.contentHeight - marks.foot - height
-      }
+    Lane {
+      id: after
+      entries: root.blocks.center.slice(root.pivotIndex + 1)
+      pad: clock.height ? marks.mediaGap - marks.mediaAbove - marks.clockPad : 0
+      y: clock.y + clock.height
+      readonly property real room: parent.height - y
+      height: Math.min(block.height + pad, Math.max(room / 2, room - bottom.extent))
+    }
+    Lane {
+      id: bottom
+      entries: root.blocks.right
+      fromEnd: true
+      pad: marks.foot
+      y: after.y + after.height
+      height: parent.height - y
+    }
+  }
+
+  Loader {
+    anchors.fill: parent
+    active: marks.editing
+    sourceComponent: Light.Editor {
+      plate: root
+      lanes: [top, before, after, bottom]
     }
   }
 

@@ -13,6 +13,7 @@ Item {
   readonly property string structure: JSON.stringify(entries.map(e => e.id || ""))
   required property var marks
   property Flickable viewport
+  readonly property Flickable signViewport: viewport
   readonly property var layout: measure()
   readonly property real pivot: layout.pivot
   implicitHeight: layout.height
@@ -37,9 +38,9 @@ Item {
     for (const row of rows) {
       const first = row.cells[0], id = first.modelData
       const pad = !y ? 0 : previous === 'G1' && id === 'G2' ? marks.wsY - marks.wsAbove - marks.start - marks.startBelow
-        : previous === 'G8' ? marks.mediaGap - marks.mediaAbove - marks.clockPad
         : first.foreign && previous === 'G3' ? 3 : 0
       y += pad
+      row.y = y
       normal += pad
       gaps += first.lightRow?.gaps ?? 0
       compactInk += pad + (first.lightRow?.compactInk ?? row.height)
@@ -59,7 +60,7 @@ Item {
       normal += first.lightRow?.normal ?? first.widget?.normalSignHeight ?? row.height
       y += row.height
     }
-    return { places, gaps, compactInk, height: y, pivot: pivot < 0 ? y / 2 : pivot,
+    return { rows, places, gaps, compactInk, height: y, pivot: pivot < 0 ? y / 2 : pivot,
       normal, anchor: anchor < 0 ? normal / 2 : anchor }
   }
 
@@ -69,7 +70,8 @@ Item {
       id: cell
       required property int index
       required property string modelData
-      readonly property var widget: modelData ? item?.contentItem?.primaryWidget : item?.activeItem
+      readonly property bool multiple: modelData.includes('#')
+      readonly property var widget: multiple ? item?.activeItem : item?.contentItem?.primaryWidget
       readonly property var m: block.marks
       readonly property var lightRow: m.rows[modelData]
       readonly property real demand: lightRow ? (widget?.visible ? lightRow.height : 0) : height
@@ -96,12 +98,12 @@ Item {
       onHoveredChanged: if (hovered || m.hover === cell) m.hover = hovered ? cell : null
       property real dim: !foreign || open || hovered ? 1 : m.low
       Behavior on dim { NumberAnimation { duration: 180 } }
-      opacity: whole ? dim : 0
+      opacity: !whole ? 0 : m.lifted === cell ? 0.38 : dim
       x: foreign ? (block.width - width * scale) / 2 : place?.left ?? 0
       y: place?.top || 0
       transformOrigin: Item.TopLeft
       scale: foreign ? Math.min(1, m.pitch / Math.max(1, height), block.width / Math.max(1, width)) : 1
-      sourceComponent: modelData ? group : extra
+      sourceComponent: multiple ? extra : group
       Component {
         id: group
         Core.GroupSlot {

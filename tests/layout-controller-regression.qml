@@ -70,6 +70,14 @@ Window {
       return setLayout(ShibumiConfig.defaultOrder(), ShibumiConfig.defaultSplits())
     }
 
+    function setLayoutFamilyTransition(patch) {
+      const side = ShibumiConfig.normalizedV3Layout(patch.v3Layout, false)
+      if (!side || Object.keys(patch).length !== 1) return false
+      config = Object.assign({}, config, {v3Layout: side})
+      root.writes++
+      return true
+    }
+
     function setV2Layout(value) {
       if (rejectWrites) return false
       const normalized = ShibumiConfig.normalizedV2Layout(value)
@@ -493,6 +501,30 @@ Window {
         || !controller.resetLayout()
         || controller.groupLocation("G:custom.reset") !== null)
       fail("V2 third-party group lifecycle transaction")
+
+    const side = ShibumiConfig.defaultV3Layout()
+    const old = JSON.parse(JSON.stringify(side))
+    old.left.push("")
+    old.right.pop()
+    if (!same(ShibumiConfig.normalizedV3Layout(old, true), side)
+        || ShibumiConfig.normalizedV3Layout(old, false)) fail("side upgrade")
+    const horizontal = fakeStateService.config
+    fakeStateService.config = Object.assign({}, horizontal,
+      {presentation: {shellStyle: 'light'}, v3Layout: side})
+    const start = writes
+    function move(id, region, index) {
+      const blocks = {}
+      for (const key of Object.keys(side)) blocks[key] = controller.order[key].map(id => ({id}))
+      return controller.insertSign(blocks, id, region, index)
+    }
+    if (move('G8', 'right', 0) || move('G4', 'right', 1) || move('G1', 'left', 9)
+        || controller.swapGroups('G1', 'G2') || writes !== start) fail('side guards')
+    if (!move('G4', 'right', 5) || controller.order.right.slice(1,6).join() !== 'G5,G16,G17,G4,G18'
+        || !move('G3', 'center', 0) || !move('G2', 'center', 1) || !move('G1', 'center', 2)
+        || controller.order.left.length || !move('G3', 'left', 0)
+        || controller.order.center.join() !== 'G2,G1,G8,G9,G10' || writes !== start + 5
+        || !same(fakeStateService.config.order, horizontal.order)
+        || !same(fakeStateService.config.v2Layout, horizontal.v2Layout)) fail('side insert')
 
     console.log("layout controller regression passed")
     Qt.exit(0)

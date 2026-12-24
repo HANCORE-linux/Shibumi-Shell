@@ -4,21 +4,21 @@ import QtQuick
 QtObject {
   required property var palette
   required property bool mini
-  property Flickable viewport
-  // Top slots are unscaled. Read each offset so layout and scroll both invalidate the test.
+  property bool editing: false
+  property Item lifted
+  // Follow the containing lane when a sign moves between blocks.
   function fits(item, first, last) {
-    if (!viewport?.interactive) return true
     let y = 0
     for (let p = item; p; p = p.parent) {
-      if (p === viewport.contentItem)
-        return y + first >= viewport.contentY && y + last <= viewport.contentY + viewport.height
       y += p.y
+      const v = p.signViewport
+      if (v) return !v.interactive || (y + first >= v.contentY && y + last <= v.contentY + v.height)
     }
     return true
   }
   property Item hover
   property Item opened
-  readonly property Item hot: opened || hover
+  readonly property Item hot: editing ? null : opened || hover
   readonly property real low: hot ? 0.38 : 1
   readonly property real cx: palette.bw / 2
   readonly property int start: 32

@@ -13,7 +13,7 @@ Item {
   readonly property var screen: host?.screen
   readonly property int screenWidth: screen?.width ?? 320
   readonly property bool onRight: bar.position === 'right'
-  readonly property bool showing: !!host?.visible && (!!panel || plate.opacity > 0 || menu.opacity > 0)
+  readonly property bool showing: !!host?.visible && !anchor?.signTokens.editing && (!!panel || plate.opacity > 0 || menu.opacity > 0)
   visible: showing
   readonly property alias panel: plate.panel
   readonly property var blurRows: tokens.glass && showing && QsWindow.window
@@ -66,9 +66,11 @@ Item {
   }
   function center(item) {
     const p = provider(item), row = p.sign?.lightRow
+    if (!p.parent || ('sign' in p && !p.sign)) return 0
     return p.mapToItem(anchor, 0, p.lightY?.() ?? (p.height / 2 + (row?.dy ?? 0))).y
   }
-  readonly property Item target: !panel && bar.tooltipShown && bar.targetBelongsToWindow(bar.tooltipTarget, host)
+  readonly property Item target: !panel && !anchor?.signTokens.editing && bar.tooltipShown
+    && bar.targetBelongsToWindow(bar.tooltipTarget, host)
     ? bar.tooltipTarget : null
   readonly property var offer: target ? { rows: rowsFor(provider(target)), y: center(target) } : null
   function rowsFor(p) {

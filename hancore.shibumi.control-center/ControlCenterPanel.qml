@@ -374,7 +374,7 @@ ShibumiPanel {
   function beginBarEditing() {
     if (!bar || typeof bar.setLayoutEditing !== "function"
         || stockOmarchyHost) return false
-    const changed = bar.setLayoutEditing(true, "")
+    const changed = bar.setLayoutEditing(true, activeFamily === "v3" ? screen?.name || "" : "")
     if (changed) ownerWidget.close()
     return changed
   }

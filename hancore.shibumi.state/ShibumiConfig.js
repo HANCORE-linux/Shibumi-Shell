@@ -67,10 +67,37 @@ function defaultV2Layout() {
 
 function defaultV3Layout() {
   return {
-    left: ["G1", "G2", "G3", "", "", "", "", "", "", ""],
+    left: ["G1", "G2", "G3"],
     center: ["G8", "G9", "G10"],
     right: ["G7", "G4", "G5", "G16", "G17", "G18", "G6", "G13", "G11", "G15", "G14", "G12"]
   }
+}
+
+// Compact the original padded side layout on read. Only migration may
+// supply missing signs; a live edit must be a complete permutation.
+function normalizedV3Layout(value, migrate) {
+  if (!isPlainObject(value)) return null
+  const defaults = defaultV3Layout(), seen = new Set()
+  const result = { left: [], center: [], right: [] }
+  for (const region of Object.keys(result)) {
+    const ids = value[region]
+    if (!Array.isArray(ids) || ids.length > 512) return null
+    for (const id of ids) {
+      if (migrate && id === "") continue
+      if (typeof id !== "string" || seen.has(id) || (id === "G8" && region !== "center")
+          || (!isGroupId(id) && !/^G:[a-z0-9][a-z0-9._-]{0,159}#[1-9]\d{0,3}$/.test(id))) return null
+      seen.add(id)
+      result[region].push(id)
+    }
+  }
+  for (const region of Object.keys(result)) {
+    for (const id of defaults[region]) {
+      if (seen.has(id)) continue
+      if (!migrate || id === "G8") return null
+      result[region].push(id)
+    }
+  }
+  return result
 }
 
 function defaultV2Boundaries() {
@@ -549,8 +576,8 @@ function normalize(value) {
   result.layoutProtection = normalizeLayoutProtection(value.layoutProtection)
   result.widgets = mergeWidgetConfig(value.widgets)
   result.presentation = normalizePresentation(value.presentation)
-  // Seed the slot model only on first use; never alias the V2 order.
-  var sideLayout = normalizedV2Layout(value.v3Layout)
+  // Seed only on first use; never alias the V2 order.
+  var sideLayout = normalizedV3Layout(value.v3Layout, true)
   if (sideLayout || Styles.lookup(result.presentation.shellStyle).family === "v3")
     result.v3Layout = sideLayout || defaultV3Layout()
   if (!sideLayout && result.v3Layout) {

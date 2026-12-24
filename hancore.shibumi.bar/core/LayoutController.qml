@@ -30,14 +30,15 @@ Item {
     config ? config.v1SlotRoles : null, v1Slots)
     ? config.v1SlotRoles : LayoutModel.slotRoles(v1Slots)
   readonly property var v2Slots: {
-    const slots = family === "v3" && config.v3Layout || config.v2Layout
+    if (family === "v3" && config.v3Layout) return config.v3Layout
+    const slots = config.v2Layout
     return V2LayoutModel.valid(slots) ? V2LayoutModel.copy(slots) : V2LayoutModel.defaultLayout()
   }
   readonly property var v2Boundaries: family !== "v3" && config
     && Array.isArray(config.v2Boundaries)
     && config.v2Boundaries.length === 2
       ? config.v2Boundaries.slice() : [false, false]
-  readonly property var order: usesSlots
+  readonly property var order: family === "v3" ? v2Slots : usesSlots
     ? V2LayoutModel.visibleOrder(v2Slots)
     : v1Slots
   readonly property var splits: LayoutModel.validSplits(
@@ -62,6 +63,13 @@ Item {
   }
 
   function groupLocation(groupId) {
+    if (family === "v3") {
+      for (const region of V2LayoutModel.Regions) {
+        const index = order[region].indexOf(groupId)
+        if (index >= 0) return { region, index, groupId }
+      }
+      return null
+    }
     return usesSlots
       ? V2LayoutModel.locationFor(v2Slots, groupId)
       : LayoutModel.locationFor(currentV1Order(), groupId)
@@ -73,7 +81,7 @@ Item {
     for (const spec of specs) {
       const id = String(spec && spec.pluginId || "")
       const group = usesSlots ? V2LayoutModel.dynamicGroupId(id) : LayoutModel.dynamicGroupId(id)
-      const placed = usesSlots ? V2LayoutModel.locationFor(v2Slots, group) : LayoutModel.locationFor(v1Slots, group)
+      const placed = family === "v3" || (usesSlots ? V2LayoutModel.locationFor(v2Slots, group) : LayoutModel.locationFor(v1Slots, group))
       if (group !== "" && !placed && result.indexOf(id) < 0) result.push(id)
     }
     return result
@@ -119,8 +127,29 @@ Item {
       LayoutModel.copySplits(nextSplits, nextOrder))
   }
 
+  // Index is a gap in the original sequence, including hidden signs.
+  function insertSign(blocks, source, region, index) {
+    if (family !== "v3" || mutationBusy || source === "G8"
+        || !V2LayoutModel.Regions.includes(region) || !Number.isInteger(index)
+        || index < 0 || index > blocks[region].length) return false
+    const next = {}
+    let found = false
+    for (const key of V2LayoutModel.Regions) {
+      const ids = next[key] = blocks[key].map(e => e.id)
+      const from = ids.indexOf(source)
+      if (from < 0) continue
+      found = true
+      if (key === region && from < index) --index
+      if (key === region && from === index) return false
+      ids.splice(from, 1)
+    }
+    if (!found) return false
+    next[region].splice(index, 0, source)
+    return stateService.setLayoutFamilyTransition({v3Layout: next})
+  }
+
   function persistV2Layout(nextSlots) {
-    if (mutationBusy) return false
+    if (mutationBusy || family === "v3") return false
     if (bar && bar.layoutTransitionsSupported === true)
       return bar.requestV2LayoutTransition({v2Layout: nextSlots})
     if (!legacyMutationAllowed) return false
@@ -239,6 +268,8 @@ Item {
   }
 
   function reconcileV2PluginGroups(specs, syncValue, followRegionsValue, allowPartialValue) {
+    // Light projects native entries independently, without rewriting the host.
+    if (family === "v3") return true
     if (!usesSlots || !stateService
         || typeof stateService.setV2Layout !== "function") return false
     const current = V2LayoutModel.copy(v2Slots)
@@ -371,6 +402,8 @@ Item {
     if (mutationBusy) return false
     if (!usesSlots || !stateService
         || typeof stateService.setV2Layout !== "function") return false
+    if (family === "v3") return stateService.same(v2Slots, value)
+      || stateService.setLayoutFamilyTransition({v3Layout: value})
     const target = V2LayoutModel.copy(value)
     if (!target) return false
     return V2LayoutModel.same(v2Slots, target)

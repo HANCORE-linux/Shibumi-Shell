@@ -402,12 +402,11 @@ Column {
 
       ActionCard {
         id: v2EditAction
-        visible: !root.side
-        width: (parent.width - parent.spacing * 2) / 3
+        width: root.side ? (parent.width - parent.spacing) / 2 : (parent.width - parent.spacing * 2) / 3
         controller: root.controller
         glyph: "splitscreen"
         label: "Edit layout"
-        detail: "Add slots, dividers and drag"
+        detail: root.side ? "Drag signs to a new place" : "Add slots, dividers and drag"
         foreground: root.foreground
         accent: root.accent
         onClicked: root.controller.beginBarEditing()
@@ -433,7 +432,7 @@ Column {
 
       ActionCard {
         id: v2RestoreAction
-        width: root.side ? parent.width : (parent.width - parent.spacing * 2) / 3
+        width: v2EditAction.width
         controller: root.controller
         glyph: "restart_alt"
         label: "Restore layout"

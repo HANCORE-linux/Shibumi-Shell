@@ -689,6 +689,7 @@ Item {
     if (!exactKeys(value, keys) || !keys.every(region =>
         Array.isArray(value[region]) && value[region].every(id => typeof id === "string"))) return null
     return variant === "v1" ? ShibumiConfig.normalizedOrder(value)
+      : variant === "v3" ? ShibumiConfig.normalizedV3Layout(value, false)
       : ShibumiConfig.normalizedV2Layout(value)
   }
 
@@ -710,7 +711,7 @@ Item {
         if (!splits) return null
         result[key] = {order: order, splits: splits}
       } else if (key === "v2Layout" || key === "v3Layout") {
-        result[key] = transitionLayout(value, "v2")
+        result[key] = transitionLayout(value, key.slice(0, 2))
         if (!result[key]) return null
       } else if (key === "v2Boundaries") {
         result[key] = ShibumiConfig.normalizedV2Boundaries(value)
