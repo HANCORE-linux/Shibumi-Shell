@@ -25,7 +25,7 @@ PanelWindow {
   property bool open: false
   // Preserve the reference panel offset across both shell variants:
   // V1 panels sit 8 px beyond the 35 px bar; V2 connected panels use 6 px.
-  property int gap: connectedSurfaceEnabled ? 6 : 8
+  property int gap: barPos === "left" || barPos === "right" ? 10 : connectedSurfaceEnabled ? 6 : 8
   property bool popoutSwitching: false
   property bool popoutSwitchClosing: false
   property Item focusTarget: null
@@ -219,7 +219,10 @@ PanelWindow {
   }
   onAnchorScreenPosChanged: if (open && connectedSurfaceEnabled) Qt.callLater(() => card?.Window.window?.update())
   readonly property real anchorW: anchorItem ? anchorItem.width : 0
-  readonly property real anchorH: anchorItem ? anchorItem.height : 0
+  readonly property real anchorH: !anchorItem ? 0
+    : anchorWindow && (barPos === "left" || barPos === "right")
+      ? anchorItem.mapToItem(anchorWindow.contentItem, 0, anchorItem.height).y - anchorScreenPos.y
+      : anchorItem.height
   readonly property real screenW: screen ? screen.width : 0
   readonly property real screenH: screen ? screen.height : 0
   readonly property real availableCardWidth: screenW > 0
@@ -392,6 +395,11 @@ PanelWindow {
         if (root.bar.targetBelongsToWindow
             && !root.bar.targetBelongsToWindow(target, root.anchorWindow))
           continue
+        if (root.barPos === "left" || root.barPos === "right") {
+          const local = target.mapFromItem(root.anchorWindow.contentItem, point.x, point.y)
+          if (target.contains(local)) return target
+          continue
+        }
         const position = root.anchorWindow.itemPosition(target)
         if (point.x >= position.x && point.x <= position.x + target.width
             && point.y >= position.y && point.y <= position.y + target.height)

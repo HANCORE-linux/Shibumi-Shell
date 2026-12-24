@@ -129,9 +129,9 @@ PY
 rg -Fq 'implicitHeight: !bar.vertical && validScreen ? bar.barSize + shadowPadding : 0' \
   "$repo_root/hancore.shibumi.bar/core/BarPanel.qml" \
   || fail 'BarPanel source is not bar-height'
-rg -Fq 'implicitWidth: bar.vertical && validScreen ? bar.barSize : 0' \
+rg -Fq 'implicitWidth: bar.vertical && validScreen ? bar.barSize + overhang : 0' \
   "$repo_root/hancore.shibumi.bar/core/BarPanel.qml" \
-  || fail 'BarPanel source is not bar-width'
+  || fail 'BarPanel width must include side overhang'
 
 tmpdir=$(mktemp -d /tmp/shibumi-panel-geometry.XXXXXX)
 trap 'rm -rf -- "$tmpdir"' EXIT

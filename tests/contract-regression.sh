@@ -193,9 +193,9 @@ rg -Fxq '  implicitHeight: !bar.vertical && validScreen ? bar.barSize + shadowPa
     return tokens.v2ShadowEnabled && !tokens.glass ? 11 : 0
   }' hancore.shibumi.bar/core/BarPanel.qml \
   || fail "unexpected desktop-side shadow padding"
-rg -Fq 'implicitWidth: bar.vertical && validScreen ? bar.barSize : 0' \
+rg -Fq 'implicitWidth: bar.vertical && validScreen ? bar.barSize + overhang : 0' \
   hancore.shibumi.bar/core/BarPanel.qml \
-  || fail "vertical host must remain bar-width during edit"
+  || fail "vertical host must include the desktop overhang"
 rg -Fq 'WlrLayershell.keyboardFocus: dragSession.editing' \
   hancore.shibumi.bar/core/BarPanel.qml \
   || fail "stable bar surface must own temporary edit focus"
@@ -243,9 +243,10 @@ if rg -q 'barOrigin[XY]' hancore.shibumi.bar/core/DragGhostPanel.qml hancore.shi
   fail "drag ghost must not add an edge offset to full-window coordinates"
 fi
 awk '/^[[:space:]]*id: barSurfaceLoader$/,/^  }$/' hancore.shibumi.bar/core/BarPanel.qml \
-  | awk '/^    width: parent[.]width$/ { width++ } /^    height: barWindow[.]bar[.]vertical [?] parent[.]height : barWindow[.]bar[.]barSize$/ { height++ }
+  | awk '/^    x: barWindow[.]bar[.]position === "right" [?] barWindow[.]overhang : 0$/ { side++; next }
+      /^    width: barWindow[.]bar[.]vertical [?] barWindow[.]bar[.]barSize : parent[.]width$/ { width++ } /^    height: barWindow[.]bar[.]vertical [?] parent[.]height : barWindow[.]bar[.]barSize$/ { height++ }
       /^    y: barWindow[.]bar[.]position === "bottom" [?] parent[.]height - height : 0$/ { edge++; next }
-      /^[[:space:]]*((x|y|scale|rotation|transform)[[:space:]]*:|anchors[.:[:space:]{])/ { shifted=1 } END { exit !(width == 1 && height == 1 && edge == 1 && !shifted) }' \
+      /^[[:space:]]*((x|y|scale|rotation|transform)[[:space:]]*:|anchors[.:[:space:]{])/ { shifted=1 } END { exit !(width == 1 && height == 1 && edge == 1 && side == 1 && !shifted) }' \
   && rg -Fq 'Math.max(0, barWindow.screen.height - barWindow.height)' hancore.shibumi.bar/core/BarPanel.qml \
   || fail "bar surface and drag origin must account for bottom shadow padding"
 rg -q '^Scope \{' hancore.shibumi.bar/core/WindowRecovery.qml \

@@ -68,7 +68,8 @@ PanelWindow {
 
   // Keep the anchor window edge-local in every presentation and while editing.
   // The reserved desktop area remains the independent exclusiveZone below.
-  implicitWidth: bar.vertical && validScreen ? bar.barSize : 0
+  readonly property int overhang: bar.vertical ? 44 : 0
+  implicitWidth: bar.vertical && validScreen ? bar.barSize + overhang : 0
   implicitHeight: !bar.vertical && validScreen ? bar.barSize + shadowPadding : 0
   mask: underFullscreen && !dragSession.editing ? noInputRegion : stripInputRegion
   color: "transparent"
@@ -111,7 +112,7 @@ PanelWindow {
     screenName: barWindow.screen ? String(barWindow.screen.name || "") : ""
     originX: barWindow.bar.vertical && barWindow.bar.position === "right"
       && barWindow.validScreen
-        ? Math.max(0, barWindow.screen.width - barWindow.bar.barSize) : 0
+        ? Math.max(0, barWindow.screen.width - barWindow.width) : 0
     originY: !barWindow.bar.vertical && barWindow.bar.position === "bottom"
       && barWindow.validScreen
         ? Math.max(0, barWindow.screen.height - barWindow.height) : 0
@@ -176,7 +177,8 @@ PanelWindow {
   Loader {
     id: barSurfaceLoader
 
-    width: parent.width
+    x: barWindow.bar.position === "right" ? barWindow.overhang : 0
+    width: barWindow.bar.vertical ? barWindow.bar.barSize : parent.width
     height: barWindow.bar.vertical ? parent.height : barWindow.bar.barSize
     y: barWindow.bar.position === "bottom" ? parent.height - height : 0
     active: barWindow.bar.hostReady && barWindow.bar.styleReady
@@ -221,12 +223,12 @@ PanelWindow {
         let localY = target.height + gap
         if (barWindow.bar.position === "bottom")
           localY = -tooltipWindow.implicitHeight - gap
-        else if (barWindow.bar.position === "left") {
-          localX = target.width + gap
-          localY = target.height / 2 - tooltipWindow.implicitHeight / 2
-        } else if (barWindow.bar.position === "right") {
-          localX = -tooltipWindow.implicitWidth - gap
-          localY = target.height / 2 - tooltipWindow.implicitHeight / 2
+        else if (barWindow.bar.vertical) {
+          const center = target.mapToItem(barWindow.contentItem, 0, target.height / 2)
+          tooltipWindow.anchor.rect.x = barWindow.bar.position === "left"
+            ? barSurfaceLoader.width + gap : barSurfaceLoader.x - tooltipWindow.implicitWidth - gap
+          tooltipWindow.anchor.rect.y = Math.round(center.y - tooltipWindow.implicitHeight / 2)
+          return
         }
 
         const point = barWindow.contentItem.mapFromItem(target, localX, localY)

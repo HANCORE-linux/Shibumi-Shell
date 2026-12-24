@@ -429,7 +429,10 @@ ShellRoot {
       tokens.shellStyle = "light"
       for (const edge of ["left", "right"]) {
         topBar.position = edge
+        topBar.barSize = 46
         currentTopTarget.y = 310
+        if (panel.gap !== 10 || !root.near(panel.cardOrigin.x,
+            edge === "left" ? 56 : panel.screenW - 56 - panel.contentWidth)) return root.fail("side gap " + edge)
         if (panel.connectedSurfaceEnabled || !root.near(panel.cardOrigin.y + panel.contentHeight / 2,
             panel.anchorScreenPos.y + panel.anchorH / 2)) return root.fail("side anchor " + edge)
       }

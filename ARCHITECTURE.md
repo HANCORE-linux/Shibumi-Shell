@@ -1088,7 +1088,8 @@ cleaner Shibumi architecture alone is not sufficient justification.
 - Adding, removing, disconnecting, and reconnecting outputs affects only the
   corresponding bar window.
 - Top and bottom positions render without overlap or clipping for V1/V2.
-  V3 reserves the side bar width and opens panels beside either edge.
+  Light reserves and accepts input on 46 px. Its 44 px desktop overhang
+  is transparent to input; panels start 10 px from the plate.
 - Host shell reload destroys all Shibumi windows and workers cleanly.
 - Failure of one optional backend does not prevent the bar from loading.
 

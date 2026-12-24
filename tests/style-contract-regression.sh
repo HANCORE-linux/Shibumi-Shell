@@ -300,7 +300,8 @@ for dynamic_v1_contract in \
 done
 for bar_window_contract in \
   'implicitHeight: !bar.vertical && validScreen ? bar.barSize + shadowPadding : 0' \
-  'implicitWidth: bar.vertical && validScreen ? bar.barSize : 0' \
+  'readonly property int overhang: bar.vertical ? 44 : 0' \
+  'implicitWidth: bar.vertical && validScreen ? bar.barSize + overhang : 0' \
   'exclusiveZone: bar.barExclusiveSize' \
   'WlrLayershell.keyboardFocus: dragSession.editing' \
   'visible: dragSession.editing' \
@@ -309,7 +310,7 @@ for bar_window_contract in \
     || fail "bar-local edit surface drifted: $bar_window_contract"
 done
 awk '/^[[:space:]]*id: barSurfaceLoader$/,/^  }$/' hancore.shibumi.bar/core/BarPanel.qml \
-  | rg -Uq '^    width: parent\.width\n    height: barWindow\.bar\.vertical \? parent\.height : barWindow\.bar\.barSize$' \
+  | rg -Uq '^    x: barWindow\.bar\.position === "right" \? barWindow\.overhang : 0\n    width: barWindow\.bar\.vertical \? barWindow\.bar\.barSize : parent\.width\n    height: barWindow\.bar\.vertical \? parent\.height : barWindow\.bar\.barSize$' \
   || fail "bar surface loader must retain its edge-local layout and input box"
 if rg -q 'MouseArea \{' hancore.shibumi.bar/core/BarPanel.qml \
   || ! rg -Fxq '  mask: underFullscreen && !dragSession.editing ? noInputRegion : stripInputRegion' hancore.shibumi.bar/core/BarPanel.qml \
@@ -484,7 +485,7 @@ fi
 
 panel_surface=shared/presentation/ShibumiPanel.qml
 [[ -f $panel_surface ]] || fail "shared Shibumi panel surface is missing"
-rg -Fq 'property int gap: connectedSurfaceEnabled ? 6 : 8' \
+rg -Fq 'property int gap: barPos === "left" || barPos === "right" ? 10 : connectedSurfaceEnabled ? 6 : 8' \
   "$panel_surface" \
   || fail "V1/V2 panel offset drifted from the reference 8px/6px contract"
 if rg -n '^\s+gap: 8\s*$' hancore.shibumi.* -g '*Panel.qml' \
