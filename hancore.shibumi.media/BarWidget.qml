@@ -54,7 +54,7 @@ Ui.Panel {
   readonly property bool pulseSettling: horizontalPulse.visible && horizontalPulse.settling
   function lightY() { return light?.mediaAbove ?? height / 2 }
   function lightTag() {
-    const note = sign.item, seconds = Math.floor(note ? note.duration * note.fraction : activePlayer?.position || 0)
+    const note = sign.item, seconds = Math.floor(note ? note.duration * note.progress : activePlayer?.position || 0)
     return [playing || light?.paper ? 0xF075A : 0xF03E4, title || tooltipText,
       (note ? note.duration : activePlayer?.positionSupported) ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : '', title ? artist : '']
   }
@@ -197,9 +197,9 @@ Ui.Panel {
         readonly property real duration: player?.lengthSupported && player.positionSupported ? player.length : 0
         readonly property bool shown: visible && !!Window.window?.visible && !root.bar?.barHidden
           && !root.bar?.targetWindow?.(root)?.underFullscreen && arc.opacity > 0
-        property real fraction: 0
+        property real progress: 0
         function sample() {
-          fraction = shown && duration > 0 ? Math.max(0, Math.min(1, Number(player?.position || 0) / duration)) : 0
+          progress = shown && duration > 0 ? Math.max(0, Math.min(1, Number(player?.position || 0) / duration)) : 0
         }
         onShownChanged: sample()
         onDurationChanged: sample()
@@ -214,7 +214,7 @@ Ui.Panel {
         Presentation.LightStroke {
           id: arc
           cell: note; dy: note.offset; track: true; radius: m.media
-          progress: note.fraction
+          progress: note.progress
         }
         Repeater {
           model: root.playing ? 2 : 1

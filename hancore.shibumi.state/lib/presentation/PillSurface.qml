@@ -58,17 +58,16 @@ Item {
   readonly property int renderedShadowCount: shellPillVisible && tokens
     && tokens.shadowEnabled === true && !tokens.glass ? 1 : 0
 
-  RectangularShadow {
+  Loader {
     anchors.fill: pill
-    visible: root.renderedShadowCount === 1
-    radius: pill.radius
-    blur: 8
-    spread: 0
-    offset: Qt.vector2d(0,
-      root.bar && root.bar.position === "bottom" ? -1 : 1)
-    color: root.tokens && root.tokens.pillShadow !== undefined
-      ? root.tokens.pillShadow : Qt.rgba(0, 0, 0, 0.55)
+    active: root.renderedShadowCount === 1
     z: -1
+    sourceComponent: RectangularShadow {
+      radius: pill.radius
+      blur: 8
+      offset: Qt.vector2d(0, root.bar && root.bar.position === "bottom" ? -1 : 1)
+      color: root.tokens?.pillShadow ?? Qt.rgba(0, 0, 0, 0.55)
+    }
   }
 
   Rectangle {
@@ -79,11 +78,11 @@ Item {
     // no inset or transparent seam.
     anchors.fill: parent
     visible: root.shellPillVisible
-    radius: root.tokens.pillRadius
+    radius: root.tokens?.pillRadius ?? 0
     // RectangularShadow also paints the interior. Blend the fill over paper, not black.
     color: root.renderedShadowCount && root.tokens.paper !== undefined
       ? Qt.tint(root.tokens.paper, root.renderedFillColor) : root.renderedFillColor
-    border.color: root.tokens.pillBorder
-    border.width: root.tokens.pillBorderWidth
+    border.color: root.tokens?.pillBorder ?? "transparent"
+    border.width: root.tokens?.pillBorderWidth ?? 0
   }
 }

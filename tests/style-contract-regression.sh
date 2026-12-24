@@ -205,9 +205,9 @@ for v2_geometry_contract in \
     || fail "original V2 shell geometry drifted: $v2_geometry_contract"
 done
 for v2_shadow_contract in \
-  'visible: root.connected && root.shellStyle !== "notch"' \
+  'active: root.connected && root.shellStyle !== "notch"' \
   'offset: Qt.vector2d(0, root.atTop ? 2 : -2)' \
-  '? root.bar.visualTokens.shellShadow : Qt.rgba(0, 0, 0, 0.46)'; do
+  'root.bar.visualTokens.shellShadow ?? Qt.rgba(0, 0, 0, 0.46)'; do
   rg -Fq "$v2_shadow_contract" hancore.shibumi.bar/styles/shibumi/RunChrome.qml \
     || fail "original V2 shell shadow drifted: $v2_shadow_contract"
 done
@@ -365,15 +365,15 @@ for pill_contract in \
     || fail "V1/V2 widget surface separation drifted: $pill_contract"
 done
 for v1_shadow_contract in \
-    'visible: root.bar.visualTokens.shadowEnabled === true' \
+    'active: root.bar.visualTokens.shadowEnabled === true' \
     'offset: Qt.vector2d(0, root.atTop ? 1 : -1)' \
-    'root.bar.visualTokens.pillShadow !== undefined' \
+    'root.bar.visualTokens.pillShadow ??' \
     'Qt.rgba(0, 0, 0, 0.55)'; do
   rg -Fq "$v1_shadow_contract" hancore.shibumi.bar/styles/shibumi/RunChrome.qml \
     || fail "V1 island shadow drifted: $v1_shadow_contract"
 done
 for tooltip_shadow_contract in \
-    'visible: root.bar.visualTokens.shellStyle === "shibumi"' \
+    'active: root.bar.visualTokens.shellStyle === "shibumi"' \
     '&& root.bar.visualTokens.shadowEnabled === true' \
     'anchors.fill: tooltipBubble'; do
   rg -Fq "$tooltip_shadow_contract" hancore.shibumi.bar/styles/shibumi/TooltipSurface.qml \
@@ -499,7 +499,7 @@ if rg -q '^Ui\.KeyboardPanel|shibumiSurfaceBleed' "$panel_surface"; then
 fi
 [[ $(rg -c '^  Ui\.BorderSurface \{' "$panel_surface") -eq 1 ]] \
   || fail "Shibumi panel must render exactly one bordered surface"
-[[ $(rg -c '^  RectangularShadow \{' "$panel_surface") -eq 1 ]] \
+[[ $(rg -c '^    sourceComponent: RectangularShadow \{' "$panel_surface") -eq 1 ]] \
   || fail "Shibumi panel must render at most one matching shadow contour"
 rg -Fq '&& root.shellStyle === "shibumi"' "$panel_surface" \
   || fail "V2 connected panels still cast a shadow into the bar notch"

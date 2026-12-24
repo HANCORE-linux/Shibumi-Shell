@@ -314,17 +314,18 @@ Ui.Panel {
     }
   }
 
-  RectangularShadow {
+  Loader {
     id: pillShadow
     anchors.fill: pill
-    radius: pill.radius
-    visible: !root.light && root.nativePillSurfaceVisible
+    active: !root.light && root.nativePillSurfaceVisible
       && root.tokens.shadowEnabled === true && !root.tokens.glass
-    blur: 8
-    spread: 0
-    offset: Qt.vector2d(0, root.bar && root.bar.position === "bottom" ? -1 : 1)
-    color: root.tokens ? root.tokens.pillShadow : "transparent"
     z: -1
+    sourceComponent: RectangularShadow {
+      radius: pill.radius
+      blur: 8
+      offset: Qt.vector2d(0, root.bar?.position === "bottom" ? -1 : 1)
+      color: root.tokens?.pillShadow ?? "transparent"
+    }
   }
 
   Rectangle {
@@ -335,7 +336,7 @@ Ui.Panel {
     height: root.tokens ? root.tokens.pillHeight : 24
     radius: root.tokens ? root.tokens.pillRadius : 12
     color: !root.nativePillSurfaceVisible ? "transparent"
-      : pillShadow.visible && root.tokens.paper !== undefined
+      : pillShadow.active && root.tokens.paper !== undefined
       ? Qt.tint(root.tokens.paper, root.renderedPillFillColor) : root.renderedPillFillColor
     border.color: root.nativePillSurfaceVisible
       ? root.tokens.pillBorder : "transparent"

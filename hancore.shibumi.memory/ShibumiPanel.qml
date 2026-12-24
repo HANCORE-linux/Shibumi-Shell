@@ -445,23 +445,19 @@ PanelWindow {
     }
   }
 
-  RectangularShadow {
-    x: card.x
-    y: card.y
-    width: card.width
-    height: card.height
-    // Original V2 panels and their connected bar notch are shadowless.
-    // Only the Shibumi/V1 presentation owns the optional panel shadow.
-    visible: root.shibumiTokens && root.shibumiTokens.shadowEnabled
+  // Do not allocate a V1 shadow material on every shadowless panel open.
+  Loader {
+    active: root.shibumiTokens?.shadowEnabled === true
       && root.shellStyle === "shibumi" && !root.glassCard
+    x: card.x; y: card.y
+    width: card.width; height: card.height
     opacity: card.opacity
-    radius: card.radius
-    blur: 8
-    spread: 0
-    offset: Qt.vector2d(0,
-      root.bar && root.bar.position === "bottom" ? -1 : 1)
-    color: root.shibumiTokens
-      ? root.shibumiTokens.pillShadow : "transparent"
+    sourceComponent: RectangularShadow {
+      radius: card.radius
+      blur: 8
+      offset: Qt.vector2d(0, root.bar?.position === "bottom" ? -1 : 1)
+      color: root.shibumiTokens?.pillShadow ?? "transparent"
+    }
   }
 
   // Original V2 connected silhouette: the card edge and its caret are one

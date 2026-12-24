@@ -16,16 +16,12 @@ Shared.VisualTokens {
   readonly property color hot: mono ? ink : mix(accent, Qt.rgba(1,1,1,1), dark ? 0.74 : 0.08)
   readonly property color warningCore: dark ? mix(warning, Qt.rgba(1,1,1,1), 0.25) : warning
 
-  function signFor(item) {
-    for (let p = item.parent; p; p = p.parent)
-      if (p.lightRow) return p
+  function ancestor(item, key) {
+    for (let p = item.parent; p; p = p.parent) if (p[key]) return p
     return null
   }
-  function lightFor(item) {
-    for (let p = item.parent; p; p = p.parent)
-      if (p.signTokens) return p.signTokens
-    return null
-  }
+  function signFor(item) { return ancestor(item, 'lightRow') }
+  function lightFor(item) { return ancestor(item, 'signTokens')?.signTokens ?? null }
   readonly property bool dark: paper.hslLightness < ink.hslLightness
   readonly property bool mono: presentation.accent === "accent" && Commons.Color.accent.hsvSaturation < 0.12
   readonly property color plate: strips ? Commons.Util.alpha(dark ? mix(paper, ink, .05) : paper, 1) : dark ? mix(paper, Qt.rgba(0, 0, 0, 1), 0.45) : Commons.Util.alpha(paper, 1)

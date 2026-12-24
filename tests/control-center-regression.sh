@@ -1254,7 +1254,7 @@ for effect_preview_contract in \
     'Accessible.RadioButton : Accessible.CheckBox' \
     'Accessible.checked: selected' \
     'gradient: root.effectKey === "glass" ? glassGradient : null' \
-    'visible: root.effectKey === "shadow"' \
+    'active: root.effectKey === "shadow"' \
     'root.effectKey === "panelBorder"' \
     'root.effectKey === "border"'; do
   rg -Fq "$effect_preview_contract" \

@@ -31,7 +31,10 @@ Item {
   // for a same-turn handoff, but never paint the plate without its content.
   property bool retiring: false
   property bool switching: false
+  // Create the Light materials on first use, then reuse them between opens.
+  property bool used: false
   function present(p, item) {
+    used = true
     switching = retiring || !!panel
     direct = !switching && !opacity
     if (direct) {
@@ -88,7 +91,7 @@ Item {
   // Scissor the blur to four non-overlapping strips. The opaque plate
   // covers the rest, including on the largest (settings) surface.
   Repeater {
-    model: !card.sheet && card.host.tokens.castShadow ? 4 : 0
+    model: card.used && !card.sheet && card.host.tokens.castShadow ? 4 : 0
     delegate: Item {
       required property int index
       clip: true
@@ -147,13 +150,16 @@ Item {
       opacity: card.mixIn * card.reveal
     }
   }
-  RectangularShadow {
+  Loader {
     anchors.fill: edge
+    active: card.used && !card.sheet
     visible: edge.visible
-    color: card.host.tokens.halo
-    blur: card.host.tokens.bloom
-    spread: 1
-    radius: 2
+    sourceComponent: RectangularShadow {
+      color: card.host.tokens.halo
+      blur: card.host.tokens.bloom
+      spread: 1
+      radius: 2
+    }
   }
   Rectangle {
     id: edge

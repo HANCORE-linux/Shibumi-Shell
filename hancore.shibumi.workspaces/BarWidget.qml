@@ -1022,7 +1022,7 @@ Ui.Panel {
         id: slider
         cell: spaces
         visible: !spaces.m.paper && !!spaces.focusSlot
-        property real first: spaces.m.paper ? 0 : spaces.focusSlot?.y ?? 0
+        property real first: firstTarget
         property real last: firstTarget + m.active
         readonly property real firstTarget: spaces.m.paper ? 0 : spaces.focusSlot?.y ?? 0
         Behavior on first { id: up; NumberAnimation { duration: Commons.Style.duration(up.targetValue < slider.first ? 130 : 240); easing.type: Easing.OutCubic } }

@@ -129,7 +129,7 @@ ShellRoot {
       row.levels = [rail, t.dim, t.mix(t.plate, rail, t.fade)].map(c => Math.max(light(c) / light(t.plate), light(t.plate) / light(c)))
       row.highlight = surface.rowsFor(widget(hardware[1])).map(r => r[3])
       row.cells = hardware.map(id => {
-        const cell = widget(id), point = cell?.mapToItem(null, cell.width/2 + cell.sign.inkOffset, cell.height/2)
+        const cell = widget(id), point = cell?.mapToItem(null, cell.width/2, cell.height/2)
         return [point?.x, point?.y, cell?.width]
       })
     }

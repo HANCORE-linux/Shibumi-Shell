@@ -54,7 +54,7 @@ Item {
             pos += marks.air
           }
           const end = pos + size * marks.factor
-          pieces.push({ key, boundary, gap, y: pos, end })
+          pieces.push({ key, gap, y: pos, end })
           pos = end
           compactInk += size
         }
@@ -72,7 +72,7 @@ Item {
         const x = width / 2 + (i - (row.cells.length - 1) / 2) * row.pitch
         const left = i ? x - row.pitch / 2 : 0
         const right = i + 1 < row.cells.length ? x + row.pitch / 2 : width
-        places[cell.index] = { top, left, width: right - left, dx: x - (left + right) / 2, peers: row.cells }
+        places[cell.index] = { top, left, width: right - left, peers: row.cells }
         if (cell.modelData === "G8") {
           pivot = top + (cell.widget?.sideClockCenter ?? cell.height / 2)
           anchor = normal + (cell.widget?.normalClockCenter ?? cell.height / 2)
@@ -97,7 +97,6 @@ Item {
       readonly property real demand: lightRow ? (widget?.visible ? lightRow.height : 0) : height
       readonly property var place: block.layout.places[index]
       readonly property real hitWidth: place?.width ?? block.width
-      readonly property real inkOffset: place?.dx ?? 0
       property Item meter
       readonly property bool whole: lightRow && block.viewport?.interactive
         ? block.y + y >= block.viewport.contentY - 0.001

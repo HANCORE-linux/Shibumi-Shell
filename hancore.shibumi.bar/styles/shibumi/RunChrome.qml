@@ -109,17 +109,17 @@ Item {
 
   // V2 owns one shadow for the complete shell. Individual widget shadows are
   // a V1/Shibumi presentation option and must not fragment Full/Fit/Dock.
-  RectangularShadow {
+  Loader {
     anchors.fill: parent
-    visible: root.connected && root.shellStyle !== "notch"
-      && root.bar.visualTokens.v2ShadowEnabled && !root.bar.visualTokens.glass
-    radius: root.shellStyle === "full" ? 0 : root.cornerRadius
-    blur: 9
-    spread: 0
-    offset: Qt.vector2d(0, root.atTop ? 2 : -2)
-    color: root.bar.visualTokens.shellShadow !== undefined
-      ? root.bar.visualTokens.shellShadow : Qt.rgba(0, 0, 0, 0.46)
+    active: root.connected && root.shellStyle !== "notch"
+      && root.bar.visualTokens.v2ShadowEnabled === true && !root.bar.visualTokens.glass
     z: -1
+    sourceComponent: RectangularShadow {
+      radius: root.shellStyle === "full" ? 0 : root.cornerRadius
+      blur: 9
+      offset: Qt.vector2d(0, root.atTop ? 2 : -2)
+      color: root.bar.visualTokens.shellShadow ?? Qt.rgba(0, 0, 0, 0.46)
+    }
   }
 
   // The approved Shibumi/V1 surface is a 5px-inset rounded island. Its run
@@ -128,6 +128,7 @@ Item {
     model: root.shellStyle === "shibumi" ? root.runs : []
 
     delegate: Rectangle {
+      id: island
       required property var modelData
       x: Number(modelData.x || 0)
       y: 0
@@ -138,16 +139,16 @@ Item {
       border.width: root.bar.visualTokens.pillBorderWidth
       border.color: root.bar.visualTokens.islandBorder
 
-      RectangularShadow {
+      Loader {
         anchors.fill: parent
-        visible: root.bar.visualTokens.shadowEnabled === true && !root.bar.visualTokens.glass
-        radius: parent.radius
-        blur: 8
-        spread: 0
-        offset: Qt.vector2d(0, root.atTop ? 1 : -1)
-        color: root.bar.visualTokens.pillShadow !== undefined
-          ? root.bar.visualTokens.pillShadow : Qt.rgba(0, 0, 0, 0.55)
+        active: root.bar.visualTokens.shadowEnabled === true && !root.bar.visualTokens.glass
         z: -1
+        sourceComponent: RectangularShadow {
+          radius: island.radius
+          blur: 8
+          offset: Qt.vector2d(0, root.atTop ? 1 : -1)
+          color: root.bar.visualTokens.pillShadow ?? Qt.rgba(0, 0, 0, 0.55)
+        }
       }
     }
   }
