@@ -110,7 +110,7 @@ Item {
   Light.LightCard {
     id: plate
     host: root
-    inset: root.tokens.bw + 10
+    inset: root.tokens.cardInset
     Column {
       id: tag
       parent: plate.clipItem
@@ -118,7 +118,7 @@ Item {
         : root.shown || !plate.unfold ? 1 : 0
       x: root.onRight ? parent.width - width : 0
       y: (parent.height - height) / 2
-      topPadding: 6; bottomPadding: 6
+      topPadding: plate.sheet ? 5 : 6; bottomPadding: topPadding
       width: Math.max(148, implicitWidth)
       Repeater {
         model: root.rows.length
@@ -127,8 +127,10 @@ Item {
           required property int index
           readonly property var row: root.rows[index] ?? []
           readonly property bool hot: !!row[3]
-          readonly property int inset: !row[0] && hot ? 12 : 35
-          width: Math.min(root.screenWidth - 70, inset + label.implicitWidth + value.implicitWidth + (value.text ? 18 : 0) + 12)
+          readonly property int leading: !plate.sheet ? 12 : root.onRight ? 12 : 21
+          readonly property int trailing: plate.sheet && root.onRight ? 21 : 12
+          readonly property int inset: leading + (!row[0] && hot ? 0 : 23)
+          width: Math.min(root.screenWidth - 70, inset + label.implicitWidth + value.implicitWidth + (value.text ? 18 : 0) + trailing)
           height: Math.max(19, label.implicitHeight, value.implicitHeight)
           component Caption: Text {
             font.family: root.bar.fontFamily
@@ -141,7 +143,7 @@ Item {
             elide: Text.ElideRight
           }
           Caption {
-            x: 8; width: 19; horizontalAlignment: Text.AlignHCenter
+            x: line.leading - (plate.sheet ? 0 : 4); width: 19; horizontalAlignment: Text.AlignHCenter
             font.pointSize: 12
             color: line.hot ? root.tokens.accent : root.tokens.dim
             text: line.row[0] ? String.fromCodePoint(line.row[0]) : ''
@@ -150,12 +152,12 @@ Item {
             id: label
             x: line.inset
             // Measure against this row, not the previous tag's width.
-            width: line.width - x - 12 - (value.text ? 18 + value.width : 0)
+            width: line.width - x - line.trailing - (value.text ? 18 + value.width : 0)
             text: line.row[1] || ''
           }
           Caption {
             id: value
-            x: tag.width - 12 - width
+            x: tag.width - line.trailing - width
             width: Math.min(implicitWidth, (root.screenWidth - 140) / 2)
             text: line.row[2] || ''
             font.weight: Font.DemiBold
@@ -167,6 +169,6 @@ Item {
   Light.LightCard {
     id: menu
     host: root
-    inset: plate.inset + (plate.panel?.contentWidth ?? plate.width) + 10
+    inset: plate.inset + (plate.panel?.contentWidth ?? plate.width) + root.tokens.bindingSpace + 10
   }
 }

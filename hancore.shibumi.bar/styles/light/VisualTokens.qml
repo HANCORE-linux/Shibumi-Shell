@@ -5,6 +5,8 @@ import "../shibumi" as Shared
 Shared.VisualTokens {
   readonly property bool strips: shellStyle === 'paper'
   readonly property int bw: strips ? 52 : 46
+  readonly property int cardInset: strips ? 56 : bw + 10
+  readonly property int bindingSpace: strips ? 7 : 0
   readonly property real blur: 5
   readonly property real bloom: 11
   readonly property real warningBlur: 9

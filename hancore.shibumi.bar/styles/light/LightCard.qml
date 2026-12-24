@@ -9,6 +9,8 @@ Item {
   required property var host
   required property int inset
   property var panel: null
+  readonly property bool sheet: host.tokens.strips
+  readonly property real holeY: Math.max(14, Math.min(height - 14, bounds.x - y))
   property real unfold: 0
   property real reveal: 0
   function duration(ms) { return Commons.Style.duration?.(ms) ?? ms }
@@ -21,7 +23,7 @@ Item {
   // last painted target across Loader teardown, even within a switch.
   property rect bounds
   readonly property rect destination: panel ? Qt.rect(host.center(panel.anchorItem),
-    panel.cardOrigin.y, panel.contentWidth, panel.contentHeight) : Qt.rect(0, 0, 0, 0)
+    panel.cardOrigin.y, panel.contentWidth + host.tokens.bindingSpace, panel.contentHeight) : Qt.rect(0, 0, 0, 0)
   // Coalesce the Loader's initial implicit-size changes before growing.
   onDestinationChanged: if (panel) Qt.callLater(aim)
   function aim() { if (panel) bounds = destination }
@@ -86,7 +88,7 @@ Item {
   // Scissor the blur to four non-overlapping strips. The opaque plate
   // covers the rest, including on the largest (settings) surface.
   Repeater {
-    model: card.host.tokens.castShadow ? 4 : 0
+    model: !card.sheet && card.host.tokens.castShadow ? 4 : 0
     delegate: Item {
       required property int index
       clip: true
@@ -102,10 +104,27 @@ Item {
     }
   }
   readonly property alias corner: fill.radius
+  Loader {
+    active: card.sheet && card.visible
+    anchors.fill: parent
+    anchors.margins: -20
+    sourceComponent: ShaderEffect {
+      readonly property var tokens: card.host.tokens
+      readonly property vector4d bounds: Qt.vector4d(width, height, 20, card.height)
+      readonly property vector4d edge: Qt.vector4d(card.host.onRight ? 1 : -1, tokens.dark ? .07 : .5,
+        tokens.panelBorderWidth, tokens.castShadow ? .4 : 0)
+      readonly property vector4d thread: Qt.vector4d(-card.width / 2, card.holeY, 1, 0)
+      readonly property color paper: tokens.plate
+      readonly property color border: tokens.panelBorder
+      readonly property color cord: Qt.darker(tokens.accent, 1.14)
+      fragmentShader: Qt.resolvedUrl('sheet.frag.qsb')
+    }
+  }
   Rectangle {
     id: fill
+    visible: !card.sheet
     anchors.fill: parent
-    radius: 8 + 6 * card.unfold
+    radius: card.sheet ? 2 : 8 + 6 * card.unfold
     color: card.host.tokens.cardFill
     border.width: card.host.tokens.panelBorderWidth
     border.color: card.host.tokens.panelBorder
@@ -117,7 +136,13 @@ Item {
     Item {
       id: content
       // During a switch the new content travels with the moving clip.
-      x: card.switching && card.panel ? -card.panel.cardOrigin.x : -card.x
+      x: {
+        if (!card.panel) return -card.x
+        if (!card.sheet) return card.switching ? -card.panel.cardOrigin.x : -card.x
+        // The panel keeps its original width. Make room only at the binding.
+        const shift = card.host.onRight ? card.width - card.panel.contentWidth : card.host.tokens.bindingSpace
+        return shift - card.panel.cardOrigin.x
+      }
       y: card.switching && card.panel ? -card.panel.cardOrigin.y : -card.y
       opacity: card.mixIn * card.reveal
     }
@@ -132,7 +157,7 @@ Item {
   }
   Rectangle {
     id: edge
-    visible: height > 0 && card.height >= 60
+    visible: !card.sheet && height > 0 && card.height >= 60
     x: (card.host.onRight ? card.width : 0) - 2
     y: Math.max(30, Math.min(card.height - 30, card.bounds.x - card.y)) - height / 2
     width: 4; height: 42 * card.unfold; radius: 2
