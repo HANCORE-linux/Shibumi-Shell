@@ -12,7 +12,11 @@ Column {
   property color accent: Commons.Color.menu.selectedText
   property bool motionActive: false
   readonly property bool side: controller.activeFamily === "v3"
-  readonly property var workspaceStyleOptions: side ? [] : [
+  readonly property bool paper: side && controller.sideName === "Paper"
+  readonly property var workspaceStyleOptions: paper ? [
+    { value: "numbers", label: "Numbers" },
+    { value: "kanji", label: "Kanji" }
+  ] : side ? [] : [
     { value: "default", label: "Default" },
     { value: "numbers", label: "Numbers" },
     { value: "magic", label: "Magic" },
@@ -33,7 +37,7 @@ Column {
     pageKey: "workspaces"
     eyebrow: "NAVIGATION"
     title: "Workspaces"
-    description: root.side ? "Choose how many workspaces the bar shows."
+    description: !root.workspaceStyleOptions.length ? "Choose how many workspaces the bar shows."
       : "Choose how many workspaces the bar shows and how their markers look."
     foreground: root.foreground
     accent: root.accent
@@ -71,10 +75,11 @@ Column {
     }
   }
 
-  SectionLabel { visible: !root.side; text: "MARKER STYLE" }
+  SectionLabel { visible: markerChoices.visible; text: "MARKER STYLE" }
 
   Flow {
-    visible: !root.side
+    id: markerChoices
+    visible: root.workspaceStyleOptions.length > 0
     width: parent.width
     spacing: Commons.Style.space(7)
 
@@ -86,13 +91,14 @@ Column {
         required property var modelData
         width: (parent.width - parent.spacing * 3) / 4
         controller: root.controller
+        styleKey: root.paper ? "v3Style" : "style"
         styleValue: modelData.value
         label: modelData.label
         foreground: root.foreground
         accent: root.accent
         uiScale: root.uiScale
         onChosen: function(styleValue) {
-          root.controller.setWorkspacePreference("style", styleValue)
+          root.controller.setWorkspacePreference(styleKey, styleValue)
         }
       }
     }

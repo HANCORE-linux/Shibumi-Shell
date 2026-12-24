@@ -230,6 +230,12 @@ ShellRoot {
       check(state.setPickerStyle("hearthstone"), "combined picker queue")
     }, function() {
       check(state.config.picker.imageStyle === "hearthstone" && state.config.picker.mediaStyle === "hearthstone", "combined picker publication")
+      check(state.config.workspace.v3Style === "numbers"
+        && !state.setWorkspacePreference("v3Style", "rings")
+        && state.setWorkspacePreference("v3Style", "kanji")
+        && state.requestedConfig.workspace.style === state.config.workspace.style
+        && state.setWorkspacePreference("style", "rings")
+        && state.requestedConfig.workspace.v3Style === "kanji", "Paper marker independence")
       check(state.setPickerStyle("carousel") && state.setWorkspacePreference("mode", "active")
         && !state.setWorkspacePreference("mode", "invalid"), "picker/workspace validation")
       check(state.requestedConfig.workspace.mode === "active"
@@ -240,6 +246,8 @@ ShellRoot {
         && state.requestedConfig.launcher.icon === "rebel"
         && state.config.launcher.icon !== "rebel", "launcher queue/preview")
     }, function() {
+      check(state.config.workspace.v3Style === "kanji" && state.config.workspace.style === "rings",
+        "Paper marker publication")
       check(state.config.workspace.mode === "active" && state.config.launcher.icon === "rebel" && state.config.launcher.text === "omarchy"
         && state.config.picker.style === "carousel", "workspace/launcher publication")
       const order = copy(state.config.order); const first = order.left[0]; order.left[0] = order.left[1]; order.left[1] = first

@@ -13,8 +13,9 @@ Rectangle {
   property real uiScale: 1
   property color foreground: Commons.Color.menu.text
   property color accent: Commons.Color.menu.selectedText
-  readonly property bool selected:
-    String(controller.workspaceConfig.style || "default") === styleValue
+  property string styleKey: "style"
+  readonly property bool selected: (controller.workspaceConfig[styleKey]
+    || (styleKey === "v3Style" ? "numbers" : "default")) === styleValue
   readonly property bool v2Active: controller.v2LayoutActive === true
   readonly property bool v1RadiusSmall: !v2Active
     && controller.barPresentation

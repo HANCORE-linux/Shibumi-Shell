@@ -969,9 +969,11 @@ Ui.Panel {
             sourceComponent: Presentation.LightText {
               readonly property int n: root.workspaceLabel(target.slot.id)
               readonly property bool selected: target.slot.info.focused || mouse.containsMouse || signs.invoked === target.index
-              text: '一二三四五六七八九十'[n-1] || String(n)
+              readonly property bool kanji: root.workspaceService?.config?.v3Style === 'kanji'
+              text: kanji && n >= 1 && n <= 10 ? '一二三四五六七八九十'[n-1] : String(n)
               printed: true
-              centerY: target.height/2; pixels: 15.5 * spaces.m.zoom; limit: 19; font.family: 'Noto Sans CJK JP'
+              centerY: target.height/2; pixels: 15.5 * spaces.m.zoom; limit: 19
+              font.family: kanji ? 'Noto Sans CJK JP' : root.bar.fontFamily
               font.weight: selected || target.slot.info.occupied ? Font.Bold : Font.Normal
               color: selected ? root.tokens.accent : target.slot.info.urgent ? root.tokens.warning
                 : target.slot.info.occupied ? root.tokens.ink : root.tokens.track

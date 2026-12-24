@@ -624,6 +624,8 @@ Item {
     const name = String(key || "")
     if (name === "mode") {
       if (["10", "5", "active"].indexOf(String(value || "")) < 0) return false
+    } else if (name === "v3Style") {
+      if (value !== "numbers" && value !== "kanji") return false
     } else if (name === "style") {
       if (["default", "numbers", "magic", "kanji", "rings", "aurora", "pacman"]
           .indexOf(String(value || "")) < 0)
