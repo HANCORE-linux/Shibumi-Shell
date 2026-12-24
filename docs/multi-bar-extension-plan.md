@@ -2,7 +2,8 @@
 
 > **Document status: Normative supporting contract.** This document defines
 > how to add independent Shibumi bar hosts. V3 (`light`) is a style of the
-> existing host, not an additional plugin. This document is subordinate to
+> existing host, not an additional plugin. Its side surface shares visual
+> tokens with the horizontal style, not its chrome. This document is subordinate to
 > [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 
 ## Verified Quattro capability

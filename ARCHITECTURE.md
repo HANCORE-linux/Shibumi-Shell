@@ -647,7 +647,9 @@ Shibumi runtime.
 ## Multi-Bar Architecture
 
 V1, V2 and V3 are presentation families of `hancore.shibumi.bar`, not
-separate plugins. Only independently selectable hosts need a new bar ID.
+separate plugins. StyleRegistry selects `styles/shibumi` for V1/V2 and
+`styles/light` for V3 by family, not `bar.style`. Only independently
+selectable hosts need a new bar ID.
 
 Bar variants implement one versioned host facade for output ownership, panel
 and tooltip routing, group/split access, drag-and-drop mutation, edge

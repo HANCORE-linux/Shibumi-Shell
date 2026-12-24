@@ -1,0 +1,33 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import "." as Light
+
+Item {
+  id: root
+
+  property var bar: null
+  readonly property int contractVersion: 1
+  readonly property string styleId: "light"
+  readonly property string displayName: "Light"
+  readonly property int sizeHorizontal: tokens.barHeight
+  readonly property int exclusiveSizeHorizontal: tokens.exclusiveHeight
+  readonly property int sizeVertical: 46
+  readonly property int tooltipGap: 10
+  readonly property int colorTransitionDuration: tokens.colorDuration
+  readonly property string fontFamily: tokens.fontFamily
+  readonly property color foreground: tokens.ink
+  readonly property color barForeground: tokens.ink
+  readonly property color background: tokens.plate
+  readonly property color urgent: tokens.accent
+  readonly property var visualTokens: tokens
+  readonly property Component barSurfaceComponent: Component {
+    Light.BarSurface { bar: root.bar; paletteTokens: tokens }
+  }
+  readonly property Component tooltipSurfaceComponent: Component {
+    Light.TooltipSurface { bar: root.bar }
+  }
+
+  visible: false
+  Light.VisualTokens { id: tokens; bar: root.bar }
+}

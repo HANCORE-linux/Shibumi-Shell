@@ -166,7 +166,7 @@ Item {
   property string requestedStyleId: "shibumi"
   property bool styleReady: false
   readonly property var activeStyle: styleLoader.item
-  readonly property var visualTokens: styleReady ? activeStyle.visualTokens : null
+  readonly property var visualTokens: activeStyle?.visualTokens ?? null
   readonly property var hostWidgetResolver: hostWidgetResolverService
   readonly property var layoutController: layoutStateController
   property int providerRegistryRevision: 0
@@ -231,7 +231,8 @@ Item {
     && pluginRegistry !== null
     && barWidgetRegistry !== null
     && Util.isPlainObject(barConfig)
-  readonly property bool vertical: position === "left" || position === "right"
+  // Keep the outgoing widgets on their own axis through surface retirement.
+  readonly property bool vertical: activeStyle ? activeStyle.styleId === "light" : sideAxis
   readonly property int barSize: styleReady
     ? (vertical ? activeStyle.sizeVertical : activeStyle.sizeHorizontal)
     : (vertical ? Style.bar.sizeVertical : Style.bar.sizeHorizontal)
@@ -805,7 +806,7 @@ Item {
   function setStyle(value) {
     if (!mutationAdmissionReady) return false
     const next = styleRegistry.normalizeId(value)
-    if (!styleRegistry.hasStyle(next)) return false
+    if (!styleRegistry.hasStyle(next) || next === "light") return false
 
     if (shell && typeof shell.mutateShellConfig === "function") {
       shell.mutateShellConfig(function(config) {
@@ -3494,6 +3495,7 @@ Item {
   Styles.StyleRegistry {
     id: styleRegistry
     requestedId: root.requestedStyleId
+    family: layoutStateController.family
   }
 
   Services.HostWidgetResolver {
@@ -3595,18 +3597,22 @@ Item {
   Loader {
     id: styleLoader
 
-    active: true
     visible: false
-    source: styleRegistry.source
-
-    onSourceChanged: root.styleReady = false
+    // Retire output surfaces before releasing the style that owns their components.
+    readonly property url selection: root.startupAdmissionSatisfied ? styleRegistry.source : ""
+    onSelectionChanged: {
+      // A temporary loss of admission hides windows, not the current style.
+      if (!root.startupAdmissionSatisfied || String(source) === String(selection)) return
+      root.styleReady = false
+      source = selection
+    }
     onLoaded: {
       if (item && "bar" in item) item.bar = root
       root.styleReady = root.validateStyle(item)
       if (!root.styleReady)
         console.warn("Shibumi rejected invalid bar style:", styleRegistry.resolvedId)
       else if (styleRegistry.fallbackUsed)
-        console.warn("Shibumi unknown bar style; using shibumi:", root.requestedStyleId)
+        console.warn("Shibumi unknown bar style; using", styleRegistry.resolvedId, "for", root.requestedStyleId)
     }
     onStatusChanged: {
       if (status === Loader.Error) {
