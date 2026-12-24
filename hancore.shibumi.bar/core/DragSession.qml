@@ -10,6 +10,8 @@ Item {
   property real originX: 0
   property real originY: 0
   property string geometryKey: ""
+  readonly property bool side: layoutController?.family === "v3"
+  onSideChanged: if (side) { setEditing(false); cancel() }
   property bool editing: false
   property bool active: false
   property bool returning: false
@@ -74,7 +76,7 @@ Item {
   }
 
   function setEditing(value) {
-    const next = value === true
+    const next = value === true && !side
     if (editing === next) return false
     editing = next
     if (!editing) cancel()
@@ -191,7 +193,7 @@ Item {
   function begin(groupId, item, windowX, windowY) {
     const source = String(groupId || "")
     cancel()
-    if (!groupExists(source) || !item || !item.visible || !positiveSize(item)
+    if (side || !groupExists(source) || !item || !item.visible || !positiveSize(item)
         || typeof item.mapToItem !== "function"
         || typeof item.grabToImage !== "function") return false
     const window = item.Window.window

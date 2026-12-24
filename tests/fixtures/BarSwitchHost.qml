@@ -18,14 +18,26 @@ ShellRoot {
   property var currentBar: stock ? stockLoader.item : suiteLoader.item
   // Fixture precondition: explicitly configure the inert official audio provider;
   // the scoped resolver correctly refuses an unconfigured backend. No admission bypass.
-  property var layout: ({left:["hancore.shibumi.status","hancore.shibumi.audio","hancore.shibumi.brightness"],center:["hancore.shibumi.center"],right:["omarchy.audio"]})
+  readonly property var hardware: ["memory", "cpu", "temperature", "gpu", "storage"].map(n => "hancore.shibumi." + n)
+  Component {
+    id: narrow
+    Item {
+      property var bar
+      property string moduleName
+      readonly property real sideCellWidth: 7.6
+      implicitWidth: sideCellWidth
+      implicitHeight: 36
+      MouseArea { anchors.fill: parent }
+    }
+  }
+  property var layout: ({left:["hancore.shibumi.status","hancore.shibumi.audio","hancore.shibumi.brightness"],center:["hancore.shibumi.center"],right:["omarchy.audio"].concat(hardware)})
   property var config: ({id:stock?"omarchy.bar":"hancore.shibumi.bar",position:step[1],layout:layout})
   QtObject {
     id: state
     property bool ready: true
     property color selectedColor: "#7aa2f7"
     property int revision: 0
-    property var config: {const c=Config.defaultConfig();c.presentation.shellStyle=scene.stock?"shibumi":scene.step[0];return c}
+    property var config: {const c=Config.defaultConfig();c.presentation.shellStyle=scene.stock?"shibumi":scene.step[0];return Config.normalize(c)}
     function groupSettingsForVariant(group, variant) {return config.widgets[group] || ({})}
   }
   QtObject {id: notifications; property bool liveAvailable:true; property string historyState:"ready"; property var pendingModel:({count:2}); property var pastModel:({count:3}); property bool doNotDisturb:false}
@@ -112,10 +124,17 @@ ShellRoot {
     const b=currentBar, s=widget("hancore.shibumi.status"), c=widget("hancore.shibumi.center"), a=widget("hancore.shibumi.audio"), m=widget("hancore.shibumi.brightness")
     const backend=descendants(a).find(x=>x.moduleName==="omarchy.audio")
     const row={index:index,step:step,pid:Quickshell.processId,bar:!!b,
-      edge:b?.position,vertical:b?.vertical,size:b?.barSize,
+      edge:b?.position,vertical:b?.vertical,size:b?.barSize,style:b?.activeStyle?.styleId,
       center:childState(c?c.updateBackend:null,b),update:childState(s?s.updateWidget:null,b),tray:childState(s?s.trayWidget:null,b),
       bell:!!s && s.bar===b && s.notificationService===notifications && s.notificationPresented,
       audio:childState(backend,b),monitor:childState(monitor.backend,b),brightness:!!m && m.bar===b}
+    if (b?.vertical && c) {
+      row.clock = c.clockAnchor.mapToItem(null, 0, c.clockAnchor.height/2).y
+      row.cells = hardware.map(id => {
+        const cell = widget(id), point = cell?.mapToItem(null, cell.width/2, cell.height/2)
+        return [point?.x, point?.y, cell?.width]
+      })
+    }
     const ready=row.bar && row.bell && row.brightness && ["center","update","tray","audio","monitor"].every(k=>row[k].present && row[k].bound && row[k].loader===Loader.Ready)
     if(!ready && Date.now()<stepDeadline){pace.interval=100;pace.restart();return}
     console.log("BAR_SWITCH_STEP "+JSON.stringify(row))
@@ -137,6 +156,7 @@ ShellRoot {
     const sources={"omarchy.audio":"AudioTestPanel.qml","omarchy.monitor":"MonitorTestPanel.qml","omarchy.tray":"StatusTestWidget.qml","omarchy.system-update":"StatusTestWidget.qml"}
     for(const id of scene.layout.left.concat(scene.layout.center,["hancore.shibumi.update-center"]))sources[id]=id+"/BarWidget.qml"
     const out={};for(const id of Object.keys(sources)){const c=Qt.createComponent("file:///fixture/"+sources[id]);if(c.status!==Component.Ready){console.error(c.errorString());Qt.exit(2);return}out[id]=c}
+    for (const id of hardware) out[id] = narrow
     components=out;stepDeadline=Date.now()+4500;pace.start()
   }
 }

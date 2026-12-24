@@ -104,6 +104,7 @@ function copyGroupModuleSettings(value) {
   delete result.enabled
   delete result.enabledV1
   delete result.enabledV2
+  delete result.enabledV3
   return result
 }
 

@@ -2531,7 +2531,8 @@ Item {
     const screen = slots.some(slot => slot.screenName === focused) ? focused
       : slots.length ? slots[0].screenName : ""
     slots = slots.filter(slot => slot.screenName === screen)
-    slots.sort((a, b) => a.mapToItem(null, 0, 0).x - b.mapToItem(null, 0, 0).x)
+    const axis = vertical ? "y" : "x"
+    slots.sort((a, b) => a.mapToItem(null, 0, 0)[axis] - b.mapToItem(null, 0, 0)[axis])
     const slot = slots[Math.round(Number(index)) - 1]
     return slot ? String(slot.moduleName || "") : ""
   }

@@ -353,7 +353,7 @@ Item {
 
   function resetV2Layout() {
     if (mutationBusy) return false
-    if (family === "v3") return persistV2Layout(V2LayoutModel.defaultLayout())
+    if (family === "v3") return stateService.resetV3Layout()
     if (v2Mode && bar && bar.layoutTransitionsSupported === true) {
       const separators = {}
       for (const group of V2LayoutModel.GroupIds) separators[group] = null

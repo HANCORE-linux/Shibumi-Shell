@@ -11,6 +11,7 @@ Ui.BarWidget {
   moduleName: "omarchy.clock"
 
   required property var clockService
+  signal calendarRequested()
   property color contentColor: bar
     ? bar.foreground : Commons.Color.foreground
   readonly property var stateService: bar && bar.shell
@@ -91,6 +92,7 @@ Ui.BarWidget {
     tooltipText: root.tooltipText
     onPressed: function(button) {
       if (button === Qt.RightButton) root.openTimezoneMenu()
+      else if (root.bar?.vertical) root.calendarRequested()
       else root.toggleFormat()
     }
   }

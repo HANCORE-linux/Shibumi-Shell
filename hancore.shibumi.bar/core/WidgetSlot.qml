@@ -184,7 +184,8 @@ Item {
       : implicitWidth
 
   implicitWidth: activeItemVisible
-    ? (bar.vertical ? bar.barSize : activeItemImplicitWidth)
+    ? !bar.vertical ? activeItemImplicitWidth
+      : activeItem?.sideCellWidth ?? Math.max(bar.barSize, activeItemImplicitWidth)
     : 0
   implicitHeight: activeItemVisible
     ? !bar.vertical && horizontalHostHeight > 0

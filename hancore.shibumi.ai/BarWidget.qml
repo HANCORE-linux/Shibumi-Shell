@@ -87,7 +87,8 @@ Ui.Panel {
 
   visible: aiService && aiService.providers.length > 0
   implicitWidth: visible ? (bar && bar.vertical
-    ? bar.barSize : aiSurface.implicitWidth) : 0
+    ? Math.max(bar.barSize, contentRow.implicitWidth + 2 * Math.abs(providerContentHorizontalOffset))
+    : aiSurface.implicitWidth) : 0
   implicitHeight: visible ? (bar ? bar.barSize : Commons.Style.space(35)) : 0
 
   readonly property var markCandidates: {

@@ -65,6 +65,14 @@ function defaultV2Layout() {
   }
 }
 
+function defaultV3Layout() {
+  return {
+    left: ["G1", "G2", "G3", "", "", "", "", "", "", ""],
+    center: ["G8", "G9", "G10"],
+    right: ["G7", "G4", "G5", "G16", "G17", "G18", "G6", "G13", "G11", "G15", "G14", "G12"]
+  }
+}
+
 function defaultV2Boundaries() {
   return [false, false]
 }
@@ -539,7 +547,7 @@ function normalize(value) {
   // Seed the slot model only on first use; never alias the V2 order.
   var sideLayout = normalizedV2Layout(value.v3Layout)
   if (sideLayout || Styles.lookup(result.presentation.shellStyle).family === "v3")
-    result.v3Layout = sideLayout || normalizedV2Layout(result.v2Layout)
+    result.v3Layout = sideLayout || defaultV3Layout()
   if (!sideLayout && result.v3Layout) {
     for (var settings of Object.values(result.widgets))
       if (typeof settings.enabledV2 === "boolean") settings.enabledV3 = settings.enabledV2

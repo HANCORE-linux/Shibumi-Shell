@@ -313,6 +313,10 @@ Item {
     Item {
       readonly property bool hasLoadedWidgets: root
         ? root.anyLoadedWidget(moduleRepeater) : false
+      readonly property var primaryWidget: {
+        void(moduleColumn.childrenRect)
+        return moduleRepeater.itemAt(0)?.activeItem ?? null
+      }
       implicitWidth: moduleColumn.childrenRect.width
       implicitHeight: moduleColumn.childrenRect.height
 

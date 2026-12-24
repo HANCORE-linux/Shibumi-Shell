@@ -29,6 +29,8 @@ def main():
         for edge in ("top", "bottom"):
             steps += [("shibumi", edge), ("fit", edge), ("shibumi", edge),
                       ("light", side), ("fit", edge), ("light", side)]
+    steps += [("light", "left" if i % 2 else "right") if j == 0 else
+              ("shibumi" if i % 2 else "fit", "top") for i in range(10) for j in range(2)]
     with tempfile.TemporaryDirectory(prefix="bs-", dir="/tmp") as directory:
         base = Path(directory)
         for folder in ("home", "cache", "run", "bin", "native-runtime"):
@@ -46,14 +48,15 @@ def main():
         shutil.copyfile(fixtures / "BarSwitchHost.qml", base / "shell.qml")
         (base / "hancore.shibumi.bar/core/BarPanel.qml").write_text('''import QtQuick
 import QtQuick.Window
-import "../styles/shibumi" as Styles
 Item {
   id: panel
   required property var bar
   property var screen: null
   Window {visible:panel.bar.hostReady && panel.bar.styleReady; width:panel.bar.vertical?panel.bar.barSize:1800; height:panel.bar.vertical?1080:100
-    Loader {active:panel.bar.hostReady && panel.bar.styleReady; width:parent.width; height:panel.bar.vertical?parent.height:panel.bar.barSize
-      sourceComponent:Component {Styles.BarSurface {bar:panel.bar;screenName:"fixture-output"}}}}
+    Loader {active:panel.bar.hostReady && panel.bar.styleReady
+      width:panel.bar.vertical?panel.bar.barSize:1800; height:panel.bar.vertical?1080:panel.bar.barSize
+      sourceComponent:active ? panel.bar.activeStyle.barSurfaceComponent : null
+      onLoaded:item.screenName="fixture-output"}}
 }
 ''')
         (base / "census.py").write_text('''import json,os
@@ -105,6 +108,13 @@ print(json.dumps(rows));raise SystemExit(0 if len(rows)==1 else 1)
         assert row["bar"] and row["bell"] and row["brightness"], row
         assert row["edge"] == steps[index][1] and row["vertical"] == (steps[index][0] == "light"), row
         assert row["size"] > 0, row
+        if steps[index][0] != "omarchy":
+            assert row["style"] == ("light" if row["vertical"] else "shibumi"), row
+            if row["vertical"]:
+                assert row["size"] == 46 and abs(row["clock"] - 540) <= 0.5, row
+                for i, (x, y, w) in enumerate(row["cells"]):
+                    assert abs(x - (23 + (i - 2) * 7.6)) < 0.001 and w == 7.6, row
+                    assert y == row["cells"][0][1] > row["clock"], row
         assert all(row[name]=={"present":True,"bound":True,"loader":1} for name in ("center","update","tray","audio","monitor")), row
     print("bar switch regression passed")
 

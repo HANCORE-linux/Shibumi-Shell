@@ -143,7 +143,7 @@ Ui.Panel {
   HealthService { id: healthState }
   SwitchService { id: switchState }
 
-  implicitWidth: vertical ? barSize : logoWidth + logoPadding
+  implicitWidth: Math.max(vertical ? barSize : 0, logoWidth + logoPadding)
   implicitHeight: vertical ? logoWidth + logoPadding : barSize
 
   TextMetrics {

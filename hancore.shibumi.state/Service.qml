@@ -832,6 +832,10 @@ Item {
     return setLayoutFamilyTransition(activeShellVariant() === "v3" ? {v3Layout: value} : {v2Layout: value})
   }
 
+  function resetV3Layout() {
+    return setLayoutFamilyTransition({v3Layout: ShibumiConfig.defaultV3Layout()})
+  }
+
   function resetV2Layout() {
     const separators = {}
     for (const group of ShibumiConfig.GroupIds) separators[group] = null

@@ -98,6 +98,7 @@ for retired_root_copy in \
   services \
   styles/StyleRegistry.qml \
   styles/shibumi \
+  styles/light \
   shared/state \
   shared/telemetry \
   shared/power-state \

@@ -57,7 +57,7 @@ Ui.Panel {
   readonly property var panelItem: panelLoader.item
   property var acquiredTelemetry: null
 
-  implicitWidth: bar && bar.vertical ? bar.barSize : surface.implicitWidth
+  implicitWidth: bar && bar.vertical ? Math.max(bar.barSize, surface.implicitWidth) : surface.implicitWidth
   implicitHeight: bar && bar.vertical ? surface.implicitHeight
     : bar ? bar.barSize : 28
   visible: root.temperatureC > 0

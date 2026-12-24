@@ -151,7 +151,8 @@ Ui.Panel {
   }
 
   visible: workspaceService !== null
-  implicitWidth: !visible ? 0 : bar && bar.vertical ? bar.barSize : workspaceSurface.implicitWidth
+  implicitWidth: !visible ? 0 : bar && bar.vertical
+    ? Math.max(bar.barSize, workspaceSurface.implicitWidth) : workspaceSurface.implicitWidth
   implicitHeight: !visible ? 0 : bar && bar.vertical
     ? workspaceSurface.implicitHeight : bar ? bar.barSize : 28
 
@@ -265,7 +266,7 @@ Ui.Panel {
     if (targetId === pacmanLastFocusedWorkspaceId) return
     const sourceId = pacmanLastFocusedWorkspaceId
     pacmanLastFocusedWorkspaceId = targetId
-    Qt.callLater(function() { root.beginPacmanTravel(sourceId, targetId) })
+    Qt.callLater(function() { if (root) root.beginPacmanTravel(sourceId, targetId) })
   }
 
   function workspaceState(id) {
@@ -310,7 +311,7 @@ Ui.Panel {
   Component.onCompleted: {
     initialRenderStyle = renderStyle
     pacmanLastFocusedWorkspaceId = focusedWorkspaceId
-    Qt.callLater(function() { root.paintReady = true })
+    Qt.callLater(function() { if (root) root.paintReady = true })
   }
 
   Item {
