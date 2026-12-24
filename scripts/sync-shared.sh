@@ -18,6 +18,7 @@ esac
 # scheduling contract can be separated without changing panel behavior.
 # HostWidgetEmbed shares checked host-embedding code without a cross-plugin import.
 mappings=(
+  "hancore.shibumi.state/shell-styles.json:hancore.shibumi.control-center/manager/shell-styles.json"
   "shared/runtime/HostWidgetEmbed.qml:hancore.shibumi.center/HostWidgetEmbed.qml"
   "shared/runtime/HostWidgetEmbed.qml:hancore.shibumi.status/HostWidgetEmbed.qml"
   "shared/runtime/HostWidgetEmbed.qml:hancore.shibumi.audio/HostWidgetEmbed.qml"
@@ -68,5 +69,23 @@ for mapping in "${mappings[@]}"; do
   fi
 done
 
+# QML cannot import JSON directly. Keep lookups synchronous and plugin-local.
+style_registry() {
+  printf '.pragma library\nvar families = '
+  cat "$repo_root/hancore.shibumi.state/shell-styles.json"
+  printf '%s\n' 'function lookup(style) {' \
+    '  for (var key in families)' \
+    '    if (families[key].styles.indexOf(style) >= 0) return families[key]' \
+    '  return null' '}'
+}
+for dir in hancore.shibumi.state hancore.shibumi.bar/core; do
+  target_file="$repo_root/$dir/ShellStyles.js"
+  if [[ $mode == --write ]]; then
+    style_registry > "$target_file"
+  elif ! style_registry | cmp -s - "$target_file"; then
+    printf 'Style registry drift: %s\n' "$target_file" >&2
+    failed=1
+  fi
+done
 (( failed == 0 )) || exit 1
 printf 'Shibumi active panel vendoring %s passed\n' "${mode#--}"

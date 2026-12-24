@@ -128,7 +128,7 @@ INVALID_EMPTY_REGISTRY_OUTPUTS = (
 
 BUG049_REACTIVATION_GUARD = """    return !!(row && row.id === id
       && (row.enabled === false || (row.enabled === true
-        && !layoutStateController.v2Mode
+        && !layoutStateController.usesSlots
         && isV1AdditionalSuiteWidget(id) && !v1AdditionalWidgetPlaced(id)
         && registeredWidgetComponent(id) !== null))
       && Array.isArray(row.kinds) && row.kinds.indexOf("bar-widget") >= 0)

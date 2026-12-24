@@ -164,7 +164,7 @@ Item {
     && compatibilityCard !== null
     && bar && bar.visualTokens !== null
   readonly property bool v2PanelConnectionEnabled: hostPanelChromeEnabled
-    && String(bar.visualTokens.shellStyle || "shibumi") !== "shibumi"
+    && bar.visualTokens.connectedPanels === true
     && (bar.position === "top" || bar.position === "bottom")
   property real compatibilityConnectionReveal:
     v2PanelConnectionEnabled && compatibilityPanel.open ? 1 : 0

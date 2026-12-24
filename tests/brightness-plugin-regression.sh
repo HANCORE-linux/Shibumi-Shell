@@ -137,7 +137,7 @@ rg -Fq 'anchors.leftMargin: minus.width' "$panel" && rg -Fq 'anchors.rightMargin
   || fail "brightness track must clear both step buttons"
 rg -Fq 'id: v2TextSizeSegments' "$panel" \
   || fail "V2 Text Size does not own an explicit segment layer"
-rg -Fq 'visible: panel.shellStyle !== "shibumi"' "$panel" \
+rg -Fq 'visible: panel.connectedSurfaceEnabled' "$panel" \
   || fail "V2 Text Size segments are not restricted to V2"
 rg -Fq 'model: Math.max(0,' "$panel" \
   || fail "V2 Text Size segments do not follow the configured stop count"
@@ -147,7 +147,7 @@ rg -Fq 'color: panel.controlActiveFillColor' "$panel" \
   || fail "V2 Text Size segment tracks do not use the themed active fill"
 rg -Fq 'width: parent.width * Math.max(0, Math.min(1,' "$panel" \
   || fail "V2 Text Size segment fill does not follow the live slider value"
-rg -Fq 'model: panel.shellStyle === "shibumi" ? panel.monitorService.textSizeStops.length : 0' "$panel" \
+rg -Fq 'model: panel.connectedSurfaceEnabled ? 0 : panel.monitorService.textSizeStops.length' "$panel" \
   || fail "V1 Text Size notches are not isolated from V2 segmentation"
 rg -Fq 'id: textSizeRow' "$panel" \
   || fail "Text Size does not expose Omarchy's slider row"

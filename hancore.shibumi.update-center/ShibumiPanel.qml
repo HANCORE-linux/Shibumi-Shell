@@ -25,7 +25,7 @@ PanelWindow {
   property bool open: false
   // Preserve the reference panel offset across both shell variants:
   // V1 panels sit 8 px beyond the 35 px bar; V2 connected panels use 6 px.
-  property int gap: shellStyle === "shibumi" ? 8 : 6
+  property int gap: connectedSurfaceEnabled ? 6 : 8
   property bool popoutSwitching: false
   property bool popoutSwitchClosing: false
   property Item focusTarget: null
@@ -65,7 +65,7 @@ PanelWindow {
   readonly property string shellStyle: shibumiTokens
     ? String(shibumiTokens.shellStyle || "shibumi") : "shibumi"
   readonly property bool connectedSurfaceEnabled:
-    shellStyle !== "shibumi"
+    shibumiTokens?.connectedPanels === true
     && (barPos === "top" || barPos === "bottom")
   property real connectionReveal: connectedSurfaceEnabled
     && (open || popoutSwitching) ? 1 : 0

@@ -8,7 +8,7 @@ d=$(mktemp -d); trap 'rm -rf -- "$d"' EXIT
 mkdir -p "$d"/{bin,styles/shibumi,core,home,run}; chmod 700 "$d/run"
 cp -r "${OMARCHY_PATH:-/usr/share/omarchy}"/shell/{Commons,Ui} "$d/"
 cp "$tokens" "${tokens%/*}/RunChrome.qml" "$d/styles/shibumi/"
-cp hancore.shibumi.bar/core/BlurProbe.qml "$d/core/"
+cp hancore.shibumi.bar/core/{BlurProbe.qml,ShellStyles.js} "$d/core/"
 printf '%s\n' '#!/bin/sh' '[ "$3" = decoration:blur:enabled ] || exit 1' \
   'v=true; mkdir "$HOME/first" 2>/dev/null && v=false; echo "{\"option\":\"$3\",\"bool\":$v}"' > "$d/bin/hyprctl"
 chmod +x "$d/bin/hyprctl"

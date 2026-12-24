@@ -64,7 +64,7 @@ ShellRoot {
       check(state.config.v2Layout.left.length === 10 && state.config.v2Layout.center.length === 1
         && state.config.v2Layout.right.length === 13 && state.config.v2Layout.right.indexOf("G18") >= 0
         && state.config.v2Boundaries.length === 2, "V2 defaults")
-      check(!state.setGroupSetting("BAD", "compact", true) && !state.setGroupEnabledForVariant("G4", "v3", false), "invalid group/variant")
+      check(!state.setGroupSetting("BAD", "compact", true) && !state.setGroupEnabledForVariant("G4", "bad", false), "invalid group/variant")
       check(!state.setWidgetSetting("G4", "example.widget", "number", Infinity), "non-finite setter accepted")
       check(state.setGroupEnabledForVariant("G4", "v1", false), "V1 disable queue")
       check(state.groupEnabledForVariant("G4", "v1")
@@ -91,7 +91,7 @@ ShellRoot {
       check(!state.config.layoutProtection.v1 && !state.config.layoutProtection.v2, "protection defaults")
       check(state.setLayoutProtection("v1", true) && !state.setLayoutProtection("v1", true)
         && state.setLayoutProtection("v2", true) && state.setLayoutProtection("v2", false)
-        && !state.setLayoutProtection("v3", true) && !state.setLayoutProtection("v1", "true"), "protection queue validation")
+        && !state.setLayoutProtection("bad", true) && !state.setLayoutProtection("v1", "true"), "protection queue validation")
       check(state.setGroupSetting("G4", "compact", true) && !state.setGroupSetting("G4", "compact", true), "compact/no-op")
     }, function() {
       check(state.config.layoutProtection.v1 && !state.config.layoutProtection.v2
@@ -116,7 +116,7 @@ ShellRoot {
         && state.setGroupAppearanceSettingForVariant("G9", "v1", "mediaStyle", "full")
         && state.setGroupSetting("G5", "color", "color06") && state.setGroupSetting("G4", "separator", true), "global reset setup")
     }, function() {
-      check(state.resetAllGroupAppearancesForVariant("v1") && !state.resetAllGroupAppearancesForVariant("v3"), "V1 global reset")
+      check(state.resetAllGroupAppearancesForVariant("v1") && !state.resetAllGroupAppearancesForVariant("bad"), "V1 global reset")
     }, function() {
       check(appearance("G4", "v1", "color") === "inherit" && appearance("G9", "v1", "mediaStyle") === "default"
         && appearance("G5", "v1", "color") === "inherit" && appearance("G5", "v2", "color") === "color06"
@@ -159,6 +159,24 @@ ShellRoot {
     }, function() {
       check(state.config.presentation.shellStyle === "notch" && state.config.presentation.v1Border
         && !state.config.presentation.v2Border, "V2 memory")
+      for (const id of ["G4", "G5", "G6"]) check(state.setGroupEnabledForVariant(id, "v2", false), "hide " + id)
+      check(!state.config.v3Layout && state.setPresentationSetting("shellStyle", "light"), "first side use")
+    }, function() {
+      check(state.activeShellVariant() === "v3" && state.same(state.config.v3Layout, state.config.v2Layout)
+        && state.config.presentation.v2ShellStyle === "notch", "side seed")
+      for (const id of ["G4", "G5", "G6"]) check(!state.groupEnabled(id), "side visibility seed " + id)
+      const slots = copy(state.config.v3Layout); slots.left.reverse()
+      check(state.setLayoutFamilyTransition({v3Layout: slots}) && state.setLayoutProtection("v3", true)
+        && state.setGroupEnabledForVariant("G4", "v3", true), "side edits")
+    }, function() {
+      check(state.groupEnabled("G4") && state.config.layoutProtection.v3
+        && !state.same(state.config.v3Layout, state.config.v2Layout) && state.setShellVariant("v2"), "side ownership")
+    }, function() {
+      check(state.config.presentation.shellStyle === "notch" && !state.groupEnabled("G4")
+        && !state.config.layoutProtection.v2, "return to V2")
+      for (const id of ["G4", "G5", "G6"]) check(state.setGroupEnabledForVariant(id, "v2", true), "show " + id)
+    }, function() {
+      check(!state.groupEnabledForVariant("G5", "v3") && state.groupEnabledForVariant("G4", "v3"), "side edits retained")
       check(state.setImagePickerStyle("tanzaku") && state.setMediaPickerStyle("hearthstone"), "separate picker queue")
     }, function() {
       check(state.config.picker.imageStyle === "tanzaku" && state.config.picker.mediaStyle === "hearthstone", "picker isolation")

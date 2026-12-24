@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "ShibumiConfig.js" as ShibumiConfig
+import "ShellStyles.js" as Styles
 import "StateStorageModel.js" as StorageModel
 import "runtime" as SuiteRuntime
 
@@ -143,7 +144,8 @@ Item {
   ]
 
   function normalizedVariant(value) {
-    return String(value || "").toLowerCase() === "v2" ? "v2" : "v1"
+    const family = String(value || "").toLowerCase()
+    return Object.keys(Styles.families).includes(family) ? family : "v1"
   }
 
   function defaultAppearanceProfileForVariant(variantValue) {
@@ -239,14 +241,12 @@ Item {
   function activeShellVariant() {
     const presentation = config && config.presentation
       ? config.presentation : ({})
-    return String(presentation.shellStyle || "shibumi") === "shibumi"
-      ? "v1" : "v2"
+    return (Styles.lookup(presentation.shellStyle) || Styles.families.v1).family
   }
 
   function groupEnabledForVariantFrom(sourceConfigValue, groupId, variantValue) {
     const settings = groupSettingsFrom(sourceConfigValue, groupId)
-    const variant = String(variantValue || "").toLowerCase()
-    const key = variant === "v2" ? "enabledV2" : "enabledV1"
+    const key = "enabled" + normalizedVariant(variantValue).toUpperCase()
     if (Object.prototype.hasOwnProperty.call(settings, key))
       return settings[key] !== false
     return Object.prototype.hasOwnProperty.call(settings, "enabled")
@@ -269,9 +269,9 @@ Item {
     const group = String(groupId || "")
     const variant = String(variantValue || "").toLowerCase()
     if (!ShibumiConfig.isGroupId(group)
-        || ["v1", "v2"].indexOf(variant) < 0
+        || !Object.keys(Styles.families).includes(variant)
         || typeof enabled !== "boolean") return false
-    const key = variant === "v2" ? "enabledV2" : "enabledV1"
+    const key = "enabled" + variant.toUpperCase()
     return commit(function(next) {
       if (!ShibumiConfig.isPlainObject(next.widgets)) next.widgets = {}
       const settings = ShibumiConfig.isPlainObject(next.widgets[group])
@@ -304,6 +304,7 @@ Item {
       const group = String(groupValues[index] || "")
       if (!ShibumiConfig.isGroupId(group)) return false
       states[group] = { v1: enabled, v2: enabled }
+      if (requestedConfig.v3Layout) states[group].v3 = enabled
     }
     return setGroupVariantStates(states)
   }
@@ -398,7 +399,7 @@ Item {
 
   function resetAllGroupAppearancesForVariant(variantValue) {
     const variant = String(variantValue || "").toLowerCase()
-    if (["v1", "v2"].indexOf(variant) < 0) return false
+    if (!Object.keys(Styles.families).includes(variant)) return false
     const defaults = defaultAppearanceProfileForVariant(variant)
     return commit(function(next) {
       if (!ShibumiConfig.isPlainObject(next.widgets)) next.widgets = {}
@@ -430,7 +431,7 @@ Item {
 
   function setLayoutProtection(variantValue, enabled) {
     const variant = String(variantValue || "").toLowerCase()
-    if (["v1", "v2"].indexOf(variant) < 0
+    if (!Object.keys(Styles.families).includes(variant)
         || typeof enabled !== "boolean") return false
     return commit(function(next) {
       const protection = ShibumiConfig.normalizeLayoutProtection(
@@ -513,11 +514,8 @@ Item {
       if (!ShibumiConfig.paletteIdValid(value)) return false
       normalizedValue = ShibumiConfig.normalizedPaletteId(value)
     } else if (name === "shellStyle" || name === "v2ShellStyle") {
-      const allowed = name === "shellStyle"
-        ? ["shibumi", "full", "fit", "dock", "notch"]
-        : ["full", "fit", "dock", "notch"]
-      if (allowed
-          .indexOf(String(value || "")) < 0) return false
+      const style = Styles.lookup(value)
+      if (!style || (name === "v2ShellStyle" && style.family !== "v2")) return false
       normalizedValue = String(value)
     } else {
       return false
@@ -527,10 +525,9 @@ Item {
       if (!ShibumiConfig.isPlainObject(next.presentation)) next.presentation = {}
       if (name === "border") {
         const shellStyle = String(next.presentation.shellStyle || "shibumi")
-        next.presentation[shellStyle === "shibumi"
-          ? "v1Border" : "v2Border"] = normalizedValue
+        next.presentation[Styles.lookup(shellStyle).family + "Border"] = normalizedValue
       } else next.presentation[name] = normalizedValue
-      if (name === "shellStyle" && normalizedValue !== "shibumi")
+      if (name === "shellStyle" && Styles.lookup(normalizedValue).family === "v2")
         next.presentation.v2ShellStyle = normalizedValue
     })
   }
@@ -538,7 +535,7 @@ Item {
   function setShellVariant(target) {
     const requested = String(target || "")
     if (requested !== "v1" && requested !== "v2") return false
-    const v2Styles = ["full", "fit", "dock", "notch"]
+    const v2Styles = Styles.families.v2.styles
     return commit(function(next) {
       if (!ShibumiConfig.isPlainObject(next.presentation))
         next.presentation = {}
@@ -680,7 +677,7 @@ Item {
   function normalizedLayoutFamilyPatch(patch) {
     if (!ShibumiConfig.isPlainObject(patch)) return null
     const keys = Object.keys(patch)
-    const allowed = ["v1Layout", "v2Layout", "v2Boundaries", "separators", "familyStates"]
+    const allowed = ["v1Layout", "v2Layout", "v3Layout", "v2Boundaries", "separators", "familyStates"]
     if (!keys.length || keys.some(key => allowed.indexOf(key) < 0)) return null
     const result = {}
     for (const key of keys) {
@@ -694,7 +691,7 @@ Item {
         const splits = ShibumiConfig.normalizedSplits(value.splits, order)
         if (!splits) return null
         result[key] = {order: order, splits: splits}
-      } else if (key === "v2Layout") {
+      } else if (key === "v2Layout" || key === "v3Layout") {
         result[key] = transitionLayout(value, "v2")
         if (!result[key]) return null
       } else if (key === "v2Boundaries") {
@@ -713,9 +710,9 @@ Item {
             if (item !== null && typeof item !== "boolean") return null
             result[key][group] = item
           } else {
-            if (!exactKeys(item, ["v1", "v2"])
-                || [item.v1, item.v2].some(flag => flag !== null && typeof flag !== "boolean")) return null
-            result[key][group] = {v1: item.v1, v2: item.v2}
+            if ((!exactKeys(item, ["v1", "v2"]) && !exactKeys(item, Object.keys(Styles.families)))
+                || Object.values(item).some(flag => flag !== null && typeof flag !== "boolean")) return null
+            result[key][group] = Object.assign({}, item)
           }
         }
       }
@@ -727,14 +724,18 @@ Item {
     const result = {}
     for (const key of Object.keys(patch)) {
       if (key === "v1Layout") result[key] = {order: source.order, splits: source.splits}
-      else if (key === "v2Layout" || key === "v2Boundaries") result[key] = source[key]
+      else if (key === "v2Layout" || key === "v3Layout" || key === "v2Boundaries") result[key] = source[key]
       else {
         result[key] = {}
         for (const group of Object.keys(patch[key])) {
           const settings = source.widgets && source.widgets[group] || {}
           const field = name => Object.prototype.hasOwnProperty.call(settings, name) ? settings[name] : null
-          result[key][group] = key === "separators" ? field("separator")
-            : {v1: field("enabledV1"), v2: field("enabledV2")}
+          if (key === "separators") result[key][group] = field("separator")
+          else {
+            const flags = result[key][group] = {}
+            for (const family of Object.keys(patch[key][group]))
+              flags[family] = field("enabled" + family.toUpperCase())
+          }
         }
       }
     }
@@ -756,7 +757,7 @@ Item {
         next.order = value.order
         next.splits = value.splits
         next.v1SlotRoles = ShibumiConfig.slotRolesForOrder(value.order)
-      } else if (key === "v2Layout" || key === "v2Boundaries") next[key] = value
+      } else if (key === "v2Layout" || key === "v3Layout" || key === "v2Boundaries") next[key] = value
       else {
         for (const group of Object.keys(value)) {
           const item = value[group]
@@ -766,7 +767,7 @@ Item {
             else settings[name] = flag
           }
           if (key === "separators") assign("separator", item)
-          else { assign("enabledV1", item.v1); assign("enabledV2", item.v2) }
+          else for (const family of Object.keys(item)) assign("enabled" + family.toUpperCase(), item[family])
           // Removing an absent flag does not need to create an empty group.
           if (Object.keys(settings).length || Object.prototype.hasOwnProperty.call(next.widgets, group))
             next.widgets[group] = settings
@@ -788,6 +789,8 @@ Item {
     for (const key of ["separators", "familyStates"]) {
       if (Object.prototype.hasOwnProperty.call(left, key)
           && !exactKeys(left[key], Object.keys(right[key]))) return false
+      if (key === "familyStates" && left[key] && Object.keys(left[key]).some(group =>
+          !exactKeys(left[key][group], Object.keys(right[key][group])))) return false
     }
     return true
   }
@@ -813,7 +816,7 @@ Item {
   }
 
   function setV2Layout(value) {
-    return setLayoutFamilyTransition({v2Layout: value})
+    return setLayoutFamilyTransition(activeShellVariant() === "v3" ? {v3Layout: value} : {v2Layout: value})
   }
 
   function resetV2Layout() {

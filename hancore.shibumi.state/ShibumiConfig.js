@@ -1,4 +1,5 @@
 .pragma library
+.import "ShellStyles.js" as Styles
 
 var SchemaVersion = 1
 var IdentityVersion = 3
@@ -383,7 +384,7 @@ function normalizedMonitors(value) {
 
 function normalizePresentation(value) {
   var result = defaultPresentationConfig()
-  var v2Styles = ["full", "fit", "dock", "notch"]
+  var v2Styles = Styles.families.v2.styles
   if (!isPlainObject(value)) return result
   result.monitors = normalizedMonitors(value.monitors)
   if (typeof value.border === "boolean") result.border = value.border
@@ -399,8 +400,7 @@ function normalizePresentation(value) {
     result.radius = String(value.radius)
   if (paletteIdValid(value.accent))
     result.accent = normalizedPaletteId(value.accent)
-  if (["shibumi", "full", "fit", "dock", "notch"]
-      .indexOf(String(value.shellStyle || "")) !== -1)
+  if (Styles.lookup(value.shellStyle))
     result.shellStyle = String(value.shellStyle)
   if (v2Styles.indexOf(String(value.v2ShellStyle || "")) !== -1)
     result.v2ShellStyle = String(value.v2ShellStyle)
@@ -507,6 +507,7 @@ function normalizeLayoutProtection(value) {
   if (!isPlainObject(value)) return result
   if (typeof value.v1 === "boolean") result.v1 = value.v1
   if (typeof value.v2 === "boolean") result.v2 = value.v2
+  if (typeof value.v3 === "boolean") result.v3 = value.v3
   return result
 }
 
@@ -531,6 +532,14 @@ function normalize(value) {
   result.layoutProtection = normalizeLayoutProtection(value.layoutProtection)
   result.widgets = mergeWidgetConfig(value.widgets)
   result.presentation = normalizePresentation(value.presentation)
+  // Seed the slot model only on first use; never alias the V2 order.
+  var sideLayout = normalizedV2Layout(value.v3Layout)
+  if (sideLayout || Styles.lookup(result.presentation.shellStyle).family === "v3")
+    result.v3Layout = sideLayout || normalizedV2Layout(result.v2Layout)
+  if (!sideLayout && result.v3Layout) {
+    for (var settings of Object.values(result.widgets))
+      if (typeof settings.enabledV2 === "boolean") settings.enabledV3 = settings.enabledV2
+  }
   result.workspace = normalizeWorkspace(value.workspace)
   var launcherSource = value.launcher
   if (!isPlainObject(launcherSource) && isPlainObject(value.menu))

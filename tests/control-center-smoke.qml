@@ -494,7 +494,7 @@ ShellRoot {
             || fakeBar.restoreWrites !== layoutRestoreWrites + 1
             || fakeBar.restoredPage !== "quick"
             || fakeBar.restoreNeedsReplacement
-            || panel.setLayoutProtection("v3", true)
+            || panel.setLayoutProtection("bad", true)
             || fakeBar.restoreCancelWrites !== 0)
           return root.fail("layout protection restore contract failed")
 

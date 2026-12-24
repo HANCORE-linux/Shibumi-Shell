@@ -138,8 +138,8 @@ for group_activation_contract in \
   'void(stateConfig)' \
   'void(stateRevision)' \
   'stateService.groupEnabledForVariant(' \
-  'effectiveGroupId, v2Shell ? "v2" : "v1")' \
-  'const bindings = !v2Shell && bar && "v1FamilySlotBindings" in bar' \
+  'effectiveGroupId, family)'  \
+  'const bindings = family === "v1" && bar && "v1FamilySlotBindings" in bar' \
   '? GroupRegistry.dynamicGroupIdForModule(replacement) : groupId'; do
   rg -Fq "$group_activation_contract" hancore.shibumi.bar/core/GroupSlot.qml \
     || fail "optional group activation is not reactive: $group_activation_contract"
@@ -205,7 +205,7 @@ for v2_geometry_contract in \
     || fail "original V2 shell geometry drifted: $v2_geometry_contract"
 done
 for v2_shadow_contract in \
-  'visible: root.shellStyle !== "shibumi" && root.shellStyle !== "notch"' \
+  'visible: root.connected && root.shellStyle !== "notch"' \
   'offset: Qt.vector2d(0, root.atTop ? 2 : -2)' \
   '? root.bar.visualTokens.shellShadow : Qt.rgba(0, 0, 0, 0.46)'; do
   rg -Fq "$v2_shadow_contract" hancore.shibumi.bar/styles/shibumi/RunChrome.qml \
@@ -484,7 +484,7 @@ fi
 
 panel_surface=shared/presentation/ShibumiPanel.qml
 [[ -f $panel_surface ]] || fail "shared Shibumi panel surface is missing"
-rg -Fq 'property int gap: shellStyle === "shibumi" ? 8 : 6' \
+rg -Fq 'property int gap: connectedSurfaceEnabled ? 6 : 8' \
   "$panel_surface" \
   || fail "V1/V2 panel offset drifted from the reference 8px/6px contract"
 if rg -n '^\s+gap: 8\s*$' hancore.shibumi.* -g '*Panel.qml' \

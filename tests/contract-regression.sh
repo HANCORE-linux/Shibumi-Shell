@@ -442,7 +442,7 @@ rg -q 'active: root\.groupEnabled' hancore.shibumi.bar/core/GroupSlot.qml \
 rg -Fq 'readonly property bool appearanceFill: v2Shell &&' \
   hancore.shibumi.bar/core/GroupSlot.qml \
   || fail "V2 group appearance settings leak into the V1 pill surface"
-rg -Fq 'customDecorated: shellStyle !== "shibumi"' \
+rg -Fq 'customDecorated: tokens?.v2Shell === true' \
   hancore.shibumi.state/lib/presentation/PillSurface.qml \
   || fail "V2 widget appearance settings suppress the V1 native pill"
 rg -Fq 'presentation.v2Border === undefined' \
@@ -1666,7 +1666,7 @@ OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/state-service-regression.sh"
     hancore.shibumi.bar/core/PanelRouting.js \
     hancore.shibumi.bar/core/ResponsiveLayout.js hancore.shibumi.bar/core/RunGeometry.js \
     hancore.shibumi.bar/core/WidgetSlot.qml "$smoke_root/core/"
-  cp hancore.shibumi.bar/core/DragSession.qml "$smoke_root/core/"
+  cp hancore.shibumi.bar/core/{DragSession.qml,ShellStyles.js} "$smoke_root/core/"
   cp hancore.shibumi.bar/styles/shibumi/BarSurface.qml hancore.shibumi.bar/styles/shibumi/DragGhost.qml \
     hancore.shibumi.bar/styles/shibumi/GroupSection.qml hancore.shibumi.bar/styles/shibumi/RunChrome.qml \
     hancore.shibumi.bar/styles/shibumi/VisualTokens.qml hancore.shibumi.bar/styles/shibumi/GapEffectsLayer.qml \

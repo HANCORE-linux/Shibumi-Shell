@@ -28,7 +28,7 @@ Column {
   readonly property bool v2Active:
     shibumiActive && controller.v2LayoutActive === true
   readonly property string activeLabel: !shibumiActive
-    ? "OMARCHY" : v2Active ? "V2" : "V1"
+    ? "OMARCHY" : activeVariant.toUpperCase()
   readonly property string activeStyle: String(
     controller.barPresentation.shellStyle || "shibumi")
   readonly property string activeDetail: !shibumiActive
@@ -39,8 +39,9 @@ Column {
       ? activeStyle.charAt(0).toUpperCase() + activeStyle.slice(1)
         + " · slots and dividers"
       : "Split islands, slots and layout"
-  readonly property string activeVariant: v2Active ? "v2" : "v1"
-  readonly property bool activeLayoutProtected: v2Active
+  readonly property string activeVariant: controller.activeFamily || (v2Active ? "v2" : "v1")
+  readonly property bool activeLayoutProtected: activeVariant === "v3"
+    ? controller.layoutProtection.v3 === true : v2Active
     ? controller.v2LayoutProtected === true
     : controller.v1LayoutProtected === true
   readonly property var shellStyleOptions: [

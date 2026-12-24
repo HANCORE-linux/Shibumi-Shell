@@ -17,9 +17,11 @@ def main():
             (root / part).mkdir(mode=0o700, parents=True)
         # Only the backend-free canonical model/controller dependencies, no host plugins.
         for name in ("GroupRegistry.js", "LayoutModel.js", "WidgetFamilies.js",
-                     "V2LayoutModel.js", "LayoutController.qml", "DragSession.qml"):
+                     "V2LayoutModel.js", "LayoutController.qml", "ShellStyles.js", "DragSession.qml"):
             shutil.copyfile(REPO / "hancore.shibumi.bar/core" / name,
                             root / "hancore.shibumi.bar/core" / name)
+        shutil.copyfile(REPO / "hancore.shibumi.state/ShellStyles.js",
+                        root / "hancore.shibumi.state/ShellStyles.js")
         shutil.copyfile(REPO / "hancore.shibumi.state/ShibumiConfig.js",
                         root / "hancore.shibumi.state/ShibumiConfig.js")
         for name in ("group-registry-regression.qml", "layout-controller-regression.qml"):

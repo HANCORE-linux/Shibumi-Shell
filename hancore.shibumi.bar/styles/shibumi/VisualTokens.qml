@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.Commons as Commons
+import "../../core/ShellStyles.js" as Styles
 
 Item {
   id: root
@@ -14,11 +15,11 @@ Item {
     ? bar.shell.serviceFor("hancore.shibumi.state") : null
   readonly property var presentation: stateService && stateService.config
     ? stateService.config.presentation || ({}) : ({})
-  readonly property string shellStyle:
-    ["shibumi", "full", "fit", "dock", "notch"]
-      .indexOf(String(presentation.shellStyle || "")) >= 0
-      ? String(presentation.shellStyle) : "shibumi"
-  readonly property bool v2Shell: shellStyle !== "shibumi"
+  readonly property var styleInfo: Styles.lookup(presentation.shellStyle)
+  readonly property string shellStyle: styleInfo ? presentation.shellStyle : "shibumi"
+  readonly property string family: styleInfo?.family || "v1"
+  readonly property bool connectedPanels: styleInfo?.connected === true
+  readonly property bool v2Shell: family === "v2"
 
   readonly property string fontFamily: Commons.Style.font.family
   // Preserve the approved 35/38px V1 geometry. The original V2 contract uses

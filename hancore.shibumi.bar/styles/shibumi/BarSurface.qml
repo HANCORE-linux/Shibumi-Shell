@@ -77,10 +77,7 @@ Item {
           ? root.bar.visualTokens.islandContentInsetX : Commons.Style.space(4)
       readonly property int cutPadding: Commons.Style.space(4)
       readonly property int centerGap: Commons.Style.space(12)
-      readonly property string shellStyle:
-        ["shibumi", "full", "fit", "dock", "notch"]
-          .indexOf(String(root.bar.visualTokens.shellStyle || "")) >= 0
-          ? String(root.bar.visualTokens.shellStyle) : "shibumi"
+      readonly property string shellStyle: root.bar.visualTokens.shellStyle || "shibumi"
       readonly property bool shibumiShell: shellStyle === "shibumi"
       readonly property bool compactShell:
         ["fit", "dock", "notch"].indexOf(shellStyle) >= 0

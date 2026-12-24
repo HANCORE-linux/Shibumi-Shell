@@ -234,7 +234,7 @@ ShibumiPanel {
 
     Presentation.ShibumiPillToolTip {
       panel: panel
-      visible: panel.shellStyle !== "shibumi"
+      visible: panel.connectedSurfaceEnabled
         && action.tooltipText !== "" && actionMouse.containsMouse
       text: action.tooltipText
     }

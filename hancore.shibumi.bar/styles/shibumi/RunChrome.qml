@@ -12,10 +12,8 @@ Item {
   property var runs: []
   property string screenName: ""
   property real screenX: 0
-  readonly property string shellStyle:
-    ["shibumi", "full", "fit", "dock", "notch"]
-      .indexOf(String(bar.visualTokens.shellStyle || "")) >= 0
-      ? String(bar.visualTokens.shellStyle) : "shibumi"
+  readonly property string shellStyle: bar.visualTokens.shellStyle || "shibumi"
+  readonly property bool connected: bar.visualTokens.connectedPanels === true
   readonly property real cornerRadius: shellStyle === "fit"
     ? Math.min(height / 2, bar.visualTokens.shellFitRadius)
     : shellStyle === "dock"
@@ -46,7 +44,7 @@ Item {
           x: bar.connectedPanelX
         })
   readonly property bool connectedPanelActive:
-    shellStyle !== "shibumi"
+    connected
     && screenName !== ""
     && connectedPanelRecord.screenName === screenName
     && Number(connectedPanelRecord.reveal || 0) > 0.001
@@ -113,7 +111,7 @@ Item {
   // a V1/Shibumi presentation option and must not fragment Full/Fit/Dock.
   RectangularShadow {
     anchors.fill: parent
-    visible: root.shellStyle !== "shibumi" && root.shellStyle !== "notch"
+    visible: root.connected && root.shellStyle !== "notch"
       && root.bar.visualTokens.v2ShadowEnabled && !root.bar.visualTokens.glass
     radius: root.shellStyle === "full" ? 0 : root.cornerRadius
     blur: 9
@@ -657,7 +655,7 @@ Item {
   }
 
   EdgeStroke {
-    visible: root.shellStyle !== "shibumi"
+    visible: root.connected
       && root.shellStyle !== "notch" && !root.connectedPanelActive
       && root.bar.visualTokens.pillBorderWidth > 0
     x: root.desktopEdgeInset

@@ -26,6 +26,7 @@ ShellRoot {
     property int panelBorderWidth: 1
     property int panelRadius: 12
     property string shellStyle: "shibumi"
+    readonly property bool connectedPanels: shellStyle === "full"
   }
 
   QtObject {

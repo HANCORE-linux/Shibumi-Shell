@@ -1711,7 +1711,7 @@ ShellRoot {
       if (hostBar.setWidgetAppearance(
             "G1", "widgetPadding", '"roomy"') !== "variant-required"
           || hostBar.setWidgetAppearanceForVariant(
-            "G1", "v3", "widgetPadding", '"roomy"') !== "invalid-variant"
+            "G1", "bad", "widgetPadding", '"roomy"') !== "invalid-variant"
           || hostBar.setWidgetAppearanceForVariant(
             "G1", "v2", "notAnAppearanceKey", "true") !== "invalid-key"
           || hostBar.setWidgetAppearanceForVariant(

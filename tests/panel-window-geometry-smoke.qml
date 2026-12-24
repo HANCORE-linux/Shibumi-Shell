@@ -95,6 +95,7 @@ ShellRoot {
   QtObject {
     id: tokens
     property string shellStyle: "shibumi"
+    readonly property bool connectedPanels: shellStyle === "fit"
     property int panelBorderWidth: 1
     property int panelRadius: 12
     property int tileRadius: 6

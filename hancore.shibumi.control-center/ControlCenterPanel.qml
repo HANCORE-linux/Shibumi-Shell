@@ -209,8 +209,10 @@ ShibumiPanel {
     + "/manager/shibumi-plugin-updates"
   readonly property string activeShell: HostIdentity.shellName(bar)
   readonly property bool stockOmarchyHost: activeShell === "omarchy"
+  readonly property string activeFamily: bar?.layoutController?.family
+    || (stockOmarchyHost ? stateService?.activeShellVariant?.() : null) || (v2LayoutActive ? "v2" : "v1")
   readonly property bool v2LayoutActive: bar && bar.layoutController
-    ? bar.layoutController.v2Mode === true : false
+    ? (bar.layoutController.usesSlots ?? bar.layoutController.v2Mode) === true : false
   readonly property var activeWidgetOrder: bar && bar.layoutController
     && bar.layoutController.order
     ? bar.layoutController.order : ({ left: [], center: [], right: [] })
@@ -1064,7 +1066,7 @@ ShibumiPanel {
     return stateService
       && typeof stateService.groupAppearanceSettingForVariant === "function"
       ? stateService.groupAppearanceSettingForVariant(groupId,
-          v2LayoutActive ? "v2" : "v1", key, fallback)
+          activeFamily, key, fallback)
       : stateService && typeof stateService.groupSetting === "function"
         ? stateService.groupSetting(groupId, key, fallback) : fallback
   }
@@ -1074,7 +1076,7 @@ ShibumiPanel {
     // nested service method calls are not a reliable dependency surface.
     void(requestedStateConfig)
     const variant = String(variantValue || "").toLowerCase()
-    if (["v1", "v2"].indexOf(variant) < 0) return false
+    if (["v1", "v2", "v3"].indexOf(variant) < 0) return false
     return stateService
       && typeof stateService.requestedGroupEnabledForVariant === "function"
       ? stateService.requestedGroupEnabledForVariant(groupId, variant)
@@ -1085,7 +1087,7 @@ ShibumiPanel {
 
   function groupEnabled(groupId) {
     return groupEnabledForVariant(
-      groupId, v2LayoutActive ? "v2" : "v1")
+      groupId, activeFamily)
   }
 
   function groupVariantStates(groupValues) {
@@ -1099,13 +1101,14 @@ ShibumiPanel {
         v1: groupEnabledForVariant(group, "v1"),
         v2: groupEnabledForVariant(group, "v2")
       }
+      if (stateConfig.v3Layout) states[group].v3 = groupEnabledForVariant(group, "v3")
     }
     return states
   }
 
   function setGroupEnabled(groupId, enabled, coalescePresentation) {
     const group = String(groupId || "")
-    const variant = v2LayoutActive ? "v2" : "v1"
+    const variant = activeFamily
     if (variant === "v1" && enabled === true && bar
         && typeof bar.v1FixedGroupUnplaced === "function"
         && bar.v1FixedGroupUnplaced(group)) {
@@ -1154,7 +1157,7 @@ ShibumiPanel {
         && typeof stateService.setGroupAppearanceSettingForVariant
           === "function"
         ? stateService.setGroupAppearanceSettingForVariant(groupId,
-            v2LayoutActive ? "v2" : "v1", key, value)
+            activeFamily, key, value)
         : stateService && typeof stateService.setGroupSetting === "function"
           ? stateService.setGroupSetting(groupId, key, value) : false
     })
@@ -1175,7 +1178,7 @@ ShibumiPanel {
       return stateService
         && typeof stateService.resetGroupAppearanceForVariant === "function"
         ? stateService.resetGroupAppearanceForVariant(groupId,
-            v2LayoutActive ? "v2" : "v1")
+            activeFamily)
         : stateService
             && typeof stateService.resetGroupAppearance === "function"
           ? stateService.resetGroupAppearance(groupId) : false
@@ -1184,7 +1187,7 @@ ShibumiPanel {
 
   function resetAllGroupAppearances(variantValue) {
     const variant = String(variantValue || "").toLowerCase()
-    if (["v1", "v2"].indexOf(variant) < 0) return false
+    if (["v1", "v2", "v3"].indexOf(variant) < 0) return false
     return runWithControlCenterRestore(function() {
       return stateService
         && typeof stateService.resetAllGroupAppearancesForVariant
@@ -1231,7 +1234,7 @@ ShibumiPanel {
 
   function setLayoutProtection(variant, enabled) {
     const requested = String(variant || "").toLowerCase()
-    if (["v1", "v2"].indexOf(requested) < 0
+    if (["v1", "v2", "v3"].indexOf(requested) < 0
         || typeof enabled !== "boolean") return false
     const state = stateService
     // A weaker lock restore must not downgrade an existing variant handoff.

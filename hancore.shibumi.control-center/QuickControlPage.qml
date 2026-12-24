@@ -30,15 +30,10 @@ Column {
   readonly property string shellStyle: String(
     controller.barPresentation.shellStyle || "shibumi")
   readonly property string v2ShellStyle:
-    ["full", "fit", "dock", "notch"].indexOf(shellStyle) >= 0
-      ? shellStyle : ["full", "fit", "dock", "notch"].indexOf(
-        String(controller.barPresentation.v2ShellStyle || "")) >= 0
-        ? String(controller.barPresentation.v2ShellStyle) : "full"
-  readonly property bool v2Active: controller.v2LayoutActive === true
+    controller.activeFamily === "v2" ? shellStyle : controller.barPresentation.v2ShellStyle || "full"
   readonly property string activeBarId:
-    controller.activeShell === "omarchy" ? "omarchy" : v2Active ? "v2" : "v1"
-  readonly property string rememberedBarId:
-    shellStyle === "shibumi" ? "v1" : "v2"
+    controller.activeShell === "omarchy" ? "omarchy" : controller.activeFamily
+  readonly property string rememberedBarId: controller.activeFamily
   readonly property bool switchBusy: controller.switchBusy === true
   readonly property var barOptions: [
     {

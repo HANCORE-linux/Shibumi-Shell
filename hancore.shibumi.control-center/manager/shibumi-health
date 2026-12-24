@@ -70,7 +70,8 @@ OWNER_ORDER = {
 PACKAGE_NAME = "shibumi-shell"
 STATE_PLUGIN_ID = "hancore.shibumi.state"
 STATE_STORAGE_SCHEMA = "shibumiStateSchemaVersion"
-SHELL_STYLES = {"shibumi", "full", "fit", "dock", "notch"}
+FAMILIES = json.loads(Path(__file__).with_name("shell-styles.json").read_text())
+SHELL_STYLES = {style: info for info in FAMILIES.values() for style in info["styles"]}
 
 
 @dataclass
@@ -536,7 +537,7 @@ class Probe:
         presentation = settings.get("presentation")
         presentation = presentation if isinstance(presentation, dict) else {}
         candidate = presentation.get("shellStyle")
-        return candidate if candidate in SHELL_STYLES else "shibumi"
+        return candidate if isinstance(candidate, str) and candidate in SHELL_STYLES else "shibumi"
 
     def configured_shell_style(self) -> tuple[str, str]:
         """Read the form from canonical State, with pre-migration compatibility."""
@@ -876,7 +877,7 @@ class Probe:
         shell_style = self.shell_style
         selected = "Omarchy" if configured_id == "omarchy.bar" else (
             "Shibumi (form unknown)" if shell_style is None else (
-                "Shibumi V1" if shell_style == "shibumi" else "Shibumi V2"
+                "Shibumi " + SHELL_STYLES[shell_style]["family"].upper()
             )
         )
         running_label = "None" if not running else (

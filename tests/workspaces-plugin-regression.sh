@@ -91,9 +91,10 @@ fi
 done
 
 cp -a "$repo_root/hancore.shibumi.memory" "$tmpdir/memory"
-mkdir -p "$tmpdir/geometry" "$tmpdir/geometry-runtime"
+mkdir -p "$tmpdir/geometry" "$tmpdir/geometry-runtime" "$tmpdir/core"
+cp "$repo_root/hancore.shibumi.bar/core/ShellStyles.js" "$tmpdir/core/"
 chmod 700 "$tmpdir/geometry-runtime"
-cp "$repo_root/hancore.shibumi.bar/styles/shibumi/VisualTokens.qml" \
+sed 's|../../core/ShellStyles.js|../core/ShellStyles.js|' "$repo_root/hancore.shibumi.bar/styles/shibumi/VisualTokens.qml" > \
   "$tmpdir/geometry/VisualTokens.qml"
 cp "$repo_root/tests/workspaces-geometry-regression.qml" "$tmpdir/geometry-shell.qml"
 set +e

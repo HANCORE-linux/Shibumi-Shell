@@ -127,7 +127,7 @@ def run_case(base, mode, api, state_source, probe, runtime_fixture=False, runtim
         data = runtime_source if name == "Runtime.qml" and runtime_source is not None else bounded_read(
             ROOT / "hancore.shibumi.state/runtime" / name)
         (directory / "plugin/runtime" / name).write_bytes(data)
-    for name in ("ShibumiConfig.js", "ThemePalette.qml", "ThemePaletteModel.js", "StateStorage.qml", "StateStorageModel.js"):
+    for name in ("ShibumiConfig.js", "ShellStyles.js", "ThemePalette.qml", "ThemePaletteModel.js", "StateStorage.qml", "StateStorageModel.js"):
         (directory / "plugin" / name).write_bytes(bounded_read(ROOT / "hancore.shibumi.state" / name))
     (directory / "bar/Marker.qml").write_text(probe)
     # A passive palette fixture: no native services, commands, or host bus.

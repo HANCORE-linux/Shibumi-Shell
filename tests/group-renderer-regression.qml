@@ -806,7 +806,7 @@ ShellRoot {
       readonly property color urgent: noSplitBar.urgent
       readonly property var shell: fakeShell
       readonly property var visualTokens: ({
-        shellStyle: "full",
+        shellStyle: "full", connectedPanels: true,
         shellWingWidth: 14,
         shellFitRadius: 6,
         shellDockRadius: 8,
@@ -1077,7 +1077,7 @@ ShellRoot {
       readonly property string position: "top"
       readonly property color background: "#181818"
       readonly property var visualTokens: ({
-        shellStyle: "notch",
+        shellStyle: "notch", connectedPanels: true,
         shellWingWidth: 14,
         shellFitRadius: 6,
         shellDockRadius: 8,

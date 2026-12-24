@@ -21,6 +21,8 @@ from typing import Any
 REGIONS = ("left", "center", "right")
 NATIVE_SECTIONS = ("left", "centerBegin", "center", "centerEnd", "right", "tray")
 SUITE_ID = "hancore.shibumi"
+FAMILIES = json.loads(Path(__file__).with_name("shell-styles.json").read_text())
+STYLES = {style: info for info in FAMILIES.values() for style in info["styles"]}
 
 
 class ManagerError(RuntimeError):
@@ -599,7 +601,7 @@ def apply_shibumi_variant(
     if not isinstance(presentation, dict):
         presentation = {}
         shibumi["presentation"] = presentation
-    v2_styles = {"full", "fit", "dock", "notch"}
+    v2_styles = FAMILIES["v2"]["styles"]
     current_style = str(presentation.get("shellStyle") or "")
     if target == "v1":
         if current_style in v2_styles:
@@ -1395,7 +1397,7 @@ def show_status() -> int:
                 if active == state["activation"]["activeBar"]
                 else "omarchy",
                 "barId": active,
-                "variant": "v1" if shell_style == "shibumi" else "v2",
+                "variant": STYLES.get(shell_style, FAMILIES["v1"])["family"],
                 "switch": switch_status,
             }
         )

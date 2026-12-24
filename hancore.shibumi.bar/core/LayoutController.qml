@@ -4,6 +4,7 @@ import QtQuick
 import "LayoutModel.js" as LayoutModel
 import "V2LayoutModel.js" as V2LayoutModel
 import "GroupRegistry.js" as GroupRegistry
+import "ShellStyles.js" as Styles
 
 Item {
   id: root
@@ -12,33 +13,31 @@ Item {
   property var stateService: null
   readonly property var config: stateService && stateService.config
     ? stateService.config : ({})
-  readonly property bool v2Mode: {
-    const source = stateService && stateService.config
-      ? stateService.config : config
-    return source && source.presentation
-      ? String(source.presentation.shellStyle || "shibumi") !== "shibumi"
-      : false
-  }
+  readonly property var style: Styles.lookup(config.presentation?.shellStyle) || Styles.families.v1
+  readonly property string family: style.family
+  readonly property string layoutKey: family + "Layout"
+  readonly property bool v2Mode: family === "v2"
+  readonly property bool usesSlots: v2Mode || family === "v3"
   readonly property var layoutProtection: config && config.layoutProtection
     ? config.layoutProtection : ({ v1: false, v2: false })
   readonly property bool v1LayoutProtected: layoutProtection.v1 === true
   readonly property bool v2LayoutProtected: layoutProtection.v2 === true
-  readonly property bool activeLayoutProtected: v2Mode
-    ? v2LayoutProtected : v1LayoutProtected
+  readonly property bool activeLayoutProtected: layoutProtection[family] === true
   readonly property var v1Slots: LayoutModel.validOrder(
     config ? config.order : null)
     ? LayoutModel.copyOrder(config.order) : LayoutModel.defaultOrder()
   readonly property var v1SlotRoles: LayoutModel.validSlotRoles(
     config ? config.v1SlotRoles : null, v1Slots)
     ? config.v1SlotRoles : LayoutModel.slotRoles(v1Slots)
-  readonly property var v2Slots: V2LayoutModel.valid(
-    config ? config.v2Layout : null)
-    ? V2LayoutModel.copy(config.v2Layout) : V2LayoutModel.defaultLayout()
-  readonly property var v2Boundaries: config
+  readonly property var v2Slots: {
+    const slots = family === "v3" && config.v3Layout || config.v2Layout
+    return V2LayoutModel.valid(slots) ? V2LayoutModel.copy(slots) : V2LayoutModel.defaultLayout()
+  }
+  readonly property var v2Boundaries: family !== "v3" && config
     && Array.isArray(config.v2Boundaries)
     && config.v2Boundaries.length === 2
       ? config.v2Boundaries.slice() : [false, false]
-  readonly property var order: v2Mode
+  readonly property var order: usesSlots
     ? V2LayoutModel.visibleOrder(v2Slots)
     : v1Slots
   readonly property var splits: LayoutModel.validSplits(
@@ -63,7 +62,7 @@ Item {
   }
 
   function groupLocation(groupId) {
-    return v2Mode
+    return usesSlots
       ? V2LayoutModel.locationFor(v2Slots, groupId)
       : LayoutModel.locationFor(currentV1Order(), groupId)
   }
@@ -73,8 +72,8 @@ Item {
     if (!Array.isArray(specs)) return result
     for (const spec of specs) {
       const id = String(spec && spec.pluginId || "")
-      const group = v2Mode ? V2LayoutModel.dynamicGroupId(id) : LayoutModel.dynamicGroupId(id)
-      const placed = v2Mode ? V2LayoutModel.locationFor(v2Slots, group) : LayoutModel.locationFor(v1Slots, group)
+      const group = usesSlots ? V2LayoutModel.dynamicGroupId(id) : LayoutModel.dynamicGroupId(id)
+      const placed = usesSlots ? V2LayoutModel.locationFor(v2Slots, group) : LayoutModel.locationFor(v1Slots, group)
       if (group !== "" && !placed && result.indexOf(id) < 0) result.push(id)
     }
     return result
@@ -98,6 +97,7 @@ Item {
   }
 
   function splitEnabled(region, index) {
+    if (family === "v3") return false
     if (v2Mode && String(region || "") === "boundaries") {
       const value = Number(index)
       return Number.isInteger(value) && value >= 0 && value < 2
@@ -138,7 +138,7 @@ Item {
   }
 
   function swapGroups(sourceGroupId, targetGroupId) {
-    if (v2Mode) {
+    if (usesSlots) {
       const nextSlots = V2LayoutModel.swapGroups(
         v2Slots, sourceGroupId, targetGroupId)
       return nextSlots ? persistV2Layout(nextSlots) : false
@@ -150,7 +150,7 @@ Item {
   }
 
   function moveGroupToSlot(sourceGroupId, targetRegion, targetIndex) {
-    if (v2Mode) {
+    if (usesSlots) {
       const nextSlots = V2LayoutModel.moveGroupToSlot(
         v2Slots, sourceGroupId, targetRegion, targetIndex)
       return nextSlots ? persistV2Layout(nextSlots) : false
@@ -162,7 +162,7 @@ Item {
   }
 
   function addV1Slot(region) {
-    if (v2Mode) return false
+    if (usesSlots) return false
     const currentOrder = currentV1Order()
     const nextOrder = LayoutModel.addSlot(currentOrder, region)
     const nextSplits = nextOrder
@@ -171,7 +171,7 @@ Item {
   }
 
   function removeV1Slot(region) {
-    if (v2Mode) return false
+    if (usesSlots) return false
     const currentOrder = currentV1Order()
     const next = LayoutModel.removeSlot(
       currentOrder, currentV1Splits(currentOrder), region)
@@ -179,7 +179,7 @@ Item {
   }
 
   function removeV1SlotAt(region, index) {
-    if (v2Mode) return false
+    if (usesSlots) return false
     const currentOrder = currentV1Order()
     const next = LayoutModel.removeSlotAt(
       currentOrder, currentV1Splits(currentOrder), region, index)
@@ -187,7 +187,7 @@ Item {
   }
 
   function restoreV1Layout(orderValue, splitsValue) {
-    if (v2Mode || !LayoutModel.validOrder(orderValue)
+    if (usesSlots || !LayoutModel.validOrder(orderValue)
         || !LayoutModel.validSplits(splitsValue, orderValue)) return false
     const currentOrder = currentV1Order()
     const currentSplits = currentV1Splits(currentOrder)
@@ -239,7 +239,7 @@ Item {
   }
 
   function reconcileV2PluginGroups(specs, syncValue, followRegionsValue, allowPartialValue) {
-    if (!v2Mode || !stateService
+    if (!usesSlots || !stateService
         || typeof stateService.setV2Layout !== "function") return false
     const current = V2LayoutModel.copy(v2Slots)
     const next = V2LayoutModel.reconcilePluginGroups(
@@ -299,13 +299,13 @@ Item {
   }
 
   function addV2Slot(region) {
-    if (!v2Mode) return false
+    if (!usesSlots) return false
     const next = V2LayoutModel.addSlot(v2Slots, region)
     return next ? persistV2Layout(next) : false
   }
 
   function removeV2Slot(region) {
-    if (!v2Mode) return false
+    if (!usesSlots) return false
     const next = V2LayoutModel.removeSlot(v2Slots, region)
     return next ? persistV2Layout(next) : false
   }
@@ -321,12 +321,13 @@ Item {
   }
 
   function removeV2SlotAt(region, index) {
-    if (!v2Mode) return false
+    if (!usesSlots) return false
     const next = V2LayoutModel.removeSlotAt(v2Slots, region, index)
     return next ? persistV2Layout(next) : false
   }
 
   function toggleSplit(region, index, editingValue) {
+    if (family === "v3") return false
     if (!interactiveMutationAllowed(editingValue)) return false
     if (v2Mode && String(region || "") === "boundaries")
       return stateService
@@ -339,6 +340,7 @@ Item {
   }
 
   function setAllSplits(enabled) {
+    if (family === "v3") return false
     if (mutationBusy) return false
     if (v2Mode)
       return stateService
@@ -351,6 +353,7 @@ Item {
 
   function resetV2Layout() {
     if (mutationBusy) return false
+    if (family === "v3") return persistV2Layout(V2LayoutModel.defaultLayout())
     if (v2Mode && bar && bar.layoutTransitionsSupported === true) {
       const separators = {}
       for (const group of V2LayoutModel.GroupIds) separators[group] = null
@@ -366,7 +369,7 @@ Item {
 
   function restoreV2Layout(value) {
     if (mutationBusy) return false
-    if (!v2Mode || !stateService
+    if (!usesSlots || !stateService
         || typeof stateService.setV2Layout !== "function") return false
     const target = V2LayoutModel.copy(value)
     if (!target) return false
@@ -376,7 +379,7 @@ Item {
 
   function resetLayout() {
     if (mutationBusy) return false
-    if (v2Mode) return resetV2Layout()
+    if (usesSlots) return resetV2Layout()
     return stateService && typeof stateService.resetLayout === "function"
       ? stateService.resetLayout() : false
   }

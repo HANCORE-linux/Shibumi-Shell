@@ -52,7 +52,7 @@ def main():
     parser.add_argument("--controls", action="store_true")
     args = parser.parse_args()
     sources = {}
-    for name in ("LayoutTransition.qml", "LayoutController.qml", "LayoutModel.js", "V2LayoutModel.js", "GroupRegistry.js"):
+    for name in ("LayoutTransition.qml", "LayoutController.qml", "ShellStyles.js", "LayoutModel.js", "V2LayoutModel.js", "GroupRegistry.js"):
         sources["core/" + name] = (
             read_regular(ROOT / "hancore.shibumi.bar/core" / name, 131072), False)
     sources["StateStorageModel.js"] = (read_regular(ROOT / "hancore.shibumi.state/StateStorageModel.js", 65536), False)

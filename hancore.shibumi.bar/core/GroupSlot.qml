@@ -24,8 +24,9 @@ Item {
     && bar.visualTokens.v2Shell === true)
   // Keep the fixed slot/drag identity, but render the chosen provider with
   // its own existing dynamic settings and compatibility surface recipe.
+  readonly property string family: bar.visualTokens?.family || (v2Shell ? "v2" : "v1")
   readonly property string effectiveGroupId: {
-    const bindings = !v2Shell && bar && "v1FamilySlotBindings" in bar
+    const bindings = family === "v1" && bar && "v1FamilySlotBindings" in bar
       ? bar.v1FamilySlotBindings : null
     const replacement = bindings ? String(bindings[groupId] || "") : ""
     return replacement !== ""
@@ -39,8 +40,7 @@ Item {
     void(stateRevision)
     return stateService
       && typeof stateService.groupSettingsForVariant === "function"
-      ? stateService.groupSettingsForVariant(effectiveGroupId,
-          v2Shell ? "v2" : "v1")
+      ? stateService.groupSettingsForVariant(effectiveGroupId, family)
       : stateConfig.widgets
         ? stateConfig.widgets[effectiveGroupId] || ({}) : ({})
   }
@@ -53,12 +53,12 @@ Item {
     return stateService
       && typeof stateService.groupEnabledForVariant === "function"
         ? stateService.groupEnabledForVariant(
-            effectiveGroupId, v2Shell ? "v2" : "v1")
+            effectiveGroupId, family)
         : groupSettings.enabled !== false
   }
   readonly property string dynamicModuleId:
     GroupRegistry.dynamicModuleIdForGroup(effectiveGroupId)
-  readonly property bool dynamicV1Group: !v2Shell && dynamicModuleId !== ""
+  readonly property bool dynamicV1Group: family === "v1" && dynamicModuleId !== ""
   // These optional suite widgets already own a native PillSurface. Keep the
   // compatibility wrapper only for external dynamic widgets so inherited and
   // custom fills both composite exactly once.

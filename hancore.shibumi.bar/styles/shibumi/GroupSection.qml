@@ -18,7 +18,7 @@ Item {
   property int visibilityStage: 0
   readonly property bool editing: layoutSession && layoutSession.editing
   readonly property bool v2Mode: bar.layoutController
-    && bar.layoutController.v2Mode === true
+    && (bar.layoutController.usesSlots ?? bar.layoutController.v2Mode) === true
   readonly property bool v2Editing: editing && v2Mode
   readonly property bool v1Editing: editing && !v2Mode
   readonly property bool slotEditing: v1Editing || v2Editing
@@ -184,6 +184,7 @@ Item {
   Component.onCompleted: syncStableGroups()
 
   function splitAfter(index) {
+    if (bar.vertical) return false
     // Keep the replaced config object itself in the dependency graph. Method
     // calls across the plugin-service boundary do not reliably preserve the
     // nested config read, and revision is not forwarded by every host proxy.

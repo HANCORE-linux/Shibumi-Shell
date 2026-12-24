@@ -16,12 +16,12 @@ Item {
     || (bar && "visualTokens" in bar ? bar.visualTokens : null)
   readonly property string shellStyle: tokens
     && tokens.shellStyle !== undefined ? String(tokens.shellStyle) : "shibumi"
-  readonly property bool customDecorated: shellStyle !== "shibumi" && !!(tokens
+  readonly property bool customDecorated: tokens?.v2Shell === true && !!(tokens
     && ((typeof tokens.widgetHasFill === "function"
           && tokens.widgetHasFill(settings))
       || (typeof tokens.widgetHasBorder === "function"
           && tokens.widgetHasBorder(settings))))
-  readonly property bool surfaceDisabled: shellStyle !== "shibumi" && !!(tokens
+  readonly property bool surfaceDisabled: tokens?.v2Shell === true && !!(tokens
     && typeof tokens.widgetColorMode === "function"
     && tokens.widgetColorMode(settings) === "none")
   readonly property var v1FillSettings: {
