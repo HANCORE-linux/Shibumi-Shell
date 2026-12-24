@@ -65,6 +65,7 @@ ShellRoot {
     property var shibumiTokens: null
     property color controlForeground: fakeBar.foreground
     property color controlMuted: "#909090"
+    property color controlMutedHigh: "#b0b0b0"
     property color controlAccent: fakeBar.urgent
     property color controlBorderColor: "#404040"
     property color controlHoverBorderColor: fakeBar.urgent

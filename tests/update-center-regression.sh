@@ -52,7 +52,7 @@ rg -Fq 'anchorItem: lightAnchor ?? panelAnchor' "$widget" \
 if rg -Fq 'open: ownerWidget.opened' "$panel"; then
   fail 'update panel binds its lifecycle back to the owner widget'
 fi
-rg -Fq 'open: true' "$widget" \
+rg -Fq 'onLoaded: item.open = true' "$widget" \
   || fail 'update panel does not receive a one-way initial open state'
 for deferred_loader_contract in \
   'onOpenedChanged: panelSyncTimer.restart()' \

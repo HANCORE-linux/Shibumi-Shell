@@ -30,7 +30,7 @@ Item {
   height: contentHeight
 
   function fittedContentWidth(value) { return Number(value) || 0 }
-  function cappedContentHeight(value) { return Number(value) || 0 }
+  function fittedContentHeight(value, cap) { return Math.min(Number(value) || 0, cap) }
 
   Item {
     id: content

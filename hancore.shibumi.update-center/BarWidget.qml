@@ -149,7 +149,6 @@ Ui.Panel {
     panelLoader.setSource(panelSource, {
       anchorItem: lightAnchor ?? panelAnchor,
       bar: root.bar,
-      open: true,
       ownerWidget: root,
       updateService: root.updateService,
       stateService: root.stateService
@@ -258,5 +257,6 @@ Ui.Panel {
     onTriggered: root.syncPanelLoader()
   }
 
-  Loader { id: panelLoader }
+  // Claim the popout only after the owner binding has resolved.
+  Loader { id: panelLoader; onLoaded: item.open = true }
 }
