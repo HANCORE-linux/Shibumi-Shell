@@ -46,9 +46,9 @@ Ui.Panel {
   property var profileOwner: null
 
   visible: profileAvailable
-  implicitWidth: visible ? (bar && bar.vertical ? bar.barSize : surface.implicitWidth) : 0
-  implicitHeight: visible
-    ? (bar && bar.vertical ? surface.implicitHeight : bar ? bar.barSize : 28) : 0
+  readonly property var sign: tokens.signFor?.(root) ?? null
+  implicitWidth: visible ? surface.implicitWidth : 0
+  implicitHeight: visible ? (sign ? sign.lightRow.height : bar ? bar.barSize : 28) : 0
 
   function childPanelWidget(pluginId) {
     return String(pluginId || "") === "omarchy.power" ? root : null
@@ -97,16 +97,15 @@ Ui.Panel {
     id: surface
     anchors.centerIn: parent
     implicitWidth: !root.bar || !root.tokens ? 0
-      : root.bar.vertical ? root.bar.barSize
+      : root.sign ? root.sign.hitWidth
       : (root.tokens.inkSpacing && content.item && content.item.inkWidth !== undefined
           ? content.item.inkWidth : content.implicitWidth) + 2 * root.tokens.pillPaddingX
-    implicitHeight: !root.bar || !root.tokens ? 0
-      : root.bar.vertical ? content.implicitHeight + Commons.Style.space(10)
-      : root.tokens.slotHeight
+    implicitHeight: !root.bar || !root.tokens ? 0 : root.sign ? root.height : root.tokens.slotHeight
     width: implicitWidth
     height: implicitHeight
 
     Presentation.PillSurface {
+      visible: !root.sign
       tokenSource: root.tokens
       settings: root.settings
       v1AppearanceEnabled: true
@@ -120,9 +119,10 @@ Ui.Panel {
 
     Loader {
       id: content
+      z: root.sign ? 1 : 0
       anchors.centerIn: parent
       sourceComponent: !root.bar || !root.tokens ? null
-        : root.bar.vertical || root.displayMode === "icon" ? compactContent
+        : root.sign ? profileSign : root.displayMode === "icon" ? compactContent
         : root.tokens.v2Shell === true && root.displayMode === "full" ? compactContent
         : root.displayMode === "text" ? textContent : fullContent
     }
@@ -144,6 +144,38 @@ Ui.Panel {
   }
 
   Loader { id: panelLoader }
+
+  Component {
+    id: profileSign
+    Presentation.LightCell {
+      id: dots
+      m: root.sign.m
+      open: root.opened
+      implicitWidth: root.sign.hitWidth
+      implicitHeight: root.sign.lightRow.height
+      readonly property var profiles: root.powerService?.profiles ?? []
+      readonly property int current: profiles.indexOf(root.profile)
+      function offset(i) { return (i - (profiles.length - 1) / 2) * m.profilePitch }
+      Repeater {
+        model: dots.profiles.length
+        delegate: Presentation.LightStroke {
+          required property int index
+          cell: dots; track: true; lit: 0; pen: m.point
+          dx: dots.offset(index); dy: root.sign.lightRow.dy
+        }
+      }
+      Presentation.LightStroke {
+        id: slider
+        cell: dots; visible: dots.current >= 0; pen: m.point
+        dy: root.sign.lightRow.dy
+        property real first: dots.offset(Math.max(0, dots.current))
+        property real last: dots.offset(Math.max(0, dots.current))
+        Behavior on first { id: left; NumberAnimation { duration: left.targetValue < slider.first ? 130 : 240; easing.type: Easing.OutCubic } }
+        Behavior on last { id: right; NumberAnimation { duration: right.targetValue > slider.last ? 130 : 240; easing.type: Easing.OutCubic } }
+        line: Qt.vector4d(first, 0, last, 0)
+      }
+    }
+  }
 
   Component {
     id: fullContent

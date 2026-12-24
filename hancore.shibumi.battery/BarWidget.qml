@@ -65,9 +65,9 @@ Ui.Panel {
   readonly property var panelItem: panelLoader.item
 
   visible: hasBattery
-  implicitWidth: visible ? (bar && bar.vertical ? bar.barSize : surface.implicitWidth) : 0
-  implicitHeight: visible
-    ? (bar && bar.vertical ? surface.implicitHeight : bar ? bar.barSize : 28) : 0
+  readonly property var sign: tokens.signFor?.(root) ?? null
+  implicitWidth: visible ? surface.implicitWidth : 0
+  implicitHeight: visible ? (sign ? sign.lightRow.height : bar ? bar.barSize : 28) : 0
 
   function syncDetailLease() {
     var wanted = opened && hasBattery ? powerService : null
@@ -123,15 +123,13 @@ Ui.Panel {
     id: surface
     anchors.centerIn: parent
     implicitWidth: !root.bar || !root.tokens ? 0
-      : root.bar.vertical ? root.bar.barSize
-      : content.implicitWidth + 2 * root.tokens.pillPaddingX
-    implicitHeight: !root.bar || !root.tokens ? 0
-      : root.bar.vertical ? content.implicitHeight + Commons.Style.space(10)
-      : root.tokens.slotHeight
+      : root.sign ? root.sign.hitWidth : content.implicitWidth + 2 * root.tokens.pillPaddingX
+    implicitHeight: !root.bar || !root.tokens ? 0 : root.sign ? root.height : root.tokens.slotHeight
     width: implicitWidth
     height: implicitHeight
 
     Presentation.PillSurface {
+      visible: !root.sign
       tokenSource: root.tokens
       settings: root.settings
       v1AppearanceEnabled: true
@@ -145,10 +143,11 @@ Ui.Panel {
 
     Loader {
       id: content
+      z: root.sign ? 1 : 0
       anchors.centerIn: parent
       sourceComponent: !root.bar || !root.tokens ? null
-        : root.displayMode === "text" ? textContent
-        : root.bar.vertical || root.displayMode === "icon" ? compactContent
+        : root.sign ? batterySign : root.displayMode === "text" ? textContent
+        : root.displayMode === "icon" ? compactContent
         : root.tokens.v2Shell === true && root.displayMode === "full" ? compactContent : fullContent
     }
 
@@ -169,6 +168,27 @@ Ui.Panel {
   }
 
   Loader { id: panelLoader }
+
+  Component {
+    id: batterySign
+    Presentation.LightMeter {
+      id: charge
+      sign: root.sign
+      open: root.opened
+      fraction: root.percent / 100
+      pen: m.chargePen
+      warning: root.low
+      Presentation.LightStroke {
+        cell: charge
+        dy: charge.height / 2 - m.foot
+        pen: m.chargePen
+        track: true
+        warning: root.low
+        heat: warning ? 0 : charge.heat
+        lit: root.powerService?.onMains ? 1 : 0
+      }
+    }
+  }
 
   Component {
     id: fullContent

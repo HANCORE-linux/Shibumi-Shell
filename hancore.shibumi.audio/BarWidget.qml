@@ -64,10 +64,11 @@ Ui.Panel {
     : muted ? "Muted · " + volume + "%" : "Audio " + volume + "%"
   readonly property var interactionTarget: actionButton
 
+  readonly property var sign: tokens.signFor?.(root) ?? null
+  readonly property real sideCellWidth: implicitWidth
   visible: audioReady
-  implicitWidth: visible ? (bar && bar.vertical ? bar.barSize : audioSurface.implicitWidth) : 0
-  implicitHeight: visible
-    ? (bar && bar.vertical ? audioSurface.implicitHeight : bar ? bar.barSize : 28) : 0
+  implicitWidth: visible ? audioSurface.implicitWidth : 0
+  implicitHeight: visible ? (sign ? sign.lightRow.height : bar ? bar.barSize : 28) : 0
 
   function setting(name, fallback) {
     const value = settings ? settings[name] : undefined
@@ -227,12 +228,8 @@ Ui.Panel {
     id: audioSurface
     anchors.centerIn: parent
     implicitWidth: !root.bar || !root.tokens ? 0
-      : root.bar.vertical
-      ? root.bar.barSize : content.implicitWidth + 2 * root.tokens.pillPaddingX
-    implicitHeight: !root.bar || !root.tokens ? 0
-      : root.bar.vertical
-      ? content.implicitHeight + Commons.Style.space(10)
-      : root.tokens.slotHeight
+      : root.sign ? root.sign.hitWidth : content.implicitWidth + 2 * root.tokens.pillPaddingX
+    implicitHeight: !root.bar || !root.tokens ? 0 : root.sign ? root.height : root.tokens.slotHeight
     width: implicitWidth
     height: implicitHeight
 
@@ -242,7 +239,7 @@ Ui.Panel {
         ? Math.round((parent.height - root.tokens.pillHeight) / 2) : 0
       anchors.bottomMargin: root.tokens
         ? Math.round((parent.height - root.tokens.pillHeight) / 2) : 0
-      active: root.bar !== null && root.tokens !== null
+      active: !root.sign && root.bar !== null && root.tokens !== null
       sourceComponent: Component {
         Presentation.PillSurface {
           tokenSource: root.tokens
@@ -256,9 +253,10 @@ Ui.Panel {
 
     Loader {
       id: content
+      z: root.sign ? 1 : 0
       anchors.centerIn: parent
       sourceComponent: !root.bar || !root.tokens ? null
-        : root.bar.vertical ? verticalContent
+        : root.sign ? meter
         : root.tokens.v2Shell === true && root.displayMode === "full"
           ? compactHorizontalContent
         : root.displayMode === "full"
@@ -408,30 +406,13 @@ Ui.Panel {
   }
 
   Component {
-    id: verticalContent
-
-    Column {
-      spacing: Commons.Style.space(2)
-
-      Presentation.BarGlyph {
-        nativeText: outputIcon(root.displayedOutputVolume, root.muted, root.audioReady)
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: "graphic_eq"
-        color: root.widgetInk
-        font.pixelSize: root.tokens.iconSize
-        font.weight: Font.Medium
-        fill: 1
-      }
-
-      Text {
-        visible: !root.iconOnly
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: String(root.volume).padStart(2, "0") + "%"
-        color: root.widgetInk
-        font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
-        font.pixelSize: Commons.Style.font.caption
-        renderType: Text.NativeRendering
-      }
+    id: meter
+    Presentation.LightMeter {
+      sign: root.sign
+      open: root.opened
+      control: true
+      muted: root.muted
+      fraction: root.displayedOutputVolume
     }
   }
 }

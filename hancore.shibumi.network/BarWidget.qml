@@ -48,9 +48,9 @@ Ui.Panel {
   readonly property real uploadRate: networkValue(0, service => Math.max(0, Number(service.uploadRate || 0)))
   readonly property bool v2Presentation: tokens && tokens.v2Shell === true
   readonly property string v2MonoFont: "JetBrainsMono Nerd Font"
-  // Match content's horizontal full-content branch, including its fallback.
+  // Keep the V2 wired service lease for Light, without the V1 history clock.
   readonly property bool trafficPresentationVisible: visible && !!bar && !!tokens
-    && !bar.vertical && displayMode !== "icon" && displayMode !== "text"
+    && (!bar.vertical || !!sign) && displayMode !== "icon" && displayMode !== "text"
   property var downloadHistory: []
   property var uploadHistory: []
   readonly property int trafficHistoryLimit: 30
@@ -73,10 +73,10 @@ Ui.Panel {
   readonly property bool panelLoaded: panelItem !== null
   readonly property var interactionTarget: actionButton
 
-  visible: networkReady
-  implicitWidth: visible ? (bar && bar.vertical ? bar.barSize : surface.implicitWidth) : 0
-  implicitHeight: visible
-    ? (bar && bar.vertical ? surface.implicitHeight : bar ? bar.barSize : 28) : 0
+  readonly property var sign: tokens.signFor?.(root) ?? null
+  visible: !!sign || networkReady
+  implicitWidth: visible ? surface.implicitWidth : 0
+  implicitHeight: visible ? (sign ? sign.lightRow.height : bar ? bar.barSize : 28) : 0
 
   function childPanelWidget(pluginId) {
     const id = String(pluginId || "")
@@ -303,7 +303,7 @@ Ui.Panel {
     id: trafficSample
     interval: 2000
     repeat: true
-    running: root.mode === "ethernet" && !root.v2Presentation
+    running: root.mode === "ethernet" && !root.v2Presentation && !root.sign
       && root.trafficPresentationVisible
     onTriggered: root.appendTrafficSample()
   }
@@ -312,11 +312,8 @@ Ui.Panel {
     id: surface
     anchors.centerIn: parent
     implicitWidth: !root.bar || !root.tokens ? 0
-      : root.bar.vertical ? root.bar.barSize
-      : content.implicitWidth + 2 * root.tokens.pillPaddingX
-    implicitHeight: !root.bar || !root.tokens ? 0
-      : root.bar.vertical ? content.implicitHeight + Commons.Style.space(10)
-      : root.tokens.slotHeight
+      : root.sign ? root.sign.hitWidth : content.implicitWidth + 2 * root.tokens.pillPaddingX
+    implicitHeight: !root.bar || !root.tokens ? 0 : root.sign ? root.height : root.tokens.slotHeight
     width: implicitWidth
     height: implicitHeight
 
@@ -326,7 +323,7 @@ Ui.Panel {
         ? Math.round((parent.height - root.tokens.pillHeight) / 2) : 0
       anchors.bottomMargin: root.tokens
         ? Math.round((parent.height - root.tokens.pillHeight) / 2) : 0
-      active: root.bar !== null && root.tokens !== null
+      active: !root.sign && root.bar !== null && root.tokens !== null
       sourceComponent: Component {
         Presentation.PillSurface {
           tokenSource: root.tokens
@@ -340,9 +337,10 @@ Ui.Panel {
 
     Loader {
       id: content
+      z: root.sign ? 1 : 0
       anchors.centerIn: parent
       sourceComponent: !root.bar || !root.tokens ? null
-        : root.bar.vertical ? verticalContent
+        : root.sign ? signalSign
         : root.displayMode === "icon" ? compactContent
         : root.displayMode === "text" ? textContent : fullContent
     }
@@ -358,6 +356,7 @@ Ui.Panel {
       fixedWidth: surface.width
       fixedHeight: surface.height
       tooltipText: root.tooltipText
+      onWheelMoved: delta => root.sign?.scrollBy(delta)
       onPressed: function(button) {
         if (button === Qt.RightButton) root.openAndScan()
         else root.toggle()
@@ -710,14 +709,42 @@ Ui.Panel {
   }
 
   Component {
-    id: verticalContent
-
-    Presentation.BarGlyph {
-      nativeText: connectionIcon(root.mode, root.signal)
-      text: root.stateGlyph
-      color: root.widgetInk
-      opacity: root.mode === "none" ? 0.58 : 1
-      font.pixelSize: root.mode === "none" ? 15 : 14
+    id: signalSign
+    Presentation.LightCell {
+      id: link
+      m: root.sign.m
+      open: root.opened
+      implicitWidth: root.sign.hitWidth
+      implicitHeight: root.sign.lightRow.height
+      readonly property real dotY: root.sign.lightRow.dy + m.outer / 2
+      readonly property bool cable: root.backendAvailable && root.mode === "ethernet"
+      readonly property bool connecting: root.backendAvailable && (root.networkService.actionKind?.startsWith("connect")
+        || root.networkService.deviceSnapshots?.some(d => d.state === "connecting") === true)
+      readonly property int level: !root.backendAvailable ? 0 : connecting ? 1
+        : root.mode !== "wifi" || root.signal <= 0 ? 0 : root.wifiIcon === "signal_wifi_4_bar" ? 3
+        : root.wifiIcon === "network_wifi_1_bar" ? 1 : 2
+      Presentation.LightStroke {
+        cell: link; visible: link.cable; dy: link.dotY
+        line: Qt.vector4d(-m.spacing, 0, m.spacing, 0)
+      }
+      Presentation.LightStroke {
+        cell: link; visible: link.cable; dy: link.dotY
+        line: Qt.vector4d(0, 0, 0, -m.stem)
+      }
+      Repeater {
+        model: link.cable ? 0 : 3
+        delegate: Presentation.LightStroke {
+          required property int index
+          cell: link
+          dy: link.dotY
+          pen: index ? m.stroke : m.point
+          radius: index === 2 ? m.outer : index === 1 ? m.inner : 0
+          rotation: index ? -45 : 0
+          sweep: 0.25
+          track: index >= link.level
+          lit: track ? 0 : 1
+        }
+      }
     }
   }
 }

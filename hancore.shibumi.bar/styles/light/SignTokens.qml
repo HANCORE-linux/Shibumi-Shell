@@ -84,6 +84,17 @@ QtObject {
   readonly property int foot: 12
   readonly property int segments: 8
   readonly property real sweep: 0.4 / (2 * Math.PI)
+  readonly property real controlPen: 5.5
+  readonly property real radioPen: 3.6
+  readonly property int chargePen: 6
+  readonly property int plugGap: 15
+  readonly property int profilePitch: 9
+  readonly property int point: 4
+  readonly property real inner: 7.5
+  readonly property int outer: 14
+  readonly property int stem: 8
+  readonly property vector4d slash: Qt.vector4d(-6, 7, 6, -7)
+
   // Divide each Y gap once between adjoining hit cells. In compact mode
   // only gaps compress further; the foot and mains dot stay fixed.
   property real compactGapScale: 0.64
@@ -95,8 +106,12 @@ QtObject {
       normal: before + length + after + fixed }
   }
   readonly property var hardware: row(15, 36, 14, 26, 7.6)
+  readonly property var controls: row(14, 46, 8.5, 32, 15)
   readonly property var rows: ({
     G7: row(6, media * 2, 6),
-    G4: hardware, G5: hardware, G16: hardware, G17: hardware, G18: hardware
+    G4: hardware, G5: hardware, G16: hardware, G17: hardware, G18: hardware,
+    G6: controls, G13: controls,
+    G11: row(15.5, outer, 8.5), G15: row(10.5, 14, 7.5),
+    G14: row(12.5, 0, 11.5), G12: row(9.5, 64, 0, 40, 0, plugGap + foot)
   })
 }

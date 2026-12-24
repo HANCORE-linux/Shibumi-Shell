@@ -55,9 +55,9 @@ Ui.Panel {
   readonly property var interactionTarget: actionButton
 
   visible: bluetoothReady && adapterAvailable
-  implicitWidth: visible ? (bar && bar.vertical ? bar.barSize : surface.implicitWidth) : 0
-  implicitHeight: visible
-    ? (bar && bar.vertical ? surface.implicitHeight : bar ? bar.barSize : 28) : 0
+  readonly property var sign: tokens.signFor?.(root) ?? null
+  implicitWidth: visible ? surface.implicitWidth : 0
+  implicitHeight: visible ? (sign ? sign.lightRow.height : bar ? bar.barSize : 28) : 0
 
   function childPanelWidget(pluginId) {
     const id = String(pluginId || "")
@@ -110,11 +110,8 @@ Ui.Panel {
     id: surface
     anchors.centerIn: parent
     implicitWidth: !root.bar || !root.tokens ? 0
-      : root.bar.vertical ? root.bar.barSize
-      : content.implicitWidth + 2 * root.tokens.pillPaddingX
-    implicitHeight: !root.bar || !root.tokens ? 0
-      : root.bar.vertical ? content.implicitHeight + Commons.Style.space(10)
-      : root.tokens.slotHeight
+      : root.sign ? root.sign.hitWidth : content.implicitWidth + 2 * root.tokens.pillPaddingX
+    implicitHeight: !root.bar || !root.tokens ? 0 : root.sign ? root.height : root.tokens.slotHeight
     width: implicitWidth
     height: implicitHeight
 
@@ -124,7 +121,7 @@ Ui.Panel {
         ? Math.round((parent.height - root.tokens.pillHeight) / 2) : 0
       anchors.bottomMargin: root.tokens
         ? Math.round((parent.height - root.tokens.pillHeight) / 2) : 0
-      active: root.bar !== null && root.tokens !== null
+      active: !root.sign && root.bar !== null && root.tokens !== null
       sourceComponent: Component {
         Presentation.PillSurface {
           tokenSource: root.tokens
@@ -138,10 +135,11 @@ Ui.Panel {
 
     Loader {
       id: content
+      z: root.sign ? 1 : 0
       anchors.centerIn: parent
       anchors.horizontalCenterOffset: root.contentHorizontalOffset
       sourceComponent: !root.bar || !root.tokens ? null
-        : root.bar.vertical || root.displayMode === "icon" ? compactContent
+        : root.sign ? radioSign : root.displayMode === "icon" ? compactContent
         : root.tokens.v2Shell === true && root.displayMode === "full" ? compactContent
         : root.displayMode === "text" ? textContent : fullContent
     }
@@ -157,9 +155,29 @@ Ui.Panel {
       fixedWidth: surface.width
       fixedHeight: surface.height
       tooltipText: root.tooltipText
+      onWheelMoved: delta => root.sign?.scrollBy(delta)
       onPressed: function(button) {
         if (button === Qt.RightButton) root.toggleBluetooth()
         else root.toggle()
+      }
+    }
+  }
+
+  Component {
+    id: radioSign
+    Presentation.LightCell {
+      id: radio
+      m: root.sign.m
+      open: root.opened
+      implicitWidth: root.sign.hitWidth
+      implicitHeight: root.sign.lightRow.height
+      Presentation.LightStroke {
+        cell: radio
+        track: true
+        dy: root.sign.lightRow.dy
+        pen: m.radioPen
+        line: m.slash
+        lit: !root.radioEnabled ? 0 : root.connected ? 1 : 0.7
       }
     }
   }

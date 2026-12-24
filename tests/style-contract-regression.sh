@@ -599,8 +599,10 @@ rg -Fq '&& tokens.v2Shell !== true && displayMode === "full" ? 2 : 0' \
   hancore.shibumi.bluetooth/BarWidget.qml \
   || fail "Bluetooth lost its V1 optical alignment offset"
 [[ $(rg -Fc 'font.pixelSize: root.mode === "none" ? 15 : 14' \
-  hancore.shibumi.network/BarWidget.qml) -eq 2 ]] \
-  || fail "compact/vertical network icon sizing drifted"
+  hancore.shibumi.network/BarWidget.qml) -eq 1 ]] \
+  || fail "compact network icon sizing drifted"
+rg -Fq 'radius: index === 2 ? m.outer : index === 1 ? m.inner : 0' hancore.shibumi.network/BarWidget.qml \
+  || fail "Light network sign lost the dot and two arcs"
 rg -Fq 'font.pixelSize: root.mode === "ethernet" ? 14 : 15' \
   hancore.shibumi.network/BarWidget.qml \
   || fail "V2 LAN icon sizing drifted from the reference"
