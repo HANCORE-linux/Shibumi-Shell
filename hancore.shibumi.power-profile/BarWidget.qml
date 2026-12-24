@@ -171,8 +171,8 @@ Ui.Panel {
         dy: root.sign.lightRow.dy
         property real first: dots.offset(Math.max(0, dots.current))
         property real last: dots.offset(Math.max(0, dots.current))
-        Behavior on first { id: left; NumberAnimation { duration: left.targetValue < slider.first ? 130 : 240; easing.type: Easing.OutCubic } }
-        Behavior on last { id: right; NumberAnimation { duration: right.targetValue > slider.last ? 130 : 240; easing.type: Easing.OutCubic } }
+        Behavior on first { id: left; NumberAnimation { duration: Commons.Style.duration(left.targetValue < slider.first ? 130 : 240); easing.type: Easing.OutCubic } }
+        Behavior on last { id: right; NumberAnimation { duration: Commons.Style.duration(right.targetValue > slider.last ? 130 : 240); easing.type: Easing.OutCubic } }
         line: Qt.vector4d(first, 0, last, 0)
       }
     }

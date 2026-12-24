@@ -1198,7 +1198,7 @@ for return_contract in \
     'ControlSettings.qml:readonly property bool returnOnly: controller.stockOmarchyHost === true' \
     'ControlSettings.qml:return root.returnOnly ? [] : pages' \
     'ControlSettings.qml:if (returnOnly && next !== "quick") return false' \
-    'ControlSettings.qml:enabled: !root.returnOnly' \
+    'ControlSettings.qml:enabled: root.controller.open && !root.returnOnly' \
     'QuickControlPage.qml:model: root.returnOnly ? [] :' \
     'QuickControlPage.qml:if (returnOnly) return false' \
     'QuickControlPage.qml:id: actionConnector' \

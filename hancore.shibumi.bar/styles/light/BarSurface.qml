@@ -65,11 +65,7 @@ Rectangle {
     mini: false
     readonly property bool cramped: top.extent + before.extent + clock.layout.anchor > root.height / 2
       || clock.layout.normal - clock.layout.anchor + after.extent + bottom.extent > root.height / 2
-    readonly property real gapTarget: {
-      const { gaps, compactInk } = bottom.block.layout
-      const room = bottom.height - foot - compactInk - 0.001
-      return gaps ? Math.max(0.45, Math.min(0.64, room / gaps)) : 0.64
-    }
+    readonly property real gapTarget: fitGaps(after.room, after.pad, after.block.layout, bottom.block.layout)
     function settle() {
       mini = cramped
       compactGapScale = gapTarget
@@ -93,7 +89,12 @@ Rectangle {
     interactive: end > 0.001
     clip: interactive
     boundsBehavior: Flickable.StopAtBounds
-    onEndChanged: contentY = fromEnd ? end : Math.min(end, contentY)
+    property real previousEnd: 0
+    onEndChanged: if (height > 0) Qt.callLater(alignEnd)
+    function alignEnd() {
+      contentY = fromEnd && contentY >= previousEnd - 0.5 ? end : Math.min(end, contentY)
+      previousEnd = end
+    }
     Light.Block {
       id: strip
       viewport: lane

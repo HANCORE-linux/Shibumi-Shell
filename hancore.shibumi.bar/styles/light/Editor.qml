@@ -79,8 +79,9 @@ MouseArea {
   }
   onWheel: event => {
     event.accepted = true
-    if (lane?.interactive && !session.active)
-      lane.contentY = Math.max(0, Math.min(lane.end, lane.contentY - event.angleDelta.y / 3))
+    const v = laneAt(event.y)
+    if (v?.interactive && !session.active)
+      v.contentY = Math.max(0, Math.min(v.end, v.contentY - event.angleDelta.y / 3))
   }
   readonly property int direction: !session.active || !containsMouse || !lane?.interactive ? 0
     : mouseY < lane.y + 20 && lane.contentY > 0 ? -1

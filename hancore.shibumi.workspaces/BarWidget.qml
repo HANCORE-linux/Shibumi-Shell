@@ -947,7 +947,7 @@ Ui.Panel {
       readonly property int reserve: Math.min(slots.length - 1, Math.max(3, used))
       implicitHeight: last ? m.wsAbove + m.active + reserve * m.occupied
         + (slots.length - 1) * m.gap + m.updateGap - m.updateAbove : 0
-      readonly property real normal: implicitHeight + (focusSlot ? m.longActive - m.active : 0)
+      readonly property real normal: implicitHeight + m.longActive - m.active
         + m.longUpdateGap - m.updateGap + m.updateAbove - m.statusBelow
       Repeater {
         model: spaces.slots.length

@@ -57,9 +57,6 @@ Item {
     else next.open()
     return true
   }
-  readonly property bool arrows: !!panel?.focusTarget?.activeFocus && !menu.panel
-  Shortcut { sequence: 'Left'; enabled: root.arrows; onActivated: root.bar.switchPanelFrom(root.panel.owner, -1) }
-  Shortcut { sequence: 'Right'; enabled: root.arrows; onActivated: root.bar.switchPanelFrom(root.panel.owner, 1) }
 
   function provider(item) {
     for (let p = item; p; p = p.parent) if (p.lightTag || p.lightY) return p

@@ -97,6 +97,15 @@ QtObject {
   // Divide each Y gap once between adjoining hit cells. In compact mode
   // only gaps compress further; the foot and mains dot stay fixed.
   property real compactGapScale: 0.64
+  // Bottom gets its guaranteed share or everything left by after. Solve
+  // both fits for the common scale without reading either scaled height.
+  function fitGaps(room, pad, after, bottom) {
+    if (!bottom.gaps) return 0.64
+    const fixed = foot + bottom.compactInk + 0.001
+    const share = (Math.min(room / 2, bottom.normal + foot) - fixed) / bottom.gaps
+    const joint = (room - pad - after.compactInk - fixed) / (after.gaps + bottom.gaps)
+    return Math.max(0.45, Math.min(0.64, Math.max(share, joint)))
+  }
   function row(before, length, after, shortLength = length, pitch = 0, fixed = 0) {
     const scale = mini ? compactGapScale : 1, span = mini ? shortLength : length
     const height = span + (before + after) * scale + fixed

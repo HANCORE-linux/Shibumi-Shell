@@ -1,5 +1,6 @@
 import QtQuick
 import "../hancore.shibumi.bar/core" as Core
+import "../hancore.shibumi.bar/styles/light" as Light
 import "../hancore.shibumi.bar/core/V2LayoutModel.js" as V2LayoutModel
 import "../hancore.shibumi.state/ShibumiConfig.js" as ShibumiConfig
 
@@ -13,6 +14,7 @@ Window {
       Qt.callLater(run)
     }
   }
+  Light.SignTokens { id: marks; palette: null; mini: true }
   property int writes: 0
   visible: true
   width: 320
@@ -502,6 +504,9 @@ Window {
         || controller.groupLocation("G:custom.reset") !== null)
       fail("V2 third-party group lifecycle transaction")
 
+    const after = {compactInk: 92, gaps: 71}, bottom = {compactInk: 125, gaps: 44, normal: 207}
+    const scale = marks.fitGaps(300.5, 4, after, bottom)
+    if (Math.abs(4 + 92 + 125 + 12 + 115 * scale - 300.499) > 1e-6) fail('joint gap fit')
     const side = ShibumiConfig.defaultV3Layout()
     const old = JSON.parse(JSON.stringify(side))
     old.left.push("")

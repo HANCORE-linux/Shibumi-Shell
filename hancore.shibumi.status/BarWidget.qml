@@ -606,7 +606,7 @@ Item {
       Binding { target: root.updateWidget; property: 'lightAnchor'; value: updates; when: !!root.updateWidget }
       readonly property alias bell: bellCell
       readonly property alias tray: trayCell
-      readonly property real normal: implicitHeight + (updates.visible ? m.statusBelow - m.updateAbove : 0)
+      readonly property real normal: implicitHeight + (updates.visible || bell.visible ? m.statusBelow - m.updateAbove : 0)
         + (updates.visible && bell.visible ? m.longBellGap - m.bellGap : 0)
       component Button: Presentation.LightCell {
         id: button

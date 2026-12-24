@@ -15,7 +15,14 @@ PanelWindow {
   exclusionMode: ExclusionMode.Ignore
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.namespace: 'shibumi-light'
-  WlrLayershell.keyboardFocus: panel ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+  WlrLayershell.keyboardFocus: !panel ? WlrKeyboardFocus.None
+    : panel.focusPrimed ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+  // ShibumiPanel's own window never maps here. Prime its focus on this surface instead.
+  Timer {
+    interval: 75
+    running: !!root.panel && !root.panel.focusPrimed
+    onTriggered: if (root.panel) root.panel.focusPrimed = true
+  }
   mask: Region {
     x: root.bar.position === 'right' ? 0 : root.bar.barSize
     width: root.panel ? root.width - root.bar.barSize : 0

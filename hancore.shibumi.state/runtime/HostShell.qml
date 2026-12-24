@@ -6,6 +6,7 @@ import "." as Local
 QtObject {
   id: api
   property var host: null
+  readonly property bool sessionLocked: !!host?.sessionLocked
   readonly property bool scoped: !!host && "pluginId" in host
   readonly property var barConfig: {
     if (!host) return null

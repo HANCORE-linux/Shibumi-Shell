@@ -561,7 +561,7 @@ Item {
 
   Shortcut {
     sequence: "Ctrl+K"
-    enabled: !root.returnOnly
+    enabled: root.controller.open && !root.returnOnly
     onActivated: settingsSearch.forceInputFocus()
   }
 
