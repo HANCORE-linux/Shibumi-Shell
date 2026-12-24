@@ -13,8 +13,17 @@ Item {
   readonly property var screen: host?.screen
   readonly property int screenWidth: screen?.width ?? 320
   readonly property bool onRight: bar.position === 'right'
+  // Keep the drawer window mapped under a native popup for outside clicks and Escape.
+  readonly property var popup: anchor?.signTokens.plugins.find(p => p.popup?.open)?.popup
+  readonly property Item trayAnchor: Item {
+    parent: root
+    readonly property Item sign: root.anchor?.signTokens.traySign ?? null
+    width: root.bar.barSize; height: sign?.height ?? 0
+    x: root.onRight ? root.screenWidth - width : 0
+    y: { void(root.panel); return sign?.mapToItem(root.anchor, 0, 0).y ?? 0 }
+  }
   readonly property bool showing: !!host?.visible && !bar.sessionLocked && !anchor?.signTokens.editing
-    && (!!panel || plate.opacity > 0 || menu.opacity > 0)
+    && (!!panel || !!popup || plate.opacity > 0 || menu.opacity > 0)
   visible: showing && (!!panel || !host.underFullscreen)
   readonly property alias panel: plate.panel
   readonly property var blurRows: tokens.glass && showing && QsWindow.window

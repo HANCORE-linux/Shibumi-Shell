@@ -7,7 +7,7 @@ PanelWindow {
   id: root
   required property var bar
   required property Item surface
-  readonly property var panel: surface?.panel
+  readonly property var panel: surface?.popup ?? surface?.panel
   visible: !!surface?.showing
   Component.onCompleted: surface.parent = contentItem
   color: 'transparent'
@@ -20,7 +20,7 @@ PanelWindow {
   // ShibumiPanel's own window never maps here. Prime its focus on this surface instead.
   Timer {
     interval: 75
-    running: !!root.panel && !root.panel.focusPrimed
+    running: root.panel?.focusPrimed === false
     onTriggered: if (root.panel) root.panel.focusPrimed = true
   }
   mask: Region {
@@ -30,6 +30,8 @@ PanelWindow {
   }
   MouseArea {
     anchors.fill: parent
+    focus: !!root.surface?.popup
+    Keys.onEscapePressed: root.surface?.popup?.close()
     onClicked: root.panel?.close()
   }
 }

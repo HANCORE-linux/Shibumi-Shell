@@ -488,7 +488,7 @@ Item {
           && typeof candidate !== "function")) return false
     try {
       return "anchorItem" in candidate
-        && "cardOrigin" in candidate
+        && ("cardOrigin" in candidate || (bar.vertical && candidate instanceof PopupWindow && "triggerMode" in candidate))
         && "borderSpec" in candidate
         && "contentWidth" in candidate
         && "contentHeight" in candidate

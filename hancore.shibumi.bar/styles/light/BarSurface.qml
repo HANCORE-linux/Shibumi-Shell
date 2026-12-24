@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtTest as Events
 import Quickshell
 import "." as Light
 import "../../core" as Core
@@ -30,7 +31,8 @@ Rectangle {
     return result
   }
   // The slot belongs to the output, not the short-lived drawer. Only its
-  // visual parent changes. Keep the native panel anchored in the bar window.
+  // visual parent changes. Native anchors must outlive the drawer row.
+  Events.TestEvent { id: input }
   Item {
     id: parking
     visible: false
@@ -45,13 +47,14 @@ Rectangle {
         readonly property string displayName: slot.fallbackTooltipText
         readonly property var widgetMetadata: slot.scopedMetadata ?? slot.moduleManifest?.barWidget
         readonly property var widget: slot.activeItem
+        readonly property var popup: slot.compatibilityPanel instanceof PopupWindow ? slot.compatibilityPanel : null
         readonly property bool hasPanel: !!slot.compatibilityPanel || typeof widget?.openPanel === 'function'
           || typeof widget?.open === 'function'
         readonly property bool opened: !!(widget?.opened || widget?.popupOpen || slot.compatibilityPanel?.open)
         function openPanel(event) {
           if (typeof widget?.openPanel === 'function') widget.openPanel()
           else if (typeof widget?.open === 'function') widget.open()
-          else if (slot.compatibilityPanel) slot.compatibilityPanel.open = true
+          else if (slot.compatibilityPanel && !popup) slot.compatibilityPanel.open = true
           else {
             // Ui.WidgetButton exposes the same entry point as its MouseArea.
             const queue = [widget]
@@ -60,7 +63,9 @@ Rectangle {
               if (!w?.enabled || !w.visible) continue
               if (typeof w.triggerPress === 'function') return w.triggerPress(Qt.LeftButton)
               if (typeof w.click === 'function') return w.click()
-              if (w instanceof MouseArea) return w.clicked(event ?? null)
+              // MouseArea requires a real QQuickMouseEvent, not a JS record.
+              if (w instanceof MouseArea) return event ? w.clicked(event)
+                : input.mouseClick(w, w.width / 2, w.height / 2, Qt.LeftButton, Qt.NoModifier, 0)
               if (typeof w.pressed === 'function') return w.pressed(Qt.LeftButton)
               if (typeof w.clicked === 'function') return w.clicked()
               queue.push(...w.children)
@@ -81,7 +86,7 @@ Rectangle {
           when: plugin.widget?.inTraySection !== undefined
         }
         Binding {
-          target: slot.compatibilityPanel; property: 'anchorItem'; value: marks.traySign
+          target: slot.compatibilityPanel; property: 'anchorItem'; value: plugin.popup ? root.lightSurface?.trayAnchor : marks.traySign
           when: !!slot.compatibilityPanel && !!marks.traySign
         }
         Binding {
@@ -107,7 +112,7 @@ Rectangle {
     id: marks
     palette: root.paletteTokens
     property Item traySign
-    readonly property var plugins: Array.from(parking.children).filter(p => p.slot)
+    readonly property var plugins: Array.from(parking.children).filter(p => p.slot?.moduleEnabled)
     editing: !!root.layoutSession?.editing
     mini: false
     readonly property bool cramped: !paper && (top.extent + before.extent + clock.layout.anchor > root.height / 2

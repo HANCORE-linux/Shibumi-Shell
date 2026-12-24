@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.Ui as Ui
 import "hancore.shibumi.bar/core" as Core
 import "fixtures" as Fixtures
 
@@ -123,6 +124,14 @@ ShellRoot {
       }
       return true
     }
+  }
+
+  Ui.PopupCard { id: popup; bar: fakeBar; anchorItem: slot }
+  Component.onCompleted: {
+    if (slot.compatibilityPanelCandidate(popup)) fail("horizontal popup handling changed")
+    fakeBar.vertical = true
+    if (!slot.compatibilityPanelCandidate(popup)) fail("tray popup not recognized")
+    fakeBar.vertical = false
   }
 
   Core.WidgetSlot {
