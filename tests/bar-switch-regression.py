@@ -24,6 +24,11 @@ def main():
              for style in (variant, "omarchy", variant)]
     steps += [("shibumi", "top"), ("omarchy", "top"), ("full", "top"),
               ("omarchy", "bottom"), ("shibumi", "bottom"), ("notch", "bottom"), ("notch", "top")]
+    for side in ("left", "right"):
+        steps += [("light", side), ("omarchy", "top"), ("light", side)]
+        for edge in ("top", "bottom"):
+            steps += [("shibumi", edge), ("fit", edge), ("shibumi", edge),
+                      ("light", side), ("fit", edge), ("light", side)]
     with tempfile.TemporaryDirectory(prefix="bs-", dir="/tmp") as directory:
         base = Path(directory)
         for folder in ("home", "cache", "run", "bin", "native-runtime"):
@@ -46,8 +51,8 @@ Item {
   id: panel
   required property var bar
   property var screen: null
-  Window {visible:panel.bar.hostReady && panel.bar.styleReady; width:1800; height:100
-    Loader {active:panel.bar.hostReady && panel.bar.styleReady; width:1800; height:panel.bar.barSize
+  Window {visible:panel.bar.hostReady && panel.bar.styleReady; width:panel.bar.vertical?panel.bar.barSize:1800; height:panel.bar.vertical?1080:100
+    Loader {active:panel.bar.hostReady && panel.bar.styleReady; width:parent.width; height:panel.bar.vertical?parent.height:panel.bar.barSize
       sourceComponent:Component {Styles.BarSurface {bar:panel.bar;screenName:"fixture-output"}}}}
 }
 ''')
@@ -98,6 +103,8 @@ print(json.dumps(rows));raise SystemExit(0 if len(rows)==1 else 1)
     for index, row in enumerate(rows):
         assert row["index"]==index and row["step"]==list(steps[index]) and census[index]==[row["pid"]], row
         assert row["bar"] and row["bell"] and row["brightness"], row
+        assert row["edge"] == steps[index][1] and row["vertical"] == (steps[index][0] == "light"), row
+        assert row["size"] > 0, row
         assert all(row[name]=={"present":True,"bound":True,"loader":1} for name in ("center","update","tray","audio","monitor")), row
     print("bar switch regression passed")
 

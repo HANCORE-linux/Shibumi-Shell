@@ -1160,7 +1160,7 @@ rg -q 'G1: \["hancore.shibumi.control-center"\]' hancore.shibumi.bar/core/GroupR
 rg -q 'function setGroupSetting\(groupId, key, value\)' \
   hancore.shibumi.state/Service.qml \
   || fail "G1 cannot persist group settings through the state owner"
-rg -q 'function setPresentationSetting\(key, value\)' \
+rg -q 'function setPresentationSetting\(key, value, outgoingPosition\)' \
   hancore.shibumi.state/Service.qml \
   || fail "G1 cannot persist Shibumi presentation settings"
 rg -q 'function setBarPosition\(value, ownerValue, screenName\)' hancore.shibumi.bar/Bar.qml \

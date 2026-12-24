@@ -281,10 +281,6 @@ PanelWindow {
       x = screenW / 2 - contentWidth / 2 + centerOnBarOffset
       y = barPos === "bottom"
         ? screenH - barH - contentHeight - gap : barH + gap
-    } else if (centerOnBar) {
-      x = barPos === "left"
-        ? barW + gap : screenW - barW - contentWidth - gap
-      y = screenH / 2 - contentHeight / 2 + centerOnBarOffset
     } else if (barPos === "bottom") {
       x = anchorScreenPos.x + anchorW / 2 - contentWidth / 2
       y = screenH - barH - contentHeight - gap

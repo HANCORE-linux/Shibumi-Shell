@@ -271,6 +271,7 @@ class Probe:
         self.state: dict[str, Any] = {}
         self.config: dict[str, Any] = {}
         self.shell_style: str | None = None
+        self.shell_edges = None
         self.shell_style_source = ""
         self.registry: list[dict[str, Any]] = []
         self.processes: list[dict[str, Any]] = []
@@ -604,6 +605,8 @@ class Probe:
                 raise ValueError(
                     "canonical State settings are invalid; refusing legacy fallback"
                 )
+            presentation = entry["shibumi"].get("presentation")
+            self.shell_edges = presentation.get("edges") if isinstance(presentation, dict) else None
             return self.normalized_shell_style(entry["shibumi"]), "State service"
 
         legacy = bar.get("shibumi", {"version": 1})
@@ -901,7 +904,16 @@ class Probe:
         form = "Unknown" if shell_style is None else (
             "Islands" if shell_style == "shibumi" else shell_style.title()
         )
-        position = str(bar.get("position") or "top").title()
+        position = str(bar.get("position") or "top")
+        if configured_id == "hancore.shibumi.bar" and shell_style:
+            axis = SHELL_STYLES[shell_style]["axis"]
+            allowed = ("left", "right") if axis == "side" else ("top", "bottom")
+            edges = self.shell_edges
+            if isinstance(edges, dict):
+                position = edges.get(axis, position)
+            if position not in allowed:
+                position = allowed[0]
+        position = position.title()
         output_values = []
         for output in outputs:
             name = safe_text(output.get("name"), 48)

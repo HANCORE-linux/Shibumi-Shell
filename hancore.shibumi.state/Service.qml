@@ -499,7 +499,16 @@ Item {
     })
   }
 
-  function setPresentationSetting(key, value) {
+  function rememberEdge(position) {
+    const side = position === "left" || position === "right"
+    if (!side && position !== "top" && position !== "bottom") return false
+    return commit(next => {
+      if (!next.presentation.edges) return false
+      next.presentation.edges[side ? "side" : "horizontal"] = position
+    })
+  }
+
+  function setPresentationSetting(key, value, outgoingPosition) {
     const name = String(key || "")
     let normalizedValue = value
     if (["border", "panelBorder", "shadow", "v2Shadow"].indexOf(name) >= 0) {
@@ -527,8 +536,12 @@ Item {
         const shellStyle = String(next.presentation.shellStyle || "shibumi")
         next.presentation[Styles.lookup(shellStyle).family + "Border"] = normalizedValue
       } else next.presentation[name] = normalizedValue
-      if (name === "shellStyle" && Styles.lookup(normalizedValue).family === "v2")
-        next.presentation.v2ShellStyle = normalizedValue
+      if (name === "shellStyle") {
+        const style = Styles.lookup(normalizedValue)
+        if (style.family === "v2") next.presentation.v2ShellStyle = normalizedValue
+        if (style.axis === "side" && !next.presentation.edges)
+          next.presentation.edges = {horizontal: outgoingPosition === "bottom" ? "bottom" : "top", side: "left"}
+      }
     })
   }
 

@@ -2938,6 +2938,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         state["suiteVersion"] = newer_version
         state["packageVersion"] = newer_version
         state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+        self.set_side_bar()
 
         self.assertEqual(
             command_update(
@@ -2949,6 +2950,7 @@ class SuiteLifecycleTests(unittest.TestCase):
             0,
         )
 
+        self.assertEqual(json.loads(self.paths.config_file.read_text())["bar"]["position"], "right")
         rolled_back = load_install_state(self.paths, suite)
         self.assertEqual(rolled_back["suiteVersion"], CURRENT_VERSION)
         self.assertEqual(rolled_back["packageVersion"], CURRENT_VERSION)
@@ -3257,6 +3259,22 @@ class SuiteLifecycleTests(unittest.TestCase):
         current = json.loads(self.paths.config_file.read_text(encoding="utf-8"))
         self.assertIs(current["bar"]["transparent"], False)
 
+    def set_side_bar(self) -> None:
+        config = json.loads(self.paths.config_file.read_text())
+        config["bar"]["position"] = "right"
+        state_entry(config)["shibumi"]["presentation"] = {"shellStyle": "light",
+            "edges": {"horizontal": "bottom", "side": "right"}}
+        atomic_write(self.paths.config_file, encode_config(config))
+
+    def test_side_handoff(self) -> None:
+        self.install()
+        self.set_side_bar()
+        for operation in (command_update, command_repair, command_deactivate, command_activate):
+            self.assertEqual(operation(self.args(), self.suite, self.paths, self.runtime), 0)
+            config = json.loads(self.paths.config_file.read_text())
+            self.assertEqual(config["bar"]["position"], "top" if operation is command_deactivate else "right")
+            self.assertEqual(state_entry(config)["shibumi"]["presentation"]["edges"]["horizontal"], "bottom")
+
     def test_activate_after_deactivate_keeps_host_layouts_separate(self) -> None:
         self.install()
         config = json.loads(self.paths.config_file.read_text())
@@ -3375,6 +3393,11 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertTrue(set(profile.disabled_by_default).issubset(layout_ids))
         self.assertEqual(result["bar"]["position"], "top")
         self.assertIn("local.extra", layout_ids)
+        state_entry(result)["shibumi"] = {"version": 1, "presentation": {"shellStyle": "light"}}
+        for edge in ("top", "left", "right"):
+            result["bar"]["position"] = edge
+            side = apply_profile(result, profile, self.suite.plugins, self.paths.plugin_dir)
+            self.assertEqual(side["bar"]["position"], "right" if edge == "right" else "left")
 
     def test_profile_excludes_stock_widgets_and_keeps_third_party_extras(self) -> None:
         base = json.loads(self.defaults.read_text(encoding="utf-8"))

@@ -465,6 +465,20 @@ def state_settings(config: dict[str, Any]) -> dict[str, Any]:
     return settings
 
 
+def restore_position(config: dict[str, Any], retained: Any = None) -> None:
+    presentation = state_settings(config).get("presentation")
+    presentation = presentation if isinstance(presentation, dict) else {}
+    axis = STYLES.get(str(presentation.get("shellStyle")), FAMILIES["v1"])["axis"]
+    allowed = ("left", "right") if axis == "side" else ("top", "bottom")
+    edges = presentation.get("edges")
+    edge = edges.get(axis) if isinstance(edges, dict) else retained
+    if edge not in allowed:
+        if axis == "horizontal" and "position" not in config["bar"]:
+            return  # An absent horizontal setting already means top.
+        edge = config["bar"].get("position")
+    config["bar"]["position"] = edge if edge in allowed else allowed[0]
+
+
 def activate_config(
     config: dict[str, Any],
     state: dict[str, Any],
@@ -502,8 +516,7 @@ def activate_config(
     result["bar"]["style"] = "shibumi"
     entry = next(entry for entry in result["plugins"] if entry_id(entry) == "hancore.shibumi.state")
     position = entry.pop("shibumiRetainedPosition", None)
-    if config["bar"].get("id") != activation["activeBar"] and position in ("top", "bottom"):
-        result["bar"]["position"] = position
+    restore_position(result, position if config["bar"].get("id") != activation["activeBar"] else None)
     picker = entry.get("shibumi", {}).get("picker")
     provider = entry.pop("shibumiRetainedImageStyle", None)
     if isinstance(picker, dict) and provider in ("tanzaku", "hearthstone") and picker.get("imageStyle") == "omarchy":
@@ -617,6 +630,7 @@ def apply_shibumi_variant(
             remembered = "full"
         presentation["v2ShellStyle"] = remembered
         presentation["shellStyle"] = remembered
+    restore_position(result)
     return result
 
 

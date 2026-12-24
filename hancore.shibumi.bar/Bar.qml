@@ -126,7 +126,25 @@ Item {
     }
   }
   property string centerAnchor: ""
-  property string position: "top"
+  readonly property bool sideAxis: layoutStateController.style.axis === "side"
+  readonly property var rememberedEdges: layoutStateController.config.presentation?.edges
+  readonly property string nativePosition: String(barConfig?.position || "")
+  property string lastHorizontal: "top"
+  property string lastSide: "left"
+  readonly property string position: rememberedEdges?.[layoutStateController.style.axis]
+    || (acceptsPosition(nativePosition) ? nativePosition : sideAxis ? lastSide : lastHorizontal)
+  // Observe actual edge changes, not unrelated shell.json rewrites. A wrong-axis
+  // request must neither move this bar nor overwrite the other axis's memory.
+  onNativePositionChanged: {
+    if (!acceptsPosition(nativePosition)) return
+    if (sideAxis) lastSide = nativePosition
+    else lastHorizontal = nativePosition
+    if (hostReady && rememberedEdges) Qt.callLater(rememberNativeEdge)
+  }
+  function rememberNativeEdge() {
+    if (!shutdownPrepared && rememberedEdges && acceptsPosition(nativePosition) && position !== nativePosition)
+      layoutStateController.stateService.rememberEdge(nativePosition)
+  }
   // Quattro keeps this facade surface for stock-widget compatibility, but
   // barConfig.transparent belongs exclusively to the stock Omarchy bar.
   readonly property bool requestedTransparent: false
@@ -264,6 +282,7 @@ Item {
   readonly property bool restoreAdmitted: mutationAdmissionReady
     && (!suiteHostShell.scoped || suiteRuntimeReady)
   property var activeRestoreCalls: []
+  property var pendingAxisWrites: []
   property var lastProviderUndoReceipt: null
   property var lastCatalogTransitionSnapshot: null
   readonly property alias layoutTransitionBusy: layoutTransition.busy
@@ -500,9 +519,9 @@ Item {
     return true
   }
 
-  function normalizePosition(value) {
-    const candidate = String(value || "").trim()
-    return /^(top|bottom|left|right)$/.test(candidate) ? candidate : "top"
+  function acceptsPosition(value) {
+    return sideAxis ? value === "left" || value === "right"
+      : value === "top" || value === "bottom"
   }
 
   function captureSuiteMarker(raw) {
@@ -688,7 +707,6 @@ Item {
     const config = Util.isPlainObject(barConfig) ? barConfig : fallbackBarConfig
     const nextLayout = normalizeNativeLayout(config.layout)
     if (!nextLayout) return
-    position = normalizePosition(config.position)
     requestedStyleId = String(config.style || "shibumi")
     centerAnchor = !("centerBegin" in config.layout)
       && !("centerEnd" in config.layout)
@@ -710,15 +728,21 @@ Item {
   function setBarPosition(value, ownerValue, screenName) {
     if (!mutationAdmissionReady || layoutTransitionBusy) return false
     const next = String(value || "")
-    if (["top", "bottom"].indexOf(next) < 0 || !shell
+    if (!acceptsPosition(next) || !shell
         || typeof shell.mutateShellConfig !== "function") return false
     root.scheduleOpenControlCenterRestores(
       "bars", false, ownerValue, screenName)
+    if (rememberedEdges && next === nativePosition && next !== position)
+      return layoutStateController.stateService.rememberEdge(next)
+    writeNativePosition(next)
+    return true
+  }
+
+  function writeNativePosition(next) {
     shell.mutateShellConfig(function(config) {
       if (!Util.isPlainObject(config.bar)) config.bar = {}
       config.bar.position = next
     })
-    return true
   }
 
   function setAllSplits(value) {
@@ -2675,6 +2699,7 @@ Item {
     const records = scheduleOpenControlCenterRestores(page, needsReplacement,
       preferredOwner, preferredScreenName, true)
     if (!restoreAdmitted) { cancelCreatedWidgetRestores(records); return false }
+    const previousAxis = ShellStyles.lookup(writer?.requestedConfig?.presentation?.shellStyle)?.axis
     const call = {writer: writer, serial: serial, settlements: []}
     activeRestoreCalls.push(call)
     let accepted = false
@@ -2692,6 +2717,12 @@ Item {
         && !call.settlements.some(item => item.serial >= writer.writeSerial)) {
       cancelCreatedWidgetRestores(records)
       return false
+    }
+    // Only an accepted local style request owns a host edge write, never a file notification.
+    if (stateQueued && previousAxis) {
+      const axis = ShellStyles.lookup(writer.requestedConfig.presentation.shellStyle)?.axis
+      if (axis && axis !== previousAxis)
+        pendingAxisWrites.push({writer, serial: writer.writeSerial, axis})
     }
     const hold = layoutTransitionBusy && layoutTransition.operation.id > layoutSerial
       ? layoutTransition.operation.id
@@ -2749,6 +2780,7 @@ Item {
 
   function revokeStateRestores() {
     const writer = restoreStateService
+    pendingAxisWrites = pendingAxisWrites.filter(item => restoreAdmitted && writer?.ready && item.writer === writer)
     pendingWidgetRestores = pendingWidgetRestores.filter(function(record) {
       return root.restoreAdmitted && (!record.stateBound
         || (record.writeOwner === writer && writer && writer.ready))
@@ -2759,6 +2791,12 @@ Item {
   function settleStateRestores(throughSerial, result, observedRevision) {
     const writer = restoreStateService
     if (!restoreAdmitted || !writer || !writer.ready) { revokeStateRestores(); return }
+    if (pendingAxisWrites.length) {
+      const completed = pendingAxisWrites.filter(item => item.writer === writer && item.serial <= throughSerial)
+      pendingAxisWrites = pendingAxisWrites.filter(item => item.writer === writer && item.serial > throughSerial)
+      if (result === "confirmed" && completed.length && completed[completed.length - 1].axis === layoutStateController.style.axis
+          && position !== nativePosition) writeNativePosition(position)
+    }
     const revision = observedRevision === undefined ? writer.revision : observedRevision
     const next = []
     for (const record of pendingWidgetRestores) {
@@ -3720,12 +3758,14 @@ Item {
       const state = root.pluginService("hancore.shibumi.state")
       const changed = root.runWithControlCenterRestore(function() {
         return state && typeof state.setPresentationSetting === "function"
-          && state.setPresentationSetting("shellStyle", value)
+          && state.setPresentationSetting("shellStyle", value, root.position)
       }, "bars", true, null, "")
       return changed ? "ok" : "rejected"
     }
 
     function setBarPosition(position: string): string {
+      if (!root.acceptsPosition(position)) return root.sideAxis
+        ? "expected left or right" : "expected top or bottom"
       return root.setBarPosition(String(position || ""))
         ? "ok" : "rejected"
     }

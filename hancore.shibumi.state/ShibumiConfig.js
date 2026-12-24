@@ -387,6 +387,10 @@ function normalizePresentation(value) {
   var v2Styles = Styles.families.v2.styles
   if (!isPlainObject(value)) return result
   result.monitors = normalizedMonitors(value.monitors)
+  if (isPlainObject(value.edges)) result.edges = {
+    horizontal: value.edges.horizontal === "bottom" ? "bottom" : "top",
+    side: value.edges.side === "right" ? "right" : "left"
+  }
   if (typeof value.border === "boolean") result.border = value.border
   result.v1Border = typeof value.v1Border === "boolean"
     ? value.v1Border : result.border

@@ -112,6 +112,7 @@ ShellRoot {
     const b=currentBar, s=widget("hancore.shibumi.status"), c=widget("hancore.shibumi.center"), a=widget("hancore.shibumi.audio"), m=widget("hancore.shibumi.brightness")
     const backend=descendants(a).find(x=>x.moduleName==="omarchy.audio")
     const row={index:index,step:step,pid:Quickshell.processId,bar:!!b,
+      edge:b?.position,vertical:b?.vertical,size:b?.barSize,
       center:childState(c?c.updateBackend:null,b),update:childState(s?s.updateWidget:null,b),tray:childState(s?s.trayWidget:null,b),
       bell:!!s && s.bar===b && s.notificationService===notifications && s.notificationPresented,
       audio:childState(backend,b),monitor:childState(monitor.backend,b),brightness:!!m && m.bar===b}

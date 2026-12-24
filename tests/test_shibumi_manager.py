@@ -1143,6 +1143,19 @@ class ContinuityManagerTests(unittest.TestCase):
             v1["bar"]["layout"], original["bar"]["layout"]
         )
 
+    def test_side_memory_across_stock_and_variant_return(self) -> None:
+        original = copy.deepcopy(self.active)
+        settings(original)["presentation"] = {"shellStyle": "light", "v2ShellStyle": "dock",
+            "edges": {"horizontal": "bottom", "side": "right"}}
+        inactive = self.module["deactivate_config"](original, self.defaults, self.state)
+        inactive["bar"]["position"] = "top"
+        restored = self.module["activate_config"](inactive, self.state)
+        self.assertEqual(restored["bar"]["position"], "right")
+        for variant in ("v1", "v2"):
+            horizontal = self.module["apply_shibumi_variant"](restored, variant)
+            self.assertEqual(horizontal["bar"]["position"], "bottom")
+            self.assertEqual(settings(horizontal)["presentation"]["edges"]["side"], "right")
+
     def test_v2_return_keeps_the_saved_shell_form(self) -> None:
         for shell_style in ("full", "fit", "dock", "notch"):
             with self.subTest(shell_style=shell_style):

@@ -25,7 +25,7 @@ Item {
   property bool trayAppMenuOpen: false
   property var trayAppMenuItem: null
   property var trayAppMenuAnchor: null
-  property real trayAppMenuAnchorX: 0
+  property real trayAppMenuOffset: 0
   property bool notificationPanelOpen: false
   property var lifecycleBar: null
 
@@ -340,15 +340,16 @@ Item {
     return String(item.id || "Tray App")
   }
 
-  function appMenuAnchorX(anchor) {
-    const fallback = trayView.x + trayView.width / 2
+  function appMenuOffset(anchor) {
+    const fallback = bar?.vertical ? trayView.y + trayView.height / 2 : trayView.x + trayView.width / 2
     if (!anchor || typeof anchor.mapToItem !== "function"
         || typeof root.mapFromItem !== "function") return fallback
     try {
       const globalPoint = anchor.mapToItem(null,
         Number(anchor.width || 0) / 2, Number(anchor.height || 0) / 2)
       const localPoint = root.mapFromItem(null, globalPoint.x, globalPoint.y)
-      return Number.isFinite(localPoint.x) ? localPoint.x : fallback
+      const offset = bar?.vertical ? localPoint.y : localPoint.x
+      return Number.isFinite(offset) ? offset : fallback
     } catch (error) {
       return fallback
     }
@@ -359,13 +360,11 @@ Item {
       return false
     closeChild(trayWidget)
     trayAppMenuItem = item
-    trayAppMenuAnchorX = appMenuAnchorX(anchor)
-    // The clicked button lives in the full-screen drawer window. Preserve its
-    // X position, but anchor the child panel to the real bar window so panel
-    // height and top/bottom placement are computed from the bar, as in V1.
+    trayAppMenuOffset = appMenuOffset(anchor)
+    // Preserve the clicked icon's along-bar coordinate before closing the drawer.
     trayAppMenuAnchor = trayAppMenuBarAnchor
     // V1 popupOpened() makes the drawer and the DBus menu mutually exclusive.
-    // Closing only after preserving the X coordinate avoids leaving the
+    // Closing only after preserving the coordinate avoids leaving the
     // full-screen drawer layer above the newly opened menu.
     trayDrawerOpen = false
     trayAppMenuOpen = true
@@ -741,10 +740,10 @@ Item {
 
   Item {
     id: trayAppMenuBarAnchor
-    x: root.trayAppMenuAnchorX
-    y: 0
-    width: 0
-    height: root.height
+    x: root.bar?.vertical ? 0 : root.trayAppMenuOffset
+    y: root.bar?.vertical ? root.trayAppMenuOffset : 0
+    width: root.bar?.vertical ? root.width : 0
+    height: root.bar?.vertical ? 0 : root.height
     visible: false
   }
   Loader { id: notificationPanelLoader }

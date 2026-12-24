@@ -79,8 +79,8 @@ baseline.
 
 ### Layout And Default Composition
 
-- Shibumi supports horizontal Top and Bottom bars. A vertical bar is not a V1
-  feature and is outside the Shibumi product contract.
+- V1 and V2 use Top or Bottom. V3 (`light`, IPC only) uses Left or Right.
+  The two axes remember their positions independently.
 - The default order is `G1-G7` on the left, `G8` in the center, and
   `G9, G10, G11, G14, G12, G13, G15` on the right.
 - V1 can explicitly add one center slot in edit mode: at most two center
@@ -195,7 +195,7 @@ ownership is [`docs/multi-bar-extension-plan.md`](docs/multi-bar-extension-plan.
 - Controls that serve the same role use the same dimensions, radius, border,
   fill, font, icon treatment, and interaction feedback across every panel.
 - Tooltips and panels follow the invoking widget and output. Their edge follows
-  the selected Top or Bottom bar position.
+  the selected bar edge.
 - Panels use one routed popout owner per output. Opening a sibling replaces the
   current panel; unrelated outputs retain independent state.
 - Non-Shibumi widgets hosted by the Shibumi bar use one provider-neutral
@@ -646,20 +646,19 @@ Shibumi runtime.
 
 ## Multi-Bar Architecture
 
-Each selectable Shibumi bar design is its own plugin with `kinds: ["bar"]`.
-The default V1-parity host keeps the stable id `hancore.shibumi.bar`; future
-designs use semantic ids such as `hancore.shibumi.bar.<name>`.
+V1, V2 and V3 are presentation families of `hancore.shibumi.bar`, not
+separate plugins. Only independently selectable hosts need a new bar ID.
 
 Bar variants implement one versioned host facade for output ownership, panel
-and tooltip routing, group/split access, drag-and-drop mutation, top/bottom
+and tooltip routing, group/split access, drag-and-drop mutation, edge
 geometry, configuration mutation, and visual tokens. They reuse the same
 independent widget, panel, menu, and service plugins. A variant may own surface
 composition and bar-specific motion, but it may not fork feature state,
 scanners, panels, persistence, or platform actions.
 
 Widgets depend on the stable host facade and standard Omarchy contracts, never
-on a particular bar plugin. Contract and self-containment regressions replace
-the current assumption that future bars are internal `styles/` packages.
+on a particular bar plugin. Host extensions and internal presentations share
+this contract.
 
 The detailed V1 feature migration gate is maintained in
 [`docs/v1-parity-matrix.md`](docs/v1-parity-matrix.md). A feature may be adapted
@@ -1086,8 +1085,8 @@ cleaner Shibumi architecture alone is not sufficient justification.
 - Plugin loads without QML errors and does not trigger host fallback.
 - Adding, removing, disconnecting, and reconnecting outputs affects only the
   corresponding bar window.
-- Top and bottom positions render without overlap or clipping. Defensive
-  left/right host geometry is not a QS Rise V1 or Shibumi release gate.
+- Top and bottom positions render without overlap or clipping for V1/V2.
+  V3 reserves the side bar width and opens panels beside either edge.
 - Host shell reload destroys all Shibumi windows and workers cleanly.
 - Failure of one optional backend does not prevent the bar from loading.
 
