@@ -293,7 +293,7 @@ function isAssignedModule(moduleValue) {
     || ConsumedAliases.indexOf(moduleId) >= 0
 }
 
-function unassignedEntries(layout, regionValue) {
+function unassignedEntries(layout, regionValue, side) {
   var region = String(regionValue || "")
   if (NativeSections.indexOf(region) < 0 || !validNativeLayout(layout)
       || !Array.isArray(layout[region])) return []
@@ -303,7 +303,7 @@ function unassignedEntries(layout, regionValue) {
     var moduleId = entryId(entry)
     var explicitlyInstalled = isObject(entry)
       && entry.shibumiModule === true
-    if (!isAssignedModule(moduleId) || explicitlyInstalled)
+    if (!isAssignedModule(moduleId) || explicitlyInstalled || (side && isOptionalModule(moduleId)))
       result.push(entry)
   }
   return result

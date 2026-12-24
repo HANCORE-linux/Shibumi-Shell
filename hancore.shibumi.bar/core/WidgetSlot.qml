@@ -185,6 +185,7 @@ Item {
 
   implicitWidth: activeItemVisible
     ? !bar.vertical ? activeItemImplicitWidth
+      : hostedModule ? activeItemImplicitWidth || bar.barSize
       : activeItem?.sideCellWidth ?? Math.max(bar.barSize, activeItemImplicitWidth)
     : 0
   implicitHeight: activeItemVisible
@@ -797,7 +798,7 @@ Item {
   }
   Connections {
     target: "claimLoadedOwner" in root.bar ? root.bar : null
-    function onLoadedOwnersChanged() { root.requestLoaderSourceSync() }
+    function onLoadedOwnersChanged() { root?.requestLoaderSourceSync() }
   }
   Timer {
     id: scopedLoaderSync

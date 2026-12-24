@@ -853,7 +853,7 @@ Item {
     const entries = []
     for (const section of GroupRegistry.NativeSections)
       if (GroupRegistry.presentationRegion(section) === region)
-        entries.push(...GroupRegistry.unassignedEntries(layoutConfig, section))
+        entries.push(...GroupRegistry.unassignedEntries(layoutConfig, section, vertical))
     const removing = layoutTransitionBusy && layoutTransition.operation
       && layoutTransition.operation.intent
       && Array.isArray(layoutTransition.operation.intent.removeIds)

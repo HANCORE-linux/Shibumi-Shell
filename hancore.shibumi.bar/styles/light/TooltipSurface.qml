@@ -69,7 +69,7 @@ Item {
     if (!p.parent || ('sign' in p && !p.sign)) return 0
     return p.mapToItem(anchor, 0, p.lightY?.() ?? (p.height / 2 + (row?.dy ?? 0))).y
   }
-  readonly property Item target: !panel && !anchor?.signTokens.editing && bar.tooltipShown
+  readonly property Item target: !panel && !anchor?.signTokens.editing && !anchor?.signTokens.opened && bar.tooltipShown
     && bar.targetBelongsToWindow(bar.tooltipTarget, host)
     ? bar.tooltipTarget : null
   readonly property var offer: target ? { rows: rowsFor(provider(target)), y: center(target) } : null

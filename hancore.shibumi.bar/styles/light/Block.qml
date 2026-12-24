@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import qs.Commons as Commons
 import "../../core" as Core
 
 Item {
@@ -23,7 +24,7 @@ Item {
   function measure() {
     const rows = [], places = []
     for (const cell of children) {
-      if (!cell.item || cell.demand <= 0) continue
+      if (!cell.item || !Number.isFinite(cell.demand) || cell.demand <= 0) continue
       const pitch = cell.lightRow?.pitch || 0
       let row = rows[rows.length - 1]
       if (!row || !pitch || pitch !== row.pitch) {
@@ -31,7 +32,7 @@ Item {
         rows.push(row)
       }
       row.cells.push(cell)
-      row.height = Math.max(row.height, cell.foreign ? marks.pitch : cell.demand)
+      row.height = Math.max(row.height, cell.demand)
     }
     let gaps = 0, compactInk = 0
     let y = 0, pivot = -1, normal = 0, anchor = -1, previous = ''
@@ -82,7 +83,7 @@ Item {
       readonly property bool whole: lightRow && block.viewport?.interactive
         ? block.y + y >= block.viewport.contentY - 0.001
           && block.y + y + height <= block.viewport.contentY + block.viewport.height + 0.001
-        : foreign ? m.fits(cell, 0, height * scale)
+        : foreign ? height * scale > block.viewport?.height || m.fits(cell, 0, height * scale)
         : modelData !== 'G1' || m.fits(cell, m.startAbove - m.logo / 2, m.startAbove + m.logo / 2)
       enabled: whole
       // Ui.WidgetButton consumes even unassigned wheels. Let those buttons
@@ -92,17 +93,18 @@ Item {
         if (v?.interactive) v.contentY = Math.max(0, Math.min(v.end, v.contentY - delta / 120 * 2 * m.pitch))
       }
       HoverHandler { id: pointer; enabled: cell.foreign; blocking: false }
-      readonly property bool open: foreign && !!widget?.opened
+      readonly property bool open: foreign && !!(widget?.opened || widget?.popupOpen)
       onOpenChanged: if (open || m.opened === cell) m.opened = open ? cell : null
       readonly property bool hovered: pointer.hovered
       onHoveredChanged: if (hovered || m.hover === cell) m.hover = hovered ? cell : null
       property real dim: !foreign || open || hovered ? 1 : m.low
-      Behavior on dim { NumberAnimation { duration: 180 } }
+      Behavior on dim { NumberAnimation { duration: Commons.Style.duration(180) } }
       opacity: !whole ? 0 : m.lifted === cell ? 0.38 : dim
       x: foreign ? (block.width - width * scale) / 2 : place?.left ?? 0
       y: place?.top || 0
       transformOrigin: Item.TopLeft
-      scale: foreign ? Math.min(1, m.pitch / Math.max(1, height), block.width / Math.max(1, width)) : 1
+      clip: foreign
+      scale: foreign ? Math.min(1, block.width / Math.max(1, width)) : 1
       sourceComponent: multiple ? extra : group
       Component {
         id: group
@@ -117,7 +119,7 @@ Item {
         Core.WidgetSlot {
           bar: block.bar
           entry: block.entries[cell.index]?.entry ?? null
-          region: "left-extra"
+          region: cell.modelData
           screenName: block.screenName
         }
       }

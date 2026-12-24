@@ -91,8 +91,11 @@ Item {
   // Keep the Repeater model independent from widget settings. Replacing this
   // model for a value-only settings update destroys the live widget and any
   // open panel it owns.
-  readonly property var moduleIds: GroupRegistry.moduleIdsFor(
-    effectiveGroupId, bar.layoutConfig)
+  readonly property var moduleIds: {
+    const ids = GroupRegistry.moduleIdsFor(effectiveGroupId, bar.layoutConfig)
+    // Optional horizontal companions get independent side cells and hit areas.
+    return family === 'v3' && !dynamicModuleId ? ids.filter(id => !GroupRegistry.isOptionalModule(id)) : ids
+  }
   readonly property int moduleCount: moduleIds.length
   readonly property var contentItem: content.item
   readonly property real v2SurfaceHeight: bar.visualTokens
