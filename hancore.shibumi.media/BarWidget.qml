@@ -42,7 +42,6 @@ Ui.Panel {
   readonly property bool fullMode: mediaStyle === "full" && !iconMode
   readonly property bool iconMode: v1Presentation
     && setting("displayMode", "full") === "icon-only"
-  readonly property bool textMode: false
   readonly property bool v1Presentation: !tokens
     || String(tokens.shellStyle || "shibumi") === "shibumi"
   readonly property bool museMode: fullMode
@@ -195,6 +194,7 @@ Ui.Panel {
         readonly property var player: root.activePlayer
         readonly property real duration: player?.lengthSupported && player.positionSupported ? player.length : 0
         readonly property bool shown: visible && !!Window.window?.visible && !root.bar?.barHidden
+          && !root.bar?.targetWindow?.(root)?.underFullscreen && arc.opacity > 0
         property real fraction: 0
         function sample() {
           fraction = shown && duration > 0 ? Math.max(0, Math.min(1, Number(player?.position || 0) / duration)) : 0
@@ -210,6 +210,7 @@ Ui.Panel {
         readonly property int step: Math.max(1000, Math.min(10000, Math.ceil(1000 * duration /
           (2 * Math.PI * m.media * (Window.window?.devicePixelRatio || 1)))))
         Presentation.LightStroke {
+          id: arc
           cell: note; dy: note.offset; track: true; radius: m.media
           progress: note.fraction
         }
@@ -305,7 +306,7 @@ Ui.Panel {
         width: Commons.Style.space(88)
         height: mediaSurface.height
         visible: false
-        layer.enabled: true
+        layer.enabled: !root.light
 
         Rectangle {
           anchors.fill: parent
@@ -369,7 +370,7 @@ Ui.Panel {
 
           ShaderEffectSource {
             id: marqueeTexture
-            sourceItem: marqueeContent
+            sourceItem: root.light ? null : marqueeContent
             hideSource: true
             textureSize: Qt.size(Math.round(marqueeContent.width * paintGrid.dpr),
               Math.round(marqueeContent.height * paintGrid.dpr))
@@ -385,7 +386,7 @@ Ui.Panel {
               id: marqueeText
               barText: true
               anchors.verticalCenter: parent.verticalCenter
-              text: root.trackLabel
+              text: root.light ? "" : root.trackLabel
               color: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
                 root.widgetInk.b, root.playing ? 0.85 : 0.42)
               font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
@@ -446,24 +447,6 @@ Ui.Panel {
       color: root.widgetInk
       font.pixelSize: root.tokens ? root.tokens.iconSize : 14
       fill: 1
-    }
-
-    Presentation.IconText {
-      id: activeText
-      barText: true
-      visible: root.active && root.textMode
-        && (!root.bar || !root.bar.vertical)
-      anchors.centerIn: parent
-      width: Math.min(implicitWidth, Commons.Style.space(116))
-      text: root.trackLabel || (root.playing ? "PLAYING" : "PAUSED")
-      color: root.widgetInk
-      font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
-      font.pixelSize: root.tokens
-        ? root.tokens.labelSize : Commons.Style.font.body
-      font.weight: Font.Medium
-      elide: Text.ElideRight
-      maximumLineCount: 1
-      renderType: Text.NativeRendering
     }
 
     Column {
