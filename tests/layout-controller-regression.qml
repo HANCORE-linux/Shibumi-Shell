@@ -589,7 +589,9 @@ Window {
     const legacy = JSON.parse(JSON.stringify(side))
     legacy.left.splice(1, 0, 'G:demo.clock', 'G:demo.counter#2')
     fakeStateService.config = Object.assign({}, horizontal,
-      {presentation: {shellStyle: 'paper'}, v3Layout: legacy})
+      {presentation: {shellStyle: 'paper'}, v3Layout: legacy, layoutProtection: {v3: true}})
+    if (!controller.activeLayoutProtected || controller.interactiveMutationAllowed(false)
+        || !controller.interactiveMutationAllowed(true)) fail('paper lock outside edit mode')
     if (!move('G2', 'left', 0)
         || controller.order.left.join() !== 'G2,G:demo.clock,G:demo.counter#2,G1,G3')
       fail('side edit lost legacy plugin entries')

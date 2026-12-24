@@ -118,7 +118,7 @@ function defaultV2Boundaries() {
 }
 
 function defaultLayoutProtectionConfig() {
-  return { v1: false, v2: false }
+  return { v1: false, v2: false, v3: false }
 }
 
 function defaultConfig() {
@@ -567,6 +567,7 @@ function normalizeLayoutProtection(value) {
   if (!isPlainObject(value)) return result
   if (typeof value.v1 === "boolean") result.v1 = value.v1
   if (typeof value.v2 === "boolean") result.v2 = value.v2
+  if (typeof value.v3 === "boolean") result.v3 = value.v3
   return result
 }
 

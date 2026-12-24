@@ -387,7 +387,7 @@ TestCase {
     if (valid.reactor.mode !== 7)
       fail("reactor mode was not normalized")
     if (valid.layoutProtection.v1 !== true
-        || valid.layoutProtection.v2 !== false)
+        || valid.layoutProtection.v2 !== false || valid.layoutProtection.v3 !== false)
       fail("V1/V2 layout protection was not retained independently")
     const unsafeProtection = Config.normalize({
       version: 1,

@@ -88,7 +88,8 @@ ShellRoot {
       check(state.groupEnabledForVariant("G6", "v1") && !state.groupEnabledForVariant("G6", "v2")
         && !state.groupEnabledForVariant("G8", "v1") && state.groupEnabledForVariant("G8", "v2"), "mixed publication")
       check(state.setGroupsEnabledForAllVariants(["G6", "G8"], true), "bulk restore")
-      check(!state.config.layoutProtection.v1 && !state.config.layoutProtection.v2, "protection defaults")
+      check(!state.config.layoutProtection.v1 && !state.config.layoutProtection.v2
+        && state.config.layoutProtection.v3 === false, "protection defaults")
       check(state.setLayoutProtection("v1", true) && !state.setLayoutProtection("v1", true)
         && state.setLayoutProtection("v2", true) && state.setLayoutProtection("v2", false)
         && !state.setLayoutProtection("bad", true) && !state.setLayoutProtection("v1", "true"), "protection queue validation")
@@ -182,21 +183,22 @@ ShellRoot {
         && state.cyclePaperGap('G3.bell', false) && state.cyclePaperGap('G8', true)
         && state.cyclePaperGap('G8', true), 'queued paper cycles')
       const slots = copy(state.config.v3Layout); slots.left.reverse()
-      check(state.setLayoutFamilyTransition({v3Layout: slots}) && !state.setLayoutProtection("v3", true)
+      check(state.setLayoutFamilyTransition({v3Layout: slots}) && state.setLayoutProtection("v3", true)
         && state.setGroupEnabledForVariant("G4", "v3", true), "side edits")
     }, function() {
       check(state.same(state.config.v3Gaps, {G4: 2, G8: 1, 'G3.bell': 1}), 'paper gaps did not travel')
-      check(state.config.presentation.shellStyle === "paper" && state.config.v3Layout.left[2] === "G1" && state.groupEnabled("G4") && !("v3" in state.config.layoutProtection)
+      check(state.config.presentation.shellStyle === "paper" && state.config.v3Layout.left[2] === "G1" && state.groupEnabled("G4") && state.config.layoutProtection.v3
         && !state.same(state.config.v3Layout, state.config.v2Layout) && state.setShellVariant("v2"), "side ownership")
     }, function() {
       check(state.config.presentation.shellStyle === "notch" && !state.groupEnabled("G4")
-        && !state.config.layoutProtection.v2, "return to V2")
+        && !state.config.layoutProtection.v2 && state.config.layoutProtection.v3
+        && state.setLayoutProtection("v3", false), "return to V2")
       for (const id of ["G4", "G5", "G6"]) check(state.setGroupEnabledForVariant(id, "v2", true), "show " + id)
     }, function() {
       const p = state.config.presentation
       check(p.v3Border && p.v3PanelBorder && !p.v3Shadow && !p.v2Border && p.v1Border, "Light memory")
       check(!state.groupEnabledForVariant("G5", "v3") && state.groupEnabledForVariant("G4", "v3"), "side edits retained")
-      check(state.paperGaps.G4 === 2 && state.setAllPaperGaps(0), 'paper gaps lost on switch')
+      check(!state.config.layoutProtection.v3 && state.paperGaps.G4 === 2 && state.setAllPaperGaps(0), 'paper gaps lost on switch')
     }, function() {
       check(state.same(state.config.v3Gaps, {G3: 0, G9: 0}) && state.setAllPaperGaps(1), 'joined')
     }, function() {

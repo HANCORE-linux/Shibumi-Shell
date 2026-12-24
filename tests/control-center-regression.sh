@@ -867,7 +867,8 @@ for route_contract in \
   'label: "Edit layout"' \
   'label: "Restore layout"' \
   'label: "Lock V1 layout"' \
-  'label: "Lock V2 layout"' \
+  'label: root.paper ? "Lock layout" : "Lock V2 layout"' \
+  'visible: !root.side || root.paper' \
   'readonly property bool activeLayoutProtected:' \
   'readonly property int layoutActionCount:' \
   'readonly property bool layoutActionLabelsFit:' \

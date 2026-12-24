@@ -80,10 +80,10 @@ Column {
   readonly property int splitActionPreviewCount:
     v1SplitChoiceRow.visible ? 2 : 0
   readonly property int layoutActionCount:
-    shibumiActive && mainSettingsVisible ? (side ? 1 : 3) : 0
+    shibumiActive && mainSettingsVisible ? (side && !paper ? 1 : 3) : 0
   readonly property real layoutActionControlWidth: side ? v2RestoreAction.width : v2Active
     ? v2EditAction.width : v1EditAction.width
-  readonly property bool layoutActionLabelsFit: side ? v2RestoreAction.labelFits : v2Active
+  readonly property bool layoutActionLabelsFit: side && !paper ? v2RestoreAction.labelFits : v2Active || paper
     ? v2EditAction.labelFits && v2LockToggle.labelFits
       && v2RestoreAction.labelFits
     : v1EditAction.labelFits && v1LockToggle.labelFits
@@ -241,6 +241,8 @@ Column {
         width: parent.width
         spacing: Commons.Style.space(8)
         visible: root.paper
+        enabled: !root.activeLayoutProtected
+        opacity: enabled ? 1 : 0.48
         Repeater {
           model: root.paper ? ["Merge all", "Split all", "Cut all"] : []
           delegate: SplitLayoutChoice {
@@ -425,7 +427,7 @@ Column {
 
       ActionCard {
         id: v2EditAction
-        width: root.side ? (parent.width - parent.spacing) / 2 : (parent.width - parent.spacing * 2) / 3
+        width: root.side && !root.paper ? (parent.width - parent.spacing) / 2 : (parent.width - parent.spacing * 2) / 3
         controller: root.controller
         glyph: "splitscreen"
         label: "Edit layout"
@@ -437,16 +439,16 @@ Column {
 
       LayoutProtectionToggle {
         id: v2LockToggle
-        visible: !root.side
+        visible: !root.side || root.paper
         width: (parent.width - parent.spacing * 2) / 3
         controller: root.controller
-        label: "Lock V2 layout"
+        label: root.paper ? "Lock layout" : "Lock V2 layout"
         detail: root.activeLayoutProtected
           ? "Edit layout overrides"
-          : "Direct dividers on"
+          : root.paper ? "Direct cuts on" : "Direct dividers on"
         accessibleDescription: root.activeLayoutProtected
-          ? "Locked; use Edit layout to change dividers"
-          : "Direct V2 divider changes are allowed"
+          ? "Locked; use Edit layout to change " + (root.paper ? "gaps" : "dividers")
+          : root.paper ? "Direct gap changes are allowed" : "Direct V2 divider changes are allowed"
         selected: root.activeLayoutProtected
         foreground: root.foreground
         accent: root.accent
