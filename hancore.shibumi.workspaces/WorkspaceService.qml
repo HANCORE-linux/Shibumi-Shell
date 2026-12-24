@@ -166,6 +166,32 @@ Item {
     return classes
   }
 
+  // Light can show a named workspace without converting its name to a
+  // dispatcher expression or widening the numeric action contract.
+  function sideWorkspaces(connector, activateId) {
+    const result = {}
+    if (!backendAdmitted) return activateId === undefined ? result : false
+    const sources = backend.overridden ? backend.record?.sources : backend.workspaces
+    for (const w of sources || []) {
+      const id = w?.id, name = String(w?.name || '')
+      if (!Number.isInteger(id) || !id || name === 'special' || name.startsWith('special:')
+          || (connector && w.monitor?.name !== connector)) continue
+      if (id > 0 && id <= 9999 && (!name || name === String(id))) continue
+      if (id < 0 && !name) continue
+      if (activateId === id) {
+        try {
+          if (backend.overridden) return backend.record.action.call(backendOverride, id) === true
+          w.activate()
+          return true
+        } catch (error) { return false }
+      }
+      const windowCount = WorkspaceModel.toplevelCount(w)
+      result[id] = { id, name: name || String(id), windowCount, occupied: windowCount > 0,
+        focused: connector ? !!w.active : backend.overridden ? backendOverride.focusedWorkspace?.id === id : !!w.focused }
+    }
+    return activateId === undefined ? result : false
+  }
+
   function workspaceState(id) {
     return WorkspaceModel.stateFor(id, entries, focusedId)
   }

@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Commons as Commons
 
 LightCell {
   id: meter
@@ -24,6 +25,6 @@ LightCell {
     heat: warning ? 0 : meter.heat
     progress: meter.painted
     lit: meter.control ? Math.min(1, progress * 30) * (meter.muted ? 0.25 : 1) : 1
-    Behavior on progress { enabled: meter.control; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+    Behavior on progress { enabled: meter.control && !Commons.Style.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
   }
 }

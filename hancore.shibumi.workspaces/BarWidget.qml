@@ -62,7 +62,9 @@ Ui.Panel {
   readonly property real frameMarkerRadius: v2Mode
     ? Commons.Style.space(5)
     : (tokens ? tokens.pillRadius : Commons.Style.space(12)) - Commons.Style.space(3)
+  readonly property var extraSpaces: light ? workspaceService?.sideWorkspaces?.(monitorName) : null
   readonly property var displayedWorkspaceIds: {
+    if (light) return workspaceIds.concat(Object.keys(extraSpaces || {}).map(Number).filter(id => !workspaceIds.includes(id)))
     if (displayMode === "full" || iconOnly) return workspaceIds
     for (var index = 0; index < workspaceIds.length; index++) {
       if (workspaceState(workspaceIds[index]).focused)
@@ -170,6 +172,7 @@ Ui.Panel {
 
   function activateWorkspace(id) {
     if (!workspaceService) return false
+    if (extraSpaces?.[id]) return workspaceService.sideWorkspaces(monitorName, id)
     if (perMonitorWorkspaces && monitorName !== ""
         && workspaceService.blockOf(id) === monitorBlock)
       return workspaceService.focusSlot(workspaceService.slotOf(id), monitorName)
@@ -177,6 +180,7 @@ Ui.Panel {
   }
 
   function workspaceLabel(id) {
+    if (extraSpaces?.[id]) return extraSpaces[id].name
     return perMonitorWorkspaces ? workspaceService.slotOf(id) : id
   }
 
@@ -270,6 +274,7 @@ Ui.Panel {
   }
 
   function workspaceState(id) {
+    if (extraSpaces?.[id]) return extraSpaces[id]
     const info = workspaceService ? workspaceService.workspaceState(id)
       : ({ id: Number(id) || 0, focused: false, occupied: false, windowCount: 0 })
     if (!perMonitorWorkspaces) return info
@@ -954,7 +959,7 @@ Ui.Panel {
           function lightTag() { return [0xF0570, ...root.workspaceTooltip(slot.id).split(' · ')] }
           readonly property real pad: index ? spaces.m.gap / 2 : spaces.m.wsAbove
           property real over: mouse.containsMouse && !slot.info.focused ? 1 : 0
-          Behavior on over { NumberAnimation { duration: 150 } }
+          Behavior on over { NumberAnimation { duration: Commons.Style.duration(150) } }
           width: spaces.width
           y: slot.y - pad
           height: index + 1 === spaces.slots.length ? spaces.height - y : pad + slot.len + spaces.m.gap / 2
@@ -998,8 +1003,8 @@ Ui.Panel {
         property real first: spaces.focusSlot?.y ?? 0
         property real last: firstTarget + m.active
         readonly property real firstTarget: spaces.focusSlot?.y ?? 0
-        Behavior on first { id: up; NumberAnimation { duration: up.targetValue < slider.first ? 130 : 240; easing.type: Easing.OutCubic } }
-        Behavior on last { id: down; NumberAnimation { duration: down.targetValue > slider.last ? 130 : 240; easing.type: Easing.OutCubic } }
+        Behavior on first { id: up; NumberAnimation { duration: Commons.Style.duration(up.targetValue < slider.first ? 130 : 240); easing.type: Easing.OutCubic } }
+        Behavior on last { id: down; NumberAnimation { duration: Commons.Style.duration(down.targetValue > slider.last ? 130 : 240); easing.type: Easing.OutCubic } }
         dy: (first + last - parent.height) / 2
         line: Qt.vector4d(0, (first-last)/2, 0, (last-first)/2)
         pen: m.dot

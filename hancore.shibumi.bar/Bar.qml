@@ -160,6 +160,12 @@ Item {
   readonly property bool screensaverPreHidden: !!(idleService
     && idleService.screensaverStartedThisCycle)
   readonly property bool barHidden: barToggledOff || screensaverPreHidden
+  readonly property bool sessionLocked: vertical && !!shell?.sessionLocked
+  onSessionLockedChanged: if (sessionLocked) {
+    hideTooltip(null)
+    dismissActivePopout()
+    for (const session of layoutSessions) session.setEditing(false)
+  }
   property bool foregroundAnimationEnabled: true
   property bool centerSectionRevealHeld: false
   property bool centerHoverRevealSuppressed: false
@@ -2512,7 +2518,7 @@ Item {
   }
 
   function setLayoutEditing(enabled, screenName) {
-    if (!mutationAdmissionReady) return false
+    if (!mutationAdmissionReady || (enabled && vertical && (barHidden || sessionLocked))) return false
     let requested = String(screenName || "") || focusedOutputName()
     if (barMonitors.length && monitorNames.includes(requested) && !barMonitors.includes(requested))
       requested = barMonitors[0]

@@ -13,8 +13,9 @@ Item {
   readonly property var screen: host?.screen
   readonly property int screenWidth: screen?.width ?? 320
   readonly property bool onRight: bar.position === 'right'
-  readonly property bool showing: !!host?.visible && !anchor?.signTokens.editing && (!!panel || plate.opacity > 0 || menu.opacity > 0)
-  visible: showing
+  readonly property bool showing: !!host?.visible && !bar.sessionLocked && !anchor?.signTokens.editing
+    && (!!panel || plate.opacity > 0 || menu.opacity > 0)
+  visible: showing && (!!panel || !host.underFullscreen)
   readonly property alias panel: plate.panel
   readonly property var blurRows: tokens.glass && showing && QsWindow.window
     ? [plate, menu].filter(c => c.visible).map(c => ({

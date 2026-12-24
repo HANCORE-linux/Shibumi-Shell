@@ -671,7 +671,7 @@ Item {
             for (const model of [root.notificationService?.pendingModel, root.notificationService?.pastModel])
               for (let i = 0; i < (model?.count ?? 0); ++i)
                 stamp = Math.max(stamp, model.get?.(i)?.timestamp || count)
-            if (newest >= 0 && stamp > newest && !hollow) flare.restart()
+            if (newest >= 0 && stamp > newest && !hollow && !Commons.Style.reduceMotion) flare.restart()
             newest = Math.max(newest, stamp)
           }
           onCountChanged: Qt.callLater(arrivals)
