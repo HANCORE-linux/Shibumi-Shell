@@ -145,6 +145,9 @@ Item {
     }
     if (!found) return false
     next[region].splice(index, 0, source)
+    // Invisible legacy entries keep their slots across a side-bar edit.
+    for (const key of V2LayoutModel.Regions)
+      order[key].forEach((id, i) => { if (id.startsWith('G:')) next[key].splice(i, 0, id) })
     return stateService.setLayoutFamilyTransition({v3Layout: next})
   }
 

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import "." as Light
+import "../../core" as Core
 import "Paper.js" as Paper
 
 Rectangle {
@@ -22,34 +23,77 @@ Rectangle {
     ? [{ x: parent.x, y: 0, width, height }] : undefined
   onBlurRowsChanged: paletteTokens.updateBlur(QsWindow.window, root, blurRows)
 
-  // Side order never moves providers in the host. Unplaced widgets start at
-  // the top. Multiple instances keep their occurrence in native order.
   readonly property var blocks: {
-    const order = bar.layoutController.order
-    const result = { left: [], center: [], right: [] }
-    const foreign = new Map(), counts = new Map()
-    for (const region of Object.keys(result)) {
-      for (const entry of bar.unassignedLayoutEntries(region)) {
-        const name = bar.entryId(entry), key = 'G:' + name
-        if (bar.widgetAllowsMultiple(name)) {
-          const n = (counts.get(key) || 0) + 1
-          counts.set(key, n)
-          const id = key + '#' + n
-          foreign.set(id, { id, entry })
-        } else foreign.set(key, { id: key })
-      }
-    }
-    for (const region of Object.keys(result)) {
-      for (const id of order[region]) {
-        if (!id.startsWith('G:')) result[region].push({ id })
-        else if (foreign.has(id)) {
-          result[region].push(foreign.get(id))
-          foreign.delete(id)
+    const order = bar.layoutController.order, result = {}
+    for (const key of ['left','center','right'])
+      result[key] = order[key].filter(id => !id.startsWith('G:')).map(id => ({ id }))
+    return result
+  }
+  // The slot belongs to the output, not the short-lived drawer. Only its
+  // visual parent changes. Keep the native panel anchored in the bar window.
+  Item {
+    id: parking
+    visible: false
+    Repeater {
+      model: root.bar.unassignedLayoutEntries('left').concat(root.bar.unassignedLayoutEntries('center'),
+        root.bar.unassignedLayoutEntries('right'), root.bar.nativeTrayEntries)
+      delegate: Item {
+        id: plugin
+        required property var modelData
+        property Item dock
+        readonly property alias slot: slot
+        readonly property string displayName: slot.fallbackTooltipText
+        readonly property var widgetMetadata: slot.scopedMetadata ?? slot.moduleManifest?.barWidget
+        readonly property var widget: slot.activeItem
+        readonly property bool hasPanel: !!slot.compatibilityPanel || typeof widget?.openPanel === 'function'
+          || typeof widget?.open === 'function'
+        readonly property bool opened: !!(widget?.opened || widget?.popupOpen || slot.compatibilityPanel?.open)
+        function openPanel(event) {
+          if (typeof widget?.openPanel === 'function') widget.openPanel()
+          else if (typeof widget?.open === 'function') widget.open()
+          else if (slot.compatibilityPanel) slot.compatibilityPanel.open = true
+          else {
+            // Ui.WidgetButton exposes the same entry point as its MouseArea.
+            const queue = [widget]
+            for (let i = 0; i < queue.length && i < 256; ++i) {
+              const w = queue[i]
+              if (!w?.enabled || !w.visible) continue
+              if (typeof w.triggerPress === 'function') return w.triggerPress(Qt.LeftButton)
+              if (typeof w.click === 'function') return w.click()
+              if (w instanceof MouseArea) return w.clicked(event ?? null)
+              if (typeof w.pressed === 'function') return w.pressed(Qt.LeftButton)
+              if (typeof w.clicked === 'function') return w.clicked()
+              queue.push(...w.children)
+            }
+          }
+        }
+        Core.WidgetSlot {
+          id: slot
+          parent: plugin.dock ?? plugin
+          bar: root.bar; screenName: root.screenName
+          entry: plugin.modelData; region: 'G:' + moduleName
+          transformOrigin: Item.TopLeft
+          scale: Math.min(1, 120 / Math.max(1,width), 24 / Math.max(1,height))
+          clip: true
+        }
+        Binding {
+          target: plugin.widget; property: 'inTraySection'; value: true
+          when: plugin.widget?.inTraySection !== undefined
+        }
+        Binding {
+          target: slot.compatibilityPanel; property: 'anchorItem'; value: marks.traySign
+          when: !!slot.compatibilityPanel && !!marks.traySign
+        }
+        Binding {
+          target: slot.compatibilityPanel; property: 'gap'; value: 56 - root.width
+          when: slot.compatibilityPanel?.gap !== undefined
+        }
+        Binding {
+          target: slot.compatibilityPanel; property: 'centerOnBar'; value: false
+          when: slot.compatibilityPanel?.centerOnBar !== undefined
         }
       }
     }
-    result.left.push(...foreign.values())
-    return result
   }
   readonly property int pivotIndex: blocks.center.findIndex(e => e.id === 'G8')
   readonly property alias lightSurface: surface.item
@@ -62,6 +106,8 @@ Rectangle {
   Light.SignTokens {
     id: marks
     palette: root.paletteTokens
+    property Item traySign
+    readonly property var plugins: Array.from(parking.children).filter(p => p.slot)
     editing: !!root.layoutSession?.editing
     mini: false
     readonly property bool cramped: !paper && (top.extent + before.extent + clock.layout.anchor > root.height / 2

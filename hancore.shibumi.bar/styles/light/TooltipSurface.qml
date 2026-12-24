@@ -50,7 +50,8 @@ Item {
       if (w.notificationPresented !== false) panels.push(w)
       if (w.trayPresented) panels.push(w.openTrayDrawer)
     }
-    const index = panels.indexOf(owner.trayDrawerOpen ? owner.openTrayDrawer : owner)
+    const tray = panels.find(p => p.trayBarWidgets?.some(entry => entry.widget === owner))
+    const index = panels.indexOf(tray?.openTrayDrawer ?? (owner.trayDrawerOpen ? owner.openTrayDrawer : owner))
     if (index < 0 || panels.length < 2) return false
     const next = panels[(index + (direction < 0 ? -1 : 1) + panels.length) % panels.length]
     if (typeof next === 'function') next()

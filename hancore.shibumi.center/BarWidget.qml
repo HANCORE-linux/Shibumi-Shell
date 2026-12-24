@@ -16,7 +16,7 @@ Ui.Panel {
   manageIpc: false
   Presentation.HostTokens { id: hostTokens; bar: root.bar }
   HostWidgetEmbed { id: embed; bar: root.bar; widgetIds: ["omarchy.system-update"].concat(root.trayEntries.map(entry => entry.id)) }
-  readonly property var trayEntries: SuiteRuntime.HostContract.trayWidgetEntries(
+  readonly property var trayEntries: light ? [] : SuiteRuntime.HostContract.trayWidgetEntries(
     bar && "layoutConfig" in bar ? bar.layoutConfig : bar && bar.config ? bar.config.layout : null)
   readonly property var trayWidgets: trayRepeater
   readonly property bool trayEmbedsSettled: {

@@ -10,13 +10,12 @@ function parts(cell) {
     .filter(p => p[1]).map((p,i) => [i ? p[0] : id, 27])
   if (id === 'G8') return w.showWeather ? [[id,32], ['G8.clock',80]] : [[id,80]]
   return [[id, cell.lightRow?.normal ?? (id === 'G1' ? 37 : id === 'G2' ? 28.6 * w.renderedWorkspaceCount
-    : id === 'G9' ? 30 : id === 'G10' ? 28 : cell.demand)]]
+    : id === 'G9' ? 30 : 28)]]
 }
 
-// Only unscaled demands enter the two inequalities. Foreign widgets and
-// the outer edge stay fixed. Each half pays for both facing sheet ends.
+// Each half pays for both facing sheet ends. Only the outer edge stays fixed.
 function fit(height, top, before, clock, after, bottom) {
-  const half = (a,b,face,margin) => ({room: height/2 - 16 - a.fixed - b.fixed,
+  const half = (a,b,face,margin) => ({room: height/2 - 16,
     ink: a.compactInk + b.compactInk + face, gaps: a.gaps + b.gaps + 29 + margin})
   const down = clock.compactInk ? 40 : 0
   const halves = [half(top,before,clock.compactInk - down,13), half(bottom,after,down,5)]

@@ -522,7 +522,8 @@ Window {
     const start = writes
     function move(id, region, index) {
       const blocks = {}
-      for (const key of Object.keys(side)) blocks[key] = controller.order[key].map(id => ({id}))
+      for (const key of Object.keys(side))
+        blocks[key] = controller.order[key].filter(id => !id.startsWith('G:')).map(id => ({id}))
       return controller.insertSign(blocks, id, region, index)
     }
     if (move('G8', 'right', 0) || move('G4', 'right', 1) || move('G1', 'left', 9)
@@ -533,6 +534,14 @@ Window {
         || controller.order.center.join() !== 'G2,G1,G8,G9,G10' || writes !== start + 5
         || !same(fakeStateService.config.order, horizontal.order)
         || !same(fakeStateService.config.v2Layout, horizontal.v2Layout)) fail('side insert')
+
+    const legacy = JSON.parse(JSON.stringify(side))
+    legacy.left.splice(1, 0, 'G:demo.clock', 'G:demo.counter#2')
+    fakeStateService.config = Object.assign({}, horizontal,
+      {presentation: {shellStyle: 'paper'}, v3Layout: legacy})
+    if (!move('G2', 'left', 0)
+        || controller.order.left.join() !== 'G2,G:demo.clock,G:demo.counter#2,G1,G3')
+      fail('side edit lost legacy plugin entries')
 
     console.log("layout controller regression passed")
     Qt.exit(0)

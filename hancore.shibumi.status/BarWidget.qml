@@ -66,7 +66,9 @@ Item {
   readonly property var trayCenter: bar && "moduleSlots" in bar
     ? bar.moduleSlots.map(slot => slot.activeItem).find(item => item && "shownTrayWidgets" in item
       && bar.targetWindow(item) === bar.targetWindow(root)) || null : null
-  readonly property var trayBarWidgets: trayCenter ? trayCenter.shownTrayWidgets : []
+  readonly property var trayBarWidgets: light ? light.plugins : trayCenter ? trayCenter.shownTrayWidgets : []
+  readonly property string traySummary: [[sideTray.length,'app'], [trayBarWidgets.length,'plugin']]
+    .filter(pair => pair[0]).map(([n,name]) => n + ' ' + name + (n === 1 ? '' : 's')).join(' · ')
   readonly property var statusService: bar && bar.shell
     && typeof bar.shell.serviceFor === "function"
     ? bar.shell.serviceFor("hancore.shibumi.status") : null
@@ -79,7 +81,7 @@ Item {
   readonly property bool notificationPanelLoaded: notificationPanelItem !== null
   readonly property bool panelLoaded: notificationPanelLoaded
   readonly property bool updatePresented: updateWidget !== null
-  readonly property bool trayPresented: trayView.presented
+  readonly property bool trayPresented: light ? !!traySummary : trayView.presented
   readonly property bool notificationPresented: notificationView.presented
   readonly property int pendingCount: notificationView.pendingCount
   readonly property int recentCount: notificationView.recentCount
@@ -623,7 +625,7 @@ Item {
         function lightTag() {
           const head = this === updates ? [0xF03D7, 'Updates']
             : this === bellCell ? [0xF009C, 'Notifications'] : [0xF01D8, 'Tray']
-          return head.concat(tip().split(' · '))
+          return head.concat(this === trayCell ? root.traySummary : tip().split(' · '))
         }
         Loader {
           active: button.m.paper; anchors.fill: parent
@@ -715,7 +717,8 @@ Item {
         id: trayCell
         visible: root.trayPresented
         seam: updates.visible || bellCell.visible ? m.seam('G3.tray') : 0
-        open: root.trayDrawerOpen || root.trayAppMenuOpen
+        Binding { target: trayCell.m; property: 'traySign'; value: trayCell }
+        open: root.trayDrawerOpen || root.trayAppMenuOpen || root.trayBarWidgets.some(p => p.opened)
         onPress: trayView.drawerRequested()
         Presentation.LightStroke {
           cell: trayCell

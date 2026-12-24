@@ -110,7 +110,9 @@ Item {
   property var layoutConfig: fallbackBarConfig.layout
   readonly property string trayDrawerDiagnostic: SuiteRuntime.HostContract.trayDrawerDiagnostic
     + " " + deferredTrayEntries.map(entry => entry.id).join(", ")
-  readonly property var deferredTrayEntries: SuiteRuntime.HostContract.trayWidgetEntries(layoutConfig)
+  readonly property var nativeTrayEntries: SuiteRuntime.HostContract.trayWidgetEntries(layoutConfig)
+  // V3 gives each entry a row even while its component is unavailable.
+  readonly property var deferredTrayEntries: vertical ? [] : nativeTrayEntries
     .filter(entry => !moduleSlots.some(slot => slot && slot.activeItem
       && "shownTrayIds" in slot.activeItem && slot.activeItem.shownTrayIds.indexOf(entry.id) >= 0))
   readonly property bool trayDrawerDeferred: deferredTrayEntries.length > 0
