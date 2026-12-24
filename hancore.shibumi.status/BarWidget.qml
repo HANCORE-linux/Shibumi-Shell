@@ -622,6 +622,7 @@ Item {
           return this === updates ? root.updateWidget.tooltipText()
             : this === bellCell ? notificationView.tooltipText : trayView.drawerTooltipText
         }
+        readonly property Item tagIcon: !m.paper ? this === updates ? box : this === bellCell ? bell : apps : null
         function lightTag() {
           const head = this === updates ? [0xF03D7, 'Updates']
             : this === bellCell ? [0xF009C, 'Notifications'] : [0xF01D8, 'Tray']
@@ -667,13 +668,11 @@ Item {
         open: !!root.updateWidget?.opened
         height: m.paper ? m.trayGap : m.updateAbove + (bellCell.visible ? m.bellGap / 2 : m.statusBelow)
         onPress: which => root.updateWidget.triggerPress(which)
-        Presentation.LightStroke {
-          cell: updates
-          pen: m.updateWidth
-          dy: m.updateAbove - parent.height / 2
-          line: Qt.vector4d(-m.update, 0, m.update, 0)
-          track: true
-          lit: root.updateWidget?.actualUpdateCount > 0 ? 1 : heat * 0.45
+        Presentation.LightIcon {
+          id: box
+          cell: updates; kind: 'box'; pen: 1.9
+          dy: updates.lightY() - parent.height / 2
+          level: root.updateWidget?.actualUpdateCount > 0 ? 1 : .5
         }
       }
       Button {
@@ -684,9 +683,10 @@ Item {
         seam: updates.visible ? m.seam('G3.bell') : 0
         height: m.paper ? m.trayGap + seam : above + (trayCell.visible ? m.trayGap / 2 : m.statusBelow)
         onPress: which => which === Qt.RightButton ? notificationView.dndRequested() : notificationView.toggleRequested()
-        Presentation.LightStroke {
+        Presentation.LightIcon {
           id: bell
-          cell: bellCell
+          cell: bellCell; kind: 'bell'; pen: 1.9
+          detail: hollow ? 'dnd' : ''
           readonly property bool hollow: !!root.notificationService?.doNotDisturb
           property real flash: 0
           // The adapter clears and repopulates both models, including at the
@@ -698,19 +698,15 @@ Item {
             for (const model of [root.notificationService?.pendingModel, root.notificationService?.pastModel])
               for (let i = 0; i < (model?.count ?? 0); ++i)
                 stamp = Math.max(stamp, model.get?.(i)?.timestamp || count)
-            if (!m.paper && newest >= 0 && stamp > newest && !hollow && !Commons.Style.reduceMotion) flare.restart()
+            if (!cell.m.paper && newest >= 0 && stamp > newest && !hollow && !Commons.Style.reduceMotion) flare.restart()
             newest = Math.max(newest, stamp)
           }
           onCountChanged: Qt.callLater(arrivals)
           Component.onCompleted: arrivals()
           NumberAnimation on flash { id: flare; running: false; from: 1; to: 0; duration: 240; easing.type: Easing.OutCubic }
           dy: bellCell.above - parent.height / 2
-          pen: hollow ? m.dot / 4 : m.dot + flash * m.flareWidth
-          radius: hollow ? (m.dot - pen) / 2 : 0
-          line: Qt.vector4d(-m.flare * flash, 0, m.flare * flash, 0)
-          track: true
-          heat: Math.max(flash, cell.heat)
-          lit: count ? 1 : heat * 0.45
+          scale: .5 + .08 * flash
+          level: count ? 1 : .5
         }
       }
       Button {
@@ -720,10 +716,10 @@ Item {
         Binding { target: trayCell.m; property: 'traySign'; value: trayCell }
         open: root.trayDrawerOpen || root.trayAppMenuOpen || root.trayBarWidgets.some(p => p.opened)
         onPress: trayView.drawerRequested()
-        Presentation.LightStroke {
-          cell: trayCell
-          radius: m.trayRadius; pen: m.small; rail: palette.dim
-          lit: root.sideTray.some(root.needsAttention) ? 1 : heat * 0.45
+        Presentation.LightIcon {
+          id: apps
+          cell: trayCell; kind: 'apps'; zoom: .92; pen: 1.9
+          level: root.sideTray.some(root.needsAttention) ? 1 : .5
         }
       }
     }

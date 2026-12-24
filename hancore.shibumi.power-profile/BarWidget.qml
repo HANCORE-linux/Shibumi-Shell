@@ -46,6 +46,7 @@ Ui.Panel {
   property var profileOwner: null
 
   visible: profileAvailable
+  readonly property Item tagIcon: content.item?.mark ?? null
   function lightTag() { return [0xF04C5, 'Power profile', profileLabel] }
   readonly property var sign: tokens.signFor?.(root) ?? null
   implicitWidth: visible ? surface.implicitWidth : 0
@@ -150,31 +151,16 @@ Ui.Panel {
   Component {
     id: profileSign
     Presentation.LightCell {
-      id: dots
+      id: gauge
+      readonly property alias mark: glyph
       m: root.sign.m
       open: root.opened
       implicitWidth: root.sign.hitWidth
       implicitHeight: root.sign.lightRow.height
-      readonly property var profiles: root.powerService?.profiles ?? []
-      readonly property int current: profiles.indexOf(root.profile)
-      function offset(i) { return (i - (profiles.length - 1) / 2) * m.profilePitch }
-      Repeater {
-        model: dots.profiles.length
-        delegate: Presentation.LightStroke {
-          required property int index
-          cell: dots; track: true; lit: 0; pen: m.point
-          dx: dots.offset(index); dy: root.sign.lightRow.dy
-        }
-      }
-      Presentation.LightStroke {
-        id: slider
-        cell: dots; visible: dots.current >= 0; pen: m.point
-        dy: root.sign.lightRow.dy
-        property real first: dots.offset(Math.max(0, dots.current))
-        property real last: dots.offset(Math.max(0, dots.current))
-        Behavior on first { id: left; NumberAnimation { duration: Commons.Style.duration(left.targetValue < slider.first ? 130 : 240); easing.type: Easing.OutCubic } }
-        Behavior on last { id: right; NumberAnimation { duration: Commons.Style.duration(right.targetValue > slider.last ? 130 : 240); easing.type: Easing.OutCubic } }
-        line: Qt.vector4d(first, 0, last, 0)
+      Presentation.LightIcon {
+        id: glyph
+        cell: gauge; kind: 'gauge'; detail: root.profile
+        level: root.powerService?.profiles?.includes(root.profile) ? 1 : 0
       }
     }
   }

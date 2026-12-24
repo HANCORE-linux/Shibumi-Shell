@@ -19,7 +19,7 @@ ShaderEffect {
   property bool track: false
   property bool warning: false
   property real heat: cell.heat
-  property int corners: 0 // 1: closed triangle, 2: zigzag
+  property int corners: 0 // 1: closed play triangle
   property color rail: !track ? 'transparent' : warning
     ? Qt.tint(palette.track, palette.warningTrack) : palette.track
   readonly property color body: warning ? palette.warning : palette.body

@@ -60,8 +60,8 @@ void main() {
         d = segment(p,a,b);
         span = length(a-b);
         if (corners > 0) {
-            vec2 c = corners == 1 ? vec2(a.x,-a.y) : -b;
-            d = min(d,min(segment(p,b,c),segment(p,c,corners == 1 ? a : -a)));
+            vec2 c = vec2(a.x,-a.y);
+            d = min(d,min(segment(p,b,c),segment(p,c,a)));
             span *= 3.;
         }
         full = d;

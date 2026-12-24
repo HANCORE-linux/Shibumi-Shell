@@ -55,6 +55,7 @@ Ui.Panel {
   readonly property var interactionTarget: actionButton
 
   visible: bluetoothReady && adapterAvailable
+  readonly property Item tagIcon: content.item?.mark ?? null
   function lightTag() { return !adapterAvailable ? [0xF00B2, tooltipText]
     : [radioEnabled ? 0xF00AF : 0xF00B2, 'Bluetooth', tooltipText.replace(/^Bluetooth (?:· )?/, '')] }
   readonly property var sign: tokens.signFor?.(root) ?? null
@@ -170,17 +171,15 @@ Ui.Panel {
     id: radioSign
     Presentation.LightCell {
       id: radio
+      readonly property alias mark: glyph
       m: root.sign.m
       open: root.opened
       implicitWidth: root.sign.hitWidth
       implicitHeight: root.sign.lightRow.height
-      Presentation.LightStroke {
-        cell: radio
-        track: true
-        dy: root.sign.lightRow.dy
-        pen: m.radioPen
-        line: m.slash
-        lit: !root.radioEnabled ? 0 : root.connected ? 1 : 0.7
+      Presentation.LightIcon {
+        id: glyph
+        cell: radio; kind: 'bt'
+        level: !root.radioEnabled ? 0 : root.connected ? 1 : 0.7
       }
     }
   }

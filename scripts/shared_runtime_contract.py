@@ -62,6 +62,7 @@ PRESENTATION_MODULE_FILES = frozenset({
     "InkMetrics.js",
     "InkRow.qml",
     "LightCell.qml",
+    "LightIcon.qml",
     "LightMeter.qml",
     "LightStroke.qml",
     "LightText.qml",

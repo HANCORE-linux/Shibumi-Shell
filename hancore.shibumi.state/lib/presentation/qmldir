@@ -7,6 +7,7 @@ HostTokens 1.0 HostTokens.qml
 IconText 1.0 IconText.qml
 InkRow 1.0 InkRow.qml
 LightCell 1.0 LightCell.qml
+LightIcon 1.0 LightIcon.qml
 LightMeter 1.0 LightMeter.qml
 LightStroke 1.0 LightStroke.qml
 LightText 1.0 LightText.qml

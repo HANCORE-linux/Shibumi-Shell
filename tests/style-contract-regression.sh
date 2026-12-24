@@ -601,8 +601,12 @@ rg -Fq '&& tokens.v2Shell !== true && displayMode === "full" ? 2 : 0' \
 [[ $(rg -Fc 'font.pixelSize: root.mode === "none" ? 15 : 14' \
   hancore.shibumi.network/BarWidget.qml) -eq 1 ]] \
   || fail "compact network icon sizing drifted"
-rg -Fq 'radius: index === 2 ? m.outer : index === 1 ? m.inner : 0' hancore.shibumi.network/BarWidget.qml \
-  || fail "Light network sign lost the dot and two arcs"
+rg -Fq "kind: link.cable ? 'wired' : 'wifi'" hancore.shibumi.network/BarWidget.qml \
+  || fail "Light network sign lost wired or Wi-Fi"
+for part in 'arc(0,6.6,12.6' 'arc(0,6.6,7.2' 'arc(0,5.5,.9'; do
+  rg -Fq "$part" hancore.shibumi.state/lib/presentation/LightIcon.qml \
+    || fail "Light network sign lost the dot or an arc: $part"
+done
 rg -Fq 'font.pixelSize: root.mode === "ethernet" ? 14 : 15' \
   hancore.shibumi.network/BarWidget.qml \
   || fail "V2 LAN icon sizing drifted from the reference"

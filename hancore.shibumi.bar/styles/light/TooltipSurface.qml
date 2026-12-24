@@ -87,12 +87,14 @@ Item {
     }
     return rows
   }
+  property Item mark
   property var rows: []
   property bool shown: false
   onOfferChanged: Qt.callLater(updateTag)
   function updateTag() {
     if (panel) return
     if (offer) {
+      mark = provider(target)?.tagIcon ?? null
       rows = offer.rows
       const signY = offer.y
       tag.forceLayout()
@@ -146,7 +148,17 @@ Item {
             x: line.leading - (plate.sheet ? 0 : 4); width: 19; horizontalAlignment: Text.AlignHCenter
             font.pointSize: 12
             color: line.hot ? root.tokens.accent : root.tokens.dim
-            text: line.row[0] ? String.fromCodePoint(line.row[0]) : ''
+            text: line.row[0] && !picture.visible ? String.fromCodePoint(line.row[0]) : ''
+            Canvas {
+              id: picture
+              visible: !line.index && !!root.mark
+              anchors.centerIn: parent
+              width: 72; height: width
+              scale: root.mark?.kind === 'quick' ? .26 : .4
+              readonly property var ink: visible ? root.mark?.drawing : null
+              onInkChanged: if (ink) requestPaint()
+              onPaint: if (visible) root.mark?.draw(getContext('2d'), true)
+            }
           }
           Caption {
             id: label

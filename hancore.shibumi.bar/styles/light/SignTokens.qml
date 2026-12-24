@@ -42,11 +42,6 @@ QtObject {
   readonly property int updateGap: mini ? 18 : longUpdateGap
   readonly property int bellGap: mini ? 17 : longBellGap
   readonly property real trayGap: paper ? 27 * factor : 22
-  readonly property int update: 7
-  readonly property int updateWidth: 4
-  readonly property real flare: 9
-  readonly property real flareWidth: 1.2
-  readonly property real trayRadius: 4.5
   readonly property real small: 2.8
   readonly property int pitch: 26
   readonly property int longClock: 104
@@ -57,14 +52,6 @@ QtObject {
   readonly property real date: paper ? 12 : 8.5
   readonly property var baselines: paper ? [14,34.5,56,71].map(n => n * factor) : mini ? [23.5, 42.5] : [29.5, 48.5, 67.5, 78.5]
   readonly property real weather: paper ? 16 * factor : 22
-  readonly property real sky: 3.2
-  readonly property real boltPen: 2.4
-  readonly property vector4d bolt: Qt.vector4d(1.5, -6, -3.5, 0)
-  readonly property real sun: 5.5
-  readonly property real rainX: 2.5
-  readonly property real rainY: 6
-  readonly property int cloud: 8
-  readonly property int mist: 5
   readonly property int mediaGap: 30
   readonly property int media: 13
   readonly property real symbol: 2.2
@@ -91,15 +78,8 @@ QtObject {
   readonly property int segments: 8
   readonly property real sweep: 0.4 / (2 * Math.PI)
   readonly property real controlPen: 5.5
-  readonly property real radioPen: 3.6
   readonly property int chargePen: 6
   readonly property int plugGap: 15
-  readonly property int profilePitch: 9
-  readonly property int point: 4
-  readonly property real inner: 7.5
-  readonly property int outer: 14
-  readonly property int stem: 8
-  readonly property vector4d slash: Qt.vector4d(-6, 7, 6, -7)
 
   // Divide each Y gap once between adjoining hit cells. In compact mode
   // only gaps compress further; the foot and mains dot stay fixed.
@@ -130,7 +110,7 @@ QtObject {
     G7: row(6, media * 2, 6),
     G4: hardware, G5: hardware, G16: hardware, G17: hardware, G18: hardware,
     G6: controls, G13: controls,
-    G11: row(15.5, outer, 8.5), G15: row(10.5, 14, 7.5),
-    G14: row(12.5, 0, 11.5), G12: row(9.5, 64, 0, 40, 0, plugGap + foot)
+    G11: row(8, 17, 8), G15: row(8, 17, 8),
+    G14: row(11, 18, 11), G12: row(9.5, 64, 0, 40, 0, plugGap + foot)
   })
 }

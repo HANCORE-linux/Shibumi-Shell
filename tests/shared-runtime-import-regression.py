@@ -378,6 +378,7 @@ class PresentationImports(unittest.TestCase):
             "IconText 1.0 IconText.qml\n"
             "InkRow 1.0 InkRow.qml\n"
             "LightCell 1.0 LightCell.qml\n"
+            "LightIcon 1.0 LightIcon.qml\n"
             "LightMeter 1.0 LightMeter.qml\n"
             "LightStroke 1.0 LightStroke.qml\n"
             "LightText 1.0 LightText.qml\n"

@@ -44,6 +44,7 @@ Ui.BarWidget {
   }
 
   implicitWidth: bar && bar.vertical ? bar.barSize : iconSlotWidth
+  readonly property Item tagIcon: skyLoader.item?.mark ?? null
   function lightTag() {
     if (!weatherService?.loaded) return [weatherIcon.text.codePointAt(0), tooltipText]
     const icon = weatherService.conditionIcon || weatherService.icon || ''
@@ -117,11 +118,13 @@ Ui.BarWidget {
     }
   }
   Loader {
+    id: skyLoader
     active: !!root.light && !root.light.paper
     anchors.fill: parent
     z: 1
     sourceComponent: Presentation.LightCell {
       id: sky
+      readonly property alias mark: glyph
       m: root.light
       open: root.opened
       readonly property string icon: root.weatherService?.loaded
@@ -130,27 +133,11 @@ Ui.BarWidget {
         : '\ue32e\ue302\ue33d'.includes(icon) ? 'cloud' : icon === '\ue313' ? 'fog'
         : '\ue327\ue30a\ue31a\ue3ad'.includes(icon) ? 'snow' : icon === '\ue31d' ? 'bolt'
         : '\ue333\ue308\ue318'.includes(icon) ? 'rain' : ''
-      Repeater {
-        model: ['day','night','bolt'].includes(sky.kind) ? 1 : sky.kind === 'cloud' ? 2 : 3
-        delegate: Presentation.LightStroke {
-          required property int index
-          cell: sky
-          pen: corners ? m.boltPen : m.sky
-          track: !sky.kind
-          lit: track ? 0 : 1
-          readonly property bool bars: sky.kind === 'fog' || sky.kind === 'cloud'
-          radius: ['day','night'].includes(sky.kind) ? m.sun : 0
-          progress: sky.kind === 'night' ? 0.72 : 1
-          corners: sky.kind === 'bolt' ? 2 : 0
-          dx: bars || radius || corners ? 0 : (index - 1) * m.cloud
-          dy: m.weatherAbove - sky.height / 2 + (bars ? (index - (sky.kind === 'fog' ? 1 : 0.5)) * m.mist : 0)
-          line: {
-            const half = index === 1 ? m.mist : m.cloud
-            if (bars) return Qt.vector4d(-half, 0, half, 0)
-            if (corners) return m.bolt
-            return sky.kind === 'rain' || track ? Qt.vector4d(m.rainX, -m.rainY, -m.rainX, m.rainY) : Qt.vector4d(0,0,0,0)
-          }
-        }
+      Presentation.LightIcon {
+        id: glyph
+        cell: sky; kind: sky.kind; zoom: 1.12
+        level: sky.kind ? 1 : 0
+        dy: sky.m.weatherAbove - sky.height / 2
       }
     }
   }

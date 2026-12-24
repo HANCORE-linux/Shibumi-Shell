@@ -72,7 +72,7 @@ Ui.Panel {
   readonly property bool panelLoaded: panelItem !== null
   readonly property var interactionTarget: actionButton
 
-  function lightY() { return height / 2 + (sign.m.paper ? 0 : sign.lightRow.dy + sign.m.outer / 2) }
+  readonly property Item tagIcon: content.item?.mark ?? null
   function lightTag() {
     if (networkReady && mode === 'wifi') return [0xF0928, label || 'Wi-Fi', signal + '%']
     return [0xF0928, ...tooltipText.split(' · ')]
@@ -717,38 +717,21 @@ Ui.Panel {
     id: signalSign
     Presentation.LightCell {
       id: link
+      readonly property alias mark: glyph
       m: root.sign.m
       open: root.opened
       implicitWidth: root.sign.hitWidth
       implicitHeight: root.sign.lightRow.height
-      readonly property real dotY: root.sign.lightRow.dy + m.outer / 2
       readonly property bool cable: root.backendAvailable && root.mode === "ethernet"
       readonly property bool connecting: root.backendAvailable && (root.networkService.actionKind?.startsWith("connect")
         || root.networkService.deviceSnapshots?.some(d => d.state === "connecting") === true)
       readonly property int level: !root.backendAvailable ? 0 : connecting ? 1
         : root.mode !== "wifi" || root.signal <= 0 ? 0 : root.wifiIcon === "signal_wifi_4_bar" ? 3
         : root.wifiIcon === "network_wifi_1_bar" ? 1 : 2
-      Presentation.LightStroke {
-        cell: link; visible: link.cable; dy: link.dotY
-        line: Qt.vector4d(-m.spacing, 0, m.spacing, 0)
-      }
-      Presentation.LightStroke {
-        cell: link; visible: link.cable; dy: link.dotY
-        line: Qt.vector4d(0, 0, 0, -m.stem)
-      }
-      Repeater {
-        model: link.cable ? 0 : 3
-        delegate: Presentation.LightStroke {
-          required property int index
-          cell: link
-          dy: link.dotY
-          pen: index ? m.stroke : m.point
-          radius: index === 2 ? m.outer : index === 1 ? m.inner : 0
-          rotation: index ? -45 : 0
-          sweep: 0.25
-          track: index >= link.level
-          lit: track ? 0 : 1
-        }
+      Presentation.LightIcon {
+        id: glyph
+        cell: link; kind: link.cable ? 'wired' : 'wifi'
+        level: link.cable ? 1 : link.level
       }
     }
   }
