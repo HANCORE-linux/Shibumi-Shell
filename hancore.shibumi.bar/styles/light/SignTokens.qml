@@ -19,8 +19,7 @@ QtObject {
   property Item hover
   property Item opened
   readonly property Item hot: editing ? null : opened || hover
-  readonly property real low: hot ? 0.38 : 1
-  readonly property real cx: palette.bw / 2
+  readonly property real low: hot ? palette.fade : 1
   readonly property int start: 32
   readonly property int startSize: 16
   readonly property int logo: 24

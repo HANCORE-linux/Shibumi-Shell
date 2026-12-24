@@ -211,7 +211,7 @@ Item {
         m: root.light
         open: action.position !== -1 && root.opened && action.active
         Presentation.LightStroke {
-          cell: dot; track: true; pen: m.small
+          cell: dot; rail: palette.dim; pen: m.small
           dx: action.position * (m.spacing - action.width)
           dy: action.height / 2 - m.quickBelow
           lit: (action.position === -1 ? action.active : dot.open) ? 1 : heat

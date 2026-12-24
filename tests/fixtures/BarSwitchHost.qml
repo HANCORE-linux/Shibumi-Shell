@@ -121,6 +121,10 @@ ShellRoot {
       row.clock = c.clockAnchor.mapToItem(null, 0, c.clockAnchor.height/2).y
       const surface = descendants(c.Window.window.contentItem).find(x => x.lightSurface)?.lightSurface
       row.idle = !surface.visible && !surface.shown
+      const t = b.visualTokens, rail = Qt.tint(t.plate, t.track)
+      const linear = x => x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)
+      const light = c => 0.05 + 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b)
+      row.levels = [rail, t.dim, t.mix(t.plate, rail, t.fade)].map(c => Math.max(light(c) / light(t.plate), light(t.plate) / light(c)))
       row.highlight = surface.rowsFor(widget(hardware[1])).map(r => r[3])
       row.cells = hardware.map(id => {
         const cell = widget(id), point = cell?.mapToItem(null, cell.width/2 + cell.sign.inkOffset, cell.height/2)

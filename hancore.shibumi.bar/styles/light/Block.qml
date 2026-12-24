@@ -99,7 +99,7 @@ Item {
       onHoveredChanged: if (hovered || m.hover === cell) m.hover = hovered ? cell : null
       property real dim: !foreign || open || hovered ? 1 : m.low
       Behavior on dim { NumberAnimation { duration: Commons.Style.duration(180) } }
-      opacity: !whole ? 0 : m.lifted === cell ? 0.38 : dim
+      opacity: !whole ? 0 : m.lifted === cell ? m.palette.fade : dim
       x: foreign ? (block.width - width * scale) / 2 : place?.left ?? 0
       y: place?.top || 0
       transformOrigin: Item.TopLeft

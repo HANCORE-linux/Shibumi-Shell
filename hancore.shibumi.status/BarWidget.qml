@@ -693,7 +693,7 @@ Item {
         onPress: trayView.drawerRequested()
         Presentation.LightStroke {
           cell: trayCell
-          radius: m.trayRadius; pen: m.small; track: true
+          radius: m.trayRadius; pen: m.small; rail: palette.dim
           lit: root.sideTray.some(root.needsAttention) ? 1 : heat * 0.45
         }
       }

@@ -30,13 +30,40 @@ Shared.VisualTokens {
     : mix(ink, Qt.rgba(1, 1, 1, 1), 0.45)
   readonly property color accent: presentation.accent === "accent" ? Commons.Color.accent
     : stateService?.selectedColor ?? Commons.Color.accent
-  readonly property color plateFill: glassRequested ? Commons.Util.alpha(plate, glass ? 0.55 : 0.94) : plate
+  readonly property real fade: 0.38
+  // Solve once per palette, not per stroke or hover frame. Use the brightest
+  // possible backdrop on dark plates and the darkest on light ones.
+  readonly property var steps: {
+    const channel = x => x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)
+    const light = c => 0.05 + 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b)
+    const backdrop = dark ? Qt.rgba(1,1,1,1) : Qt.rgba(0,0,0,1)
+    let alpha = glass ? 0.55 : glassRequested ? 0.94 : 1
+    let base = mix(backdrop, plate, alpha)
+    const contrast = c => dark ? light(c) / light(base) : light(base) / light(c)
+    while (alpha < 1 && contrast(ink) < 3.2) {
+      alpha = Math.min(1, alpha + 0.02)
+      base = mix(backdrop, plate, alpha)
+    }
+    // Match the approved faded rail (~1.16). Leave passing colours alone;
+    // allow for 8-bit rounding when lifting the others towards theme ink.
+    const lift = (color, floor) => {
+      for (let i = 0; i < 50; ++i) {
+        const next = i ? Qt.tint(color, Commons.Util.alpha(ink, i / 50)) : color
+        const painted = Qt.tint(base, next)
+        if (contrast(painted) >= floor + (i ? 0.04 : 0) && contrast(mix(base, painted, fade)) >= 1.155) return next
+      }
+      return ink
+    }
+    return { alpha, track: lift(rail, 1.6), dim: lift(mix(sumi, ink, dark ? 0.4 : 0.35), 3) }
+  }
+  readonly property color plateFill: Commons.Util.alpha(plate, steps.alpha)
   readonly property color cardFill: glassRequested ? Commons.Util.alpha(plate, glass ? 0.75 : 0.94) : plate
   readonly property bool castShadow: shadowEnabled && !glass
-  readonly property color dim: mix(sumi, ink, dark ? 0.4 : 0.35)
+  readonly property color dim: steps.dim
+  readonly property color track: steps.track
   readonly property color warning: Commons.Color.urgent
   readonly property color warningTrack: Commons.Util.alpha(warning, dark ? 0.28 : 0.24)
-  readonly property color track: dark ? Commons.Util.alpha(mix(sumi, ink, 0.35), glass ? 0.48 : 0.26)
+  readonly property color rail: dark ? Commons.Util.alpha(mix(sumi, ink, 0.35), glass ? 0.48 : 0.26)
     : Commons.Util.alpha(ink, glass ? 0.29 : 0.15)
   readonly property color shade: dark ? Qt.rgba(0, 0, 0, 0.45)
     : Qt.rgba(ink.r * 0.6, ink.g * 0.6, ink.b * 0.6, 0.28)
