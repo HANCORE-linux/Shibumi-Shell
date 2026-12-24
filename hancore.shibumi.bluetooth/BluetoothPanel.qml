@@ -190,6 +190,7 @@ ShibumiPanel {
       if (dy !== 0) panel.moveCursor(dy)
       else if (dx !== 0) panel.moveCursorHorizontal(dx)
     }
+    Keys.forwardTo: [panel.activationFilter]
     onActivateRequested: if (panel.cursorActive) panel.activateCursor()
     onDeleteRequested: if (panel.cursorActive)
       panel.forget(panel.rowAt(panel.selectedIndex))

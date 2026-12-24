@@ -423,7 +423,7 @@ ShibumiPanel {
   onSavedOnlyChanged: {
     scroller.contentY = 0
     clearPassword()
-    cursorIndex = displayNetworks.length > 0 ? 0 : -1
+    cursorIndex = -1
   }
 
   onDisplayNetworksChanged: {
@@ -438,7 +438,7 @@ ShibumiPanel {
   onOpenChanged: {
     if (open) {
       speedDetailsVisible = networkService.speedTestRunning
-      cursorIndex = displayNetworks.length > 0 ? 0 : -1
+      cursorIndex = -1
     } else {
       if (qrDialog.opened) qrDialog.close()
       savedOnly = false
@@ -505,6 +505,7 @@ ShibumiPanel {
     onMoveRequested: function(_dx, dy) {
       if (dy !== 0) panel.moveCursor(dy)
     }
+    Keys.forwardTo: [panel.activationFilter]
     onActivateRequested: panel.activateCursor()
     onTextKey: function(text) { panel.handleTextKey(text) }
 

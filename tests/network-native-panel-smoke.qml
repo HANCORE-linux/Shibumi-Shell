@@ -247,6 +247,11 @@ ShellRoot {
         const qrCanvas = root.findNamed(panel, "shibumiNetworkQrCanvas")
         if (!qr || !keyCatcher || !qrCanvas)
           return root.fail("secured QR click fixture was not presented")
+        keyCatcher.activateRequested(Qt.NoModifier)
+        if (service.disconnectCalls !== 0) return root.fail("unselected network activated")
+        keyCatcher.moveRequested(0, 1)
+        keyCatcher.activateRequested(Qt.NoModifier)
+        if (service.disconnectCalls !== 1) return root.fail("selected network did not disconnect once")
         keyCatcher.textKey("q", Qt.NoModifier)
         panel.showQrForConnected()
         if (service.qrGestureCalls !== 0 || service.qrSecretCalls !== 0

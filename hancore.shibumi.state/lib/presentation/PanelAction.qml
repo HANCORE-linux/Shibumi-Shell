@@ -67,9 +67,9 @@ Rectangle {
     clicked()
     return true
   }
-  Keys.onSpacePressed: activate()
-  Keys.onReturnPressed: activate()
-  Keys.onEnterPressed: activate()
+  Keys.onSpacePressed: event => { if (!event.isAutoRepeat) activate() }
+  Keys.onReturnPressed: event => { if (!event.isAutoRepeat) activate() }
+  Keys.onEnterPressed: event => { if (!event.isAutoRepeat) activate() }
   Accessible.role: Accessible.Button
   Accessible.name: label
   Accessible.onPressAction: activate()

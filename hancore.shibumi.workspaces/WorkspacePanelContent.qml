@@ -48,6 +48,7 @@ Item {
   }
 
   Ui.PanelKeyCatcher {
+    Keys.forwardTo: root.controller.activationFilter ? [root.controller.activationFilter] : []
     id: keyCatcher
     anchors.fill: parent
     onMoveRequested: function(_dx, dy) {

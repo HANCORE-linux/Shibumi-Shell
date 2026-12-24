@@ -87,6 +87,7 @@ ShibumiPanel {
   }
 
   Ui.PanelKeyCatcher {
+    Keys.forwardTo: [panel.activationFilter]
     id: keyCatcher
     anchors.fill: parent
 
