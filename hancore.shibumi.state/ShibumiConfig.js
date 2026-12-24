@@ -69,7 +69,7 @@ function defaultV3Layout() {
   return {
     left: ["G1", "G2", "G3"],
     center: ["G8", "G9", "G10"],
-    right: ["G7", "G4", "G5", "G16", "G17", "G18", "G6", "G13", "G11", "G15", "G14", "G12"]
+    right: ["G7", "G4", "G5", "G16", "G17", "G18", "G11", "G15", "G14", "G6", "G13", "G12"]
   }
 }
 

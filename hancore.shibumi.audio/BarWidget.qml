@@ -411,7 +411,6 @@ Ui.Panel {
     Presentation.LightMeter {
       sign: root.sign
       open: root.opened
-      control: true
       muted: root.muted
       fraction: root.displayedOutputVolume
     }

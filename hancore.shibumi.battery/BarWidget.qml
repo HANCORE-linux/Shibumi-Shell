@@ -65,7 +65,6 @@ Ui.Panel {
   readonly property var panelItem: panelLoader.item
 
   visible: hasBattery
-  function lightY() { return height / 2 + (sign.m.paper ? 0 : sign.lightRow.dy + sign.m.plugGap / 2) }
   function lightTag() { return [low ? 0xF007B : 0xF0080, 'Battery', percent + '%',
     [powerService?.batteryStatus, powerService?.timeText].filter(Boolean).join(' · ')] }
   readonly property var sign: tokens.signFor?.(root) ?? null
@@ -182,21 +181,11 @@ Ui.Panel {
   Component {
     id: batterySign
     Presentation.LightMeter {
-      id: charge
       sign: root.sign
       open: root.opened
       fraction: root.percent / 100
-      pen: m.chargePen
+      charging: root.charging
       warning: root.low
-      Presentation.LightStroke {
-        cell: charge
-        dy: charge.height / 2 - m.foot
-        pen: m.chargePen
-        track: true
-        warning: root.low
-        heat: warning ? 0 : charge.heat
-        lit: root.powerService?.onMains ? 1 : 0
-      }
     }
   }
 

@@ -505,9 +505,30 @@ Window {
       fail("V2 third-party group lifecycle transaction")
 
     const after = {compactInk: 92, gaps: 71}, bottom = {compactInk: 125, gaps: 44, normal: 207}
-    const scale = marks.fitGaps(300.5, 4, after, bottom)
-    if (Math.abs(4 + 92 + 125 + 12 + 115 * scale - 300.499) > 1e-6) fail('joint gap fit')
+    const scale = marks.fitGaps(293.5, 4, after, bottom)
+    if (Math.abs(4 + 92 + 125 + 5 + 115 * scale - 293.499) > 1e-6) fail('joint gap fit')
     const side = ShibumiConfig.defaultV3Layout()
+    const stored = JSON.parse(JSON.stringify(side))
+    stored.right = 'G7 G4 G5 G16 G17 G18 G6 G13 G11 G15 G14 G12'.split(' ')
+    if (!same(ShibumiConfig.normalizedV3Layout(stored, false), stored)) fail('stored side order changed')
+    if (marks.rows.G6.pitch !== 13.4 || marks.rows.G13 !== marks.rows.G6 || marks.rows.G12 !== marks.rows.G6
+        || marks.rows.G7.normal !== 38 || marks.hardware.normal !== 36 || marks.controls.normal !== 78)
+      fail('side row geometry')
+    for (let count = 1; count <= 5; ++count) {
+      for (let i = 0; i < count; ++i) {
+        const a = (i - (count - 1) / 2) * .6
+        for (const r of [7,11,18])
+          if (marks.sector(r * Math.sin(a), r * Math.cos(a), count) !== i) fail('arc ownership')
+      }
+      for (let y = -10; y <= 26; ++y) {
+        let last = -1
+        for (let x = -23; x <= 23; x += .5) {
+          const i = marks.sector(x, y, count)
+          if (!Number.isInteger(i) || i < 0 || i < last || i >= count) fail('arc rim')
+          last = i
+        }
+      }
+    }
     const recovered = ShibumiConfig.normalize({version: 1, presentation: {shellStyle: 'light'},
       v3Layout: {left: []}, widgets: {G4: {enabledV2: true, enabledV3: false}, G5: {enabledV2: true}}})
     if (recovered.widgets.G4.enabledV3 !== false || !recovered.widgets.G5.enabledV3) fail('side repair')

@@ -13,7 +13,8 @@ Canvas {
   property bool hot: cell.open || cell.hovered
   readonly property var p: cell.m.palette
   readonly property var colors: [p.core, p.dim, p.track, p.hot, p.glow, p.halo, p.warning, p.accent, p.plate]
-  readonly property var drawing: [kind, level, detail, hot, zoom, pen, colors]
+  property var pieces: []
+  readonly property var drawing: [kind, level, detail, hot, zoom, pen, colors, pieces]
   onDrawingChanged: requestPaint()
   onVisibleChanged: if (visible) requestPaint()
   visible: !cell.m.paper
@@ -29,24 +30,25 @@ Canvas {
     const pi = Math.PI
     c.reset(); c.translate(c.canvas.width / 2, c.canvas.height / 2); c.scale(2, 2)
     c.lineJoin = c.lineCap = 'round'
+    let alpha = 1
     // 0 track, .5 dim, .7 idle radio, 1 ink. Never add signal on hover.
-    function stroke(weight, value = level, active = hot && value > 0) {
-      const color = tag ? (value ? p.accent : p.track) : active ? (p.strips ? p.accent : p.hot)
+    function stroke(weight, value = level, active = hot && value > 0, warn = false) {
+      const color = tag ? (value ? p.accent : p.track) : warn ? p.warning : active ? (p.strips ? p.accent : p.hot)
         : value <= 0 ? p.track : value === .5 ? p.dim : p.core
-      const glow = active ? p.halo : p.glow
-      const light = tag || p.strips ? 0 : active || value > .5 ? 1 : 0
+      const glow = warn ? p.warning : active ? p.halo : p.glow
+      const light = tag || p.strips ? 0 : warn || active || value > .5 ? 1 : 0
       // Approximate the halo inside the cached draw. Canvas shadowBlur
       // convolves a scratch image for every rib, even on a one-pixel change.
       if (glow.a && light) {
         c.strokeStyle = glow
         const spread = light * (active ? 2 : 1) / zoom
         for (let i = 1; i <= 6; ++i) {
-          c.globalAlpha = light * (7 - i) * .013
+          c.globalAlpha = alpha * light * (7 - i) * .013
           c.lineWidth = weight + spread * i * 1.8
           c.stroke()
         }
       }
-      c.globalAlpha = (!active && value === .7 ? .7 : 1)
+      c.globalAlpha = alpha * (!active && value === .7 ? .7 : 1)
       c.lineWidth = weight; c.strokeStyle = color; c.stroke(); c.globalAlpha = 1
     }
     function path(d, w = pen, z = zoom) {
@@ -56,6 +58,27 @@ Canvas {
       c.beginPath(); c.arc(x, y, r, a, b); stroke(weight, v)
     }
     switch (kind) {
+    case 'lines':
+      pieces.forEach(([key, v, mute, low, charging, selected, fade], i) => {
+        c.save(); c.translate((i - (pieces.length - 1) / 2) * 13.4, 0)
+        alpha = selected ? 1 : fade
+        c.beginPath(); c.moveTo(0,16); c.lineTo(0,-34); stroke(4.6,0)
+        if (v > 0) {
+          if (mute) alpha *= .25
+          c.beginPath(); c.moveTo(0,16); c.lineTo(0,16 - 50 * Math.min(v,1))
+          stroke(4.6,1,selected,low)
+        }
+        alpha = selected ? 1 : fade
+        c.translate(0,28)
+        const z = key === 'G6' ? .58 : key === 'G13' ? .68 : .6
+        c.scale(z,z); c.beginPath()
+        if (key === 'G6') c.path = 'M-7.4,-2.4H-4.2L-.4,-6V6L-4.2,2.4H-7.4Z' + (mute ? 'M3,-2L7,2M3,2L7,-2' : 'M2.8,-2.8A4,4 0 0 1 2.8,2.8M5.2,-5.2A7.4,7.4 0 0 1 5.2,5.2')
+        else if (key === 'G13') c.path = 'M0,-3A3,3 0 1 1 -.01,-3M0,-5.4V-7.4M3.8,-3.8L5.2,-5.2M5.4,0H7.4M3.8,3.8L5.2,5.2M0,5.4V7.4M-3.8,3.8L-5.2,5.2M-5.4,0H-7.4M-3.8,-3.8L-5.2,-5.2'
+        else c.path = charging ? 'M1.6,-6.6L-3.4,1H.4L-1.6,6.6L3.6,-1.2H-.2Z' : 'M-3.6,7V-5.4H3.6V7ZM-1.4,-7.6H1.4'
+        stroke(1.5/z, mute ? .5 : 1, selected, low)
+        c.restore()
+      })
+      break
     case 'box': path('M0,-7.4L6.6,-3.7L6.6,3.7L0,7.4L-6.6,3.7L-6.6,-3.7ZM-6.4,-3.6L0,0L6.4,-3.6M0,.4L0,7.2'); break
     case 'bell':
       path('M-6.4,4.4L6.4,4.4M-4.7,4.2C-4.7,-1 -5.2,-6.6 0,-6.6C5.2,-6.6 4.7,-1 4.7,4.2M-1.7,7C-.8,7.9 .8,7.9 1.7,7')

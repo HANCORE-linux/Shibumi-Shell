@@ -328,7 +328,6 @@ Ui.Panel {
     Presentation.LightMeter {
       sign: root.sign
       open: root.opened
-      control: true
       fraction: root.percent / 100
     }
   }

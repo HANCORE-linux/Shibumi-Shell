@@ -1,20 +1,20 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import qs.Commons as Commons
 
+// Keep each provider's button and wheel owner. Only the leading cell paints
+// the shared row; hiding a device automatically hands it to the next cell.
 LightCell {
   id: meter
   required property var sign
-  property bool control: false
   property bool muted: false
   property bool warning: false
-  // A style switch can release the owning slot before the last binding pass.
-  property real pen: control ? m.controlPen : m.stroke
+  property bool charging: false
   m: null
   onSignChanged: if (sign) m = sign.m
   implicitWidth: sign?.hitWidth ?? 0
   implicitHeight: sign?.lightRow.height ?? 0
-  travel: sign?.lightRow.span ?? 0
+  opacity: 1
+  travel: sign?.inBow ? 0 : 50
   // Compare to the last displayed step. Don't dirty any shader uniforms
   // for jitter around a rounding boundary. Alarms always bypass the filter.
   readonly property bool critical: fraction >= .9
@@ -84,18 +84,18 @@ LightCell {
       }
     }
   }
-  LightStroke {
-    visible: !meter.sign?.inBow
-    cell: meter
-    dx: meter.sign?.inkOffset ?? 0
-    dy: meter.sign?.lightRow.dy ?? 0
-    pen: meter.pen
-    line: Qt.vector4d(0, meter.travel / 2, 0, -meter.travel / 2)
-    track: true
-    warning: meter.warning
-    heat: warning ? 0 : meter.heat
-    progress: meter.painted
-    lit: meter.control ? Math.min(1, progress * 30) * (meter.muted ? 0.25 : 1) : 1
-    Behavior on progress { enabled: meter.control && !Commons.Style.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+  Loader {
+    active: !!meter.sign && !meter.sign.inBow && meter.peers[0] === meter.sign
+    x: (meter.m.palette.bw - width)/2; y: (meter.height - height)/2
+    sourceComponent: LightIcon {
+      cell: meter; kind: 'lines'; hot: false
+      x: 0; y: 0; height: 184
+      opacity: 1
+      pieces: meter.peers.map(s => {
+        const line = s.meter
+        return [s.modelData, line?.painted ?? 0, line?.muted, line?.warning, line?.charging,
+          line?.hovered || line?.open, meter.m.low]
+      })
+    }
   }
 }

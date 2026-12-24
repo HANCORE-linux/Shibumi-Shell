@@ -169,7 +169,7 @@ ShellRoot {
         && state.setPresentationSetting("shadow", false), "Light surface")
       check(state.activeShellVariant() === "v3" && !state.same(side, state.config.v2Layout)
         && side.left.filter(Boolean).join() === "G1,G2,G3" && side.center.join() === "G8,G9,G10"
-        && side.right.join() === "G7,G4,G5,G16,G17,G18,G6,G13,G11,G15,G14,G12"
+        && side.right.join() === "G7,G4,G5,G16,G17,G18,G11,G15,G14,G6,G13,G12"
         && state.config.presentation.v2ShellStyle === "notch", "side seed")
       for (const id of ["G4", "G5", "G6"]) check(!state.groupEnabled(id), "side visibility seed " + id)
       check(state.config.presentation.shellStyle === "light"

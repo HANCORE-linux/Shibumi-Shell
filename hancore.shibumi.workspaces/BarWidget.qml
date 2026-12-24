@@ -949,6 +949,7 @@ Ui.Panel {
         + (slots.length - 1) * m.gap + m.updateGap - m.updateAbove : 0
       readonly property real normal: implicitHeight + m.longActive - m.active
         + m.longUpdateGap - m.updateGap + m.updateAbove - m.statusBelow
+        + (slots.length - 1) * (m.longGap - m.gap)
       Repeater {
         model: spaces.slots.length
         delegate: Item {

@@ -64,9 +64,9 @@ Item {
     return item
   }
   function center(item) {
-    const p = provider(item), row = p?.sign?.lightRow
+    const p = provider(item)
     if (!p?.parent || ('sign' in p && !p.sign)) return 0
-    return p.mapToItem(anchor, 0, p.lightY?.() ?? (p.height / 2 + (row?.dy ?? 0))).y
+    return p.mapToItem(anchor, 0, p.lightY?.() ?? p.height / 2).y
   }
   readonly property Item target: !panel && !anchor?.signTokens.editing && !anchor?.signTokens.opened && bar.tooltipShown
     && bar.targetBelongsToWindow(bar.tooltipTarget, host)
