@@ -28,9 +28,9 @@ QtObject {
   function seam(key) { return seams[key] ? air : 0 }
   function directHit(gap, dy) {
     if (gap.gap) return Math.abs(dy) < 4
-    // Numbered signs centre 17px ink at 11px. The workspace ring reaches the rim.
-    if (Math.abs(dy) >= 4 * factor || (gap.key === 'G2' && dy > .5)) return false
-    if (gap.above === 'G2' && dy < -.5) return false
+    if (Math.abs(dy) >= 4 * factor) return false
+    // Keep the cut outside the first and last workspace stamps.
+    if ((dy > 0 ? gap.key : gap.above) === 'G2' && Math.abs(dy) >= 14.3 * factor - 11 * zoom) return false
     if (gap.above === 'G8.clock' && dy < baselines[3] + date / 2 * zoom - clock) return false
     return rows[gap.key]?.normal !== 33 || dy < 11 * factor - 8.5 * zoom
   }

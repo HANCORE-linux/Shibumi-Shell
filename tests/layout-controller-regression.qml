@@ -556,7 +556,7 @@ Window {
     for (const f of [1, .86, .72, .59]) {
       marks.factor = f
       if (!marks.directHit({key:'G5'}, .5) || marks.directHit({key:'G5'}, 11*f - 8*marks.zoom)
-          || marks.directHit({key:'G2'}, 1) || marks.directHit({above:'G2'}, -1) || marks.directHit({above:'G8.clock'}, -3.2)
+          || marks.directHit({key:'G2'}, 3.5*f) || marks.directHit({above:'G2'}, -3.5*f) || marks.directHit({above:'G8.clock'}, -3.2)
           || !marks.directHit({gap:2}, 3.9) || marks.directHit({gap:1}, 4)) fail('paper direct hit bounds')
     }
     const recovered = ShibumiConfig.normalize({version: 1, presentation: {shellStyle: 'light'},

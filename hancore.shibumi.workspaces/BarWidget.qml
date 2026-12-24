@@ -951,11 +951,13 @@ Ui.Panel {
         + m.longUpdateGap - m.updateGap + m.updateAbove - m.statusBelow
         + (slots.length - 1) * (m.longGap - m.gap)
       Repeater {
+        id: targets
         model: spaces.slots.length
         delegate: Item {
           id: target
           required property int index
           readonly property var slot: spaces.slots[index]
+          property alias numeral: label.sourceComponent
           function lightY() { return pad + slot.len / 2 }
           function lightTag() { return [0xF0570, ...root.workspaceTooltip(slot.id).split(' · ')] }
           readonly property real pad: index ? spaces.m.gap / 2 : spaces.m.wsAbove
@@ -965,6 +967,7 @@ Ui.Panel {
           y: slot.y - pad
           height: index + 1 === spaces.slots.length ? spaces.height - y : pad + slot.len + spaces.m.gap / 2
           Loader {
+            id: label
             active: spaces.m.paper; anchors.fill: parent
             sourceComponent: Presentation.LightText {
               readonly property int n: root.workspaceLabel(target.slot.id)
@@ -972,10 +975,11 @@ Ui.Panel {
               readonly property bool kanji: root.workspaceService?.config?.v3Style === 'kanji'
               text: kanji && n >= 1 && n <= 10 ? '一二三四五六七八九十'[n-1] : String(n)
               printed: true
-              centerY: target.height/2; pixels: 15.5 * spaces.m.zoom; limit: 19
+              centerY: target.height / 2 - (raised ? .5 : 0); pixels: 15.5 * spaces.m.zoom; limit: 19
               font.family: kanji ? 'Noto Sans CJK JP' : root.bar.fontFamily
               font.weight: selected || target.slot.info.occupied ? Font.Bold : Font.Normal
-              color: selected ? root.tokens.accent : target.slot.info.urgent ? root.tokens.warning
+              color: parent !== label ? (root.tokens.dark ? root.tokens.paper : root.tokens.plate)
+                : selected ? root.tokens.accent : target.slot.info.urgent ? root.tokens.warning
                 : target.slot.info.occupied ? root.tokens.ink : root.tokens.track
             }
           }
@@ -1012,13 +1016,24 @@ Ui.Panel {
           }
         }
       }
-      Presentation.LightStroke {
-        cell: spaces
-        visible: m.paper && !!spaces.focusSlot
-        radius: 12.5 * m.zoom; pen: 2 * m.zoom; rail: palette.accent; lit: 0
-        rotation: 90 - .4 * 180 / Math.PI; sweep: 1 - .22 / (2 * Math.PI)
-        dy: m.paper ? (spaces.focusSlot?.y ?? 0) + 14.3 * m.factor - parent.height/2 : 0
-        Behavior on dy { enabled: spaces.m.paper; NumberAnimation { duration: Commons.Style.duration(210); easing.type: Easing.OutCubic } }
+      Rectangle {
+        id: stamp
+        visible: spaces.m.paper && !!spaces.focusSlot
+        width: 22 * spaces.m.zoom; height: width; radius: 3; color: root.tokens.accent
+        readonly property real pitch: 28.6 * spaces.m.factor
+        x: (parent.width - width) / 2; y: (spaces.focusSlot?.y ?? 0) + (pitch - height) / 2
+        Behavior on y { enabled: stamp.visible; NumberAnimation { duration: Commons.Style.duration(210); easing.type: Easing.OutCubic } }
+        // Clip the contrasting ink to the moving stamp, even between two slots.
+        clip: true
+        Repeater {
+          model: stamp.visible ? 2 : 0
+          delegate: Loader {
+            required property int index
+            readonly property int row: Math.floor(stamp.y / stamp.pitch) + index
+            sourceComponent: y < stamp.height && row < targets.count ? targets.itemAt(row)?.numeral ?? null : null
+            width: stamp.width; height: stamp.pitch; y: row * height - stamp.y
+          }
+        }
       }
       Presentation.LightStroke {
         id: slider
