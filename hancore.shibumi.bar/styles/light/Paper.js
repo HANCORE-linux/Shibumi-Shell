@@ -48,12 +48,38 @@ function sheets(lanes, k) {
         gaps.push({ key: part.key, boundary, gap, y: (previous + y)/2 - (gap && !boundary ? 4*k : 0) })
       previous = end
       if (!run || (gap && !clipped)) {
-        run = { top: Math.max(0, y - 13*k), cut: runs.length > 0 && part.gap === 2 }
+        run = { parts: [], top: Math.max(0, y - 13*k), cut: runs.length > 0 && part.gap === 2 }
         runs.push(run)
       }
+      run.parts.push({ key: part.key, y, end })
       run.bottom = Math.min(limit, end + 5*k)
     }
     if (lane === lanes[0]) run = null
   }
   return { runs, gaps }
+}
+
+// Only a change of order or seam, never a new reading or a newly visible sign.
+function motion(old, runs, side, hole, beforeUnload) {
+  const count = list => list.reduce((n,r) => n + r.parts.length, 0)
+  if (count(old) < count(runs)) old = beforeUnload
+  if (count(old) !== count(runs)) return null
+  const previous = {}, pieces = []
+  const keys = list => list.map(r => [r.cut, ...r.parts.map(p => p.key)])
+  if (JSON.stringify(keys(old)) === JSON.stringify(keys(runs))) return null
+  for (const r of old) for (const p of r.parts) previous[p.key] = p
+  let chain
+  for (const r of runs) {
+    const first = r.parts[0]
+    if (!chain || r.cut) chain = { pivot: r.top + hole, kick: r.cut && !old.some(o => o.cut && o.parts[0].key === first.key) }
+    chain.angle = chain.kick ? side * Math.min(.13, 26 / Math.max(1, r.bottom - chain.pivot)) : 0
+    for (const p of r.parts) {
+      const from = previous[p.key]
+      if (!from) return null
+      p.dy = Math.max(-40, Math.min(40, from.y - p.y))
+      p.chain = chain
+      pieces.push(p)
+    }
+  }
+  return pieces.some(p => p.dy || p.chain.kick) ? pieces : null
 }

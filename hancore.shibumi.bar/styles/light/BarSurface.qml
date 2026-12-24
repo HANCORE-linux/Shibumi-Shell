@@ -170,6 +170,7 @@ Rectangle {
       onRight: root.bar.position === 'right'
       k: marks.space
       runs: marks.sheets.runs
+      ink: lanes
     }
   }
   Item {
