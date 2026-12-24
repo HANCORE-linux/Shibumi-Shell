@@ -3,7 +3,8 @@ import qs.Commons as Commons
 import "../shibumi" as Shared
 
 Shared.VisualTokens {
-  readonly property int bw: 46
+  readonly property bool strips: shellStyle === 'paper'
+  readonly property int bw: strips ? 52 : 46
   readonly property real blur: 5
   readonly property real bloom: 11
   readonly property real warningBlur: 9
@@ -24,11 +25,12 @@ Shared.VisualTokens {
   }
   readonly property bool dark: paper.hslLightness < ink.hslLightness
   readonly property bool mono: presentation.accent === "accent" && Commons.Color.accent.hsvSaturation < 0.12
-  readonly property color plate: dark ? mix(paper, Qt.rgba(0, 0, 0, 1), 0.45) : Commons.Util.alpha(paper, 1)
+  readonly property color plate: strips ? Commons.Util.alpha(dark ? mix(paper, ink, .05) : paper, 1) : dark ? mix(paper, Qt.rgba(0, 0, 0, 1), 0.45) : Commons.Util.alpha(paper, 1)
   readonly property color body: mono ? mix(paper, ink, dark ? 0.58 : 0.5) : ink
   readonly property color core: !dark ? body : mono ? mix(paper, ink, 0.62)
     : mix(ink, Qt.rgba(1, 1, 1, 1), 0.45)
-  readonly property color accent: presentation.accent === "accent" ? Commons.Color.accent
+  readonly property color accent: strips && steps.accent ? steps.accent : selected
+  readonly property color selected: presentation.accent === "accent" ? Commons.Color.accent
     : stateService?.selectedColor ?? Commons.Color.accent
   readonly property real fade: 0.38
   // Solve once per palette, not per stroke or hover frame. Use the brightest
@@ -54,7 +56,9 @@ Shared.VisualTokens {
       }
       return ink
     }
-    return { alpha, track: lift(rail, 1.6), dim: lift(mix(sumi, ink, dark ? 0.4 : 0.35), 3) }
+    const dim = lift(mix(sumi, ink, dark ? 0.4 : 0.35), 3)
+    if (strips) return { alpha, dim, track: lift(mix(plate, ink, .29), 1.6), accent: lift(selected, 3) }
+    return { alpha, track: lift(rail, 1.6), dim }
   }
   readonly property color plateFill: Commons.Util.alpha(plate, steps.alpha)
   readonly property color cardFill: glassRequested ? Commons.Util.alpha(plate, glass ? 0.75 : 0.94) : plate

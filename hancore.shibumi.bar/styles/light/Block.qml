@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Commons as Commons
 import "../../core" as Core
+import "Paper.js" as Paper
 
 Item {
   id: block
@@ -14,8 +15,10 @@ Item {
   readonly property string structure: JSON.stringify(entries.map(e => e.id || ""))
   required property var marks
   property Flickable viewport
+  property bool continuation: false
   readonly property Flickable signViewport: viewport
   readonly property var layout: measure()
+  onLayoutChanged: if (marks.paper) Qt.callLater(marks.settle)
   readonly property real pivot: layout.pivot
   implicitHeight: layout.height
 
@@ -34,17 +37,36 @@ Item {
       row.cells.push(cell)
       row.height = Math.max(row.height, cell.demand)
     }
-    let gaps = 0, compactInk = 0
+    const pieces = []
+    let gaps = 0, compactInk = 0, fixed = 0
     let y = 0, pivot = -1, normal = 0, anchor = -1, previous = ''
     for (const row of rows) {
       const first = row.cells[0], id = first.modelData
-      const pad = !y ? 0 : previous === 'G1' && id === 'G2' ? marks.wsY - marks.wsAbove - marks.start - marks.startBelow
+      let pad = marks.paper || !y ? 0 : previous === 'G1' && id === 'G2' ? marks.wsY - marks.wsAbove - marks.start - marks.startBelow
         : first.foreign && previous === 'G3' ? 3 : 0
+      if (marks.paper) {
+        let pos = y
+        for (const [key, size] of Paper.parts(first)) {
+          const boundary = !pos && !continuation
+          const gap = Paper.gap(key, boundary)
+          if (gap && !boundary) {
+            gaps += 29
+            if (pos === y) pad = marks.air
+            pos += marks.air
+          }
+          const end = pos + (first.foreign ? size : size * marks.factor)
+          pieces.push({ gap, y: pos, end })
+          pos = end
+          if (first.foreign) fixed += size
+          else compactInk += size
+        }
+      } else {
+        gaps += first.lightRow?.gaps ?? 0
+        compactInk += pad + (first.lightRow?.compactInk ?? row.height)
+      }
       y += pad
       row.y = y
       normal += pad
-      gaps += first.lightRow?.gaps ?? 0
-      compactInk += pad + (first.lightRow?.compactInk ?? row.height)
       previous = id
       for (let i = 0; i < row.cells.length; ++i) {
         const cell = row.cells[i]
@@ -58,10 +80,10 @@ Item {
           anchor = normal + (cell.widget?.normalClockCenter ?? cell.height / 2)
         }
       }
-      normal += first.lightRow?.normal ?? first.widget?.normalSignHeight ?? row.height
+      if (!marks.paper) normal += first.lightRow?.normal ?? first.widget?.normalSignHeight ?? row.height
       y += row.height
     }
-    return { rows, places, gaps, compactInk, height: y, pivot: pivot < 0 ? y / 2 : pivot,
+    return { rows, places, pieces, fixed, gaps, compactInk, height: y, pivot: pivot < 0 ? y / 2 : pivot,
       normal, anchor: anchor < 0 ? normal / 2 : anchor }
   }
 
@@ -104,7 +126,7 @@ Item {
       y: place?.top || 0
       transformOrigin: Item.TopLeft
       clip: foreign
-      scale: foreign ? Math.min(1, block.width / Math.max(1, width)) : 1
+      scale: foreign ? Math.min(1, (m.paper ? 38 : block.width) / Math.max(1, width)) : 1
       sourceComponent: multiple ? extra : group
       Component {
         id: group

@@ -6,6 +6,7 @@ ShaderEffect {
   required property var cell
   readonly property var m: cell.m
   readonly property var palette: m.palette
+  visible: !m.paper
   property real dx: 0
   property real dy: 0
   property vector4d line: Qt.vector4d(0, 0, 0, 0)

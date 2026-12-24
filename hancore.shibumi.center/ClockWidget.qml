@@ -84,13 +84,16 @@ Ui.BarWidget {
         model: face.m.baselines.length
         delegate: Presentation.LightText {
           required property int index
+          printed: face.m.paper
           centerY: face.m.clockPad + face.m.baselines[index]
           limit: face.m.logo
           text: index === 0 ? root.timeText.split(':')[0] : index === 1 ? root.pad(root.displayDate.getMinutes())
+            : face.m.paper ? (index === 2 ? '日月火水木金土'[root.displayDate.getDay()] : '曜')
             : root.displayDate.toLocaleDateString(Qt.locale(), index === 2 ? 'ddd' : 'd')
-          color: index < 2 ? face.m.palette.ink : face.m.palette.dim
-          pixels: index < 2 ? face.m.digits : face.m.date
-          font.family: root.bar.fontFamily
+          color: face.m.paper && (face.hovered || face.open) ? face.m.palette.accent
+            : index < 2 ? face.m.palette.ink : face.m.palette.dim
+          pixels: (index < 2 ? face.m.digits : face.m.date) * (face.m.paper ? face.m.zoom : 1)
+          font.family: face.m.paper && index > 1 ? 'Noto Sans CJK JP' : root.bar.fontFamily
           font.weight: index < 2 ? Font.DemiBold : Font.Medium
         }
       }

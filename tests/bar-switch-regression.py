@@ -25,10 +25,12 @@ def main():
     steps += [("shibumi", "top"), ("omarchy", "top"), ("full", "top"),
               ("omarchy", "bottom"), ("shibumi", "bottom"), ("notch", "bottom"), ("notch", "top")]
     for side in ("left", "right"):
-        steps += [("light", side), ("omarchy", "top"), ("light", side)]
+        steps += [("light", side), ("omarchy", "top"), ("light", side), ("paper", side),
+                  ("omarchy", "bottom"), ("paper", side), ("light", side)]
         for edge in ("top", "bottom"):
             steps += [("shibumi", edge), ("fit", edge), ("shibumi", edge),
-                      ("light", side), ("fit", edge), ("light", side)]
+                      ("light", side), ("fit", edge), ("light", side), ("paper", side),
+                      ("fit", edge), ("paper", side), ("shibumi", edge)]
     steps += [("light", "left" if i % 2 else "right") if j == 0 else
               ("shibumi" if i % 2 else "fit", "top") for i in range(10) for j in range(2)]
     with tempfile.TemporaryDirectory(prefix="bs-", dir="/tmp") as directory:
@@ -106,11 +108,17 @@ print(json.dumps(rows));raise SystemExit(0 if len(rows)==1 else 1)
     for index, row in enumerate(rows):
         assert row["index"]==index and row["step"]==list(steps[index]) and census[index]==[row["pid"]], row
         assert row["bar"] and row["bell"] and row["brightness"], row
-        assert row["edge"] == steps[index][1] and row["vertical"] == (steps[index][0] == "light"), row
+        assert row["edge"] == steps[index][1] and row["vertical"] == (steps[index][0] in ("light", "paper")), row
         assert row["size"] > 0, row
         if steps[index][0] != "omarchy":
-            assert row["style"] == ("light" if row["vertical"] else "shibumi"), row
-            if row["vertical"]:
+            assert row["style"] == (steps[index][0] if row["vertical"] else "shibumi"), row
+            if row["style"] == "paper":
+                assert row["size"] == 52 and abs(row["clock"] - 540) <= 0.5, row
+                assert row["idle"] and row["highlight"] == [True], row
+                assert row["levels"][0] >= 1.6 and row["levels"][1] >= 3, row
+                assert all(x == 26 and w == 52 for x,y,w in row["cells"]), row
+                assert len({y for x,y,w in row["cells"]}) == 5, row
+            elif row["vertical"]:
                 assert row["size"] == 46 and abs(row["clock"] - 540) <= 0.5, row
                 assert row["idle"] and row["highlight"] == [False, True, False, False, False], row
                 rail, date, faded = row["levels"]

@@ -129,12 +129,19 @@ Ui.Panel {
     height: implicitHeight
 
     Loader {
-      active: !!root.sign
+      active: !!root.sign && !root.sign.m.paper
       z: 1
       anchors.fill: parent
       sourceComponent: Presentation.LightMeter { sign: root.sign; open: root.opened; fraction: root.temperatureC / 100 }
     }
 
+    Loader {
+      active: !!root.sign?.m.paper; anchors.fill: parent
+      sourceComponent: Presentation.PaperSign {
+        provider: root; number: root.temperatureC > 0 ? root.temperatureValue(root.temperatureC) : -1
+        critical: root.temperatureC >= 90
+      }
+    }
     Presentation.PillSurface {
       visible: !root.sign
       tokenSource: root.tokens

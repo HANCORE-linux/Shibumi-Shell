@@ -256,7 +256,7 @@ Ui.Panel {
       z: root.sign ? 1 : 0
       anchors.centerIn: parent
       sourceComponent: !root.bar || !root.tokens ? null
-        : root.sign ? meter
+        : root.sign?.m.paper ? paper : root.sign ? meter
         : root.tokens.v2Shell === true && root.displayMode === "full"
           ? compactHorizontalContent
         : root.displayMode === "full"
@@ -405,6 +405,7 @@ Ui.Panel {
     }
   }
 
+  Component { id: paper; Presentation.PaperSign { provider: root; faint: root.muted; number: root.audioReady ? root.volume : -1 } }
   Component {
     id: meter
     Presentation.LightMeter {

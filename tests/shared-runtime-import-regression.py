@@ -381,6 +381,7 @@ class PresentationImports(unittest.TestCase):
             "LightMeter 1.0 LightMeter.qml\n"
             "LightStroke 1.0 LightStroke.qml\n"
             "LightText 1.0 LightText.qml\n"
+            "PaperSign 1.0 PaperSign.qml\n"
             "PacmanWorkspaceMarker 1.0 PacmanWorkspaceMarker.qml\n"
             "PanelAction 1.0 PanelAction.qml\n"
             "PanelGlyph 1.0 PanelGlyph.qml\n"

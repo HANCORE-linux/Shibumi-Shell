@@ -141,7 +141,7 @@ Ui.Panel {
     height: implicitHeight
 
     Loader {
-      active: !!root.sign && root.visible
+      active: !!root.sign && !root.sign.m.paper && root.visible
       z: 1
       anchors.fill: parent
       sourceComponent: Presentation.LightCell {
@@ -167,6 +167,12 @@ Ui.Panel {
       }
     }
 
+    Loader {
+      active: !!root.sign?.m.paper && root.visible; anchors.fill: parent; z: 1
+      sourceComponent: Presentation.PaperSign {
+        provider: root; number: !root.provider || root.provider.ready === false || root.provider.fresh === false ? -1 : root.usagePercent
+      }
+    }
     Presentation.PillSurface {
       visible: !root.sign
       tokenSource: root.tokens

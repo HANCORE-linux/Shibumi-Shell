@@ -529,21 +529,30 @@ Ui.Panel {
       open: root.opened
       readonly property string emblem: root.launcherConfig.v3Icon
         || (root.launcherConfig.mode === 'icon' ? root.launcherConfig.icon : 'dragon')
+      readonly property color ink: m.paper ? (root.tokens.dark ? root.tokens.paper : root.tokens.plate) : root.tokens.accent
+      Rectangle {
+        visible: start.m.paper; anchors.centerIn: parent; anchors.verticalCenterOffset: -1
+        width: 25 * start.m.zoom; height: width; radius: 3; color: root.tokens.accent
+      }
       Presentation.LightText {
+        printed: start.m.paper
         visible: start.emblem !== 'shibumi'
         text: start.emblem === 'dragon' ? '竜' : root.iconGlyph(start.emblem)
-        font.family: start.emblem === 'dragon' ? 'Noto Sans CJK JP' : root.iconFont(start.emblem)
-        pixels: start.m.startSize
-        centerY: start.m.startAbove
+        font.family: start.emblem !== 'dragon' ? root.iconFont(start.emblem)
+          : start.m.paper ? 'Noto Serif CJK JP' : 'Noto Sans CJK JP'
+        font.weight: start.m.paper && start.emblem === 'dragon' ? Font.Bold : Font.Medium
+        pixels: start.m.startSize * (start.m.paper ? start.m.zoom : 1)
+        centerY: start.m.startAbove - (start.m.paper ? 1 : 0)
         limit: start.m.logo
-        color: root.tokens.accent
+        color: start.ink
       }
       FlatTintedImage {
         visible: start.emblem === 'shibumi'
         anchors.centerIn: parent
-        width: start.m.logo; height: width
+        width: start.m.paper ? 17 : start.m.logo; height: width
+        anchors.verticalCenterOffset: start.m.paper ? -1 : 0
         source: v1TintedLauncherIcon.source
-        tint: root.tokens.accent
+        tint: start.ink
       }
     }
   }

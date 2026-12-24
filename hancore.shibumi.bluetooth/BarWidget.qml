@@ -141,7 +141,7 @@ Ui.Panel {
       anchors.centerIn: parent
       anchors.horizontalCenterOffset: root.contentHorizontalOffset
       sourceComponent: !root.bar || !root.tokens ? null
-        : root.sign ? radioSign : root.displayMode === "icon" ? compactContent
+        : root.sign?.m.paper ? paper : root.sign ? radioSign : root.displayMode === "icon" ? compactContent
         : root.tokens.v2Shell === true && root.displayMode === "full" ? compactContent
         : root.displayMode === "text" ? textContent : fullContent
     }
@@ -165,6 +165,7 @@ Ui.Panel {
     }
   }
 
+  Component { id: paper; Presentation.PaperSign { provider: root; glyph: radioIcon(root.stateIcon); faint: !root.radioEnabled } }
   Component {
     id: radioSign
     Presentation.LightCell {

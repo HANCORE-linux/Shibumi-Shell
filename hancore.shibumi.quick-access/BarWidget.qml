@@ -47,7 +47,7 @@ Item {
   readonly property real actionGap: tokens && tokens.inkSpacing && !textMode ? tokens.iconGap : 0
   readonly property real normalSignHeight: light ? light.longQuickGap - light.longMediaBelow + light.quickBelow : 0
   implicitWidth: light ? light.palette.bw : visible ? actionRow.implicitWidth - actionGap + 2 * tokens.pillPaddingX : 0
-  implicitHeight: light ? light.quickGap - light.mediaBelow + light.quickBelow : visible && bar ? bar.barSize : 0
+  implicitHeight: light?.paper ? 2 * light.quickBelow : light ? light.quickGap - light.mediaBelow + light.quickBelow : visible && bar ? bar.barSize : 0
 
   function showTip(owner, text) {
     if (bar) bar.showTooltip(owner, text)
@@ -210,6 +210,16 @@ Item {
         id: dot
         m: root.light
         open: action.position !== -1 && root.opened && action.active
+        Loader {
+          active: dot.m.paper
+          x: action.position * (11 - action.width); width: parent.width; height: parent.height
+          sourceComponent: Presentation.LightText {
+            printed: true
+            text: symbol(action.icon); pixels: 11; limit: 11; centerY: action.height / 2
+            font.family: root.bar.fontFamily; font.weight: Font.Normal
+            color: dot.open || dot.hovered ? root.tokens.accent : action.nerdGlyph && !action.active ? root.tokens.track : root.tokens.ink
+          }
+        }
         Presentation.LightStroke {
           cell: dot; rail: palette.dim; pen: m.small
           dx: action.position * (m.spacing - action.width)

@@ -176,7 +176,7 @@ Ui.Panel {
       z: root.sign ? 1 : 0
       anchors.centerIn: parent
       sourceComponent: !root.bar || !root.tokens ? null
-        : root.sign ? meter : root.internalDisplay
+        : root.sign?.m.paper ? paper : root.sign ? meter : root.internalDisplay
         ? (root.displayMode === "icon"
           ? compactBrightnessContent
           : root.tokens.v2Shell === true && root.displayMode === "full"
@@ -322,6 +322,7 @@ Ui.Panel {
     }
   }
 
+  Component { id: paper; Presentation.PaperSign { provider: root; number: root.brightnessAvailable ? root.percent : -1 } }
   Component {
     id: meter
     Presentation.LightMeter {

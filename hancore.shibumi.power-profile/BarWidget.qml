@@ -123,7 +123,7 @@ Ui.Panel {
       z: root.sign ? 1 : 0
       anchors.centerIn: parent
       sourceComponent: !root.bar || !root.tokens ? null
-        : root.sign ? profileSign : root.displayMode === "icon" ? compactContent
+        : root.sign?.m.paper ? paper : root.sign ? profileSign : root.displayMode === "icon" ? compactContent
         : root.tokens.v2Shell === true && root.displayMode === "full" ? compactContent
         : root.displayMode === "text" ? textContent : fullContent
     }
@@ -146,6 +146,7 @@ Ui.Panel {
 
   Loader { id: panelLoader }
 
+  Component { id: paper; Presentation.PaperSign { provider: root; glyph: root.profileIcon; faint: !root.powerService?.profiles?.includes(root.profile) } }
   Component {
     id: profileSign
     Presentation.LightCell {

@@ -65,7 +65,7 @@ Ui.Panel {
   readonly property var panelItem: panelLoader.item
 
   visible: hasBattery
-  function lightY() { return height / 2 + sign.lightRow.dy + sign.m.plugGap / 2 }
+  function lightY() { return height / 2 + (sign.m.paper ? 0 : sign.lightRow.dy + sign.m.plugGap / 2) }
   function lightTag() { return [low ? 0xF007B : 0xF0080, 'Battery', percent + '%',
     [powerService?.batteryStatus, powerService?.timeText].filter(Boolean).join(' · ')] }
   readonly property var sign: tokens.signFor?.(root) ?? null
@@ -149,7 +149,7 @@ Ui.Panel {
       z: root.sign ? 1 : 0
       anchors.centerIn: parent
       sourceComponent: !root.bar || !root.tokens ? null
-        : root.sign ? batterySign : root.displayMode === "text" ? textContent
+        : root.sign?.m.paper ? paper : root.sign ? batterySign : root.displayMode === "text" ? textContent
         : root.displayMode === "icon" ? compactContent
         : root.tokens.v2Shell === true && root.displayMode === "full" ? compactContent : fullContent
     }
@@ -172,6 +172,13 @@ Ui.Panel {
 
   Loader { id: panelLoader }
 
+  Component {
+    id: paper
+    Presentation.PaperSign {
+      provider: root; number: root.percent; critical: root.low
+      glyph: batteryIcon(root.percent, root.charging, root.full)
+    }
+  }
   Component {
     id: batterySign
     Presentation.LightMeter {

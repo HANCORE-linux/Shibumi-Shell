@@ -65,6 +65,7 @@ PRESENTATION_MODULE_FILES = frozenset({
     "LightMeter.qml",
     "LightStroke.qml",
     "LightText.qml",
+    "PaperSign.qml",
     "light.frag",
     "light.frag.qsb",
     "PacmanWorkspaceMarker.qml",

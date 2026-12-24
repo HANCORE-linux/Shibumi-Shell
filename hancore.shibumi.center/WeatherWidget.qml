@@ -110,7 +110,14 @@ Ui.BarWidget {
   onBarChanged: if (panelOpen) syncPanelLoader()
 
   Loader {
-    active: !!root.light
+    active: !!root.light?.paper; anchors.fill: parent; z: 1
+    sourceComponent: Presentation.PaperSign {
+      provider: root; faint: !root.weatherService?.loaded || !!root.weatherService.unavailable
+      glyph: root.weatherService?.conditionIcon || weatherIcon.text || '–'
+    }
+  }
+  Loader {
+    active: !!root.light && !root.light.paper
     anchors.fill: parent
     z: 1
     sourceComponent: Presentation.LightCell {

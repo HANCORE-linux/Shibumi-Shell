@@ -71,7 +71,7 @@ Ui.Panel {
   readonly property bool centered: availableWidth > 0
   readonly property bool side: bar?.vertical === true
   readonly property var light: tokens.lightFor?.(root) ?? null
-  readonly property real weatherHeight: showWeather ? weatherView.height : 0
+  readonly property real weatherHeight: showWeather ? weatherView.height + (light?.seam('G8.clock') ?? 0) : 0
   readonly property real normalSignHeight: light ? weatherHeight + light.longClock + 2 * light.clockPad : 0
   readonly property real normalClockCenter: (normalSignHeight + weatherHeight) / 2
   readonly property real sideClockCenter: implicitHeight - clockWidget.height / 2

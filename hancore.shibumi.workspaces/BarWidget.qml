@@ -934,7 +934,7 @@ Ui.Panel {
         let y = m.wsAbove
         return root.displayedWorkspaceIds.map(id => {
           const info = root.workspaceState(id)
-          const len = info.focused ? m.active : info.occupied ? m.occupied : 0
+          const len = m.paper ? 28.6 * m.factor : info.focused ? m.active : info.occupied ? m.occupied : 0
           const slot = { id, y, len, info }
           y += len + m.gap
           return slot
@@ -945,7 +945,7 @@ Ui.Panel {
       // Reserve the prototype's occupied slots even while some are dots.
       readonly property int used: slots.filter(s => s.info.occupied).length
       readonly property int reserve: Math.min(slots.length - 1, Math.max(3, used))
-      implicitHeight: last ? m.wsAbove + m.active + reserve * m.occupied
+      implicitHeight: m.paper ? slots.length * 28.6 * m.factor : last ? m.wsAbove + m.active + reserve * m.occupied
         + (slots.length - 1) * m.gap + m.updateGap - m.updateAbove : 0
       readonly property real normal: implicitHeight + m.longActive - m.active
         + m.longUpdateGap - m.updateGap + m.updateAbove - m.statusBelow
@@ -958,11 +958,24 @@ Ui.Panel {
           function lightY() { return pad + slot.len / 2 }
           function lightTag() { return [0xF0570, ...root.workspaceTooltip(slot.id).split(' · ')] }
           readonly property real pad: index ? spaces.m.gap / 2 : spaces.m.wsAbove
-          property real over: mouse.containsMouse && !slot.info.focused ? 1 : 0
+          property real over: !spaces.m.paper && mouse.containsMouse && !slot.info.focused ? 1 : 0
           Behavior on over { NumberAnimation { duration: Commons.Style.duration(150) } }
           width: spaces.width
           y: slot.y - pad
           height: index + 1 === spaces.slots.length ? spaces.height - y : pad + slot.len + spaces.m.gap / 2
+          Loader {
+            active: spaces.m.paper; anchors.fill: parent
+            sourceComponent: Presentation.LightText {
+              readonly property int n: root.workspaceLabel(target.slot.id)
+              readonly property bool selected: target.slot.info.focused || mouse.containsMouse || signs.invoked === target.index
+              text: '一二三四五六七八九十'[n-1] || String(n)
+              printed: true
+              centerY: target.height/2; pixels: 15.5 * spaces.m.zoom; limit: 19; font.family: 'Noto Sans CJK JP'
+              font.weight: selected || target.slot.info.occupied ? Font.Bold : Font.Medium
+              color: selected ? root.tokens.accent : target.slot.info.urgent ? root.tokens.warning
+                : target.slot.info.occupied ? root.tokens.ink : root.tokens.track
+            }
+          }
           Presentation.LightStroke {
             cell: spaces
             dy: target.pad + target.slot.len / 2 - parent.height / 2
@@ -997,12 +1010,20 @@ Ui.Panel {
         }
       }
       Presentation.LightStroke {
+        cell: spaces
+        visible: m.paper && !!spaces.focusSlot
+        radius: 12.5 * m.zoom; pen: 2 * m.zoom; rail: palette.accent; lit: 0
+        rotation: 90 - .4 * 180 / Math.PI; sweep: 1 - .22 / (2 * Math.PI)
+        dy: m.paper ? (spaces.focusSlot?.y ?? 0) + 14.3 * m.factor - parent.height/2 : 0
+        Behavior on dy { enabled: spaces.m.paper; NumberAnimation { duration: Commons.Style.duration(210); easing.type: Easing.OutCubic } }
+      }
+      Presentation.LightStroke {
         id: slider
         cell: spaces
-        visible: !!spaces.focusSlot
-        property real first: spaces.focusSlot?.y ?? 0
+        visible: !spaces.m.paper && !!spaces.focusSlot
+        property real first: spaces.m.paper ? 0 : spaces.focusSlot?.y ?? 0
         property real last: firstTarget + m.active
-        readonly property real firstTarget: spaces.focusSlot?.y ?? 0
+        readonly property real firstTarget: spaces.m.paper ? 0 : spaces.focusSlot?.y ?? 0
         Behavior on first { id: up; NumberAnimation { duration: Commons.Style.duration(up.targetValue < slider.first ? 130 : 240); easing.type: Easing.OutCubic } }
         Behavior on last { id: down; NumberAnimation { duration: Commons.Style.duration(down.targetValue > slider.last ? 130 : 240); easing.type: Easing.OutCubic } }
         dy: (first + last - parent.height) / 2

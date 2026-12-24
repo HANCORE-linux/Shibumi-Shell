@@ -72,7 +72,7 @@ Ui.Panel {
   readonly property bool panelLoaded: panelItem !== null
   readonly property var interactionTarget: actionButton
 
-  function lightY() { return height / 2 + sign.lightRow.dy + sign.m.outer / 2 }
+  function lightY() { return height / 2 + (sign.m.paper ? 0 : sign.lightRow.dy + sign.m.outer / 2) }
   function lightTag() {
     if (networkReady && mode === 'wifi') return [0xF0928, label || 'Wi-Fi', signal + '%']
     return [0xF0928, ...tooltipText.split(' · ')]
@@ -344,7 +344,7 @@ Ui.Panel {
       z: root.sign ? 1 : 0
       anchors.centerIn: parent
       sourceComponent: !root.bar || !root.tokens ? null
-        : root.sign ? signalSign
+        : root.sign?.m.paper ? paper : root.sign ? signalSign
         : root.displayMode === "icon" ? compactContent
         : root.displayMode === "text" ? textContent : fullContent
     }
@@ -712,6 +712,7 @@ Ui.Panel {
     }
   }
 
+  Component { id: paper; Presentation.PaperSign { provider: root; glyph: connectionIcon(root.mode, root.signal); faint: root.mode === 'none' } }
   Component {
     id: signalSign
     Presentation.LightCell {

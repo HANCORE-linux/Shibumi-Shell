@@ -54,9 +54,9 @@ Ui.Panel {
   readonly property bool pulseSettling: horizontalPulse.visible && horizontalPulse.settling
   function lightY() { return light.mediaAbove }
   function lightTag() {
-    const note = sign.item, seconds = Math.floor(note.duration * note.fraction)
+    const note = sign.item, seconds = Math.floor(note ? note.duration * note.fraction : activePlayer?.position || 0)
     return [playing ? 0xF075A : 0xF03E4, title || tooltipText,
-      note.duration ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : '', title ? artist : '']
+      (note ? note.duration : activePlayer?.positionSupported) ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : '', title ? artist : '']
   }
   readonly property var light: tokens.lightFor?.(root) ?? null
   readonly property bool motionRunning: visible && !opened && (playing || pulseSettling) && !iconMode && !light
@@ -180,8 +180,12 @@ Ui.Panel {
     height: implicitHeight
 
     Loader {
+      active: !!root.light?.paper; anchors.fill: parent; z: 1
+      sourceComponent: Presentation.PaperSign { provider: root; glyph: String.fromCodePoint(0xF075A); faint: !root.active; marked: root.playing }
+    }
+    Loader {
       id: sign
-      active: !!root.light
+      active: !!root.light && !root.light.paper
       anchors.fill: parent
       z: 1
       sourceComponent: Presentation.LightCell {

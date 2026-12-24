@@ -612,9 +612,10 @@ Item {
         id: button
         m: status.m
         width: status.width
-        height: m.trayGap
+        property real seam: 0
+        height: m.trayGap + seam
         signal press(int which)
-        function lightY() { return this === updates ? m.updateAbove : this === bellCell ? bellCell.above : height / 2 }
+        function lightY() { return m.paper ? (height + seam)/2 : this === updates ? m.updateAbove : this === bellCell ? bellCell.above : height / 2 }
         function tip() {
           return this === updates ? root.updateWidget.tooltipText()
             : this === bellCell ? notificationView.tooltipText : trayView.drawerTooltipText
@@ -624,9 +625,32 @@ Item {
             : this === bellCell ? [0xF009C, 'Notifications'] : [0xF01D8, 'Tray']
           return head.concat(tip().split(' · '))
         }
+        Loader {
+          active: button.m.paper; anchors.fill: parent
+          sourceComponent: Item {
+            readonly property int count: button === updates ? root.updateWidget?.actualUpdateCount ?? 0
+              : button === bellCell ? root.notificationCount : 0
+            readonly property bool mute: button === bellCell && bell.hollow
+            readonly property bool hot: button.hovered || button.open || count > 0
+              || (button === trayCell && root.sideTray.some(root.needsAttention))
+            Presentation.LightText {
+              printed: true
+              text: symbol(button === updates ? '\uF569' : button === trayCell ? '\uE5D3' : parent.mute ? '\uE7F6' : '\uE7F4')
+              font.family: root.bar.fontFamily; font.weight: Font.Normal; pixels: 17; limit: 20
+              color: parent.hot ? root.tokens.accent : parent.mute ? root.tokens.track : root.tokens.ink
+              centerY: button.lightY(); x: parent.count ? -5 : 0
+            }
+            Presentation.LightText {
+              printed: true
+              text: parent.count > 0 ? Math.min(99,parent.count) : ''; font.family: root.bar.fontFamily
+              centerY: button.lightY(); x: 10; pixels: 9.5; limit: 13; color: root.tokens.accent
+            }
+          }
+        }
         Presentation.BarMouseArea {
           bar: root.bar
           anchors.fill: parent
+          anchors.topMargin: button.seam
           acceptedButtons: Qt.LeftButton | Qt.RightButton
           cursorShape: Qt.PointingHandCursor
           hoverEnabled: true
@@ -639,7 +663,7 @@ Item {
         id: updates
         visible: root.updatePresented
         open: !!root.updateWidget?.opened
-        height: m.updateAbove + (bellCell.visible ? m.bellGap / 2 : m.statusBelow)
+        height: m.paper ? m.trayGap : m.updateAbove + (bellCell.visible ? m.bellGap / 2 : m.statusBelow)
         onPress: which => root.updateWidget.triggerPress(which)
         Presentation.LightStroke {
           cell: updates
@@ -655,7 +679,8 @@ Item {
         visible: root.notificationPresented
         open: root.notificationPanelOpen
         readonly property real above: updates.visible ? m.bellGap / 2 : m.updateAbove
-        height: above + (trayCell.visible ? m.trayGap / 2 : m.statusBelow)
+        seam: updates.visible ? m.seam('G3.bell') : 0
+        height: m.paper ? m.trayGap + seam : above + (trayCell.visible ? m.trayGap / 2 : m.statusBelow)
         onPress: which => which === Qt.RightButton ? notificationView.dndRequested() : notificationView.toggleRequested()
         Presentation.LightStroke {
           id: bell
@@ -671,7 +696,7 @@ Item {
             for (const model of [root.notificationService?.pendingModel, root.notificationService?.pastModel])
               for (let i = 0; i < (model?.count ?? 0); ++i)
                 stamp = Math.max(stamp, model.get?.(i)?.timestamp || count)
-            if (newest >= 0 && stamp > newest && !hollow && !Commons.Style.reduceMotion) flare.restart()
+            if (!m.paper && newest >= 0 && stamp > newest && !hollow && !Commons.Style.reduceMotion) flare.restart()
             newest = Math.max(newest, stamp)
           }
           onCountChanged: Qt.callLater(arrivals)
@@ -689,6 +714,7 @@ Item {
       Button {
         id: trayCell
         visible: root.trayPresented
+        seam: updates.visible || bellCell.visible ? m.seam('G3.tray') : 0
         open: root.trayDrawerOpen || root.trayAppMenuOpen
         onPress: trayView.drawerRequested()
         Presentation.LightStroke {
