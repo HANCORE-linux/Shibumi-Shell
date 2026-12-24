@@ -103,15 +103,14 @@ Ui.BarWidget {
     anchors.alignWhenCentered: !root.trim
     anchors.horizontalCenterOffset: root.trim
       ? (width - root.implicitWidth) / 2 - metrics.tightBoundingRect.x / 64 : 0
-    text: root.bar && root.bar.vertical
-      ? Qt.formatTime(root.displayDate, "HH\nmm") : root.timeText
+    text: root.timeText
     horizontalAlignment: Text.AlignHCenter
     color: root.contentColor
     font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
     font.pixelSize: root.bar && "visualTokens" in root.bar
       && root.bar.visualTokens
       ? root.bar.visualTokens.labelSize : 12
-    font.letterSpacing: root.bar && root.bar.vertical ? 0 : 1
+    font.letterSpacing: 1
     renderType: Text.NativeRendering
   }
 

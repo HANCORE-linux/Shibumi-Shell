@@ -230,7 +230,6 @@ Ui.Panel {
     anchors.centerIn: root.light ? null : parent
     anchors.left: root.light ? parent.left : undefined
     anchors.bottom: root.light ? parent.bottom : undefined
-    anchors.verticalCenterOffset: root.side && !root.light ? root.weatherHeight / 2 : 0
     spacing: root.centerSpacing
 
     Item {
@@ -255,7 +254,6 @@ Ui.Panel {
         parent: root.side ? root : weatherHolder
         anchors.centerIn: root.light ? null : parent
         anchors.top: root.light ? parent.top : undefined
-        anchors.verticalCenterOffset: root.side && !root.light ? -clockWidget.height / 2 : 0
         bar: root.bar
         settings: root.weatherSettings
         panelAnchor: root.showWeather ? weatherView : root.clockAnchor

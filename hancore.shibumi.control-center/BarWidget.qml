@@ -59,7 +59,6 @@ Ui.Panel {
   readonly property var stateService: hostShell
     && typeof hostShell.serviceFor === "function"
     ? hostShell.serviceFor("hancore.shibumi.state") : null
-  readonly property bool vertical: bar ? bar.vertical === true : false
   readonly property int barSize: bar ? Number(bar.barSize || 0) : 0
   readonly property bool panelLoaded: panelLoader.item !== null
   readonly property var panelItem: panelLoader.item
@@ -144,8 +143,8 @@ Ui.Panel {
   HealthService { id: healthState }
   SwitchService { id: switchState }
 
-  implicitWidth: light ? barSize : Math.max(vertical ? barSize : 0, logoWidth + logoPadding)
-  implicitHeight: light ? light.startAbove + light.startBelow : vertical ? logoWidth + logoPadding : barSize
+  implicitWidth: light ? barSize : logoWidth + logoPadding
+  implicitHeight: light ? light.startAbove + light.startBelow : barSize
 
   TextMetrics {
     id: shibumiMetrics

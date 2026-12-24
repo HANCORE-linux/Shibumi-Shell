@@ -12,8 +12,6 @@ Item {
   // Value-only State changes must not destroy an open panel.
   readonly property string structure: JSON.stringify(entries.map(e => e.id || ""))
   required property var marks
-  property bool legacy: false
-  readonly property real gap: legacy ? 5 : 0
   property Flickable viewport
   readonly property var layout: measure()
   readonly property real pivot: layout.pivot

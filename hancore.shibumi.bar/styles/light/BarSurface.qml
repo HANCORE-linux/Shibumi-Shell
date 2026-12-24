@@ -40,17 +40,21 @@ Rectangle {
     palette: root.paletteTokens
     viewport: scroll
     // Compare uncompressed extents, never feed compact geometry back in.
-    // Cap the temporary vertical stack at the prototype bottom budget.
     mini: false
     readonly property bool cramped: top.y + top.layout.normal > root.height / 2 - middle.layout.anchor
-      || middle.layout.normal - middle.layout.anchor + Math.min(380, bottom.height + 12) > root.height / 2
-    function settle() { mini = cramped }
+      || middle.layout.normal - middle.layout.anchor + bottom.layout.normal + foot > root.height / 2
+    readonly property real gapTarget: {
+      const { gaps, compactInk } = bottom.layout
+      // Leave a rounding margin so an exact fit doesn't enable scrolling.
+      const room = lower.height - foot - compactInk - 0.001
+      return gaps ? Math.max(0.45, Math.min(0.64, room / gaps)) : 0.64
+    }
+    function settle() {
+      mini = cramped
+      compactGapScale = gapTarget
+    }
+    onGapTargetChanged: Qt.callLater(settle)
     onCrampedChanged: Qt.callLater(settle)
-  }
-
-  // Only the bottom still has legacy full-width providers.
-  function fit(space, extent) {
-    return Math.max(0, Math.min(1, space / Math.max(1, extent)))
   }
 
   Item {
@@ -82,16 +86,27 @@ Rectangle {
       marks: root.signTokens
       y: parent.height / 2 - pivot
     }
-    Light.Block {
-      id: bottom
-      bar: root.bar
-      marks: root.signTokens
-      legacy: true
-      screenName: root.screenName
-      entries: root.blocks.right
+    Flickable {
+      id: lower
       width: parent.width
-      y: parent.height - 12 - height * scale
-      scale: root.fit(parent.height - 12 - middle.y - middle.height * middle.scale - gap, height)
+      y: middle.y + middle.height
+      height: Math.max(0, parent.height - y)
+      contentHeight: Math.max(height, bottom.height + marks.foot)
+      interactive: contentHeight > height
+      clip: interactive
+      boundsBehavior: Flickable.StopAtBounds
+      readonly property real end: contentHeight - height
+      onEndChanged: contentY = end
+      Light.Block {
+        id: bottom
+        viewport: lower
+        bar: root.bar
+        marks: root.signTokens
+        screenName: root.screenName
+        entries: root.blocks.right
+        width: root.width
+        y: lower.contentHeight - marks.foot - height
+      }
     }
   }
 

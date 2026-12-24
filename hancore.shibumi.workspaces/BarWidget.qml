@@ -152,11 +152,9 @@ Ui.Panel {
   }
 
   visible: workspaceService !== null
-  implicitWidth: !visible ? 0 : light ? bar.barSize : bar && bar.vertical
-    ? Math.max(bar.barSize, workspaceSurface.implicitWidth) : workspaceSurface.implicitWidth
+  implicitWidth: !visible ? 0 : light ? bar.barSize : workspaceSurface.implicitWidth
   readonly property real normalSignHeight: signs.item?.normal ?? 0
-  implicitHeight: !visible ? 0 : light ? signs.implicitHeight : bar && bar.vertical
-    ? workspaceSurface.implicitHeight : bar ? bar.barSize : 28
+  implicitHeight: !visible ? 0 : light ? signs.implicitHeight : bar ? bar.barSize : 28
 
   // The three width-animated paints are centered in untransformed cell
   // containers. Share the module-to-scene mapping instead of walking the same
@@ -973,8 +971,8 @@ Ui.Panel {
             onWheel: event => {
               const wheel = Commons.Util.wheelSteps(spaces.wheelAccumulator, event.angleDelta.y)
               spaces.wheelAccumulator = wheel.remainder
-              const next = spaces.slots[root.focusedDisplayIndex - wheel.steps]
-              if (wheel.steps && next) root.activateWorkspace(next.id)
+              const next = Math.max(0, Math.min(spaces.slots.length - 1, root.focusedDisplayIndex - wheel.steps))
+              if (wheel.steps && next !== root.focusedDisplayIndex) root.activateWorkspace(spaces.slots[next].id)
             }
           }
         }
