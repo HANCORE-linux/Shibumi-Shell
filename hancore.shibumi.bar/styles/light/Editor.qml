@@ -28,7 +28,7 @@ MouseArea {
   Binding {
     target: editor.marks
     property: 'lifted'
-    value: editor.session.ghostImageGrab ? editor.session.sourceItem : null
+    value: editor.session.ghostImageGrab || editor.session.ghostComponent ? editor.session.sourceItem : null
   }
   Rectangle {
     objectName: 'shibumi-editing-frame'

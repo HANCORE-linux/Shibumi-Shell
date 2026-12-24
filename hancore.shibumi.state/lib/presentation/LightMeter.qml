@@ -27,10 +27,13 @@ LightCell {
   readonly property var peers: sign?.place?.peers ?? []
   // The host mounts the leader's arc over the full row. Keep routing and
   // painting on the same ordered peer list, including during layout edits.
+  readonly property Component ghost: sign?.inBow ? bow : lines.sourceComponent
   readonly property Component bow: Component {
     Item {
+      rotation: arc.single ? (meter.peers.indexOf(meter.sign) - (meter.peers.length - 1) / 2) * .6 * 180 / Math.PI : 0
       LightCell {
         id: arc
+        readonly property bool single: !!parent.parent?.single
         anchors.fill: parent
         m: meter.m
         readonly property var bar: meter.sign?.widget?.bar
@@ -39,23 +42,29 @@ LightCell {
           return meter.peers[m.sector(x - width/2, height/2 + 8 - y, meter.peers.length)]?.widget ?? null
         }
         open: meter.peers.some(s => s.widget?.opened)
-        onTargetChanged: if (target) bar?.showTooltip(target, target.lightTag()[1])
+        property Item offered
+        onTargetChanged: {
+          if (target) bar?.showTooltip(target, target.lightTag()[1])
+          else if (offered) bar?.hideTooltip(offered)
+          offered = target
+        }
         // Share the stroke shader: a changed reading updates just its piece,
         // never rasterizes or uploads a new texture for the whole arc.
         LightStroke {
-          cell: arc; dy: 8; pen: 4.6; heat: 0
+          cell: arc; dy: 8; pen: 4.6; heat: 0; visible: !arc.single
           warning: meter.peers.some(s => s.meter?.critical)
         }
         Repeater {
-          model: meter.peers
+          model: arc.single ? [meter.sign] : meter.peers
           delegate: Item {
             id: sector
             required property int index
             required property var modelData
             readonly property bool alarm: !!modelData.meter?.critical
-            readonly property bool selected: modelData.widget === arc.target || !!modelData.widget?.opened
-            anchors.centerIn: parent; anchors.verticalCenterOffset: 8
-            rotation: (index - (meter.peers.length - 1) / 2) * .6 * 180 / Math.PI
+            readonly property bool selected: arc.single || modelData.widget === arc.target || !!modelData.widget?.opened
+            opacity: !arc.single && arc.m.lifted === modelData ? arc.m.palette.fade : 1
+            anchors.centerIn: parent; anchors.verticalCenterOffset: arc.single ? 13 : 8
+            rotation: arc.single ? 0 : (index - (meter.peers.length - 1) / 2) * .6 * 180 / Math.PI
             LightStroke {
               cell: arc; opacity: 1; radius: 18; sweep: .155 / Math.PI; rotation: -sweep * 180
               warning: sector.alarm; heat: sector.selected && !warning ? 1 : 0
@@ -74,7 +83,6 @@ LightCell {
           id: pointer
           bar: arc.bar; anchors.fill: parent
           hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-          onExited: arc.bar?.hideTooltip(null)
           onActivated: event => {
             arc.bar?.hideTooltip(null)
             arc.at(event.x, event.y)?.toggle()
@@ -85,16 +93,18 @@ LightCell {
     }
   }
   Loader {
+    id: lines
     active: !!meter.sign && !meter.sign.inBow && meter.peers[0] === meter.sign
     x: (meter.m.palette.bw - width)/2; y: (meter.height - height)/2
     sourceComponent: LightIcon {
+      readonly property bool single: !!parent?.single
       cell: meter; kind: 'lines'; hot: false
       x: 0; y: 0; height: 184
       opacity: 1
-      pieces: meter.peers.map(s => {
+      pieces: (single ? [meter.sign] : meter.peers).map(s => {
         const line = s.meter
         return [s.modelData, line?.painted ?? 0, line?.muted, line?.warning, line?.charging,
-          line?.hovered || line?.open, meter.m.low]
+          line?.hovered || line?.open, !single && meter.m.lifted === s ? meter.m.palette.fade : meter.m.low]
       })
     }
   }

@@ -29,6 +29,7 @@ Item {
   property real ghostHeight: 0
   property real ghostHomeX: 0
   property real ghostHomeY: 0
+  readonly property Component ghostComponent: side ? sourceItem?.meter?.ghost ?? null : null
   property url ghostImageUrl: ""
   // The image-provider URL is valid only while its grab result is retained.
   property var ghostImageGrab: null
@@ -212,6 +213,7 @@ Item {
     ghostHeight = item.height * (side ? item.scale : 1)
     ghostX = pointer ? pointer.x - ghostWidth / 2 : ghostHomeX
     ghostY = pointer ? pointer.y - ghostHeight / 2 : ghostHomeY
+    if (ghostComponent) { active = true; return true }
     const generation = captureGeneration
     const capturedItem = sourceItem
     // Bound the raster to the source bar window's validated logical size,

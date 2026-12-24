@@ -51,6 +51,11 @@ Item {
       ? root.urgent : root.foreground
   }
 
+  Loader {
+    readonly property bool single: true
+    anchors.centerIn: parent
+    sourceComponent: root.layoutSession?.ghostComponent ?? null
+  }
   Image {
     id: ghostImage
     anchors.fill: parent

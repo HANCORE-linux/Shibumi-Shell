@@ -120,7 +120,7 @@ Item {
         const v = block.viewport
         if (v?.interactive) v.contentY = Math.max(0, Math.min(v.end, v.contentY - delta / 120 * 2 * m.pitch))
       }
-      opacity: !whole ? 0 : m.lifted === cell ? m.palette.fade : 1
+      opacity: !whole ? 0 : !meter && m.lifted === cell ? m.palette.fade : 1
       x: place?.left ?? 0
       y: place?.top || 0
       sourceComponent: Core.GroupSlot {
