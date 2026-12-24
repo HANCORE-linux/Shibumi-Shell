@@ -41,7 +41,7 @@ Item {
     }
     panel = p
     item.parent = content
-    p.activationFilter.parent = item
+    if (p.activationFilter) p.activationFilter.parent = item
     fade.stop()
     reveal = switching ? 1 : 0
     if (!switching) fade.start()

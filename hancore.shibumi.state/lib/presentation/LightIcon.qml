@@ -11,13 +11,14 @@ Canvas {
   property real pen: 2.1
   property string detail: ''
   property bool hot: cell.open || cell.hovered
+  property bool inverse: false
   readonly property var p: cell.m.palette
   readonly property var colors: [p.core, p.dim, p.track, p.hot, p.glow, p.halo, p.warning, p.accent, p.plate]
   property var pieces: []
-  readonly property var drawing: [kind, level, detail, hot, zoom, pen, colors, pieces]
+  readonly property var drawing: [kind, level, detail, hot, zoom, pen, colors, pieces, inverse]
   onDrawingChanged: requestPaint()
   onVisibleChanged: if (visible) requestPaint()
-  visible: !cell.m.paper
+  visible: !cell.m.paper || kind === 'quick'
   width: 96; height: 96; scale: .5
   x: (parent.width - width) / 2
   y: (parent.height - height) / 2 + dy
@@ -33,10 +34,10 @@ Canvas {
     let alpha = 1
     // 0 track, .5 dim, .7 idle radio, 1 ink. Never add signal on hover.
     function stroke(weight, value = level, active = hot && value > 0, warn = false) {
-      const color = tag ? (value ? p.accent : p.track) : warn ? p.warning : active ? (p.strips ? p.accent : p.hot)
+      const color = tag ? (value ? p.accent : p.track) : inverse ? p.plate : warn ? p.warning : active ? (p.strips ? p.accent : p.hot)
         : value <= 0 ? p.track : value === .5 ? p.dim : p.core
       const glow = warn ? p.warning : active ? p.halo : p.glow
-      const light = tag || p.strips ? 0 : warn || active || value > .5 ? 1 : 0
+      const light = tag || inverse || p.strips ? 0 : warn || active || value > .5 ? 1 : 0
       // Approximate the halo inside the cached draw. Canvas shadowBlur
       // convolves a scratch image for every rib, even on a one-pixel change.
       if (glow.a && light) {
@@ -58,6 +59,20 @@ Canvas {
       c.beginPath(); c.arc(x, y, r, a, b); stroke(weight, v)
     }
     switch (kind) {
+    case 'quick':
+      c.translate(0,9)
+      for (const i of [-1,0,1]) {
+        c.save(); c.rotate(i * .8)
+        c.beginPath(); c.moveTo(0,-7.4); c.lineTo(0,-18.6)
+        stroke(3.8, i === -1 && level ? 1 : .5); c.restore()
+      }
+      arc(0,0,1.15,0,2*pi,2.3,.5)
+      break
+    case 'cup': path('M-6,-3.4H4V2.6C4,7 -6,7 -6,2.6ZM4.2,-2.2C8.4,-2.4 8.4,3 4,2.8M-3.2,-8V-5.8M1.2,-8V-5.8'); break
+    case 'shot': path('M-7.2,-3V-6H-4M4,-6H7.2V-3M7.2,3V6H4M-4,6H-7.2V3M0,-2.6A2.6,2.6 0 1 1 -.01,-2.6'); break
+    case 'film': path('M-7,-5H7V5H-7ZM-2,-2.4L2.6,0L-2,2.4Z'); break
+    case 'brush': path('M6.8,-7L-.6,.6M-1.6,1.4C-4.6,.6 -5.2,3.4 -7.2,6.4C-3,7.8 1.4,6 .8,3'); break
+    case 'pic': path('M-7,-5.6H7V5.6H-7ZM-6.4,4.4L-2,-1L.8,2.4L2.8,.4L6.4,4.4'); break
     case 'lines':
       pieces.forEach(([key, v, mute, low, charging, selected, fade], i) => {
         c.save(); c.translate((i - (pieces.length - 1) / 2) * 13.4, 0)

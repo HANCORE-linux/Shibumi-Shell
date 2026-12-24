@@ -26,18 +26,29 @@ function draw(c, width, height, fg, accent, right, stage, paper) {
   } else box(bx, y + 0.5, bw, h - 1, 3.5, 0.17, 0.34)
   c.lineCap = "round"
   stroke(cx, y + 7 * k, cx, y + 13.5 * k, 2.1, accent)
-  for (let i = 1; i < 4; i++)
-    stroke(cx, y + (9.5 + i * 8.5) * k, cx, y + (12 + i * 8.5) * k, 2.1, ink(0.55))
-  c.beginPath(); c.arc(cx, y + h / 2, 4.6 * k, 0, Math.PI * 2)
-  c.strokeStyle = ink(0.28); c.lineWidth = 1.2 * k; c.stroke()
-  c.beginPath(); c.arc(cx, y + h / 2, 4.6 * k, -Math.PI / 2, Math.PI * 0.95)
-  c.strokeStyle = ink(0.8); c.stroke()
-  const levels = [0.75, 0.35, 0.55, 0.9, 0.45, 0.65]
-  levels.forEach((v, i) => {
-    const row = y + h - (9 + i * 5) * k
-    stroke(cx - 4 * k, row, cx + 4 * k, row, 1.5, ink(0.17))
-    stroke(cx - 4 * k, row, cx + (8 * v - 4) * k, row, 1.5, ink(0.72))
-  })
+  function arc(row, r, a = 0, b = 2, alpha = .8) {
+    c.beginPath(); c.arc(cx, y + row*k, r*k, a*Math.PI, b*Math.PI)
+    c.strokeStyle = ink(alpha); c.lineWidth = 1.2*k; c.stroke()
+  }
+  function ribs(row) {
+    for (const i of [-1,0,1]) stroke(cx+i*k,y+(row-1)*k,cx+i*3*k,y+(row-4+Math.abs(i))*k,1.3,ink(.75))
+    arc(row+.5,.25)
+  }
+  for (let i = 1; i < 3; i++)
+    stroke(cx, y + (11 + i * 6) * k, cx, y + (13 + i * 6) * k, 2.1, ink(.55))
+  if (paper) {
+    ribs(37)
+    for (let i = 0; i < 6; i++) stroke(cx-3*k,y+(68+i*5)*k,cx+3*k,y+(68+i*5)*k,1.5,ink(.7))
+  } else {
+    arc(32,2.4); ribs(60); arc(69,3.3,0,2,.28); arc(69,3.3,-.5,.95)
+    arc(81,4.2,-.92,-.08,.65); ribs(81)
+    for (const i of [-1,0,1]) {
+      const x0 = cx + i*3.4*k
+      stroke(x0,y+86*k,x0,y+95*k,1.6,ink(.2))
+      stroke(x0,y+(87+Math.abs(i)*3)*k,x0,y+95*k,1.6,ink(.85))
+    }
+  }
+  arc(48,4.6,0,2,.28); arc(48,4.6,-.5,.95)
   const wx = x + (right ? 7 : 22) * k, wy = y + 7 * k, ww = w - 29 * k, wh = h - 14 * k
   box(wx, wy, ww * 0.56, wh, 2.5, 0.05, 0.20)
   box(wx + ww * 0.56 + 4 * k, wy, ww * 0.44 - 4 * k, wh, 2.5, 0.05, 0.20)

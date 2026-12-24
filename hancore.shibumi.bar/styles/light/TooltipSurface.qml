@@ -38,7 +38,7 @@ Item {
     const order = []
     for (const slot of slots) {
       const w = slot.activeItem
-      if (!w.visible || !w.height || w.picker || w.networkReady === false) continue
+      if (!w.visible || !w.height || w.networkReady === false) continue
       const pos = w.mapToItem(anchor, 0, 0)
       order.push({ w, pos })
     }

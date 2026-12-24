@@ -135,6 +135,7 @@ PRESENTATION_IMPORTERS = frozenset({
     "hancore.shibumi.quick-access/HearthstonePickerView.qml",
     "hancore.shibumi.quick-access/PickerImage.qml",
     "hancore.shibumi.quick-access/PickerOverlay.qml",
+    "hancore.shibumi.quick-access/QuickPanel.qml",
     "hancore.shibumi.quick-access/Service.qml",
     "hancore.shibumi.status/BarWidget.qml",
     "hancore.shibumi.status/NotificationPanel.qml",

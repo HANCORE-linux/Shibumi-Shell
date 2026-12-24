@@ -1170,8 +1170,13 @@ rg -q 'function setBarPosition\(value, ownerValue, screenName\)' hancore.shibumi
   || fail "G1 cannot persist output-local top/bottom position"
 rg -q 'function setAllSplits\(value\)' hancore.shibumi.bar/Bar.qml \
   || fail "G1 cannot persist split presets"
+# QUICK is content for the existing V3 overlay only, never a panel window.
+quick=hancore.shibumi.quick-access/QuickPanel.qml
+rg -q '^Item \{' "$quick" && rg -Fq 'host.present(panel, panel)' "$quick" \
+  && rg -Fq 'host?.retire(panel)' "$quick" && ! rg -q '(Window|Timer|Process) \{' "$quick" \
+  || fail 'QUICK must borrow and release the output-local side surface'
 detail_panel_count=$(find hancore.shibumi.* -maxdepth 1 -type f \
-  -name '*Panel.qml' ! -name ShibumiPanel.qml | wc -l)
+  -name '*Panel.qml' ! -name ShibumiPanel.qml ! -path "$quick" | wc -l)
 [[ $(rg -l '^ShibumiPanel \{' hancore.shibumi.*/*Panel.qml | wc -l) \
   -eq $detail_panel_count ]] \
   || fail "shipped detail panels do not share the Shibumi surface contract"

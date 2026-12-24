@@ -37,8 +37,12 @@ Item {
     ? root.QsWindow.window : null
   readonly property var targetScreen: targetScreenOverride
     || (targetWindow ? targetWindow.screen : null)
-  readonly property bool opened: picker && picker.opened
+  property bool quickOpen: false
+  readonly property bool pickerHere: !!picker && picker.opened
     && picker.activeScreenName === (targetScreen ? String(targetScreen.name || "") : "")
+  readonly property bool opened: quickOpen || pickerHere
+  onPickerHereChanged: if (pickerHere) quickOpen = false
+  onVisibleChanged: if (!visible && quickOpen) close()
   readonly property bool panelLoaded: opened
   readonly property bool idleInhibited: picker
     ? picker.idleInhibited === true : false
@@ -60,7 +64,9 @@ Item {
   function openMode(mode) {
     if (!picker) return false
     if (bar) bar.requestPopout(root)
-    return picker.openMode(mode, targetScreen)
+    const started = picker.openMode(mode, targetScreen)
+    quickOpen = false
+    return started
   }
 
   function toggleMode(mode) {
@@ -72,9 +78,22 @@ Item {
     return openMode(mode)
   }
 
-  function open() { return openMode("wallpaper") }
-  function close() { if (picker) picker.close() }
-  function toggle() { return toggleMode("wallpaper") }
+  function open() {
+    if (!light) return openMode('wallpaper')
+    if (!visible || !targetWindow?.lightSurface) return false
+    if (pickerHere) picker.close()
+    bar.requestPopout(root, targetScreen.name)
+    quickOpen = true
+    return true
+  }
+  function close() {
+    quickOpen = false
+    if (pickerHere) picker.close()
+  }
+  function toggle() { return light ? (opened ? close() : open()) : toggleMode('wallpaper') }
+  function lightY() { return height - light.quickBelow }
+  readonly property Item tagIcon: ribsLoader.item?.mark ?? null
+  function lightTag() { return [0xF06E8, 'Quick access', idleInhibited ? 'Keep awake on' : ''] }
   function toggleIdleInhibitor() {
     return picker && typeof picker.toggleIdleInhibitor === "function"
       ? picker.toggleIdleInhibitor() : false
@@ -114,8 +133,37 @@ Item {
     bar: root.bar
   }
 
+  Loader {
+    active: root.quickOpen
+    sourceComponent: QuickPanel { owner: root }
+  }
+  Loader {
+    id: ribsLoader
+    active: !!root.light
+    anchors.fill: parent
+    sourceComponent: Presentation.LightCell {
+      id: ribs
+      readonly property alias mark: glyph
+      m: root.light; open: root.opened
+      Presentation.LightIcon {
+        id: glyph
+        cell: ribs; kind: 'quick'; level: root.idleInhibited ? 1 : 0
+        dy: root.lightY() - ribs.height / 2
+        scale: ribs.m.paper ? .4 * ribs.m.zoom : .5
+      }
+      Presentation.BarMouseArea {
+        bar: root.bar; anchors.fill: parent
+        hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+        onEntered: root.showTip(root, 'Quick access')
+        onExited: root.hideTip(root)
+        onActivated: root.toggle()
+      }
+    }
+  }
+
   Row {
     id: actionRow
+    visible: !root.light
     anchors.centerIn: parent
     spacing: root.light || root.actionGap ? 0 : Commons.Style.space(4)
 
@@ -123,7 +171,6 @@ Item {
       visible: root.displayMode === "full"
       icon: root.idleInhibited
         ? String.fromCodePoint(0xF06E8) : String.fromCodePoint(0xF06E9)
-      position: -1
       nerdGlyph: true
       inactiveOpacity: 0.45
       active: root.idleInhibited
@@ -143,7 +190,6 @@ Item {
 
     ActionIcon {
       visible: root.displayMode !== "text"
-      position: 1
       icon: "palette"
       active: root.picker && root.picker.opened && root.picker.imageMode
       tooltip: "Left: Themes  Right: Wallpapers"
@@ -183,15 +229,10 @@ Item {
 
   component ActionIcon: Item {
     id: action
-    function lightY() { return height - root.light.quickBelow }
-    function lightTag() {
-      return nerdGlyph ? [icon.codePointAt(0), ...tooltip.split(': ')] : [0xF01D8, ...tooltip.split('  ')]
-    }
     required property string icon
     required property bool active
     required property string tooltip
     property bool nerdGlyph: false
-    property int position: 0
     property real inactiveOpacity: 0.62
     readonly property color iconColor: active ? root.widgetInk
       : Qt.rgba(root.widgetInk.r, root.widgetInk.g,
@@ -199,35 +240,9 @@ Item {
     signal triggered(int button)
 
     anchors.alignWhenCentered: !root.actionGap
-    implicitWidth: root.light ? root.width / 3 : root.actionGap ? Math.max(21, root.actionGap
+    implicitWidth: root.actionGap ? Math.max(21, root.actionGap
       + (nerdGlyph ? nerdIcon : symbolIcon).inkWidth) : Commons.Style.space(22)
-    implicitHeight: root.light ? root.height : root.tokens ? root.tokens.slotHeight : Commons.Style.space(28)
-    Loader {
-      active: !!root.light
-      anchors.fill: parent
-      z: 1
-      sourceComponent: Presentation.LightCell {
-        id: dot
-        m: root.light
-        open: action.position !== -1 && root.opened && action.active
-        Loader {
-          active: dot.m.paper
-          x: action.position * (11 - action.width); width: parent.width; height: parent.height
-          sourceComponent: Presentation.LightText {
-            printed: true
-            text: symbol(action.icon); pixels: 11; limit: 11; centerY: action.height / 2
-            font.family: root.bar.fontFamily; font.weight: Font.Normal
-            color: dot.open || dot.hovered ? root.tokens.accent : action.nerdGlyph && !action.active ? root.tokens.track : root.tokens.ink
-          }
-        }
-        Presentation.LightStroke {
-          cell: dot; rail: palette.dim; pen: m.small
-          dx: action.position * (m.spacing - action.width)
-          dy: action.height / 2 - m.quickBelow
-          lit: (action.position === -1 ? action.active : dot.open) ? 1 : heat
-        }
-      }
-    }
+    implicitHeight: root.tokens ? root.tokens.slotHeight : Commons.Style.space(28)
 
     Presentation.BarGlyph {
       id: symbolIcon

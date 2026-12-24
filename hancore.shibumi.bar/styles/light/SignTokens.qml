@@ -43,7 +43,6 @@ QtObject {
   readonly property int updateGap: mini ? 15 : longUpdateGap
   readonly property int bellGap: mini ? 22 : longBellGap
   readonly property real trayGap: paper ? 27 * factor : mini ? 22 : 29
-  readonly property real small: 2.8
   readonly property int pitch: 26
   readonly property int longClock: 104
   readonly property real clock: paper ? 80 * factor : mini ? 66 : longClock
@@ -59,9 +58,8 @@ QtObject {
   readonly property real pauseX: 2.6
   readonly property real pauseY: 3.2
   readonly property vector4d play: Qt.vector4d(-1.9, -3.4, 3.3, 0)
-  readonly property int longQuickGap: 34
-  readonly property int quickGap: mini ? 26 : longQuickGap
-  readonly property int spacing: 7
+  readonly property int longQuickGap: 39
+  readonly property int quickGap: mini ? 30 : longQuickGap
   // Hit extents, independent of the ink. Adjacent cells share one boundary.
   readonly property real startAbove: paper ? 18.5 * factor : 18
   readonly property real startBelow: paper ? startAbove : 20
