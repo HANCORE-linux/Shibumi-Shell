@@ -35,7 +35,7 @@ Ui.Panel {
     ? String(provider.providerId || "") : ""
   readonly property int usagePercent: aiService
     ? aiService.usagePercent(provider) : -1
-  readonly property int steppedPercent: usagePercent < 0
+  readonly property int steppedPercent: sign || usagePercent < 0
     ? 0 : Math.round(usagePercent / 5) * 5
   readonly property var tokens: bar && "visualTokens" in bar
     && bar.visualTokens ? bar.visualTokens : hostTokens
@@ -85,11 +85,10 @@ Ui.Panel {
   readonly property string tooltipText: aiService
     ? aiService.tooltipText() : "No AI usage providers detected"
 
-  visible: aiService && aiService.providers.length > 0
-  implicitWidth: visible ? (bar && bar.vertical
-    ? Math.max(bar.barSize, contentRow.implicitWidth + 2 * Math.abs(providerContentHorizontalOffset))
-    : aiSurface.implicitWidth) : 0
-  implicitHeight: visible ? (bar ? bar.barSize : Commons.Style.space(35)) : 0
+  readonly property var sign: tokens.signFor?.(root) ?? null
+  visible: !!aiService && aiService.providers.length > 0
+  implicitWidth: visible ? aiSurface.implicitWidth : 0
+  implicitHeight: !visible ? 0 : sign ? sign.lightRow.height : bar ? bar.barSize : Commons.Style.space(35)
 
   readonly property var markCandidates: {
     if (!providerId || providerId === "claude" || providerId === "opencode") return []
@@ -132,13 +131,40 @@ Ui.Panel {
   Item {
     id: aiSurface
     anchors.centerIn: parent
-    implicitWidth: root.bar && root.bar.vertical
-      ? root.bar.barSize : contentRow.implicitWidth + 2 * (root.tokens ? root.tokens.pillPaddingX : 9)
-    implicitHeight: root.tokens ? root.tokens.slotHeight : Commons.Style.space(28)
+    implicitWidth: root.sign ? root.sign.hitWidth : contentRow.implicitWidth + 2 * (root.tokens ? root.tokens.pillPaddingX : 9)
+    implicitHeight: root.sign ? root.height : root.tokens ? root.tokens.slotHeight : Commons.Style.space(28)
     width: implicitWidth
     height: implicitHeight
 
+    Loader {
+      active: !!root.sign && root.visible
+      z: 1
+      anchors.fill: parent
+      sourceComponent: Presentation.LightCell {
+        id: ring
+        m: root.sign.m
+        open: root.opened
+        fraction: !root.provider || root.provider.ready === false || root.provider.fresh === false
+          ? 0 : root.usagePercent / 100
+        travel: m.media * m.segments * m.sweep * 2 * Math.PI
+        Repeater {
+          model: ring.m.segments
+          delegate: Presentation.LightStroke {
+            required property int index
+            cell: ring
+            radius: m.media
+            track: true
+            sweep: m.sweep
+            rotation: 360 * ((index + 0.5) / m.segments - sweep / 2)
+            progress: Math.max(0, Math.min(1, ring.painted * m.segments - index))
+            warning: ring.fraction >= 0.9
+          }
+        }
+      }
+    }
+
     Presentation.PillSurface {
+      visible: !root.sign
       tokenSource: root.tokens
       settings: root.settings
       v1AppearanceEnabled: true
@@ -174,6 +200,7 @@ Ui.Panel {
 
     Presentation.InkRow {
       id: contentRow
+      visible: !root.sign
       inkGap: root.tokens && root.tokens.inkSpacing ? root.tokens.contentGap : -1
       boundLastAdvance: root.tokens.v2Shell === true
       optical: !root.bar || !root.bar.vertical
@@ -307,7 +334,7 @@ Ui.Panel {
         barText: true
         visible: root.displayMode !== "icon"
         anchors.verticalCenter: parent.verticalCenter
-        text: root.usagePercent >= 0
+        text: !root.sign && root.usagePercent >= 0
           ? String(root.usagePercent).padStart(2, "0") + "%" : "—"
         color: root.widgetInk
         font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family

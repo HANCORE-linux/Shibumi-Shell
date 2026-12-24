@@ -12,13 +12,15 @@ ShaderEffect {
   property real radius: 0
   property real rise: 0
   property real progress: 1
+  property real sweep: 1
   property real pen: m.stroke
   property real lit: 1
   property bool track: false
   property bool warning: false
   property real heat: cell.heat
   property int corners: 0 // 1: closed triangle, 2: zigzag
-  readonly property color rail: track ? palette.track : 'transparent'
+  readonly property color rail: !track ? 'transparent' : warning
+    ? Qt.tint(palette.track, palette.warningTrack) : palette.track
   readonly property color body: warning ? palette.warning : palette.body
   readonly property color core: warning ? palette.warningCore : palette.core
   readonly property color glow: warning ? palette.warning : palette.glow

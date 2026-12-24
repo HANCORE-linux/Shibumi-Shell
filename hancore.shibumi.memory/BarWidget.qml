@@ -42,8 +42,10 @@ Ui.Panel {
   property var acquiredTelemetry: null
   readonly property var panelItem: panelLoader.item
 
-  implicitWidth: bar && bar.vertical ? bar.barSize : memorySurface.implicitWidth
-  implicitHeight: bar && bar.vertical ? memorySurface.implicitHeight : bar ? bar.barSize : 28
+  readonly property var sign: tokens.signFor?.(root) ?? null
+  readonly property real sideCellWidth: implicitWidth
+  implicitWidth: memorySurface.implicitWidth
+  implicitHeight: sign ? sign.lightRow.height : bar ? bar.barSize : 28
 
   function syncTelemetryOwner() {
     if (acquiredTelemetry === telemetry) return
@@ -80,16 +82,13 @@ Ui.Panel {
     id: memorySurface
 
     anchors.centerIn: parent
-    implicitWidth: root.bar && root.bar.vertical
-      ? root.bar.barSize
-      : content.implicitWidth + 2 * root.tokens.pillPaddingX
-    implicitHeight: root.bar && root.bar.vertical
-      ? content.implicitHeight + Commons.Style.space(10)
-      : root.tokens ? root.tokens.slotHeight : 28
+    implicitWidth: root.sign ? root.sign.hitWidth : content.implicitWidth + 2 * root.tokens.pillPaddingX
+    implicitHeight: root.sign ? root.height : root.tokens ? root.tokens.slotHeight : 28
     width: implicitWidth
     height: implicitHeight
 
     Presentation.PillSurface {
+      visible: !root.sign
       tokenSource: root.tokens
       bar: root.bar
       settings: root.settings
@@ -101,8 +100,9 @@ Ui.Panel {
 
     Loader {
       id: content
+      z: root.sign ? 1 : 0
       anchors.centerIn: parent
-      sourceComponent: root.bar && root.bar.vertical ? verticalContent : horizontalContent
+      sourceComponent: root.sign ? meter : horizontalContent
     }
 
     Presentation.BarMouseArea {
@@ -176,27 +176,7 @@ Ui.Panel {
   }
 
   Component {
-    id: verticalContent
-
-    Column {
-      spacing: Commons.Style.space(2)
-
-      MemoryRing {
-        anchors.horizontalCenter: parent.horizontalCenter
-        percent: root.percent
-        foreground: root.widgetInk
-        accent: root.widgetInk
-      }
-
-      Text {
-        visible: !root.iconOnly
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: root.usedLabel
-        color: root.widgetInk
-        font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
-        font.pixelSize: Commons.Style.font.caption
-        renderType: Text.NativeRendering
-      }
-    }
+    id: meter
+    Presentation.LightMeter { sign: root.sign; open: root.opened; fraction: root.percent / 100 }
   }
 }

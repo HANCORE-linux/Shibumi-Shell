@@ -12,6 +12,11 @@ Shared.VisualTokens {
   readonly property color hot: mono ? ink : mix(accent, Qt.rgba(1,1,1,1), dark ? 0.74 : 0.08)
   readonly property color warningCore: dark ? mix(warning, Qt.rgba(1,1,1,1), 0.25) : warning
 
+  function signFor(item) {
+    for (let p = item.parent; p; p = p.parent)
+      if (p.lightRow) return p
+    return null
+  }
   function lightFor(item) {
     for (let p = item.parent; p; p = p.parent)
       if (p.signTokens) return p.signTokens
@@ -26,6 +31,7 @@ Shared.VisualTokens {
   readonly property color accent: mono ? ink : Commons.Color.accent
   readonly property color dim: mix(sumi, ink, dark ? 0.4 : 0.35)
   readonly property color warning: Commons.Color.urgent
+  readonly property color warningTrack: Commons.Util.alpha(warning, dark ? 0.28 : 0.24)
   readonly property color track: dark ? Commons.Util.alpha(mix(sumi, ink, 0.35), 0.26)
     : Commons.Util.alpha(ink, 0.15)
   readonly property color shade: dark ? Qt.rgba(0, 0, 0, 0.45)

@@ -7,6 +7,7 @@ layout(std140,binding=0) uniform buf {
     vec2 extent;
     vec4 line;
     float radius, rise, progress, pen, lit, heat, blur, bloom;
+    float sweep;
     int corners;
     vec4 rail, body, core, glow, accent, hot, halo;
 };
@@ -31,7 +32,8 @@ float profile(vec2 p, float d, float span, float b) {
     if (radius == 0. && corners == 0) {
         // Equal-area straight extension for both semicircular caps. Integrate
         // along the segment, not radially out from its nearest endpoint.
-        float x = dot(p-line.xy,line.zw-line.xy)/max(span,.001);
+        vec2 axis = line.zw-line.xy;
+        float x = dot(p-line.xy,axis)/max(length(axis),.001);
         vec2 z = (vec2(x,span-x)+.393*pen)/b;
         along = .5*dot(tanh(1.6*z+.29*z*z*z),vec2(1.));
         d = sqrt(max(0.,d*d-pow(max(0.,max(-x,x-span)),2.)));
@@ -40,16 +42,19 @@ float profile(vec2 p, float d, float span, float b) {
 }
 void main() {
     vec2 p = (qt_TexCoord0-.5)*extent;
-    float aa = length(fwidth(p)*vec2(.707107));
+    float aa = length(dFdx(p));
     float d, span, full;
     if (radius > 0.) {
         vec2 v = p-vec2(0.,clamp(p.y,-rise,rise));
         full = abs(length(v)-radius);
         float halfLen = pi*radius+2.*rise;
-        span = 2.*halfLen*progress;
+        span = 2.*halfLen*sweep;
         float s = radius*atan(abs(v.x)+.00001,-v.y)+clamp(p.y+rise,0.,2.*rise);
         if (p.x < 0.) s = 2.*halfLen-s;
-        d = s <= span ? full : min(length(p-tip(span,halfLen)),length(p+vec2(0.,rise+radius)));
+        float start = length(p+vec2(0.,rise+radius));
+        if (s > span) full = min(length(p-tip(span,halfLen)),start);
+        span *= progress;
+        d = s <= span ? full : min(length(p-tip(span,halfLen)),start);
     } else {
         vec2 a = line.xy, b = line.zw;
         d = segment(p,a,b);
@@ -60,6 +65,10 @@ void main() {
             span *= 3.;
         }
         full = d;
+        if (progress < 1.) {
+            d = segment(p,a,mix(a,b,progress));
+            span *= progress;
+        }
     }
     vec4 col = rail*qt_Opacity*clamp(.5+(.5*pen-full)/aa,0.,1.);
     float alpha = qt_Opacity*lit;

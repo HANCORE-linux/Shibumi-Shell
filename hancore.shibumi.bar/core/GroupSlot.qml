@@ -313,10 +313,8 @@ Item {
     Item {
       readonly property bool hasLoadedWidgets: root
         ? root.anyLoadedWidget(moduleRepeater) : false
-      readonly property var primaryWidget: {
-        void(moduleColumn.childrenRect)
-        return moduleRepeater.itemAt(0)?.activeItem ?? null
-      }
+      // Provider identity must not depend on its assigned column width.
+      readonly property var primaryWidget: moduleRepeater.first?.activeItem ?? null
       implicitWidth: moduleColumn.childrenRect.width
       implicitHeight: moduleColumn.childrenRect.height
 
@@ -325,6 +323,9 @@ Item {
 
         Repeater {
           id: moduleRepeater
+          property Item first
+          onItemAdded: (i, slot) => { if (!i) first = slot }
+          onItemRemoved: (i, slot) => { if (first === slot) first = null }
           model: root.moduleIds
           WidgetSlot {
             required property string modelData

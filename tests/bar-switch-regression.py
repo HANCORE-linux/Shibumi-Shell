@@ -113,7 +113,8 @@ print(json.dumps(rows));raise SystemExit(0 if len(rows)==1 else 1)
             if row["vertical"]:
                 assert row["size"] == 46 and abs(row["clock"] - 540) <= 0.5, row
                 for i, (x, y, w) in enumerate(row["cells"]):
-                    assert abs(x - (23 + (i - 2) * 7.6)) < 0.001 and w == 7.6, row
+                    assert abs(x - (23 + (i - 2) * 7.6)) < 0.001, row
+                    assert abs(w - (11.6 if i in (0, 4) else 7.6)) < 0.001, row
                     assert y == row["cells"][0][1] > row["clock"], row
         assert all(row[name]=={"present":True,"bound":True,"loader":1} for name in ("center","update","tray","audio","monitor")), row
     print("bar switch regression passed")

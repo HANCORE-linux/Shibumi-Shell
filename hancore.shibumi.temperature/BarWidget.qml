@@ -57,10 +57,11 @@ Ui.Panel {
   readonly property var panelItem: panelLoader.item
   property var acquiredTelemetry: null
 
-  implicitWidth: bar && bar.vertical ? Math.max(bar.barSize, surface.implicitWidth) : surface.implicitWidth
-  implicitHeight: bar && bar.vertical ? surface.implicitHeight
-    : bar ? bar.barSize : 28
-  visible: root.temperatureC > 0
+  readonly property var sign: tokens.signFor?.(root) ?? null
+  readonly property real sideCellWidth: implicitWidth
+  implicitWidth: surface.implicitWidth
+  implicitHeight: sign ? sign.lightRow.height : bar ? bar.barSize : 28
+  visible: !!sign || root.temperatureC > 0
 
   function normalizedTemperatureUnit(value) {
     return String(value || "").toLowerCase() === "imperial"
@@ -122,12 +123,20 @@ Ui.Panel {
   Item {
     id: surface
     anchors.centerIn: parent
-    implicitWidth: content.implicitWidth + 2 * root.tokens.pillPaddingX
-    implicitHeight: root.tokens ? root.tokens.slotHeight : 28
+    implicitWidth: root.sign ? root.sign.hitWidth : content.implicitWidth + 2 * root.tokens.pillPaddingX
+    implicitHeight: root.sign ? root.height : root.tokens ? root.tokens.slotHeight : 28
     width: implicitWidth
     height: implicitHeight
 
+    Loader {
+      active: !!root.sign
+      z: 1
+      anchors.fill: parent
+      sourceComponent: Presentation.LightMeter { sign: root.sign; open: root.opened; fraction: root.temperatureC / 100 }
+    }
+
     Presentation.PillSurface {
+      visible: !root.sign
       tokenSource: root.tokens
       bar: root.bar
       settings: root.settings
@@ -140,6 +149,7 @@ Ui.Panel {
     }
 
     Presentation.InkRow {
+      visible: !root.sign
       inkGap: root.tokens.inkSpacing ? root.tokens.contentGap : -1
       id: content
       optical: !root.bar || !root.bar.vertical
@@ -176,7 +186,7 @@ Ui.Panel {
         barText: true
         visible: root.displayMode !== "icon"
         anchors.verticalCenter: parent.verticalCenter
-        text: root.temperatureText(root.temperatureC)
+        text: root.sign ? "" : root.temperatureText(root.temperatureC)
         color: root.widgetInk
         font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
         font.pixelSize: root.tokens.labelSize

@@ -19,17 +19,6 @@ ShellRoot {
   // Fixture precondition: explicitly configure the inert official audio provider;
   // the scoped resolver correctly refuses an unconfigured backend. No admission bypass.
   readonly property var hardware: ["memory", "cpu", "temperature", "gpu", "storage"].map(n => "hancore.shibumi." + n)
-  Component {
-    id: narrow
-    Item {
-      property var bar
-      property string moduleName
-      readonly property real sideCellWidth: 7.6
-      implicitWidth: sideCellWidth
-      implicitHeight: 36
-      MouseArea { anchors.fill: parent }
-    }
-  }
   property var layout: ({left:["hancore.shibumi.status","hancore.shibumi.audio","hancore.shibumi.brightness"],center:["hancore.shibumi.center"],right:["omarchy.audio"].concat(hardware)})
   property var config: ({id:stock?"omarchy.bar":"hancore.shibumi.bar",position:step[1],layout:layout})
   QtObject {
@@ -131,7 +120,7 @@ ShellRoot {
     if (b?.vertical && c) {
       row.clock = c.clockAnchor.mapToItem(null, 0, c.clockAnchor.height/2).y
       row.cells = hardware.map(id => {
-        const cell = widget(id), point = cell?.mapToItem(null, cell.width/2, cell.height/2)
+        const cell = widget(id), point = cell?.mapToItem(null, cell.width/2 + cell.sign.inkOffset, cell.height/2)
         return [point?.x, point?.y, cell?.width]
       })
     }
@@ -154,9 +143,8 @@ ShellRoot {
   Timer {id:pace; interval:1200; onTriggered:scene.record()}
   Component.onCompleted: {
     const sources={"omarchy.audio":"AudioTestPanel.qml","omarchy.monitor":"MonitorTestPanel.qml","omarchy.tray":"StatusTestWidget.qml","omarchy.system-update":"StatusTestWidget.qml"}
-    for(const id of scene.layout.left.concat(scene.layout.center,["hancore.shibumi.update-center"]))sources[id]=id+"/BarWidget.qml"
+    for(const id of scene.layout.left.concat(scene.layout.center,hardware,["hancore.shibumi.update-center"]))sources[id]=id+"/BarWidget.qml"
     const out={};for(const id of Object.keys(sources)){const c=Qt.createComponent("file:///fixture/"+sources[id]);if(c.status!==Component.Ready){console.error(c.errorString());Qt.exit(2);return}out[id]=c}
-    for (const id of hardware) out[id] = narrow
     components=out;stepDeadline=Date.now()+4500;pace.start()
   }
 }

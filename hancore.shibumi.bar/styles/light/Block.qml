@@ -14,49 +14,54 @@ Item {
   required property var marks
   property bool legacy: false
   readonly property real gap: legacy ? 5 : 0
+  property Flickable viewport
   readonly property var layout: measure()
   readonly property real pivot: layout.pivot
   implicitHeight: layout.height
-  transformOrigin: Item.Top
 
-  // Measure untransformed slots only. A cell opts into a shared row by
-  // supplying its own narrow hit width; old full-width providers stack.
+  // Only height determines participation. Width is an output: neighbouring
+  // signs share a boundary halfway between strokes, outer cells reach the rim.
   function measure() {
     const rows = [], places = []
     for (const cell of children) {
-      if (!cell.item || cell.height <= 0 || cell.width <= 0) continue
-      const pitch = cell.pitch
+      if (!cell.item || cell.demand <= 0) continue
+      const pitch = cell.lightRow?.pitch || 0
       let row = rows[rows.length - 1]
       if (!row || !pitch || pitch !== row.pitch) {
         row = { pitch, cells: [], height: 0 }
         rows.push(row)
       }
       row.cells.push(cell)
-      row.height = Math.max(row.height, cell.foreign ? marks.pitch : cell.height * cell.fit)
+      row.height = Math.max(row.height, cell.foreign ? marks.pitch : cell.demand)
     }
+    let gaps = 0, compactInk = 0
     let y = 0, pivot = -1, normal = 0, anchor = -1, previous = ''
     for (const row of rows) {
       const first = row.cells[0], id = first.modelData
       const pad = !y ? 0 : previous === 'G1' && id === 'G2' ? marks.wsY - marks.wsAbove - marks.start - marks.startBelow
         : previous === 'G8' ? marks.mediaGap - marks.mediaAbove - marks.clockPad
-        : first.foreign && previous === 'G3' ? 3 : gap
+        : first.foreign && previous === 'G3' ? 3 : 0
       y += pad
       normal += pad
+      gaps += first.lightRow?.gaps ?? 0
+      compactInk += pad + (first.lightRow?.compactInk ?? row.height)
       previous = id
       for (let i = 0; i < row.cells.length; ++i) {
         const cell = row.cells[i]
-        const top = y + (row.height - cell.height * cell.fit) / 2
-        const offset = (i - (row.cells.length - 1) / 2) * row.pitch
-        places[cell.index] = { top, offset }
+        const top = y + (row.height - cell.demand * cell.scale) / 2
+        const x = width / 2 + (i - (row.cells.length - 1) / 2) * row.pitch
+        const left = i ? x - row.pitch / 2 : 0
+        const right = i + 1 < row.cells.length ? x + row.pitch / 2 : width
+        places[cell.index] = { top, left, width: right - left, dx: x - (left + right) / 2 }
         if (cell.modelData === "G8") {
-          pivot = top + (cell.widget?.sideClockCenter ?? cell.height / 2) * cell.fit
+          pivot = top + (cell.widget?.sideClockCenter ?? cell.height / 2)
           anchor = normal + (cell.widget?.normalClockCenter ?? cell.height / 2)
         }
       }
-      normal += first.widget?.normalSignHeight ?? row.height
+      normal += first.lightRow?.normal ?? first.widget?.normalSignHeight ?? row.height
       y += row.height
     }
-    return { places, height: y, pivot: pivot < 0 ? y / 2 : pivot,
+    return { places, gaps, compactInk, height: y, pivot: pivot < 0 ? y / 2 : pivot,
       normal, anchor: anchor < 0 ? normal / 2 : anchor }
   }
 
@@ -67,30 +72,37 @@ Item {
       required property int index
       required property string modelData
       readonly property var widget: modelData ? item?.contentItem?.primaryWidget : item?.activeItem
-      readonly property real pitch: !widget?.sideCellWidth ? 0
-        : ["G4", "G5", "G16", "G17", "G18"].includes(modelData) && width <= 7.6 ? 7.6
-        : ["G6", "G13"].includes(modelData) && width <= 14 ? 14 : 0
+      readonly property var m: block.marks
+      readonly property var lightRow: m.rows[modelData]
+      readonly property real demand: lightRow ? (widget?.visible ? lightRow.height : 0) : height
+      readonly property var place: block.layout.places[index]
+      readonly property real hitWidth: place?.width ?? block.width
+      readonly property real inkOffset: place?.dx ?? 0
       readonly property bool foreign: !modelData || modelData.startsWith('G:')
-      readonly property real fit: Math.min(foreign ? block.marks.pitch / Math.max(1, height) : 1,
-        block.width / Math.max(1, width))
-      readonly property bool interim: foreign || block.legacy
-      readonly property bool whole: foreign ? block.marks.fits(cell, 0, height * fit)
-        : modelData !== 'G1' || block.marks.fits(cell, block.marks.startAbove - block.marks.logo / 2,
-          block.marks.startAbove + block.marks.logo / 2)
+      readonly property bool whole: lightRow && block.viewport?.interactive
+        ? block.y + y >= block.viewport.contentY - 0.001
+          && block.y + y + height <= block.viewport.contentY + block.viewport.height + 0.001
+        : foreign ? m.fits(cell, 0, height * scale)
+        : modelData !== 'G1' || m.fits(cell, m.startAbove - m.logo / 2, m.startAbove + m.logo / 2)
       enabled: whole
-      HoverHandler { id: pointer; enabled: cell.interim; blocking: false }
-      readonly property bool open: interim && !!widget?.opened
-      onOpenChanged: if (open || block.marks.opened === cell) block.marks.opened = open ? cell : null
+      // Ui.WidgetButton consumes even unassigned wheels. Let those buttons
+      // scroll a cramped block without stealing volume, brightness or AI.
+      function scrollBy(delta) {
+        const v = block.viewport
+        if (v?.interactive) v.contentY = Math.max(0, Math.min(v.end, v.contentY - delta / 120 * 2 * m.pitch))
+      }
+      HoverHandler { id: pointer; enabled: cell.foreign; blocking: false }
+      readonly property bool open: foreign && !!widget?.opened
+      onOpenChanged: if (open || m.opened === cell) m.opened = open ? cell : null
       readonly property bool hovered: pointer.hovered
-      onHoveredChanged: if (hovered || block.marks.hover === cell) block.marks.hover = hovered ? cell : null
-      property real dim: !interim || open || hovered ? 1 : block.marks.low
+      onHoveredChanged: if (hovered || m.hover === cell) m.hover = hovered ? cell : null
+      property real dim: !foreign || open || hovered ? 1 : m.low
       Behavior on dim { NumberAnimation { duration: 180 } }
       opacity: whole ? dim : 0
-      readonly property var place: block.layout.places[index]
-      x: (block.width - width * fit) / 2 + (place?.offset || 0)
+      x: foreign ? (block.width - width * scale) / 2 : place?.left ?? 0
       y: place?.top || 0
       transformOrigin: Item.TopLeft
-      scale: fit
+      scale: foreign ? Math.min(1, m.pitch / Math.max(1, height), block.width / Math.max(1, width)) : 1
       sourceComponent: modelData ? group : extra
       Component {
         id: group

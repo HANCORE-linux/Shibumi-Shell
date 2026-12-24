@@ -80,4 +80,23 @@ QtObject {
   readonly property int longMediaBelow: 19
   readonly property int mediaBelow: mini ? 16 : longMediaBelow
   readonly property int quickBelow: 13
+
+  readonly property int foot: 12
+  readonly property int segments: 8
+  readonly property real sweep: 0.4 / (2 * Math.PI)
+  // Divide each Y gap once between adjoining hit cells. In compact mode
+  // only gaps compress further; the foot and mains dot stay fixed.
+  property real compactGapScale: 0.64
+  function row(before, length, after, shortLength = length, pitch = 0, fixed = 0) {
+    const scale = mini ? compactGapScale : 1, span = mini ? shortLength : length
+    const height = span + (before + after) * scale + fixed
+    return { pitch, span, height, gaps: before + after, compactInk: shortLength + fixed,
+      dy: before * scale + (span - height) / 2,
+      normal: before + length + after + fixed }
+  }
+  readonly property var hardware: row(15, 36, 14, 26, 7.6)
+  readonly property var rows: ({
+    G7: row(6, media * 2, 6),
+    G4: hardware, G5: hardware, G16: hardware, G17: hardware, G18: hardware
+  })
 }
