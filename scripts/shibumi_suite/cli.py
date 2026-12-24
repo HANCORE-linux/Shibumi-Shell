@@ -477,8 +477,6 @@ def install_picker_menu_extension(
     except MenuExtensionError as error:
         if isinstance(error, StockMenuError):
             source_path = stock_path
-            if not error.unparsable:
-                raise CliError(f"cannot update Omarchy menu {stock_path}: {error}") from error
         remedy = (
             "restore the Omarchy stock menu, then retry the same command"
             if isinstance(error, StockMenuError) and error.unparsable else
@@ -995,11 +993,14 @@ def command_update(
         try:
             raw = read_extension(paths.menu_extension_file)
             stock = read_extension(paths.omarchy_root / "default/omarchy/omarchy-menu.jsonc")
-            menu_matches = PICKER_PLUGIN_ID not in plugin_ids or raw == install_picker_routing(raw, stock)
+            warnings = []
+            menu_matches = PICKER_PLUGIN_ID not in plugin_ids or raw == install_picker_routing(raw, stock, warnings=warnings)
         except MenuExtensionError:
             menu_matches = False  # Keep the existing transactional diagnostic path.
         if menu_matches:
             preflight_replacements(paths.plugin_dir, specs, current_installed)
+            for warning in warnings:
+                print(f"shibumi-suite: warning: {warning}", file=sys.stderr)
             print("Shibumi is already up to date.")
             return 0
     adoptable_plugin_ids = current_installed

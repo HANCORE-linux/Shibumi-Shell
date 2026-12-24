@@ -190,9 +190,10 @@ authoritative menu actions:
 - **Tanzaku** opens the Shibumi Tanzaku picker;
 - **Hearthstone** opens the Shibumi Hearthstone picker.
 
-During installation, Shibumi adds reversible overrides for Quattro's
-authoritative `style.theme` / `style.background` (or `appearance.theme` / `appearance.background`) actions to the official
-user extension at `~/.config/omarchy/extensions/omarchy-menu.jsonc`. Existing
+During installation, Shibumi routes Quattro's `style.theme` / `style.background`
+or `appearance.theme` / `appearance.background` actions through the user extension
+at `~/.config/omarchy/extensions/omarchy-menu.jsonc`. When Background is a submenu,
+only `appearance.background.choose` is routed, leaving Loops and Intros available. Existing
 user and plugin entries remain in place, updates are idempotent, and uninstall
 removes only the Shibumi-managed block. Shibumi does not patch Quattro,
 Hyprland bindings, or files below `/usr/share/omarchy`.

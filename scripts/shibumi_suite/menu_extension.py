@@ -219,33 +219,39 @@ def install_picker_routing(
     base = raw if raw and raw.strip() else EMPTY_EXTENSION
     base = remove_picker_routing(base)
     decoded = _decoded(base)
-    family = "style"
     stock_actions = {
         "theme": 'theme=$(omarchy-theme-switcher); [[ -n $theme ]] && omarchy-theme-set "$theme"',
         "background": 'background=$(omarchy-theme-bg-switcher); [[ -n $background ]] && omarchy-theme-bg-set "$background"',
     }
+    stock = {f"style.{key}": {"action": action} for key, action in stock_actions.items()}
     if stock_menu is not None:
         try:
             stock = _decoded(stock_menu)
         except MenuExtensionError as error:
             raise StockMenuError(str(error), unparsable=True) from error
         stock = stock.get("items", stock)
-        if isinstance(stock, dict) and "style.theme" in stock:
-            family = "style"
-        elif isinstance(stock, dict) and "appearance.theme" in stock:
-            family = "appearance"
-        else:
-            if warnings is not None:
-                warnings.append("stock menu has neither style.theme nor appearance.theme; picker routing skipped")
-            return base
-        for suffix in stock_actions:
-            key = f"{family}.{suffix}"
+    entries, missing = [], []
+    for keys, mode, fields in (
+        (("style.theme", "appearance.theme"), "theme",
+         {"icon": "󰸌", "label": "Theme", "aliases": ["theme", "themes"]}),
+        (("style.background", "appearance.background.choose", "appearance.background"), "wallpaper",
+         {"icon": "", "label": "Background", "aliases": ["background", "wallpaper"]}),
+    ):
+        for key in keys if isinstance(stock, dict) else ():
             entry = stock.get(key)
             action = entry.get("action") if isinstance(entry, dict) else None
             if not isinstance(action, str) or not action.strip():
-                raise StockMenuError(f"Omarchy stock menu has no action for {key} (family {family})")
-            stock_actions[suffix] = action
-    theme_key, background_key = f"{family}.theme", f"{family}.background"
+                continue
+            fields = entry if key.endswith(".choose") else fields
+            fields["action"] = f'if [[ -x {ROUTER} ]]; then {ROUTER} {mode}; else {action}; fi'
+            entries.append(json.dumps(key) + ": " + json.dumps(fields, ensure_ascii=False, separators=(",", ":")))
+            break
+        else:
+            missing.append(" or ".join(keys))
+    if missing and warnings is not None:
+        warnings.append("no stock action; skipping picker routing for " + ", ".join(missing))
+    if not entries:
+        return base
     root_start, root_end = _root_object(base)
     items = decoded.get("items")
     target = _items_object(base, root_start, root_end) if isinstance(items, dict) else None
@@ -268,20 +274,6 @@ def install_picker_routing(
         cursor -= 1
     has_trailing_comma = cursor > target_start and untrimmed[cursor] == ","
     separator = indent + ",\n" if target_value and not has_trailing_comma else ""
-    entries = {
-        theme_key: {
-            "icon": "󰸌",
-            "label": "Theme",
-            "aliases": ["theme", "themes"],
-            "action": f'if [[ -x {ROUTER} ]]; then {ROUTER} theme; else {stock_actions["theme"]}; fi',
-        },
-        background_key: {
-            "icon": "",
-            "label": "Background",
-            "aliases": ["background", "wallpaper"],
-            "action": f'if [[ -x {ROUTER} ]]; then {ROUTER} wallpaper; else {stock_actions["background"]}; fi',
-        },
-    }
     block = (
         lead
         + indent
@@ -289,20 +281,7 @@ def install_picker_routing(
         + "\n"
         + separator
         + indent
-        + json.dumps(theme_key)
-        + ": "
-        + json.dumps(
-            entries[theme_key], ensure_ascii=False, separators=(",", ":")
-        )
-        + ",\n"
-        + indent
-        + json.dumps(background_key)
-        + ": "
-        + json.dumps(
-            entries[background_key],
-            ensure_ascii=False,
-            separators=(",", ":"),
-        )
+        + (",\n" + indent).join(entries)
         + "\n"
         + indent
         + END_MARKER

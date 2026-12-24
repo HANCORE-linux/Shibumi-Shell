@@ -2270,9 +2270,31 @@ class SuiteLifecycleTests(unittest.TestCase):
             "appearance.theme": {"action": "theme-command"},
             "appearance.background": {"action": "background-command"},
         }})), appearance)
+        background = "appearance.background"
+        choose = background + ".choose"
+        child = {"label": "Pick", "icon": "*", "aliases": ["wall"], "action": "pick-wall"}
+        host = {"appearance.theme": {"action": "theme-command"}, background: {}, choose: child}
+        warnings = []
+        submenu = install_picker_routing(appearance, json.dumps(host), warnings=warnings)
+        routed = _decoded(submenu)["items"]
+        self.assertEqual((set(routed), warnings), ({"personal", "appearance.theme", choose}, []))
+        self.assertEqual({**routed[choose], "action": child["action"]}, child)
+        self.assertIn("shibumi-picker-route\" wallpaper; else pick-wall; fi", routed[choose]["action"])
+        self.assertEqual(install_picker_routing(submenu, json.dumps(host)), submenu)
+        for missing, remaining in ((background, "appearance.theme"), ("appearance.theme", background)):
+            stock = json.dumps({remaining: {"action": "run"}, missing: {}})
+            warnings = []
+            partial = install_picker_routing(submenu, stock, warnings=warnings)
+            self.assertEqual(set(_decoded(partial)["items"]), {"personal", remaining})
+            self.assertEqual(len(warnings), 1)
+            self.assertIn(missing, warnings[0])
+            self.assertEqual(install_picker_routing(partial, stock), partial)
         warnings = []
         skipped = install_picker_routing(installed, '{"items": {}}', warnings=warnings)
-        self.assertEqual((skipped, warnings), (original, ["stock menu has neither style.theme nor appearance.theme; picker routing skipped"]))
+        self.assertEqual((skipped, len(warnings)), (original, 1))
+        self.assertIn("appearance.theme", warnings[0])
+        self.assertIn(background, warnings[0])
+        self.assertEqual(install_picker_routing(skipped, '{"items": {}}'), original)
 
     def test_menu_refresh_retries_quattro_not_ready_response(self) -> None:
         runtime = OmarchyRuntime()
