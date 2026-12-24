@@ -12,6 +12,9 @@ fail() {
 
 command -v rg >/dev/null 2>&1 || fail "rg is required"
 
+rg -Fq 'panel.focusPrimed === false ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand' hancore.shibumi.bar/core/SideOverlay.qml \
+  || fail "popup cards must not take exclusive keyboard focus"
+
 rg -Fq 'root.bar.layoutController.v2Mode !== true' \
   hancore.shibumi.bar/styles/shibumi/BarSurface.qml \
   || fail "V1 gap animations can still load in V2 shell styles"
