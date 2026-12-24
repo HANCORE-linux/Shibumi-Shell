@@ -25,8 +25,8 @@ Item {
   function present(p, item) {
     bar.hideTooltip(null)
     shown = false
-    const sheet = p.companionOf ? menu : plate
-    sheet.present(p, item)
+    if (p.companionOf) menu.present(p, item)
+    else plate.present(p, item)
   }
   function retire(p) {
     if (p === menu.panel) plate.panel?.focusTarget?.forceActiveFocus()
@@ -66,8 +66,8 @@ Item {
     return item
   }
   function center(item) {
-    const p = provider(item), row = p.sign?.lightRow
-    if (!p.parent || ('sign' in p && !p.sign)) return 0
+    const p = provider(item), row = p?.sign?.lightRow
+    if (!p?.parent || ('sign' in p && !p.sign)) return 0
     return p.mapToItem(anchor, 0, p.lightY?.() ?? (p.height / 2 + (row?.dy ?? 0))).y
   }
   readonly property Item target: !panel && !anchor?.signTokens.editing && !anchor?.signTokens.opened && bar.tooltipShown
@@ -85,19 +85,18 @@ Item {
     } else {
       const [icon, name, value, ...detail] = p.lightTag?.() ?? [0, bar.tooltipText]
       rows.push([icon, name, value, true])
-      for (const text of detail) if (text) rows.push([0, text, '', false])
+      for (const text of detail.slice(0, 5)) if (text) rows.push([0, text, '', false])
     }
     return rows
   }
   property var rows: []
-  property real signY: 0
   property bool shown: false
   onOfferChanged: Qt.callLater(updateTag)
   function updateTag() {
     if (panel) return
     if (offer) {
       rows = offer.rows
-      signY = offer.y
+      const signY = offer.y
       tag.forceLayout()
       plate.direct = false
       plate.unfold = 0
@@ -140,6 +139,8 @@ Item {
             color: line.hot ? root.tokens.ink : root.tokens.dim
             anchors.verticalCenter: parent.verticalCenter
             wrapMode: Text.Wrap
+            maximumLineCount: 3
+            elide: Text.ElideRight
           }
           Caption {
             x: 8; width: 19; horizontalAlignment: Text.AlignHCenter

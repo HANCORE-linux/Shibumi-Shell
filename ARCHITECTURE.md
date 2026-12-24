@@ -79,7 +79,7 @@ baseline.
 
 ### Layout And Default Composition
 
-- V1 and V2 use Top or Bottom. V3 (`light`, IPC only) uses Left or Right.
+- V1 and V2 use Top or Bottom. V3 (`light`) uses Left or Right.
   The two axes remember their positions independently.
 - The default order is `G1-G7` on the left, `G8` in the center, and
   `G9, G10, G11, G14, G12, G13, G15` on the right.

@@ -272,8 +272,7 @@ for layout_protection_contract in \
     'Service.qml:function setLayoutProtection(variantValue, enabled)' \
     'ControlCenterPanel.qml:function setLayoutProtection(variant, enabled)' \
     'ActiveBarSettingsPage.qml:controller.setLayoutProtection(' \
-    'ActiveBarSettingsPage.qml:? controller.v2LayoutProtected === true' \
-    'ActiveBarSettingsPage.qml:: controller.v1LayoutProtected === true'; do
+    'ActiveBarSettingsPage.qml:controller.layoutProtection[activeVariant] === true'; do
   file=${layout_protection_contract%%:*}
   label=${layout_protection_contract#*:}
   target_file="$control_dir/$file"

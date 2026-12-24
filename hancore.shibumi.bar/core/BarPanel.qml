@@ -222,18 +222,9 @@ PanelWindow {
         const target = barWindow.bar.tooltipTarget
         if (!barWindow.bar.targetBelongsToWindow(target, barWindow)) return
 
-        let localX = target.width / 2 - tooltipWindow.implicitWidth / 2
+        const localX = (target.width - tooltipWindow.implicitWidth) / 2
         const gap = barWindow.bar.activeStyle.tooltipGap
-        let localY = target.height + gap
-        if (barWindow.bar.position === "bottom")
-          localY = -tooltipWindow.implicitHeight - gap
-        else if (barWindow.bar.vertical) {
-          const center = target.mapToItem(barWindow.contentItem, 0, target.height / 2)
-          tooltipWindow.anchor.rect.x = barWindow.bar.position === "left"
-            ? barSurfaceLoader.width + gap : barSurfaceLoader.x - tooltipWindow.implicitWidth - gap
-          tooltipWindow.anchor.rect.y = Math.round(center.y - tooltipWindow.implicitHeight / 2)
-          return
-        }
+        const localY = barWindow.bar.position === "bottom" ? -tooltipWindow.implicitHeight - gap : target.height + gap
 
         const point = barWindow.contentItem.mapFromItem(target, localX, localY)
         tooltipWindow.anchor.rect.x = Math.round(point.x)

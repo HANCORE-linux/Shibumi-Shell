@@ -42,10 +42,7 @@ Column {
         + " · slots and dividers"
       : "Split islands, slots and layout"
   readonly property string activeVariant: controller.activeFamily || (v2Active ? "v2" : "v1")
-  readonly property bool activeLayoutProtected: activeVariant === "v3"
-    ? controller.layoutProtection.v3 === true : v2Active
-    ? controller.v2LayoutProtected === true
-    : controller.v1LayoutProtected === true
+  readonly property bool activeLayoutProtected: controller.layoutProtection[activeVariant] === true
   readonly property var shellStyleOptions: [
     {
       value: "shibumi", label: "V1 · Islands",

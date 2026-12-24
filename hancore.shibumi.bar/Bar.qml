@@ -1329,12 +1329,8 @@ Item {
   }
 
   function requestV2LayoutTransition(patch) {
-    if (!mutationAdmissionReady) return false
-    const slots = patch && patch.v2Layout
-    if (layoutStateController.family === "v3") return false
-    return layoutTransition.request(patch, {
-      kind: "v2-layout", slots: slots
-    })
+    if (!mutationAdmissionReady || layoutStateController.family === "v3") return false
+    return layoutTransition.request(patch, { kind: "v2-layout", slots: patch?.v2Layout })
   }
 
   function syncV2DynamicLayout(slotsValue) {
