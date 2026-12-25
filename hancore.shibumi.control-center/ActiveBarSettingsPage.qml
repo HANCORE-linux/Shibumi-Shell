@@ -362,6 +362,7 @@ Column {
   Loader {
     width: parent.width
     active: barAccentSettings.visible && root.activeStyle === 'light'
+    visible: active
     sourceComponent: FrameSettings { page: root }
   }
 

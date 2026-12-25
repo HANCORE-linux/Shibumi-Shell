@@ -133,6 +133,7 @@ Column {
   Loader {
     width: parent.width
     active: root.showAccent && root.paper
+    visible: active
     sourceComponent: Column {
       spacing: root.spacing
       SectionLabel { text: 'THREAD COLOR' }
