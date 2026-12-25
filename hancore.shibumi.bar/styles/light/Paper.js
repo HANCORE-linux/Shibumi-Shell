@@ -29,6 +29,8 @@ function fit(height, top, before, clock, after, bottom) {
   return { k, f, offset }
 }
 
+function archHeight(room) { return Math.min(8, room * .55) }
+
 function sheets(lanes, k) {
   const runs = [], gaps = [], limit = lanes[4].y + lanes[4].height
   let run, previous
@@ -43,12 +45,18 @@ function sheets(lanes, k) {
       // laying a second sheet over the fixed clock.
       const boundary = !run, gap = Math.max(boundary ? 1 : 0, part.gap)
       const clipped = previous !== undefined && gap && y - previous < 29*k - .001
-      if (previous !== undefined && !clipped && origin + part.y >= lane.y - .001)
-        gaps.push({ key: part.key, boundary, gap, above: run?.parts[run.parts.length - 1]?.key,
-          y: (previous + y)/2 - (gap && !boundary ? 4*k : 0) })
+      const top = Math.max(0, y - 13*k)
+      if (previous !== undefined && !clipped && origin + part.y >= lane.y - .001) {
+        if (boundary) {
+          const start = runs[runs.length - 1].bottom
+          const end = gap === 2 ? top - archHeight(top - start) : top
+          gaps.push({ key: part.key, boundary, gap, start, end, y: (start + end)/2 })
+        } else gaps.push({ key: part.key, boundary, gap, above: run.parts[run.parts.length - 1].key,
+          y: (previous + y)/2 - (gap ? 4*k : 0) })
+      }
       previous = end
       if (!run || (gap && !clipped)) {
-        run = { parts: [], top: Math.max(0, y - 13*k), cut: runs.length > 0 && part.gap === 2 }
+        run = { parts: [], top, cut: runs.length > 0 && part.gap === 2 }
         runs.push(run)
       }
       run.parts.push({ key: part.key, y, end })

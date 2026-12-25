@@ -80,7 +80,7 @@ Item {
           onRoomChanged: requestPaint()
           onCordChanged: requestPaint()
           onPaint: {
-            const c = getContext('2d'), r = sheet.room, t = r - Math.min(8,r*.55), l = Math.min(30,r*.3)
+            const c = getContext('2d'), r = sheet.room, t = r - Paper.archHeight(r), l = Math.min(30,r*.3)
             c.reset(); c.translate(width/2,0); c.lineCap = 'round'; c.beginPath()
             if (r > 40) {
               c.moveTo(0,0); c.bezierCurveTo(0,l*.4,-5.6,l*.6,-2.6,l)

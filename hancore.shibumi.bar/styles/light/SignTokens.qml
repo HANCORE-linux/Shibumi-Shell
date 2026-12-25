@@ -27,6 +27,7 @@ QtObject {
   function seam(key) { return seams[key] ? air : 0 }
   function directHit(gap, dy) {
     if (!paper) return Math.abs(dy) <= (gap.end - gap.start) / 2 + 1
+    if (gap.boundary) return Math.abs(dy) < (gap.end - gap.start) / 2
     if (gap.gap) return Math.abs(dy) < 4
     if (Math.abs(dy) >= 4 * factor) return false
     // Keep the cut outside the first and last workspace stamps.

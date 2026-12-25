@@ -55,10 +55,13 @@ MouseArea {
   readonly property var gaps: marks.sheets.gaps
   function near(y) {
     if (pin) return gaps.find(g => g.key === pin.key)
-    let best = null, distance = marks.paper ? 10 : Infinity
+    let best = null, distance = Infinity
     for (const gap of gaps) {
       const d = Math.abs(gap.y - y)
-      if (d < distance && ((editing && marks.paper) || marks.directHit(gap, y - gap.y))) { best = gap; distance = d }
+      if (d >= distance) continue
+      if (editing && marks.paper && !gap.boundary ? d < 10 : marks.directHit(gap, y - gap.y)) {
+        best = gap; distance = d
+      }
     }
     return best
   }
@@ -85,7 +88,7 @@ MouseArea {
       readonly property bool hot: !!part && part === editor.selected
       readonly property int gap: editor.marks.paper ? part?.gap ?? 0 : editor.marks.joins[part?.key] === 0 ? 0 : 2
       x: editor.width/2
-      y: !part ? 0 : editor.marks.paper || !hot || part.end-part.start < 14 ? part.y
+      y: !part ? 0 : !hot || part.start === undefined || part.end-part.start < 14 ? part.y
         : Math.max(part.start+4, Math.min(part.end-4, editor.editing ? editor.mouseY : editor.anchor.y))
       Row {
         visible: !seam.gap || (seam.hot && !editor.editing)
