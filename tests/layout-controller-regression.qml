@@ -545,10 +545,10 @@ Window {
       const legacy = ShibumiConfig.normalize({version:1,v3LightGaps:bad,v3Arcs:bad})
       if (legacy.v3LightGaps || legacy.v3Arcs) fail('saved default Light settings')
     }
-    for (const v3Thread of ['accent','foreground','color05',...Object.keys(ShibumiConfig.ThreadColors)]) {
+    for (const v3Thread of ['accent','foreground','color05']) {
       if (ShibumiConfig.normalize({version:1,v3Thread}).v3Thread !== v3Thread) fail('thread choice')
     }
-    for (const v3Thread of [null, '', 'same', 'color08', 'toString', ['red'], '#ffffff']) {
+    for (const v3Thread of [null, '', 'same', 'gold', 'color08', 'toString', ['red'], '#ffffff']) {
       if ('v3Thread' in ShibumiConfig.normalize({version:1,v3Thread})) fail('thread default')
     }
     marks.palette = {stateService:{config:light,arcSources:ShibumiConfig.ArcSources}}

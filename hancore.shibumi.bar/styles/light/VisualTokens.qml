@@ -31,7 +31,7 @@ Shared.VisualTokens {
   readonly property color accent: strips && steps.accent ? steps.accent : selected
   readonly property color cord: {
     const key = strips && stateService?.config?.v3Thread
-    return key ? stateService.threadColors[key] ?? stateService.paletteColor(key) : Qt.darker(accent, 1.14)
+    return key ? stateService.paletteColor(key) : Qt.darker(accent, 1.14)
   }
   readonly property color selected: presentation.accent === "accent" ? Commons.Color.accent
     : stateService?.selectedColor ?? Commons.Color.accent

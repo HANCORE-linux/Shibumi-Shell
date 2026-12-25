@@ -149,30 +149,26 @@ Column {
         }
         Swatches { width: parent.width * .73 - parent.spacing; thread: true }
       }
-      Swatches { thread: true; fixed: true; columns: 6 }
     }
   }
 
   component Swatches: Grid {
     id: strip
     property bool thread: false
-    property bool fixed: false
     readonly property alias count: choices.count
     width: parent.width
     columns: 9
     columnSpacing: Commons.Style.space(6)
     Repeater {
       id: choices
-      model: !root.showAccent ? [] : !strip.fixed ? root.colorOptions
-        : Object.keys(root.controller.stateService.threadColors).map(value => ({value, label:value[0].toUpperCase()+value.slice(1)}))
+      model: root.showAccent ? root.colorOptions : []
 
       delegate: Rectangle {
         id: swatch
         required property var modelData
         readonly property bool selected: (strip.thread ? root.controller.requestedStateConfig.v3Thread
           : root.controller.barPresentation.accent || 'color01') === modelData.value
-        readonly property color ink: strip.fixed ? (color.g > .48 ? 'black' : 'white')
-          : root.controller.contrastColor(swatch.modelData.value)
+        readonly property color ink: root.controller.contrastColor(swatch.modelData.value)
         function choose() {
           if (strip.thread) root.controller.stateService.setThreadColor(modelData.value)
           else root.controller.setBarPresentation('accent', modelData.value)
@@ -184,7 +180,7 @@ Column {
         Accessible.role: Accessible.Button
         Accessible.name: (strip.thread ? 'Thread color ' : 'Bar accent ') + swatch.modelData.label
         radius: root.controller.controlRadius
-        color: strip.fixed ? root.controller.stateService.threadColors[modelData.value] : root.controller.accentColor(modelData.value)
+        color: root.controller.accentColor(modelData.value)
         border.width: activeFocus ? 2 : 1
         border.color: activeFocus ? ink : root.controller.controlBorderColor
         scale: hovered ? 1.04 : 1

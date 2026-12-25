@@ -213,7 +213,7 @@ ShellRoot {
         && state.setLightGap('G8') && state.requestedConfig.v3LightGaps.G8 === 0, 'queued Light toggles')
       check(state.setLightGap('', true) && Object.keys(state.requestedConfig.v3LightGaps).length === 18
         && state.setLightGap('', false) && !state.requestedConfig.v3LightGaps, 'Light merge and split')
-      check(state.setThreadColor('gold') && state.setArc('hardware','source','gpu'), 'thread and source')
+      check(state.setThreadColor('color05') && state.setArc('hardware','source','gpu'), 'thread and source')
       for (const light of ['off','bright','change','dim']) {
         check(state.setArc('all','light',light), 'set all ' + light)
         const arcs = state.requestedConfig.v3Arcs
@@ -225,7 +225,7 @@ ShellRoot {
     }, function() {
       check(state.config.v3Arcs.menu.light === 'bright' && !state.setArc('menu','light','unknown'), 'menu validation')
       check(state.setArc('menu','light','dim'), 'menu reset')
-      check(state.config.v3Thread === 'gold' && state.setThreadColor('') && !state.requestedConfig.v3Thread, 'thread reset')
+      check(state.config.v3Thread === 'color05' && state.setThreadColor('') && !state.requestedConfig.v3Thread, 'thread reset')
       check(state.setArc('hardware','source','cpu') && !state.requestedConfig.v3Arcs, 'default readings')
       check(state.setImagePickerStyle("tanzaku") && state.setMediaPickerStyle("hearthstone"), "separate picker queue")
     }, function() {
