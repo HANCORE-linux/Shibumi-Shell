@@ -74,7 +74,8 @@ function sheets(lanes, k) {
         if (boundary) {
           const start = runs[runs.length - 1].bottom
           const end = gap === 2 ? top - archHeight(top - start) : top
-          gaps.push({ key: part.key, boundary, gap, start, end, y: (start + end)/2 })
+          gaps.push({ key: part.key, boundary, gap, start, end, y: (start + end)/2,
+            signEnd: previous, signStart: y })
         } else gaps.push({ key: part.key, boundary, gap, above: run.parts[run.parts.length - 1].key,
           y: (previous + y)/2 - (gap ? 4*k : 0) })
       }

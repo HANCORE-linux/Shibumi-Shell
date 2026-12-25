@@ -59,7 +59,7 @@ MouseArea {
     for (const gap of gaps) {
       const d = Math.abs(gap.y - y)
       if (d >= distance) continue
-      if (editing && marks.paper && !gap.boundary ? d < 10 : marks.directHit(gap, y - gap.y)) {
+      if (editing && marks.paper && !gap.boundary ? d < 10 : marks.directHit(gap, y - gap.y, mouseX - width/2)) {
         best = gap; distance = d
       }
     }

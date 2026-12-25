@@ -580,6 +580,13 @@ Window {
     sample('memory', .36, controller); sample('memory', .4, controller)
     if (pulses !== 1) fail('same reading did not accumulate a change')
     marks.palette = {strips: true}
+    const cut = {boundary:true, gap:2, start:5, end:8, y:6.5, signEnd:0, signStart:24}
+    if (!marks.directHit(cut, -4) || !marks.directHit(cut, 3.9) || marks.directHit(cut, 4)) fail('short cut')
+    marks.editing = true
+    if (!marks.directHit(cut, -6.4) || !marks.directHit(cut, 13.4) || marks.directHit(cut, -6.6)) fail('edit cut')
+    cut.signStart = 12
+    if (marks.directHit(cut, 6) || !marks.directHit(cut, 9.4, 17)) fail('cut overlaps sign')
+    marks.editing = false
     for (const f of [1, .86, .72, .59]) {
       marks.factor = f
       if (!marks.directHit({key:'G5'}, .5) || marks.directHit({key:'G5'}, 11*f - 8*marks.zoom)

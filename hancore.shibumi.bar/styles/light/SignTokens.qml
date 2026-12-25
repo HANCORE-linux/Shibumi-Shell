@@ -25,9 +25,19 @@ QtObject {
   readonly property real air: (paper ? 29 : 8) * space
   readonly property var seams: paper ? palette.stateService?.paperGaps ?? {} : ({})
   function seam(key) { return seams[key] ? air : 0 }
-  function directHit(gap, dy) {
+  function directHit(gap, dy, dx = 0) {
     if (!paper) return Math.abs(dy) <= (gap.end - gap.start) / 2 + 1
-    if (gap.boundary) return Math.abs(dy) < (gap.end - gap.start) / 2
+    if (gap.boundary) {
+      const half = editing ? 10 : 4
+      if (gap.end - gap.start > 2*half) return Math.abs(dy) < (gap.end - gap.start) / 2
+      // Borrow blank ends of the sheets, never the neighbouring signs. If
+      // even their spacing is under 20px, keep full-height handles at the sides.
+      const room = gap.signStart - gap.signEnd
+      const center = room < 2*half ? gap.signEnd + room/2
+        : Math.max(gap.signEnd + half, Math.min(gap.y, gap.signStart - half))
+      const reach = Math.abs(dx) >= 14 ? half : Math.min(half, room/2)
+      return gap.y + dy >= center - reach && gap.y + dy < center + reach
+    }
     if (gap.gap) return Math.abs(dy) < 4
     if (Math.abs(dy) >= 4 * factor) return false
     // Keep the cut outside the first and last workspace stamps.
