@@ -38,6 +38,22 @@ Canvas {
     }
     c.beginPath(); c.arc(0,0,1.35,0,2*Math.PI); c.fill()
   }
+  function paperBattery(c) {
+    c.save(); c.scale(.8,.8); c.translate(-12,-12)
+    c.beginPath(); c.roundedRect(6,4,12,18,1.3,1.3); c.fill()
+    c.fillRect(9,2,6,2)
+    c.globalCompositeOperation = 'destination-out'
+    if (detail === 'charging' || detail === 'mains') {
+      if (detail === 'charging') {
+        c.fillRect(8,6,8,14)
+        c.globalCompositeOperation = 'source-over'
+      }
+      c.beginPath(); c.path = 'M11.2,19.4V14.2H8.9L12.9,6.8V12H15.1Z'; c.fill()
+    } else if (detail === 'low' && level <= .1) {
+      c.fillRect(10.9,8,2.2,6.4); c.fillRect(10.9,16.2,2.2,2.2)
+    } else if (level <= .97) c.fillRect(8,6,8,Math.min(12,14*(1-level)))
+    c.restore()
+  }
   function draw(c, tag) {
     const pi = Math.PI
     c.reset(); c.translate(c.canvas.width / 2, c.canvas.height / 2); c.scale(2, 2)
@@ -92,6 +108,7 @@ Canvas {
       break
     case 'G12':
       c.fillStyle = ink
+      if (p.strips) return paperBattery(c)
       if (detail === 'charging' || detail === 'mains') {
         path('M-1.2,-7.6H1.2')
         if (detail === 'mains') {
