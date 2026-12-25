@@ -119,9 +119,12 @@ Item {
       onSampleChanged: Qt.callLater(compare)
       function compare() { if (typeof root?.m?.observe === 'function') last = root.m.observe(last, sample, flash) }
       Timer { id: flash; interval: 1100 }
-      readonly property color rail: mode === 'off' && !alarm ? 'transparent' : root.p.track
-      readonly property color ink: alarm ? root.p.warning : position ? root.p.hot : root.p.core
-      readonly property real strength: alarm || mode === 'bright' ? 1 : mode === 'dim' ? (position ? .5 : .66) : mode === 'change' && flash.running ? .9 : 0
+      readonly property var frame: alarm ? null : root.p.frame
+      readonly property color rail: mode === 'off' && !alarm ? 'transparent' : frame?.rail ?? root.p.track
+      readonly property color ink: alarm ? root.p.warning : frame?.lit ?? (position ? root.p.hot : root.p.core)
+      readonly property real strength: alarm || mode === 'bright' ? 1
+        : mode === 'dim' ? Math.max(position ? .5 : .66, frame?.strength ?? 0)
+        : mode === 'change' && flash.running ? Math.max(.9, frame?.strength ?? 0) : 0
       readonly property vector4d light: Qt.vector4d(!strength ? 0 : alarm ? Math.max(.01,value)
         : source === 'track' && mode === 'change' ? 1 : value,strength,position ? 1 : 0,0)
       fragmentShader: Qt.resolvedUrl('island.frag.qsb')

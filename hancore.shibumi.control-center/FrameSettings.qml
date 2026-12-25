@@ -175,15 +175,16 @@ Column {
         Canvas {
           anchors.horizontalCenter: parent.horizontalCenter
           width: 80; height: 80; scale: .5; y: -20
-          readonly property var drawing: [isle.mode, root.page.accent, root.page.foreground]
+          readonly property var frame: root.frames?.p.frame
+          readonly property var drawing: [isle.mode, frame, root.page.accent, root.page.foreground]
           onDrawingChanged: requestPaint()
           onPaint: {
             const c = getContext('2d')
             c.reset(); c.translate(40,40); c.scale(2,2); c.lineWidth = 1.6; c.lineCap = 'round'
             function arc(start, length) { c.beginPath(); c.arc(0,0,16,start,start+length); c.stroke() }
-            c.strokeStyle = root.page.foreground; c.globalAlpha = .18; arc(0,2*Math.PI)
+            c.strokeStyle = frame?.rail ?? root.page.foreground; c.globalAlpha = frame ? 1 : .18; arc(0,2*Math.PI)
             if (isle.mode === 'off') return
-            c.strokeStyle = root.page.accent
+            c.strokeStyle = frame?.lit ?? root.page.accent
             c.globalAlpha = isle.mode === 'bright' ? 1 : isle.mode === 'dim' ? .5 : .8
             if (isle.mode === 'change') {
               for (let i=0; i<7; ++i) arc(-Math.PI/2+i*.62,.22)

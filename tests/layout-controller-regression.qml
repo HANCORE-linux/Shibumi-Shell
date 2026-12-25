@@ -549,11 +549,13 @@ Window {
       const color = ShibumiConfig.normalize({version:1, v3PaperColor}).v3PaperColor
       if (color !== (['light', 'dark'].includes(v3PaperColor) ? v3PaperColor : undefined)) fail('paper colour')
     }
-    for (const v3Thread of ['accent','foreground','color05']) {
-      if (ShibumiConfig.normalize({version:1,v3Thread}).v3Thread !== v3Thread) fail('thread choice')
-    }
-    for (const v3Thread of [null, '', 'same', 'gold', 'color08', 'toString', ['red'], '#ffffff']) {
-      if ('v3Thread' in ShibumiConfig.normalize({version:1,v3Thread})) fail('thread default')
+    for (const key of ['v3Thread','v3FrameColor']) {
+      for (const color of ['accent','foreground','color01','color02','color03','color04','color05','color06','color07']) {
+        if (ShibumiConfig.normalize({version:1,[key]:color})[key] !== color) fail(key + ' choice')
+      }
+      for (const color of [null, '', 'same', 'gold', 'color08', 'toString', ['color01'], '#ffffff']) {
+        if (key in ShibumiConfig.normalize({version:1,[key]:color})) fail(key + ' default')
+      }
     }
     marks.palette = {stateService:{config:light,arcSources:ShibumiConfig.ArcSources}}
     if (marks.source('system',['brightness','volume']) !== 'volume'

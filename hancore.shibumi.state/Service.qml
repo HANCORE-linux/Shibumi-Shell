@@ -866,6 +866,9 @@ Item {
   function setThreadColor(key) {
     return commit(next => { next.v3Thread = key })
   }
+  function setFrameColor(key) {
+    return commit(next => { next.v3FrameColor = key })
+  }
   readonly property var arcSources: ShibumiConfig.ArcSources
   function frameMode(unit, value) { return ShibumiConfig.frameMode(unit, value) }
   function setArc(unit, field, value) {

@@ -87,8 +87,24 @@ Shared.VisualTokens {
     }
     const dim = lift(mix(sumi, ink, dark ? 0.4 : 0.35), 3)
     if (strips) return { alpha, dim, track: lift(mix(plate, ink, .29), 1.6), accent: lift(selected, 3) }
-    return { alpha, track: lift(rail, 1.6), dim }
+    // Islands composite the rail first, then the arc. Check the actual
+    // shell fill, including its translucency, even in Dimmed mode.
+    const frame = tone => {
+      const surface = mix(backdrop, paper, shellFill.a)
+      const white = Qt.rgba(1,1,1,1), end = dark ? white : Qt.rgba(0,0,0,1)
+      const rail = Commons.Util.alpha(lift(tone, 3, paper, end), dark ? .34 : .30)
+      // Leave headroom for dimming, but keep as much hue as possible on glass.
+      const lit = lift(dark ? mix(tone, white, .2) : tone, 3.2, surface, end)
+      const under = Qt.tint(surface, rail)
+      let strength = .5
+      while (strength < 1 && contrast(mix(under, lit, strength), surface) < 3.06)
+        strength = Math.min(1, strength + .02)
+      return {rail, lit, strength}
+    }
+    return { alpha, track: lift(rail, 1.6), dim, frame }
   }
+  readonly property string frameKey: strips ? '' : stateService?.config?.v3FrameColor ?? ''
+  readonly property var frame: frameKey && steps.frame ? steps.frame(stateService.paletteColor(frameKey)) : null
   readonly property color plateFill: Commons.Util.alpha(plate, steps.alpha)
   readonly property color cardFill: glass ? Commons.Util.alpha(plate, glassPanelAlpha)
     : glassRequested && !strips ? Commons.Util.alpha(plate, .94) : plate

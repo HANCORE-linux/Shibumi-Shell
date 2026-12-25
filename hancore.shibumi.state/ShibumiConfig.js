@@ -620,9 +620,10 @@ function normalize(value) {
   result.presentation = normalizePresentation(value.presentation)
   // Seed only on first use; never alias the V2 order.
   if (value.v3PaperColor === 'light' || value.v3PaperColor === 'dark') result.v3PaperColor = value.v3PaperColor
-  const thread = value.v3Thread
-  if (thread !== 'color08' && PaletteIds.includes(thread))
-    result.v3Thread = thread
+  for (const key of ['v3Thread', 'v3FrameColor']) {
+    const color = value[key]
+    if (color !== 'color08' && PaletteIds.includes(color)) result[key] = color
+  }
   const gaps = paperOverrides(value.v3Gaps)
   if (Object.keys(gaps).length) result.v3Gaps = gaps
   const joins = {}, arcs = arcOverrides(value.v3Arcs)

@@ -228,6 +228,8 @@ ShellRoot {
       check(state.setPaperColor('light') && state.requestedConfig.v3PaperColor === 'light'
         && state.setPaperColor('dark'), 'queue paper colour')
       check(state.setThreadColor('color05') && state.setArc('hardware','source','gpu'), 'thread and source')
+      check(state.setFrameColor('accent') && state.requestedConfig.v3FrameColor === 'accent'
+        && state.setFrameColor('color04'), 'queue frame colour')
       for (const light of ['off','bright','change','dim']) {
         check(state.setArc('all','light',light), 'set all ' + light)
         const arcs = state.requestedConfig.v3Arcs
@@ -242,9 +244,12 @@ ShellRoot {
       check(state.config.v3PaperColor === 'dark' && state.setPaperColor('theme')
         && !('v3PaperColor' in state.requestedConfig), 'paper colour reset')
       check(state.config.v3Thread === 'color05' && state.setThreadColor('') && !state.requestedConfig.v3Thread, 'thread reset')
+      check(state.config.v3FrameColor === 'color04' && state.requestedConfig.v3FrameColor === 'color04'
+        && state.setFrameColor('') && !('v3FrameColor' in state.requestedConfig), 'independent frame reset')
       check(state.setArc('hardware','source','cpu') && !state.requestedConfig.v3Arcs, 'default readings')
       check(state.setImagePickerStyle("tanzaku") && state.setMediaPickerStyle("hearthstone"), "separate picker queue")
     }, function() {
+      check(!('v3FrameColor' in state.config), 'persist frame reset')
       check(state.config.picker.imageStyle === "tanzaku" && state.config.picker.mediaStyle === "hearthstone", "picker isolation")
       check(state.setImagePickerStyleFor("theme", "hearthstone")
         && !state.setImagePickerStyleFor("theme", "carousel")

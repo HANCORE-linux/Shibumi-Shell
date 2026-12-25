@@ -545,10 +545,15 @@ Ui.Panel {
       Presentation.LightStroke {
         readonly property string mode: m.arcs.menu?.light ?? 'dim'
         visible: !m.paper && mode !== 'off'
-        cell: start; radius: 13; pen: 2; core: palette.hot
-        track: mode === 'dim'; lit: track ? .5 + .5 * heat : 1
-        glow: track ? 'transparent' : palette.glow
-        body: track ? 'transparent' : palette.body
+        cell: start; radius: 13; pen: 2; core: palette.frame?.lit ?? palette.hot
+        track: mode === 'dim'
+        rail: track ? palette.frame?.rail ?? palette.track : 'transparent'
+        readonly property real level: palette.frame?.strength ?? .5
+        lit: track ? level + (1 - level) * cell.heat : 1
+        // Brighten the chosen ring on hover without tinting it with the bar accent.
+        heat: palette.frame ? 0 : cell.heat
+        glow: track ? 'transparent' : palette.frame?.rail ?? palette.glow
+        body: track ? 'transparent' : palette.frame?.lit ?? palette.body
       }
       FlatTintedImage {
         visible: start.m.paper && mark.emblem === 'shibumi'

@@ -50,6 +50,18 @@ The `shibumi.v3LightForm` setting stores `"floating"` for the capsule. A
 missing or unrecognized value means flush. **Restore layout** in Light clears
 this choice along with the saved joins.
 
+### Light frame colour
+
+In **Bars → Frame Color**, choose a theme swatch to tint the frames and
+menu ring independently of **Bar Accent**. The bright arc and dim track
+follow theme changes. Signs, workspace strokes and battery warnings keep
+their own colours. Choose **Default** to restore the original frames.
+
+State stores the palette key (`accent`, `color01` through `color07`, or
+`foreground`) in `shibumi.v3FrameColor`. Missing or unknown values mean
+**Default**. Paper has a separate **Thread Color** choice (`shibumi.v3Thread`)
+with the same keys; **Same as accent** resets it.
+
 ### Paper colour
 
 In **Bars → Position & Layout**, choose **Theme**, **Light** or **Dark** next
