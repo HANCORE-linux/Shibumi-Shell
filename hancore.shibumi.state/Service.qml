@@ -864,7 +864,7 @@ Item {
   }
 
   function setThreadColor(key) {
-    return commit(next => { next.v3Thread = key })
+    return commit(next => { next.v3Thread = key === next.presentation.accent ? '' : key })
   }
   function setFrameColor(key) {
     return commit(next => { next.v3FrameColor = key })

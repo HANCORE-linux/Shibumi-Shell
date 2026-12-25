@@ -132,7 +132,7 @@ Column {
     id: colorRepeater
     visible: root.showAccent
     title: 'Bar accent'
-    current: root.controller.barPresentation.accent || 'color01'
+    current: root.controller.requestedStateConfig.presentation?.accent || 'color01'
     onChosen: key => root.controller.setBarPresentation('accent', key)
   }
 
@@ -141,31 +141,16 @@ Column {
     active: root.showAccent && (root.paper || root.controller.barPresentation.shellStyle === 'light')
     visible: active
     sourceComponent: Column {
-      id: secondary
       spacing: root.spacing
-      function choose(key) {
-        if (root.paper) root.controller.stateService.setThreadColor(key)
-        else root.controller.stateService.setFrameColor(key)
-      }
       SectionLabel { text: root.paper ? 'THREAD COLOR' : 'FRAME COLOR' }
-      Row {
-        width: parent.width; spacing: Commons.Style.space(6)
-        CompactSettingChoice {
-          label: root.paper ? 'Same as accent' : 'Default'; width: parent.width * .27
-          controller: root.controller; foreground: root.foreground; accent: root.accent
-          horizontalPadding: 2; controlHeight: Commons.Style.space(26)
-          fontSize: Math.min(Commons.Style.font.bodySmall * root.uiScale, width / 10)
-          selected: !colors.current
-          border.width: activeFocus ? 2 : 1
-          onClicked: secondary.choose('')
-        }
-        Swatches {
-          id: colors
-          width: parent.width * .73 - parent.spacing
-          title: root.paper ? 'Thread color' : 'Frame color'
-          current: (root.paper ? root.controller.requestedStateConfig.v3Thread
-            : root.controller.requestedStateConfig.v3FrameColor) ?? ''
-          onChosen: key => secondary.choose(key)
+      Swatches {
+        title: root.paper ? 'Thread color' : 'Frame color'
+        allowOff: !root.paper
+        current: root.paper ? root.controller.requestedStateConfig.v3Thread || colorRepeater.current
+          : root.controller.requestedStateConfig.v3FrameColor || ''
+        onChosen: key => {
+          if (root.paper) root.controller.stateService.setThreadColor(key)
+          else root.controller.stateService.setFrameColor(key)
         }
       }
     }
@@ -176,10 +161,26 @@ Column {
     required property string title
     required property string current
     signal chosen(string key)
+    property bool allowOff: false
     readonly property alias count: choices.count
+    readonly property real tileWidth: (width - columnSpacing * (columns - 1)) / columns
+    readonly property int tileHeight: Commons.Style.space(26)
+    readonly property real labelSize: Commons.Style.font.caption * root.uiScale
     width: parent.width
-    columns: 9
+    columns: root.colorOptions.length + (allowOff ? 1 : 0)
     columnSpacing: Commons.Style.space(6)
+    Loader {
+      active: strip.allowOff
+      visible: active
+      sourceComponent: CompactSettingChoice {
+        label: 'Off'; width: strip.tileWidth
+        controller: root.controller; foreground: root.foreground; accent: root.accent
+        horizontalPadding: 0; controlHeight: strip.tileHeight; fontSize: strip.labelSize
+        selected: !strip.current
+        border.width: activeFocus ? 2 : 1
+        onClicked: strip.chosen('')
+      }
+    }
     Repeater {
       id: choices
       model: root.showAccent ? root.colorOptions : []
@@ -191,8 +192,8 @@ Column {
         readonly property color ink: root.controller.contrastColor(swatch.modelData.value)
         function choose() { strip.chosen(modelData.value) }
         readonly property bool hovered: swatchMouse.containsMouse
-        width: (strip.width - strip.columnSpacing * (strip.columns - 1)) / strip.columns
-        height: Commons.Style.space(26)
+        width: strip.tileWidth
+        height: strip.tileHeight
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: strip.title + ' ' + swatch.modelData.label
@@ -213,7 +214,7 @@ Column {
           text: swatch.modelData.label
           color: swatch.ink
           font.family: root.controller.marketFont
-          font.pixelSize: Commons.Style.font.caption * root.uiScale
+          font.pixelSize: strip.labelSize
           font.weight: Font.Medium
         }
 
