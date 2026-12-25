@@ -330,7 +330,7 @@ Rectangle {
         width: parent.width
         text: root.detail
         color: root.foreground
-        opacity: 0.42
+        opacity: root.controller.labelOpacity(.42)
         elide: Text.ElideRight
         font.family: root.controller.marketFont
         font.pixelSize: Commons.Style.font.caption * root.uiScale

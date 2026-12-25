@@ -38,7 +38,7 @@ Rectangle {
     width: parent.width - Commons.Style.space(32)
     height: parent.height - Commons.Style.space(24)
     scale: root.previewScale
-    opacity: root.previewOpacity
+    opacity: root.controller.paperLift ? root.previewOpacity / .62 : root.previewOpacity
 
     SemanticPreviewImage {
       anchors.fill: parent
@@ -106,7 +106,7 @@ Rectangle {
     Text {
       text: root.detail
       color: root.foreground
-      opacity: 0.54
+      opacity: root.controller.labelOpacity(.54)
       font.family: root.controller.marketFont
       font.pixelSize: Commons.Style.font.caption
     }

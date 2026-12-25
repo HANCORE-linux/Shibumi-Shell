@@ -10,7 +10,7 @@ Ui.ToggleSwitch {
   rounded: panel.controlRadius > 0
   foreground: checked ? (panel.bar?.background ?? Commons.Color.background) : panel.controlForeground
   accent: checked ? foreground : panel.controlAccent
-  opacity: enabled ? 1 : 0.42
+  opacity: enabled ? 1 : panel.labelOpacity(.42)
   activeFocusOnTab: true
   cursorRing: activeFocus
   cursorPad: 0

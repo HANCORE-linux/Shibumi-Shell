@@ -1424,11 +1424,11 @@ ShibumiPanel {
   }
 
   function accentColor(value) {
-    return stateService && typeof stateService.paletteColor === "function"
-      ? stateService.paletteColor(value) : Commons.Color.urgent
+    return paletteInk(stateService, value, Commons.Color.urgent)
   }
 
   function contrastColor(value) {
+    if (paperLift && shibumiTokens.steps?.label) return shibumiTokens.steps.label(stateService.paletteColor(value))
     return stateService
       && typeof stateService.paletteContrastColor === "function"
       ? stateService.paletteContrastColor(value) : Commons.Color.background

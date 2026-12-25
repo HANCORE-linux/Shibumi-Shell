@@ -145,7 +145,7 @@ ShibumiPanel {
             text: modelData.label
             leftPadding: -head.bearing; textFormat: Text.PlainText
             color: panel.bar.foreground
-            opacity: 0.68
+            opacity: panel.labelOpacity(.68)
             elide: Text.ElideRight
             font.family: panel.bar.fontFamily
             font.pixelSize: Commons.Style.font.body
@@ -168,7 +168,7 @@ ShibumiPanel {
         width: parent.width
         text: "No readable hardware sensors"
         color: panel.bar.foreground
-        opacity: 0.5
+        opacity: panel.labelOpacity(.5)
         horizontalAlignment: Text.AlignHCenter
         font.family: panel.bar.fontFamily
         font.pixelSize: Commons.Style.font.body

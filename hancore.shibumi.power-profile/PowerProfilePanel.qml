@@ -62,8 +62,8 @@ ShibumiPanel {
       const value = luminance(painted)
       return (Math.max(light, value) + 0.05) / (Math.min(light, value) + 0.05)
     }
-    const normal = panel.bar ? panel.bar.foreground : Commons.Color.foreground
-    const filled = panel.bar ? panel.bar.background : Commons.Color.background
+    const normal = panel.controlForeground
+    const filled = panel.controlBackground
     const normalContrast = contrast(normal), filledContrast = contrast(filled)
     if (Math.max(normalContrast, filledContrast) >= 4.5)
       return normalContrast >= filledContrast ? 0 : 1
@@ -143,11 +143,8 @@ ShibumiPanel {
             text: panel.profileLabel(modelData)
             fontSize: Commons.Style.font.bodySmall
             readonly property int labelRole: panel.profileForegroundRole(color)
-            foreground: labelRole === 0
-              ? panel.bar ? panel.bar.foreground : Commons.Color.foreground
-              : labelRole === 1
-                ? panel.bar ? panel.bar.background : Commons.Color.background
-                : labelRole === 2 ? "#000000" : "#ffffff"
+            foreground: labelRole === 0 ? panel.controlForeground : labelRole === 1
+              ? panel.controlBackground : labelRole === 2 ? "#000000" : "#ffffff"
             fontFamily: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
             horizontalPadding: Commons.Style.spacing.controlPaddingX
             verticalPadding: Commons.Style.spacing.controlPaddingY + Commons.Style.space(2)
@@ -157,12 +154,12 @@ ShibumiPanel {
             enabled: !!panel.powerService && !panel.powerState.profileActionRunning
             // Active keeps the btop fill, even under the pointer. Ui.Button.hot
             // is containsMouse or the keyboard-only hasCursor above.
-            color: active ? panel.bar ? panel.bar.urgent : Commons.Color.accent
+            color: active ? panel.controlAccent
               : hot ? panel.controlHoverFillColor : background
             borderSpec: active ? Commons.Border.none()
               : hot ? Commons.Border.flat(panel.controlHoverBorderColor, panel.controlBorderWidth)
               : Commons.Border.controlSpec("normal",
-                panel.bar ? panel.bar.foreground : Commons.Color.foreground, accent)
+                panel.controlForeground, accent)
             onClicked: {
               if (panel.powerService) panel.powerService.setProfile(modelData)
             }
@@ -180,7 +177,7 @@ ShibumiPanel {
         text: panel.powerState.profileError
         textFormat: Text.PlainText
         color: panel.powerState.profileError !== "" && panel.bar
-          ? panel.bar.urgent : panel.bar ? panel.bar.foreground : Commons.Color.foreground
+          ? panel.controlAccent : panel.controlForeground
         font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
         font.pixelSize: Commons.Style.font.caption
         horizontalAlignment: Text.AlignHCenter

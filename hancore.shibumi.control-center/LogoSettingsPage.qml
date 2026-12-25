@@ -231,7 +231,7 @@ Column {
 
   component SectionLabel: Text {
     color: root.foreground
-    opacity: 0.58
+    opacity: root.controller.labelOpacity(.58)
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.caption * root.uiScale
     font.weight: Font.Medium

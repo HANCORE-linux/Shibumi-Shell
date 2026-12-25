@@ -68,7 +68,7 @@ Item {
       Rectangle {
         width: 46; height: 46; radius: 23
         anchors.horizontalCenter: parent.horizontalCenter; y: 9
-        color: key.on ? panel.p.core : Qt.tint(panel.p.plate, panel.p.track)
+        color: key.on ? panel.p.core : panel.p.paperLift ? panel.p.fillActive : Qt.tint(panel.p.plate, panel.p.track)
         border.width: key.selected ? 2 : 0; border.color: panel.p.accent
         Presentation.LightIcon {
           cell: panel; kind: key.modelData[1]; pen: 2; zoom: 1.12

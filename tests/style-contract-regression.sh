@@ -767,9 +767,11 @@ rg -Fq 'if ("hostGroupId" in target) target.hostGroupId = region' \
 # semantic names internally and reads the seven terminal swatches that the
 # public Commons palette does not expose.
 for palette_contract in \
-  'readonly property color paper: Commons.Color.background' \
-  'readonly property color ink: Commons.Color.foreground' \
-  'readonly property color sumi: Commons.Color.muted'; do
+  "readonly property string paperColor: shellStyle === 'paper' ?" \
+  'readonly property color paper: !fixedPaper ? Commons.Color.background' \
+  'readonly property color ink: !fixedPaper ? Commons.Color.foreground' \
+  'readonly property color sumi: paperLift ?' \
+  ': Commons.Color.muted'; do
   rg -Fq "$palette_contract" hancore.shibumi.bar/styles/shibumi/VisualTokens.qml \
     || fail "Shibumi bypasses the canonical Quattro palette: $palette_contract"
 done

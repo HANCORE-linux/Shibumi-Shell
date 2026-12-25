@@ -6,6 +6,8 @@ grep -Fq 'Qt.createComponent("../../core/BlurProbe.qml")' "$tokens"
 grep -Fq 'Qt.createComponent("Quickshell", "Region")' "$tokens"
 d=$(mktemp -d); trap 'rm -rf -- "$d"' EXIT
 mkdir -p "$d"/{bin,styles/shibumi,core,home,run}; chmod 700 "$d/run"
+mkdir "$d/styles/light"
+cp hancore.shibumi.bar/styles/light/VisualTokens.qml "$d/styles/light/"
 cp -r "${OMARCHY_PATH:-/usr/share/omarchy}"/shell/{Commons,Ui} "$d/"
 cp "$tokens" "${tokens%/*}/RunChrome.qml" "$d/styles/shibumi/"
 cp hancore.shibumi.bar/core/{BlurProbe.qml,ShellStyles.js} "$d/core/"
@@ -17,6 +19,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "styles/shibumi" as S
+import "styles/light" as Light
 ShellRoot {
   FloatingWindow {
     id: win
@@ -25,12 +28,14 @@ ShellRoot {
     property var visualTokens: tokens
     property var shell: ({ serviceFor: () => state })
     property string position: "top"
+    property color background: tokens.plate
+    property color urgent: tokens.accent
     QtObject {
       id: state
       property var config: ({presentation: {frost: true, shadow: true}})
       property color selectedColor: "blue"
     }
-    S.VisualTokens { id: tokens; bar: win }
+    Light.VisualTokens { id: tokens; bar: win }
     S.RunChrome {
       id: chrome
       bar: win; width: 400; height: 32
@@ -61,6 +66,18 @@ ShellRoot {
         if (!tokens.v2ShadowEnabled || tokens.shadowEnabled) return Qt.exit(6)
         state.config = {presentation: {shellStyle: "fit", v2Shadow: false, shadow: true}}
         if (tokens.v2ShadowEnabled || !tokens.shadowEnabled) return Qt.exit(7)
+        const theme = tokens.ink
+        for (const [v3PaperColor, plate, ink] of [['light','#ece6d8','#23272a'], ['dark','#1b1f21','#e6e1d3']]) {
+          state.selectedColor = plate
+          state.config = {presentation:{shellStyle:'paper'}, v3PaperColor}
+          if (!Qt.colorEqual(tokens.plate, plate) || !Qt.colorEqual(tokens.ink, ink)
+              || Qt.colorEqual(tokens.accent, plate) || Qt.colorEqual(tokens.cord, plate)
+              || !tokens.paperLift || tokens.fillIdle.a !== 1) return Qt.exit(8)
+          state.config = {presentation:{shellStyle:'light'}, v3PaperColor}
+          if (tokens.paperLift || !Qt.colorEqual(tokens.ink, theme)) return Qt.exit(9)
+        }
+        state.config = {presentation:{shellStyle:'paper'}}
+        if (tokens.paperLift || !Qt.colorEqual(tokens.ink, theme)) return Qt.exit(10)
         console.log("Glass regression passed")
         Qt.quit()
       }

@@ -256,7 +256,7 @@ Column {
           text: actionTile.confirmation
             ? "Click again" : actionTile.modelData.detail
           color: root.foreground
-          opacity: 0.42
+          opacity: root.controller.labelOpacity(.42)
           elide: Text.ElideRight
           font.family: root.controller.marketFont
           font.pixelSize: root.detailFontSize
@@ -486,7 +486,7 @@ Column {
                 width: parent.width - statusLabel.width
                 text: barOption.modelData.label
                 color: root.foreground
-                opacity: barOption.modelData.active ? 1 : 0.76
+                opacity: barOption.modelData.active ? 1 : root.controller.labelOpacity(.76)
                 elide: Text.ElideRight
                 font.family: root.controller.marketFont
                 font.pixelSize: root.valueFontSize
@@ -497,7 +497,7 @@ Column {
                 id: statusLabel
                 text: root.barStatus(barOption.modelData)
                 color: root.activeStateColor
-                opacity: text === "" ? 0 : 0.82
+                opacity: text === "" ? 0 : root.controller.paperLift ? 1 : .82
                 font.family: root.controller.marketFont
                 font.pixelSize: root.labelFontSize
                 font.weight: Font.DemiBold
@@ -509,7 +509,7 @@ Column {
               width: parent.width
               text: barOption.modelData.detail
               color: root.foreground
-              opacity: 0.42
+              opacity: root.controller.labelOpacity(.42)
               elide: Text.ElideRight
               font.family: root.controller.marketFont
               font.pixelSize: root.detailFontSize

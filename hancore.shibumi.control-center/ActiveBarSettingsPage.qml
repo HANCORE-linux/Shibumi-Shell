@@ -147,7 +147,7 @@ Column {
         width: parent.width
         text: root.activeDetail
         color: root.foreground
-        opacity: 0.48
+        opacity: root.controller.labelOpacity(.48)
         elide: Text.ElideRight
         font.family: root.controller.marketFont
         font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -270,10 +270,11 @@ Column {
         id: positionChoiceRow
         width: parent.width
         height: Commons.Style.space(30)
-        spacing: Commons.Style.space(8)
+        spacing: Commons.Style.space(root.paper ? 4 : 8)
+        readonly property real choiceWidth: root.paper ? (width - 6 * spacing) / 5 : (width - spacing) / 2
 
         CompactSettingChoice {
-          width: (parent.width - parent.spacing) / 2
+          width: positionChoiceRow.choiceWidth
           controller: root.controller
           label: root.side ? "Left" : "Top"
           selected: root.controller.barPosition !== (root.side ? "right" : "bottom")
@@ -285,7 +286,7 @@ Column {
         }
 
         CompactSettingChoice {
-          width: (parent.width - parent.spacing) / 2
+          width: positionChoiceRow.choiceWidth
           controller: root.controller
           label: root.side ? "Right" : "Bottom"
           selected: root.controller.barPosition === (root.side ? "right" : "bottom")
@@ -294,6 +295,24 @@ Column {
           accent: root.accent
           uiScale: root.uiScale
           onClicked: if (!selected) root.controller.setBarPosition(root.side ? "right" : "bottom")
+        }
+
+        Item { visible: root.paper; width: parent.spacing; height: 1 }
+        Repeater {
+          model: root.paper ? ['Theme', 'Light', 'Dark'] : []
+          delegate: CompactSettingChoice {
+            required property string modelData
+            width: positionChoiceRow.choiceWidth
+            controller: root.controller
+            label: modelData
+            horizontalPadding: 2
+            controlHeight: positionChoiceRow.height
+            foreground: root.foreground
+            accent: root.accent
+            uiScale: root.uiScale
+            selected: (controller.requestedStateConfig.v3PaperColor || 'theme') === label.toLowerCase()
+            onClicked: if (!selected) controller.stateService.setPaperColor(label.toLowerCase())
+          }
         }
       }
     }
@@ -526,7 +545,7 @@ Column {
 
   component SectionLabel: Text {
     color: root.foreground
-    opacity: 0.54
+    opacity: root.controller.labelOpacity(.54)
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.caption * root.uiScale
     font.weight: Font.DemiBold
@@ -768,7 +787,7 @@ Column {
         text: layoutToggle.detail
         wrapMode: root.side ? Text.WordWrap : Text.NoWrap
         color: layoutToggle.foreground
-        opacity: 0.42
+        opacity: root.controller.labelOpacity(.42)
         elide: Text.ElideRight
         font.family: layoutToggle.controller.marketFont
         font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -883,7 +902,7 @@ Column {
           text: actionCard.detail
           wrapMode: root.side ? Text.WordWrap : Text.NoWrap
           color: actionCard.foreground
-          opacity: 0.42
+          opacity: root.controller.labelOpacity(.42)
           elide: Text.ElideRight
           font.family: actionCard.controller.marketFont
           font.pixelSize: Commons.Style.font.caption * root.uiScale

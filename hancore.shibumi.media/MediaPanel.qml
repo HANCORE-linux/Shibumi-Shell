@@ -288,7 +288,7 @@ ShibumiPanel {
             width: parent.width
             height: Commons.Style.space(18); textFormat: Text.PlainText; maximumLineCount: 1
             text: panel.player ? String(panel.player.trackTitle || "Unknown") : ""
-            color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
+            color: panel.controlForeground
             font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
             font.pixelSize: Commons.Style.font.body
             font.weight: Font.Medium
@@ -301,9 +301,7 @@ ShibumiPanel {
             visible: text !== ""
             height: Commons.Style.space(15); textFormat: Text.PlainText; maximumLineCount: 1
             text: panel.player ? String(panel.player.trackArtist || "") : ""
-            color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-              panel.bar.foreground.g, panel.bar.foreground.b, 0.68)
-              : Commons.Color.foreground
+            color: panel.labelInk(.68)
             font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
             font.pixelSize: Commons.Style.font.bodySmall
             elide: Text.ElideRight
@@ -315,9 +313,7 @@ ShibumiPanel {
             width: parent.width
             visible: text !== ""
             text: panel.player ? String(panel.player.trackAlbum || "") : ""
-            color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-              panel.bar.foreground.g, panel.bar.foreground.b, 0.45)
-              : Commons.Color.foreground
+            color: panel.labelInk(.45)
             font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
             font.pixelSize: Commons.Style.font.caption
             elide: Text.ElideRight
@@ -374,7 +370,7 @@ ShibumiPanel {
             width: parent.width * Math.min(1,
               panel.currentPosition / Math.max(1, panel.currentLength))
             radius: height / 2
-            color: panel.bar ? panel.bar.urgent : Commons.Color.accent
+            color: panel.controlAccent
           }
         }
 
@@ -383,9 +379,7 @@ ShibumiPanel {
           anchors.top: progressTrack.bottom
           anchors.topMargin: 2
           text: panel.formatTime(panel.currentPosition)
-          color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-            panel.bar.foreground.g, panel.bar.foreground.b, 0.58)
-            : Commons.Color.foreground
+          color: panel.labelInk(.58)
           font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
           font.pixelSize: Commons.Style.font.caption
           renderType: Text.NativeRendering
@@ -397,9 +391,7 @@ ShibumiPanel {
           anchors.top: progressTrack.bottom
           anchors.topMargin: 2
           text: panel.formatTime(panel.currentLength)
-          color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-            panel.bar.foreground.g, panel.bar.foreground.b, 0.58)
-            : Commons.Color.foreground
+          color: panel.labelInk(.58)
           font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
           font.pixelSize: Commons.Style.font.caption
           renderType: Text.NativeRendering
@@ -419,9 +411,7 @@ ShibumiPanel {
           Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "No song playing"
-            color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-              panel.bar.foreground.g, panel.bar.foreground.b, 0.58)
-              : Commons.Color.foreground
+            color: panel.labelInk(.58)
             font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
             font.pixelSize: Commons.Style.font.body
             font.weight: Font.Medium
@@ -431,9 +421,7 @@ ShibumiPanel {
           Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "no active player"
-            color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-              panel.bar.foreground.g, panel.bar.foreground.b, 0.32)
-              : Commons.Color.foreground
+            color: panel.labelInk(.32)
             font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
             font.pixelSize: Commons.Style.font.caption
             renderType: Text.NativeRendering
@@ -486,7 +474,7 @@ ShibumiPanel {
 
       Ui.PanelSeparator {
         visible: panel.sourcePlayers.length > 1
-        foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
+        foreground: panel.controlForeground
       }
 
       Column {
@@ -627,7 +615,7 @@ ShibumiPanel {
         width: Commons.Style.space(3)
         height: width
         radius: width / 2
-        color: panel.bar ? panel.bar.background : Commons.Color.background
+        color: panel.controlBackground
       }
     }
   }
@@ -642,7 +630,7 @@ ShibumiPanel {
     property string tooltipText: ""
     signal clicked()
     readonly property bool hot: enabled && (buttonMouse.containsMouse || panel.focusSection === "controls" && panel.cursorIndex === controlIndex)
-    width: Commons.Style.space(24); height: width; radius: panel.lightHost ? Commons.Style.space(6) : panel.renderedSurfaceRadius; opacity: enabled ? 1 : 0.35
+    width: Commons.Style.space(24); height: width; radius: panel.lightHost ? Commons.Style.space(6) : panel.renderedSurfaceRadius; opacity: enabled ? 1 : panel.labelOpacity(.35)
     color: accent ? panel.controlAccent : hot ? panel.controlHoverFillColor
       : checked ? panel.controlActiveFillColor : panel.controlFillColor
     border.width: 1; border.color: accent && hot ? panel.controlForeground
@@ -668,7 +656,7 @@ ShibumiPanel {
     }
     Text {
       text: iconMetrics.text; font: iconMetrics.font
-      color: button.accent ? (panel.bar ? panel.bar.background : Commons.Color.background)
+      color: button.accent ? panel.controlBackground
         : button.checked ? panel.controlAccent : panel.controlForeground
       renderType: Text.NativeRendering
       x: (parent.width - iconMetrics.tightBoundingRect.width) / 2 - iconMetrics.tightBoundingRect.x

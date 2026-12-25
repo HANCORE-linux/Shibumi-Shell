@@ -859,6 +859,10 @@ Item {
       for (const key of ShibumiConfig.PaperKeys) next.v3Gaps[key] = gap
     })
   }
+  function setPaperColor(key) {
+    return commit(next => { next.v3PaperColor = key })
+  }
+
   function setThreadColor(key) {
     return commit(next => { next.v3Thread = key })
   }

@@ -50,6 +50,17 @@ The `shibumi.v3LightForm` setting stores `"floating"` for the capsule. A
 missing or unrecognized value means flush. **Restore layout** in Light clears
 this choice along with the saved joins.
 
+### Paper colour
+
+In **Bars → Position & Layout**, choose **Theme**, **Light** or **Dark** next
+to the left and right edge controls. **Theme** follows Omarchy. **Light** uses
+washi `#ece6d8` with `#23272a` ink; **Dark** uses `#1b1f21` with `#e6e1d3` ink.
+The choice applies only to Paper, including its tooltips and panels. Theme
+accents and thread colours keep their hue, adjusted for contrast.
+
+State stores `shibumi.v3PaperColor` as `"light"` or `"dark"`. A missing or
+unrecognized value means **Theme**.
+
 ### Show bar on
 
 With multiple monitors, use **Bars → Show bar on** to select one or more.

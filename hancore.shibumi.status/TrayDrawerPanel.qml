@@ -214,7 +214,7 @@ ShibumiPanel {
               readonly property var slot: plugin?.slot ?? null
               // Only the docked slot has a visible parent; parking stays hidden.
               enabled: !plugin || !!slot?.activeItem?.visible
-              opacity: enabled ? 1 : .45
+              opacity: enabled ? 1 : panel.labelOpacity(.45)
               readonly property bool small: enabled && !!slot?.activeItem && slot.width > 0 && slot.width <= 26
               offset: appRows.count; text: modelData.displayName
               trailing: !small && dock.width ? dock : arrow

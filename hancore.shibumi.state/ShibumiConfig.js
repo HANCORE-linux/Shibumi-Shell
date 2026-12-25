@@ -619,6 +619,7 @@ function normalize(value) {
   result.widgets = mergeWidgetConfig(value.widgets)
   result.presentation = normalizePresentation(value.presentation)
   // Seed only on first use; never alias the V2 order.
+  if (value.v3PaperColor === 'light' || value.v3PaperColor === 'dark') result.v3PaperColor = value.v3PaperColor
   const thread = value.v3Thread
   if (thread !== 'color08' && PaletteIds.includes(thread))
     result.v3Thread = thread

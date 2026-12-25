@@ -85,7 +85,7 @@ for selection_contract in \
     || fail "storage bar selection contract missing: $selection_contract"
 done
 for selection_contract in \
-  'ownerWidget.stateService.paletteColor("color04")' \
+  "paletteInk(ownerWidget?.stateService, 'color04', controlAccent)" \
   '· not mounted' \
   'label: "Back"' \
   'panel.usage(panel.selectedDrive)' \

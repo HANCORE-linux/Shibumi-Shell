@@ -312,6 +312,8 @@ Item {
   readonly property color marketAccent: "#ff5a36"
   readonly property string marketFont: "JetBrainsMono Nerd Font"
   readonly property color renderedSurfaceColor: "#202020"
+  readonly property bool paperLift: false
+  function labelOpacity(alpha) { return alpha }
   readonly property color controlFillColor: "#191919"
   readonly property color controlHoverFillColor: "#252525"
   readonly property color controlPrimaryHoverColor: "#e87070"

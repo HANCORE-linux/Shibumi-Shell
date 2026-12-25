@@ -24,14 +24,15 @@ Shared.VisualTokens {
   function lightFor(item) { return ancestor(item, 'signTokens')?.signTokens ?? null }
   readonly property bool dark: paper.hslLightness < ink.hslLightness
   readonly property bool mono: presentation.accent === "accent" && Commons.Color.accent.hsvSaturation < 0.12
-  readonly property color plate: strips ? Commons.Util.alpha(dark ? mix(paper, ink, .05) : paper, 1) : dark ? mix(paper, Qt.rgba(0, 0, 0, 1), 0.45) : Commons.Util.alpha(paper, 1)
-  readonly property color body: mono ? mix(paper, ink, dark ? 0.58 : 0.5) : ink
+  readonly property color plate: fixedPaper ? paper : strips ? Commons.Util.alpha(dark ? mix(paper, ink, .05) : paper, 1) : dark ? mix(paper, Qt.rgba(0, 0, 0, 1), 0.45) : Commons.Util.alpha(paper, 1)
+  readonly property color body: mono && !paperLift ? mix(paper, ink, dark ? 0.58 : 0.5) : ink
   readonly property color core: !dark ? body : mono ? mix(paper, ink, 0.62)
     : mix(ink, Qt.rgba(1, 1, 1, 1), 0.45)
   readonly property color accent: strips && steps.accent ? steps.accent : selected
   readonly property color cord: {
     const key = strips && stateService?.config?.v3Thread
-    return key ? stateService.paletteColor(key) : Qt.darker(accent, 1.14)
+    const color = key ? stateService.paletteColor(key) : Qt.darker(accent, 1.14)
+    return steps.lift ? steps.lift(color, 3) : color
   }
   readonly property color selected: presentation.accent === "accent" ? Commons.Color.accent
     : stateService?.selectedColor ?? Commons.Color.accent
@@ -44,20 +45,31 @@ Shared.VisualTokens {
     const backdrop = dark ? Qt.rgba(1,1,1,1) : Qt.rgba(0,0,0,1)
     let alpha = glass ? 0.55 : glassRequested ? 0.94 : 1
     let base = mix(backdrop, plate, alpha)
-    const contrast = c => dark ? light(c) / light(base) : light(base) / light(c)
+    const contrast = (c, surface = base, reverse = dark) => reverse ? light(c) / light(surface) : light(surface) / light(c)
     while (alpha < 1 && contrast(ink) < 3.2) {
       alpha = Math.min(1, alpha + 0.02)
       base = mix(backdrop, plate, alpha)
     }
     // Match the approved faded rail (~1.16). Leave passing colours alone;
     // allow for 8-bit rounding when lifting the others towards theme ink.
-    const lift = (color, floor) => {
+    const lift = (color, floor, surface = base, toward = ink, reverse = dark) => {
       for (let i = 0; i < 50; ++i) {
-        const next = i ? Qt.tint(color, Commons.Util.alpha(ink, i / 50)) : color
-        const painted = Qt.tint(base, next)
-        if (contrast(painted) >= floor + (i ? 0.04 : 0) && contrast(mix(base, painted, fade)) >= 1.155) return next
+        const next = i ? Qt.tint(color, Commons.Util.alpha(toward, i / 50)) : color
+        const painted = Qt.tint(surface, next)
+        if (contrast(painted, surface, reverse) >= floor + (i || paperLift ? 0.04 : 0)
+            && (paperLift || contrast(mix(base, painted, fade)) >= 1.155)) return next
       }
-      return ink
+      return toward
+    }
+    if (paperLift) {
+      // Text must also pass on the most strongly tinted control. Swatches
+      // show the actual palette, so lift their labels, not their fills.
+      const text = color => lift(color, 4.5, paperTile)
+      const label = fill => {
+        const white = light(fill) < Math.sqrt(.05 * 1.05)
+        return lift(white === dark ? ink : paper, 4.5, fill, white ? Qt.rgba(1,1,1,1) : Qt.rgba(0,0,0,1), white)
+      }
+      return { alpha, lift, text, label, dim: text(sumi), track: lift(mix(plate, ink, .29), 3), accent: text(selected) }
     }
     const dim = lift(mix(sumi, ink, dark ? 0.4 : 0.35), 3)
     if (strips) return { alpha, dim, track: lift(mix(plate, ink, .29), 1.6), accent: lift(selected, 3) }
@@ -68,7 +80,8 @@ Shared.VisualTokens {
   readonly property bool castShadow: shadowEnabled && !glass
   readonly property color dim: steps.dim
   readonly property color track: steps.track
-  readonly property color warning: stateService?.warningFor?.(plate, ink) ?? Commons.Color.urgent
+  readonly property color warning: steps.text ? steps.text(stateService?.paletteColor?.('color01') ?? Commons.Color.urgent)
+    : stateService?.warningFor?.(plate, ink) ?? Commons.Color.urgent
   readonly property color warningTrack: Commons.Util.alpha(warning, dark ? 0.28 : 0.24)
   readonly property color rail: dark ? Commons.Util.alpha(mix(sumi, ink, 0.35), glass ? 0.48 : 0.26)
     : Commons.Util.alpha(ink, glass ? 0.29 : 0.15)

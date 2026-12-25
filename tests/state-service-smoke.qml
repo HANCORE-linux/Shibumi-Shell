@@ -225,6 +225,8 @@ ShellRoot {
       check(state.resetV3Layout(), 'restore Light')
     }, function() {
       check(!state.config.v3LightForm && !state.config.v3LightGaps && state.setShellVariant('v2'), 'reset Light form and joins')
+      check(state.setPaperColor('light') && state.requestedConfig.v3PaperColor === 'light'
+        && state.setPaperColor('dark'), 'queue paper colour')
       check(state.setThreadColor('color05') && state.setArc('hardware','source','gpu'), 'thread and source')
       for (const light of ['off','bright','change','dim']) {
         check(state.setArc('all','light',light), 'set all ' + light)
@@ -237,6 +239,8 @@ ShellRoot {
     }, function() {
       check(state.config.v3Arcs.menu.light === 'bright' && !state.setArc('menu','light','unknown'), 'menu validation')
       check(state.setArc('menu','light','dim'), 'menu reset')
+      check(state.config.v3PaperColor === 'dark' && state.setPaperColor('theme')
+        && !('v3PaperColor' in state.requestedConfig), 'paper colour reset')
       check(state.config.v3Thread === 'color05' && state.setThreadColor('') && !state.requestedConfig.v3Thread, 'thread reset')
       check(state.setArc('hardware','source','cpu') && !state.requestedConfig.v3Arcs, 'default readings')
       check(state.setImagePickerStyle("tanzaku") && state.setMediaPickerStyle("hearthstone"), "separate picker queue")

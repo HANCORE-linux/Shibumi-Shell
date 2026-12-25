@@ -683,7 +683,7 @@ Item {
                   text: modeOption.modelData.label
                   color: root.foreground
                   opacity: modeOption.active || modeOptionPointer.containsMouse
-                    ? 1 : 0.42
+                    ? 1 : root.controller.labelOpacity(.42)
                   font.family: root.controller.marketFont
                   font.pixelSize: Commons.Style.font.caption * root.uiScale
                   font.weight: Font.DemiBold
@@ -740,7 +740,7 @@ Item {
                   : root.healthWarningCount > 0
                     ? root.accent
                     : root.healthPassed ? root.healthPassColor : root.foreground
-                opacity: root.configureDetailPage === "health"
+                opacity: root.controller.paperLift || root.configureDetailPage === "health"
                   || healthStatusPointer.containsMouse ? 1 : 0.62
                 font.family: root.controller.marketFont
                 font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -769,7 +769,7 @@ Item {
               Row {
                 anchors.centerIn: parent
                 spacing: Commons.Style.space(6)
-                opacity: root.configureDetailPage === "plugins"
+                opacity: root.controller.paperLift || root.configureDetailPage === "plugins"
                   || pluginRegistryPointer.containsMouse ? 1 : 0.62
 
                 Text {

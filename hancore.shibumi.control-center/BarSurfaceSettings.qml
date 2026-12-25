@@ -82,7 +82,7 @@ Column {
         accent: root.accent
         uiScale: root.uiScale
         enabled: effectKey !== "shadow" || !root.glassRequested
-        opacity: enabled ? 1 : 0.4
+        opacity: enabled ? 1 : root.controller.labelOpacity(.4)
         selected: effectKey === "glass" ? root.glassRequested
           : effectKey === "opaque" ? !root.glassRequested
           : root.controller.barPresentation[setting] ?? (setting !== "shadow")
@@ -181,7 +181,8 @@ Column {
         Accessible.role: Accessible.Button
         Accessible.name: (strip.thread ? 'Thread color ' : 'Bar accent ') + swatch.modelData.label
         radius: root.controller.controlRadius
-        color: root.controller.accentColor(modelData.value)
+        color: root.controller.paperLift ? root.controller.stateService.paletteColor(modelData.value)
+          : root.controller.accentColor(modelData.value)
         border.width: activeFocus ? 2 : 1
         border.color: activeFocus ? ink : root.controller.controlBorderColor
         scale: hovered ? 1.04 : 1
@@ -228,7 +229,7 @@ Column {
 
   component SectionLabel: Text {
     color: root.foreground
-    opacity: 0.54
+    opacity: root.controller.labelOpacity(0.54)
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.caption * root.uiScale
     font.weight: Font.DemiBold

@@ -47,7 +47,7 @@ Item {
     leftPadding: Commons.Style.space(16) + Math.max(0, Math.ceil(target.advanceWidth) - implicitContentWidth)
     Accessible.name: choice.accessibleLabels[index]
     hoverEnabled: true
-    opacity: enabled ? 1 : 0.42
+    opacity: enabled ? 1 : choice.panel.labelOpacity(.42)
     Accessible.role: Accessible.RadioButton
     Accessible.checked: current
     onClicked: {

@@ -545,6 +545,10 @@ Window {
       const legacy = ShibumiConfig.normalize({version:1,v3LightForm:bad,v3LightGaps:bad,v3Arcs:bad})
       if ('v3LightForm' in legacy || legacy.v3LightGaps || legacy.v3Arcs) fail('saved default Light settings')
     }
+    for (const v3PaperColor of ['light', 'dark', 'theme', 'Light', 'gold', ['dark'], null, 1]) {
+      const color = ShibumiConfig.normalize({version:1, v3PaperColor}).v3PaperColor
+      if (color !== (['light', 'dark'].includes(v3PaperColor) ? v3PaperColor : undefined)) fail('paper colour')
+    }
     for (const v3Thread of ['accent','foreground','color05']) {
       if (ShibumiConfig.normalize({version:1,v3Thread}).v3Thread !== v3Thread) fail('thread choice')
     }

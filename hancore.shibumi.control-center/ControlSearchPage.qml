@@ -76,7 +76,7 @@ Column {
           width: Commons.Style.space(22)
           text: resultRow.modelData.glyph
           color: root.foreground
-          opacity: 0.72
+          opacity: root.controller.labelOpacity(.72)
           horizontalAlignment: Text.AlignHCenter
           font.pixelSize: Commons.Style.font.iconLarge * root.uiScale
           fill: 0
@@ -101,7 +101,7 @@ Column {
             width: parent.width
             text: resultRow.modelData.detail
             color: root.foreground
-            opacity: 0.42
+            opacity: root.controller.labelOpacity(.42)
             elide: Text.ElideRight
             font.family: root.controller.marketFont
             font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -113,7 +113,7 @@ Column {
           anchors.verticalCenter: parent.verticalCenter
           text: "›"
           color: root.accent
-          opacity: resultPointer.containsMouse ? 1 : 0.46
+          opacity: resultPointer.containsMouse ? 1 : root.controller.labelOpacity(.46)
           font.family: root.controller.marketFont
           font.pixelSize: Commons.Style.font.bodySmall * root.uiScale
         }
@@ -138,7 +138,7 @@ Column {
     topPadding: Commons.Style.space(28)
     text: "No matching settings or plugins."
     color: root.foreground
-    opacity: 0.46
+    opacity: root.controller.labelOpacity(.46)
     horizontalAlignment: Text.AlignHCenter
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.bodySmall * root.uiScale

@@ -72,9 +72,12 @@ Item {
     ? presentation.panelBorder !== false : borderEnabled
   readonly property bool shadowEnabled: family === "v3" ? presentation.v3Shadow !== false : presentation.shadow === true
   readonly property bool v2ShadowEnabled: presentation.v2Shadow !== false
-  readonly property color paper: Commons.Color.background
-  readonly property color ink: Commons.Color.foreground
-  readonly property color sumi: Commons.Color.muted
+  readonly property string paperColor: shellStyle === 'paper' ? stateService?.config?.v3PaperColor ?? '' : ''
+  readonly property bool fixedPaper: paperColor === 'light' || paperColor === 'dark'
+  readonly property bool paperLift: fixedPaper
+  readonly property color paper: !fixedPaper ? Commons.Color.background : paperColor === 'light' ? '#ece6d8' : '#1b1f21'
+  readonly property color ink: !fixedPaper ? Commons.Color.foreground : paperColor === 'light' ? '#23272a' : '#e6e1d3'
+  readonly property color sumi: paperLift ? mix(paper, ink, .76) : Commons.Color.muted
   readonly property color sumiHi: mix(sumi, ink, 0.55)
   readonly property color seal: family === 'v3' ? bar.urgent : stateService
     ? stateService.selectedColor : Commons.Color.bar.active
@@ -139,10 +142,11 @@ Item {
     ? Commons.Style.space(6) : family === 'v3' ? 14 : pillRadius
   readonly property color shellShadow: Qt.rgba(0, 0, 0, 0.46)
   readonly property color separator: Qt.rgba(ink.r, ink.g, ink.b, 0.18)
-  readonly property color fillActive: Qt.rgba(seal.r, seal.g, seal.b, 0.18)
-  readonly property color fillHover: Qt.rgba(seal.r, seal.g, seal.b, 0.10)
-  readonly property color fillIdle: Qt.rgba(0, 0, 0, 0.12)
-  readonly property color fillPrimaryHover: Qt.lighter(seal, 1.15)
+  readonly property color paperTile: mix(paper, ink, .10)
+  readonly property color fillActive: paperLift ? paperTile : Qt.rgba(seal.r, seal.g, seal.b, 0.18)
+  readonly property color fillHover: paperLift ? mix(paper, ink, .07) : Qt.rgba(seal.r, seal.g, seal.b, 0.10)
+  readonly property color fillIdle: paperLift ? mix(paper, ink, .04) : Qt.rgba(0, 0, 0, 0.12)
+  readonly property color fillPrimaryHover: paperLift ? mix(seal, ink, .15) : Qt.lighter(seal, 1.15)
 
   function workspacePillPadding(style) {
     if (!v2Shell && style === "rings") return Commons.Style.space(2)

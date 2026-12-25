@@ -144,6 +144,20 @@ PanelWindow {
     ? shibumiTokens.fillPrimaryHover : Qt.lighter(controlAccent, 1.15)
   readonly property color dividerColor: controlBorderColor
 
+  // Keep the host's fallback roles outside Paper. Inside it, captions and
+  // palette highlights must survive a change of paper independently of theme.
+  readonly property bool paperLift: shibumiTokens?.paperLift === true
+  readonly property color controlBackground: bar ? bar.background : Commons.Color.background
+  readonly property color controlWarning: paperLift ? shibumiTokens.warning : Commons.Color.urgent
+  function labelInk(alpha) {
+    return paperLift ? controlMuted : bar ? Commons.Util.alpha(bar.foreground, alpha) : Commons.Color.foreground
+  }
+  function paletteInk(state, id, fallback) {
+    const color = state?.paletteColor?.(id) ?? fallback
+    return paperLift ? shibumiTokens.steps?.text?.(color) ?? color : color
+  }
+  function labelOpacity(alpha) { return paperLift ? Math.max(alpha, shibumiTokens.glassLabelAlpha || .76) : alpha }
+
   Behavior on connectionReveal {
     NumberAnimation {
       duration: root.open || root.popoutSwitching ? 160 : 120

@@ -975,7 +975,7 @@ Column {
           text: root.feedbackVisible ? root.feedbackDetail
             : "Check slots under Bars; placement is retried on the next bar switch."
           color: root.foreground
-          opacity: 0.56
+          opacity: root.controller.labelOpacity(.56)
           elide: Text.ElideRight
           font.family: root.controller.marketFont
           font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -1067,7 +1067,7 @@ Column {
           anchors.centerIn: parent
           text: "CANCEL"
           color: root.foreground
-          opacity: 0.72
+          opacity: root.controller.labelOpacity(.72)
           font.family: root.controller.marketFont
           font.pixelSize: Commons.Style.font.caption * root.uiScale
           font.weight: Font.DemiBold
@@ -1160,7 +1160,7 @@ Column {
         ? "No favorites yet. Star any plugin to keep it here."
         : "No matching bar plugins."
     color: root.foreground
-    opacity: 0.62
+    opacity: root.controller.labelOpacity(.62)
     horizontalAlignment: Text.AlignHCenter
     font.family: Commons.Style.font.menuFamily
     font.pixelSize: Commons.Style.font.bodySmall * root.uiScale

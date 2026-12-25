@@ -32,8 +32,8 @@ Rectangle {
 
   signal chosen(string styleValue)
 
-  function ink(alpha) {
-    return Qt.rgba(foreground.r, foreground.g, foreground.b, alpha)
+  function ink(alpha, fill = false) {
+    return Qt.rgba(foreground.r, foreground.g, foreground.b, fill ? alpha : controller.labelOpacity(alpha))
   }
 
   function paletteColor(id, fallback) {
@@ -84,7 +84,7 @@ Rectangle {
           height: Commons.Style.space(16)
           radius: height / 2
           color: root.ink(marker.focused ? 0.20
-            : marker.occupied ? 0.18 : 0.06)
+            : marker.occupied ? 0.18 : 0.06, true)
         }
 
         Rectangle {
@@ -102,8 +102,8 @@ Rectangle {
           width: Commons.Style.space(20)
           height: width
           radius: root.numberMarkerRadius
-          color: root.ink(marker.focused ? 0.30
-            : marker.occupied ? 0.12 : 0.04)
+          color: root.controller.paperLift ? marker.focused ? root.controller.controlActiveFillColor
+            : root.controller.controlFillColor : root.ink(marker.focused ? .30 : marker.occupied ? .12 : .04, true)
 
           Text {
             anchors.centerIn: parent
@@ -153,7 +153,7 @@ Rectangle {
           anchors.centerIn: parent
           text: marker.modelData
           color: root.foreground
-          opacity: marker.focused ? 1 : marker.occupied ? 0.64 : 0.24
+          opacity: root.controller.labelOpacity(marker.focused ? 1 : marker.occupied ? .64 : .24)
           font.family: root.controller.marketFont
           font.pixelSize: Commons.Style.space(12)
         }
@@ -167,7 +167,7 @@ Rectangle {
           height: Commons.Style.space(strokes || marker.focused ? 3 : marker.occupied ? 6 : 4)
           radius: height / 2
           color: root.foreground
-          opacity: marker.focused ? 0.92 : marker.occupied ? 0.62 : 0.18
+          opacity: root.controller.labelOpacity(marker.focused ? .92 : marker.occupied ? .62 : .18)
           antialiasing: true
         }
 

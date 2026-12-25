@@ -387,7 +387,7 @@ ShibumiPanel {
             Rectangle {
               height: parent.height; radius: parent.radius
               width: parent.width * Math.max(0, panel.balanceRatio)
-              color: width <= parent.width * 0.1 ? Commons.Color.urgent : panel.controlForeground
+              color: width <= parent.width * 0.1 ? panel.controlWarning : panel.controlForeground
             }
           }
         }
@@ -556,7 +556,7 @@ ShibumiPanel {
     required property real value
     property bool dimmed: false
     readonly property color usageColor: dimmed ? panel.controlMuted
-      : value >= 90 ? Commons.Color.urgent : panel.controlForeground
+      : value >= 90 ? panel.controlWarning : panel.controlForeground
     width: parent.width
     height: Commons.Style.space(24)
 

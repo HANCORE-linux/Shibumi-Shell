@@ -102,7 +102,7 @@ Item {
     anchors.verticalCenter: parent.verticalCenter
     text: "search"
     color: root.foreground
-    opacity: searchInput.activeFocus ? 0.82 : 0.42
+    opacity: root.controller.labelOpacity(searchInput.activeFocus ? .82 : .42)
     font.pixelSize: Commons.Style.space(17) * root.uiScale
     fill: 0
   }
@@ -121,7 +121,7 @@ Item {
     visible: searchInput.text === ""
     text: root.placeholder
     color: root.foreground
-    opacity: 0.34
+    opacity: root.controller.labelOpacity(.34)
     elide: Text.ElideRight
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.bodySmall * root.uiScale
@@ -133,7 +133,7 @@ Item {
     visible: root.ghostText !== "" && searchInput.text !== ""
     text: root.ghostText
     color: root.foreground
-    opacity: 0.30
+    opacity: root.controller.labelOpacity(.30)
     elide: Text.ElideRight
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.bodySmall * root.uiScale
@@ -201,7 +201,7 @@ Item {
       visible: searchInput.text === "" && root.hint !== ""
       text: root.hint
       color: root.foreground
-      opacity: 0.28
+      opacity: root.controller.labelOpacity(.28)
       font.family: root.controller.marketFont
       font.pixelSize: Commons.Style.font.caption * root.uiScale
       font.weight: Font.Medium
@@ -214,7 +214,7 @@ Item {
       visible: searchInput.text !== ""
       text: "close"
       color: root.foreground
-      opacity: clearPointer.containsMouse ? 0.88 : 0.42
+      opacity: root.controller.labelOpacity(clearPointer.containsMouse ? .88 : .42)
       font.pixelSize: Commons.Style.space(16) * root.uiScale
       fill: 0
 
@@ -307,7 +307,7 @@ Item {
                   ? " · " + suggestionRow.modelData.count : "")
                 + " · TAB"
               color: root.foreground
-              opacity: 0.46
+              opacity: root.controller.labelOpacity(.46)
               font.family: root.controller.marketFont
               font.pixelSize: Commons.Style.font.caption * root.uiScale
               font.weight: Font.DemiBold

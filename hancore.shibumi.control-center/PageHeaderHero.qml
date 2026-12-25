@@ -73,7 +73,7 @@ Item {
           && root.description !== ""
         text: root.description
         color: root.descriptionColor
-        opacity: 0.58
+        opacity: root.controller.labelOpacity(.58)
         wrapMode: root.descriptionWrap ? Text.WordWrap : Text.NoWrap
         maximumLineCount: root.descriptionWrap ? 2 : 1
         elide: Text.ElideRight
@@ -180,7 +180,7 @@ Item {
         border.color: activeFocus ? root.accent
           : root.controller.controlBorderColor
         enabled: root.secondaryActionEnabled
-        opacity: enabled ? 1 : 0.62
+        opacity: enabled ? 1 : root.controller.labelOpacity(.62)
         activeFocusOnTab: enabled
         Accessible.role: Accessible.Button
         Accessible.name: root.secondaryActionLabel
@@ -252,7 +252,7 @@ Item {
         width: secondaryAction.width
         text: root.secondaryActionStatusText
         color: root.secondaryActionStatusColor
-        opacity: 0.68
+        opacity: root.controller.labelOpacity(.68)
         elide: Text.ElideRight
         horizontalAlignment: Text.AlignHCenter
         font.family: root.controller.marketFont

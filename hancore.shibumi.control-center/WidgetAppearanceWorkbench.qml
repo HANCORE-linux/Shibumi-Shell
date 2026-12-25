@@ -1254,7 +1254,7 @@ Column {
         anchors.verticalCenter: parent.verticalCenter
         text: sectionHeader.title
         color: root.foreground
-        opacity: 0.54
+        opacity: root.controller.labelOpacity(.54)
         font.family: root.controller.marketFont
         font.pixelSize: Commons.Style.font.caption * root.uiScale
         font.weight: Font.DemiBold
@@ -1266,7 +1266,7 @@ Column {
         anchors.verticalCenter: parent.verticalCenter
         text: "|"
         color: root.foreground
-        opacity: 0.28
+        opacity: root.controller.labelOpacity(.28)
         font.family: root.controller.marketFont
         font.pixelSize: Commons.Style.font.caption * root.uiScale
         font.weight: Font.DemiBold
@@ -1326,7 +1326,7 @@ Column {
       anchors.verticalCenter: parent.verticalCenter
       text: String(sectionHeader.count)
       color: root.accent
-      opacity: 0.82
+      opacity: root.controller.paperLift ? 1 : .82
       font.family: root.controller.marketFont
       font.pixelSize: Commons.Style.font.caption * root.uiScale * 0.9
       font.weight: Font.DemiBold
@@ -1407,7 +1407,7 @@ Column {
         color: widgetRow.selected || editorPointer.containsMouse
           ? root.accent : root.foreground
         opacity: widgetRow.active || widgetRow.selected
-          || editorPointer.containsMouse ? 1 : 0.56
+          || editorPointer.containsMouse ? 1 : root.controller.labelOpacity(.56)
         horizontalAlignment: Text.AlignHCenter
         font.pixelSize: Commons.Style.font.iconLarge * root.uiScale
       }
@@ -1423,7 +1423,7 @@ Column {
           color: widgetRow.selected || editorPointer.containsMouse
             ? root.accent : root.foreground
           opacity: widgetRow.active || widgetRow.selected
-            || editorPointer.containsMouse ? 1 : 0.68
+            || editorPointer.containsMouse ? 1 : root.controller.labelOpacity(.68)
           elide: Text.ElideRight
           font.family: root.controller.marketFont
           font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -1442,7 +1442,7 @@ Column {
             : widgetRow.selected || editorPointer.containsMouse
               ? root.accent : root.foreground
           opacity: widgetRow.selected || editorPointer.containsMouse
-            ? 0.9 : 0.42
+            ? .9 : root.controller.labelOpacity(.42)
           elide: Text.ElideRight
           font.family: root.controller.marketFont
           font.pixelSize: Commons.Style.font.caption * root.uiScale * 0.86
@@ -1525,7 +1525,7 @@ Column {
       color: moveActionControl.hovered || moveActionControl.activeFocus
         ? moveActionControl.actionAccent : root.foreground
       opacity: moveActionControl.hovered
-        || moveActionControl.activeFocus ? 1 : 0.72
+        || moveActionControl.activeFocus ? 1 : root.controller.labelOpacity(.72)
       font.pixelSize: Commons.Style.font.iconSmall * root.uiScale
     }
 
@@ -2301,7 +2301,7 @@ Column {
 
   component SectionLabel: Text {
     color: root.foreground
-    opacity: 0.48
+    opacity: root.controller.labelOpacity(.48)
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.caption * root.uiScale
     font.letterSpacing: 1
@@ -2485,7 +2485,7 @@ Column {
 
   component FieldLabel: Text {
     color: root.foreground
-    opacity: 0.4
+    opacity: root.controller.labelOpacity(.4)
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.caption * root.uiScale * 0.88
     font.letterSpacing: 0.7
@@ -2495,7 +2495,7 @@ Column {
     width: parent ? parent.width : 0
     height: 1
     color: root.controller.controlBorderColor
-    opacity: 0.6
+    opacity: root.controller.labelOpacity(.6)
   }
 
   component OptionRow: Row {

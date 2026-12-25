@@ -21,9 +21,7 @@ ShibumiPanel {
   readonly property var stateService: bar && bar.shell
     && typeof bar.shell.serviceFor === "function"
     ? bar.shell.serviceFor("hancore.shibumi.state") : null
-  readonly property color deepInk: stateService
-    && typeof stateService.paletteColor === "function"
-    ? stateService.paletteColor("color07") : controlForeground
+  readonly property color deepInk: paletteInk(stateService, 'color07', controlForeground)
 
   owner: ownerWidget
   open: ownerWidget.opened
@@ -124,7 +122,7 @@ ShibumiPanel {
               anchors.centerIn: parent
               text: modelData
               color: index >= 5 ? panel.controlAccent : panel.deepInk
-              opacity: index >= 5 ? 0.85 : 0.7
+              opacity: panel.paperLift ? 1 : index >= 5 ? 0.85 : 0.7
               font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
               font.pixelSize: 10
               font.letterSpacing: 2
@@ -180,7 +178,7 @@ ShibumiPanel {
               anchors.centerIn: parent
               text: dayCell.hasDay ? dayCell.modelData.day : ""
               color: dayCell.today
-                ? panel.controlAccent.hsvValue < 0.5
+                ? panel.paperLift ? panel.controlBackground : panel.controlAccent.hsvValue < 0.5
                   ? panel.controlForeground : Commons.Color.background
                 : dayCell.weekend ? panel.controlAccent : panel.controlForeground
               opacity: dayCell.hasDay ? 1 : 0.35

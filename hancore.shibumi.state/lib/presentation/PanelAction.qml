@@ -19,7 +19,7 @@ Rectangle {
   implicitWidth: iconOnly ? implicitHeight : caption.implicitWidth + Commons.Style.space(18)
   radius: primary ? panel.renderedSurfaceRadius : panel.controlRadius
   activeFocusOnTab: true
-  opacity: enabled ? 1 : 0.42
+  opacity: enabled || panel.paperLift && primary ? 1 : panel.labelOpacity(.42)
   color: primary ? (hovered ? panel.controlPrimaryHoverColor : panel.controlAccent)
     : current ? panel.controlActiveFillColor
     : hovered || marked ? panel.controlHoverFillColor : panel.controlFillColor
