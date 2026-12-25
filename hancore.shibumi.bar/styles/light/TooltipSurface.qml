@@ -88,7 +88,7 @@ Item {
     if (cell?.place && cell.lightRow === anchor.signTokens.hardware) {
       for (const peer of cell.place.peers) {
         const [icon, name, value] = peer.widget.lightTag()
-        rows.push([icon, name, value, peer === cell])
+        rows.push([icon, name, value, plate.sheet || peer === cell])
       }
     } else {
       const [icon, name, value, ...detail] = p.lightTag?.() ?? [0, bar.tooltipText]

@@ -10,7 +10,7 @@ Item {
   required property var runs
   required property bool onRight
   required property real k
-  readonly property color cord: Qt.darker(palette.accent, 1.14)
+  readonly property color cord: palette.cord
   readonly property real hole: Math.max(2.7, 7 - 3.2 * (1-k)/.34)
 
   required property Item ink

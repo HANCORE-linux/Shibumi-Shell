@@ -31,10 +31,15 @@ Item {
         : kind === 'G13' ? Math.round(meter.fraction * 5) : meter.fraction
     }
   }
-  readonly property Component chip: LightCell {
+  readonly property Component chip: PaperSign {
     id: chip
     m: meter.sign.m
     readonly property var owner: meter.sign.widget
+    provider: owner
+    glyph: String.fromCodePoint(0xF035B)
+    readonly property var alarm: meter.peers.find(s => s.meter?.fraction >= .9)
+    critical: !!alarm
+    number: alarm?.modelData === 'G16' ? alarm.widget.temperatureValue(alarm.widget.temperatureC) : alarm?.meter?.fraction * 100
     readonly property var bar: owner?.bar
     readonly property var surface: bar?.targetWindow(owner)?.lightSurface
     open: surface?.chooser === chip || meter.peers.some(s => s.widget?.opened)
@@ -44,7 +49,7 @@ Item {
       bar?.releasePopout(chip)
     }
     Component.onDestruction: close()
-    LightIcon { cell: chip; kind: 'chip'; detail: meter.peers.some(s => s.meter?.fraction >= .9) ? 'low' : '' }
+    LightIcon { cell: chip; kind: 'chip'; detail: chip.critical ? 'low' : '' }
     BarMouseArea {
       bar: chip.bar; anchors.fill: parent
       hoverEnabled: true; cursorShape: Qt.PointingHandCursor

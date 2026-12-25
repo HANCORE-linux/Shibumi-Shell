@@ -119,7 +119,7 @@ Item {
       readonly property vector4d thread: Qt.vector4d(-card.width / 2, card.holeY, 1, 0)
       readonly property color paper: tokens.plate
       readonly property color border: tokens.panelBorder
-      readonly property color cord: Qt.darker(tokens.accent, 1.14)
+      readonly property color cord: tokens.cord
       fragmentShader: Qt.resolvedUrl('sheet.frag.qsb')
     }
   }

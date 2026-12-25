@@ -118,16 +118,10 @@ print(json.dumps(rows));raise SystemExit(0 if len(rows)==1 else 1)
                 assert abs(row['clock'] - (540 if paper else 557)) <= 0.5, row
                 if index and rows[index-1]["vertical"]:
                     assert row["owners"] == rows[index-1]["owners"], row
-            if row["style"] == "paper":
-                assert row["idle"] and row["highlight"] == [True], row
-                assert row["levels"][0] >= 1.6 and row["levels"][1] >= 3, row
-                assert all(x == 23 and w == 46 for x,y,w in row["cells"]), row
-                assert len({y for x,y,w in row["cells"]}) == 5, row
-            elif row["vertical"]:
-                assert row["idle"] and row["highlight"] == [False, True, False, False, False], row
+                assert row["idle"] and row["highlight"] == ([True] * 5 if paper else [False, True, False, False, False]), row
                 rail, date, faded = row["levels"]
-                assert rail >= 1.6 and date >= 3 and faded >= 1.15, row
-                assert all(x == 18 and w == 36 and y == row['cells'][0][1] > row['clock']
+                assert rail >= 1.6 and date >= 3 and (paper or faded >= 1.15), row
+                assert all(x == row['size']/2 and w == row['size'] and y == row['cells'][0][1] > row['clock']
                            for x, y, w in row['cells']), row
         assert all(row[name]=={"present":True,"bound":True,"loader":1} for name in ("center","update","tray","audio","monitor")), row
     print("bar switch regression passed")

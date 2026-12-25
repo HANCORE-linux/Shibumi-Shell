@@ -30,9 +30,11 @@ QtObject {
     if (gap.gap) return Math.abs(dy) < 4
     if (Math.abs(dy) >= 4 * factor) return false
     // Keep the cut outside the first and last workspace stamps.
-    if ((dy > 0 ? gap.key : gap.above) === 'G2' && Math.abs(dy) >= 14.3 * factor - 11 * zoom) return false
+    if ((dy > 0 ? gap.key : gap.above) === 'G2' && Math.abs(dy) >= 14.5 * factor - 11.25 * zoom) return false
     if (gap.above === 'G8.clock' && dy < baselines[3] + date / 2 * zoom - clock) return false
-    return rows[gap.key]?.normal !== 33 || dy < 11 * factor - 8.5 * zoom
+    // Keep scissors clear of a raised chip or battery and its warning number.
+    const alert = key => rows[key] === hardware || key === 'G12'
+    return !alert(dy < 0 ? gap.above : gap.key) || Math.abs(dy) < Math.max(1, 9.5 * factor - 7.5 * zoom)
   }
   readonly property real low: !paper && hot ? palette.fade : 1
   readonly property int startSize: paper ? 17 : 15
@@ -42,13 +44,13 @@ QtObject {
   readonly property int occupied: 7
   readonly property real dot: 3.2
   readonly property real grow: 1.6
-  readonly property real trayGap: paper ? 27 * factor : pitch
+  readonly property real trayGap: paper ? 29 * factor : pitch
   readonly property int pitch: 28
   readonly property real clock: paper ? 80 * factor : 80
   readonly property real digits: paper ? 18 : 13.5
   readonly property real date: paper ? 12 : 8.2
   readonly property var baselines: paper ? [14,34.5,56,71].map(n => n * factor) : [13,30,49,61]
-  readonly property real weather: paper ? 16 * factor : 13
+  readonly property real weather: paper ? 14.5 * factor : 13
   readonly property int media: 13
   readonly property real symbol: 1.55
   readonly property real pauseX: 2.6
@@ -58,18 +60,14 @@ QtObject {
   readonly property real startBelow: startAbove
   readonly property int wsAbove: paper ? 0 : 14
   readonly property real weatherAbove: paper ? weather : 21
-  readonly property real mediaAbove: paper ? 15 * factor : 15
+  readonly property real mediaAbove: paper ? 14.5 * factor : 15
   readonly property real mediaBelow: mediaAbove
-  readonly property real quickBelow: paper ? 14 * factor : 15
+  readonly property real quickBelow: mediaAbove
 
-  function sign(h) { return { normal: h, height: h * factor, pitch: 0 } }
-  readonly property var hardware: { return { height: 30, pitch: 6 } }
-  readonly property var system: { return { height: pitch, pitch: 0 } }
-  readonly property var rows: paper ? ({
-    G4: sign(33), G5: sign(33), G6: sign(33), G7: sign(33), G12: sign(33), G13: sign(33),
-    G16: sign(33), G17: sign(33), G18: sign(33), G11: sign(28), G14: sign(28), G15: sign(28)
-  }) : ({
-    G7: sign(30), G4: hardware, G5: hardware, G16: hardware, G17: hardware, G18: hardware,
+  readonly property var hardware: ({ height: paper ? trayGap : 30, pitch: 6 })
+  readonly property var system: ({ height: trayGap, pitch: 0 })
+  readonly property var rows: ({
+    G7: { height: paper ? trayGap : 30, pitch: 0 }, G4: hardware, G5: hardware, G16: hardware, G17: hardware, G18: hardware,
     G6: system, G13: system, G12: system, G11: system, G15: system, G14: system
   })
   function unit(id) {

@@ -12,30 +12,32 @@ LightCell {
   property real number: NaN
   property bool faint: false
   property bool critical: false
-  readonly property bool highlighted: open || hovered
-  readonly property bool unknown: !isNaN(number) && number < 0
   readonly property var colors: m?.palette
-  readonly property color ink: highlighted ? colors.accent : critical ? colors.warning
-    : faint || unknown ? colors.track : colors.ink
+  readonly property color ink: critical ? colors.warning : open || hovered ? colors.accent : faint ? colors.track : colors.ink
   m: provider.sign?.m ?? provider.light
   open: !!provider.opened
   implicitWidth: m?.palette.bw ?? 0
-  implicitHeight: provider.sign?.lightRow.height ?? 0
-  LightText {
-    printed: true
-    text: sign.glyph
-    centerY: sign.height/2 - (isNaN(sign.number) ? 0 : 5.5 * sign.m.factor)
-    pixels: 17 * sign.m.zoom; limit: 22
-    font.family: sign.colors.fontFamily; font.weight: Font.Normal
-    color: sign.ink
+  implicitHeight: provider?.sign?.lightRow.height ?? 0
+  Loader {
+    active: !!sign.m?.paper
+    anchors.fill: parent
+    sourceComponent: LightText {
+      printed: true; text: sign.glyph
+      centerY: sign.height/2 - (sign.critical ? 5 * sign.m.factor : 0)
+      pixels: (sign.critical ? 15 : 17) * sign.m.zoom; limit: 22
+      font.family: sign.colors.fontFamily; font.weight: Font.Normal
+      color: sign.ink
+    }
   }
-  LightText {
-    printed: true
-    visible: !isNaN(sign.number)
-    text: visible ? sign.unknown ? '–' : String(Math.round(sign.number)).padStart(2,'0') : ''
-    centerY: sign.height/2 + 9 * sign.m.factor
-    pixels: 9.5 * sign.m.zoom; limit: 27
-    font.family: sign.colors.fontFamily
-    color: sign.highlighted || sign.critical || sign.faint || sign.unknown ? sign.ink : sign.colors.dim
+  Loader {
+    active: !!sign.m?.paper && sign.critical
+    anchors.fill: parent
+    sourceComponent: LightText {
+      printed: true; text: String(Math.round(sign.number))
+      centerY: sign.height/2 + 8.5 * sign.m.factor
+      pixels: 9.5 * sign.m.zoom; limit: 27
+      font.family: sign.colors.fontFamily
+      color: sign.ink
+    }
   }
 }

@@ -123,7 +123,7 @@ Ui.Panel {
     height: implicitHeight
 
     Loader {
-      active: !!root.sign && !root.sign.m.paper
+      active: !!root.sign
       z: 1
       anchors.fill: parent
       sourceComponent: Presentation.LightMeter {
@@ -133,10 +133,6 @@ Ui.Panel {
       }
     }
 
-    Loader {
-      active: !!root.sign?.m.paper; anchors.fill: parent
-      sourceComponent: Presentation.PaperSign { provider: root; number: root.telemetryAvailable ? root.selectedGpu.utilization : -1 }
-    }
     Presentation.PillSurface {
       visible: !root.sign
       tokenSource: root.tokens

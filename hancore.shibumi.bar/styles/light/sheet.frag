@@ -37,6 +37,12 @@ void main() {
     vec2 hole = vec2(card ? edge.x*(halfWidth-8.) : 0.,thread.y);
     vec2 q = card ? p-hole : p;
     float dist = box(p,halfWidth);
+    // Interior ink covers the shadow. Skip the edge, hole and strand work
+    // outside their reach, especially on the large Control Center sheet.
+    if (dist < -max(3.,aa) && abs(q.x) > 4.+aa && (!card || edge.x*q.x < 0.)) {
+        fragColor = qt_Opacity*vec4(paper.rgb+grain(p),1.);
+        return;
+    }
     float shadow = box(p-(card ? vec2(0.,4.) : vec2(-1.5*edge.x,3.5)),halfWidth);
     float shade = edge.w/(1.+exp(clamp(shadow*(card ? .285 : .38),-12.,12.)));
     float twin = strand(q-vec2(.9,.6),card);

@@ -322,7 +322,13 @@ Ui.Panel {
     }
   }
 
-  Component { id: paper; Presentation.PaperSign { provider: root; number: root.brightnessAvailable ? root.percent : -1 } }
+  Component {
+    id: paper
+    Presentation.PaperSign {
+      provider: root
+      glyph: String.fromCodePoint(root.percent > 66 ? 0xF00E0 : root.percent > 33 ? 0xF00DF : 0xF00DE)
+    }
+  }
   Component {
     id: meter
     Presentation.LightMeter {

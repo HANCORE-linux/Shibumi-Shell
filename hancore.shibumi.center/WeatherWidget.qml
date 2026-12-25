@@ -47,6 +47,7 @@ Ui.BarWidget {
   readonly property Item tagIcon: skyLoader.item?.mark ?? null
   readonly property string paperIcon: {
     const glyph = weatherService?.conditionIcon || weatherIcon.text || '–'
+    if (glyph === '\ue32b') return String.fromCodePoint(0xF0594)
     return glyph === '\ue318' ? String.fromCodePoint(0xF0597) : glyph
   }
   function lightTag() {

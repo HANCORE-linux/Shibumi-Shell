@@ -120,7 +120,7 @@ Ui.Panel {
       id: content
       z: root.sign ? 1 : 0
       anchors.centerIn: parent
-      sourceComponent: root.sign?.m.paper ? paper : root.sign ? meter : horizontalContent
+      sourceComponent: root.sign ? meter : horizontalContent
     }
 
     Presentation.BarMouseArea {
@@ -197,7 +197,6 @@ Ui.Panel {
     }
   }
 
-  Component { id: paper; Presentation.PaperSign { provider: root; number: root.telemetry?.cpuHistory?.length ? root.percent : -1 } }
   Component {
     id: meter
     Presentation.LightMeter { sign: root.sign; open: root.opened; fraction: root.percent / 100 }

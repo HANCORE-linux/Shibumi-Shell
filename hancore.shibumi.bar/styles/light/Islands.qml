@@ -22,6 +22,13 @@ Item {
     return !!w && (k === 'gpu' ? w.telemetryAvailable : k === 'temperature' ? w.temperatureC > 0
       : k === 'storage' ? w.storageSourceAvailable(w.selectedSource) : k === 'cpu' || k === 'memory' ? !!w.telemetry && w.percent >= 0 : true)
   })
+  // Resolve page choices against this output's live providers, not the saved layout.
+  function sources(unit) {
+    const tile = children.find(t => t.unit === unit)
+    if (!tile) return []
+    const keys = tile.device ? available : Object.keys(tile.readings).filter(k => tile.readings[k] >= 0)
+    return m.palette.stateService.arcSources[unit].filter(k => keys.includes(k))
+  }
   Repeater {
     model: root.runs.length
     delegate: ShaderEffect {
@@ -61,7 +68,8 @@ Item {
         }
         if (unit === 'ai') return w.lightReadings(w.provider)
         if (unit === 'media') return {track:w.track?.duration > 0 ? w.track.progress : -1, volume:root.cells.G6?.meter?.fraction}
-        if (status) return {both:0, updates:w.updatePresented ? 0 : -1, bell:w.notificationPresented ? 0 : -1}
+        if (status) return {both:w.updatePresented && w.notificationPresented ? 0 : -1,
+          updates:w.updatePresented ? 0 : -1, bell:w.notificationPresented ? 0 : -1}
         return {}
       }
       readonly property bool device: unit === 'hardware' || unit === 'system'

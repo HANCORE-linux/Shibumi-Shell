@@ -28,6 +28,10 @@ Shared.VisualTokens {
   readonly property color core: !dark ? body : mono ? mix(paper, ink, 0.62)
     : mix(ink, Qt.rgba(1, 1, 1, 1), 0.45)
   readonly property color accent: strips && steps.accent ? steps.accent : selected
+  readonly property color cord: {
+    const key = strips && stateService?.config?.v3Thread
+    return key ? stateService.threadColors[key] ?? stateService.paletteColor(key) : Qt.darker(accent, 1.14)
+  }
   readonly property color selected: presentation.accent === "accent" ? Commons.Color.accent
     : stateService?.selectedColor ?? Commons.Color.accent
   readonly property real fade: 0.38

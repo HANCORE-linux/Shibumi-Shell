@@ -174,7 +174,9 @@ Item {
   }
   onHeightChanged: Qt.callLater(marks.settle)
   onVisibleChanged: if (visible) Qt.callLater(marks.settle)
+  readonly property alias frames: frameLayer.item
   Loader {
+    id: frameLayer
     active: !marks.paper
     anchors.fill: parent
     sourceComponent: Light.Islands { m: marks; offset: root.parent.x; onRight: root.bar.position === 'right' }

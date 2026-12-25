@@ -189,7 +189,8 @@ Ui.Panel {
     Loader {
       active: !!root.sign?.m.paper && root.visible; anchors.fill: parent; z: 1
       sourceComponent: Presentation.PaperSign {
-        provider: root; number: !root.provider || root.provider.ready === false || root.provider.fresh === false ? -1 : root.usagePercent
+        provider: root; glyph: String.fromCodePoint(0xF06A9)
+        faint: !root.provider || root.provider.ready === false || root.provider.fresh === false || root.usagePercent < 0
       }
     }
     Presentation.PillSurface {

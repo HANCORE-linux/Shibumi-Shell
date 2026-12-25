@@ -175,7 +175,8 @@ Ui.Panel {
     id: paper
     Presentation.PaperSign {
       provider: root; number: root.percent; critical: root.low
-      glyph: batteryIcon(root.percent, root.charging, root.full)
+      glyph: root.charging ? String.fromCodePoint(0xF089F) : root.low && root.percent <= 10
+        ? String.fromCodePoint(0xF0083) : batteryIcon(root.percent, false, root.full)
     }
   }
   Component {

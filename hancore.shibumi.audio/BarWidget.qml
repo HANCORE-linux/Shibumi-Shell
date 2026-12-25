@@ -405,7 +405,13 @@ Ui.Panel {
     }
   }
 
-  Component { id: paper; Presentation.PaperSign { provider: root; faint: root.muted; number: root.audioReady ? root.volume : -1 } }
+  Component {
+    id: paper
+    Presentation.PaperSign {
+      provider: root
+      glyph: String.fromCodePoint(root.muted ? 0xF075F : root.volume > 66 ? 0xF057E : root.volume > 33 ? 0xF0580 : 0xF057F)
+    }
+  }
   Component {
     id: meter
     Presentation.LightMeter {

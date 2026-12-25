@@ -934,7 +934,7 @@ Ui.Panel {
         let y = m.wsAbove
         return root.displayedWorkspaceIds.map(id => {
           const info = root.workspaceState(id)
-          const len = m.paper ? 28.6 * m.factor : info.focused ? m.active : info.occupied ? m.occupied : 0
+          const len = m.paper ? 29 * m.factor : info.focused ? m.active : info.occupied ? m.occupied : 0
           const slot = { id, y, len, info }
           y += len + m.gap
           return slot
@@ -945,7 +945,7 @@ Ui.Panel {
       // Reserve the prototype's occupied slots even while some are dots.
       readonly property int used: slots.filter(s => s.info.occupied).length
       readonly property int reserve: Math.min(slots.length - 1, Math.max(3, used))
-      implicitHeight: m.paper ? slots.length * 28.6 * m.factor : slots.length ? 25 + m.active + reserve * m.occupied
+      implicitHeight: m.paper ? slots.length * 29 * m.factor : slots.length ? 25 + m.active + reserve * m.occupied
         + (slots.length - 1) * m.gap : 0
       Repeater {
         id: targets
