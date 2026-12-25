@@ -113,7 +113,7 @@ PanelWindow {
     ? controlForegroundOverride : bar
     ? bar.foreground : Commons.Color.popups.text
   readonly property color controlAccent: surfaceOverrideEnabled
-    ? controlAccentOverride : lightHost && owner?.low ? shibumiTokens.warning : bar
+    ? controlAccentOverride : lightHost && owner?.low ? shibumiTokens?.warning ?? Commons.Color.urgent : bar
     ? bar.urgent : Commons.Color.accent
   readonly property color controlMuted: shibumiTokens
     && shibumiTokens.sumi !== undefined
@@ -148,15 +148,15 @@ PanelWindow {
   // palette highlights must survive a change of paper independently of theme.
   readonly property bool paperLift: shibumiTokens?.paperLift === true
   readonly property color controlBackground: bar ? bar.background : Commons.Color.background
-  readonly property color controlWarning: paperLift ? shibumiTokens.warning : Commons.Color.urgent
+  readonly property color controlWarning: paperLift ? shibumiTokens?.warning ?? Commons.Color.urgent : Commons.Color.urgent
   function labelInk(alpha) {
     return paperLift ? controlMuted : bar ? Commons.Util.alpha(bar.foreground, alpha) : Commons.Color.foreground
   }
   function paletteInk(state, id, fallback) {
     const color = state?.paletteColor?.(id) ?? fallback
-    return paperLift ? shibumiTokens.steps?.text?.(color) ?? color : color
+    return shibumiTokens?.steps?.text?.(color) ?? color
   }
-  function labelOpacity(alpha) { return paperLift ? Math.max(alpha, shibumiTokens.glassLabelAlpha || .76) : alpha }
+  function labelOpacity(alpha) { return paperLift ? Math.max(alpha, shibumiTokens?.glassLabelAlpha || .76) : alpha }
 
   Behavior on connectionReveal {
     NumberAnimation {

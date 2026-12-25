@@ -1428,7 +1428,7 @@ ShibumiPanel {
   }
 
   function contrastColor(value) {
-    if (paperLift && shibumiTokens.steps?.label) return shibumiTokens.steps.label(stateService.paletteColor(value))
+    if (shibumiTokens?.steps?.label) return shibumiTokens.steps.label(stateService.paletteColor(value))
     return stateService
       && typeof stateService.paletteContrastColor === "function"
       ? stateService.paletteContrastColor(value) : Commons.Color.background
