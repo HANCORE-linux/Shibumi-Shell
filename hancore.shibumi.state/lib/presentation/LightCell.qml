@@ -7,18 +7,6 @@ Item {
   id: cell
   required property var m
   property bool open: false
-  // Compare with the last painted value, not the last sample. Small changes
-  // accumulate without making a shader uniform dirty on every telemetry tick.
-  property real fraction: 0
-  property real travel: 0
-  property real painted: 0
-  function quantize() {
-    const v = Math.max(0, Math.min(1, fraction || 0))
-    if (!painted || !v || v === 1 || Math.abs(v - painted) * travel * (Window.window?.devicePixelRatio || 1) >= 1)
-      painted = v
-  }
-  onFractionChanged: quantize()
-  onTravelChanged: quantize()
   readonly property bool hovered: pointer.hovered && !m?.cutting
   property real heat: !m?.paper && m?.hot === cell ? 1 : 0
   // An IPC/key open has no hover transition to finish. Paint the selected

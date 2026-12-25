@@ -113,7 +113,9 @@ print(json.dumps(rows));raise SystemExit(0 if len(rows)==1 else 1)
         if steps[index][0] != "omarchy":
             assert row["style"] == (steps[index][0] if row["vertical"] else "shibumi"), row
             if row["vertical"]:
-                assert row["size"] == row["reserved"] == 46 and abs(row["clock"] - 540) <= 0.5, row
+                paper = row['style'] == 'paper'
+                assert row['size'] == row['reserved'] == (46 if paper else 36), row
+                assert abs(row['clock'] - (540 if paper else 557)) <= 0.5, row
                 if index and rows[index-1]["vertical"]:
                     assert row["owners"] == rows[index-1]["owners"], row
             if row["style"] == "paper":
@@ -125,10 +127,8 @@ print(json.dumps(rows));raise SystemExit(0 if len(rows)==1 else 1)
                 assert row["idle"] and row["highlight"] == [False, True, False, False, False], row
                 rail, date, faded = row["levels"]
                 assert rail >= 1.6 and date >= 3 and faded >= 1.15, row
-                for i, (x, y, w) in enumerate(row["cells"]):
-                    assert abs(x - (5.8, 15.4, 23, 30.6, 40.2)[i]) < 0.001, row
-                    assert abs(w - (11.6 if i in (0, 4) else 7.6)) < 0.001, row
-                    assert y == row["cells"][0][1] > row["clock"], row
+                assert all(x == 18 and w == 36 and y == row['cells'][0][1] > row['clock']
+                           for x, y, w in row['cells']), row
         assert all(row[name]=={"present":True,"bound":True,"loader":1} for name in ("center","update","tray","audio","monitor")), row
     print("bar switch regression passed")
 

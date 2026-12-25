@@ -14,7 +14,7 @@ MouseArea {
   readonly property bool editing: marks.editing
   enabled: editing || !!selected
   acceptedButtons: editing ? Qt.AllButtons : Qt.LeftButton
-  hoverEnabled: marks.paper
+  hoverEnabled: true
   preventStealing: true
   focus: editing
   Keys.onEscapePressed: session.setEditing(false)
@@ -35,13 +35,13 @@ MouseArea {
   }
   Rectangle {
     objectName: 'shibumi-editing-frame'
-    visible: !editor.marks.paper
+    visible: editor.editing && !editor.marks.paper
     anchors.fill: parent
     color: 'transparent'
     border.width: 1
     border.color: editor.plate.bar.urgent
     SequentialAnimation on opacity {
-      running: !editor.marks.paper && (Commons.Style.duration?.(900) ?? 900) > 0
+      running: editor.editing && !editor.marks.paper && (Commons.Style.duration?.(900) ?? 900) > 0
       loops: Animation.Infinite
       NumberAnimation { from: 1; to: 0.45; duration: 900; easing.type: Easing.InOutSine }
       NumberAnimation { from: 0.45; to: 1; duration: 900; easing.type: Easing.InOutSine }
@@ -52,13 +52,13 @@ MouseArea {
   // including when the chosen gap jumps to the other side of a sign.
   property var pin
   property var pressedGap
-  readonly property var gaps: marks.paper ? marks.sheets.gaps : []
+  readonly property var gaps: marks.sheets.gaps
   function near(y) {
     if (pin) return gaps.find(g => g.key === pin.key)
-    let best = null, distance = 10
+    let best = null, distance = marks.paper ? 10 : Infinity
     for (const gap of gaps) {
       const d = Math.abs(gap.y - y)
-      if (d < distance && (editing || marks.directHit(gap, y - gap.y))) { best = gap; distance = d }
+      if (d < distance && ((editing && marks.paper) || marks.directHit(gap, y - gap.y))) { best = gap; distance = d }
     }
     return best
   }
@@ -83,7 +83,9 @@ MouseArea {
       required property int index
       readonly property var part: editor.editing ? editor.gaps[index] : editor.selected
       readonly property bool hot: !!part && part === editor.selected
-      x: editor.width/2; y: part?.y ?? 0
+      x: editor.width/2
+      y: !part ? 0 : editor.marks.paper || !hot || part.end-part.start < 14 ? part.y
+        : Math.max(part.start+4, Math.min(part.end-4, editor.editing ? editor.mouseY : editor.anchor.y))
       Row {
         visible: seam.hot || !seam.part?.gap
         anchors.centerIn: parent; spacing: 3
@@ -124,7 +126,8 @@ MouseArea {
     const v = laneAt(origin.y)
     const y = v ? origin.y - v.y + v.contentY - v.block.y : 0
     const row = v?.block.layout.rows.find(r => y >= r.y && y < r.y + r.height)
-    let cell = row?.cells.find(c => origin.x >= c.place.left && origin.x < c.place.left + c.hitWidth)
+    const slot = row?.pitch ? Math.floor((origin.x-width/2)/row.pitch + row.cells.length/2) : 0
+    let cell = row?.cells[Math.max(0, Math.min(row.cells.length-1, slot))]
     if (!cell && fallback) {
       for (const lane of lanes) for (const r of lane.block.layout.rows)
         if (r.cells[0].modelData === fallback) cell = r.cells[0]
@@ -152,7 +155,8 @@ MouseArea {
       const gap = pressedGap
       pressedGap = null
       if (!pin) pin = {key: gap.key, x: origin.x, y: origin.y}
-      marks.palette.stateService.cyclePaperGap(gap.key, gap.boundary)
+      if (marks.paper) marks.palette.stateService.cyclePaperGap(gap.key, gap.boundary)
+      else marks.palette.stateService.setLightGap(gap.key, marks.joins[gap.key] !== 0)
       return
     }
     if (!session.active) return

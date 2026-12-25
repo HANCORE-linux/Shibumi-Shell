@@ -15,7 +15,7 @@ Window {
       Qt.callLater(run)
     }
   }
-  Light.SignTokens { id: marks; palette: null; mini: true }
+  Light.SignTokens { id: marks; palette: null }
   property int writes: 0
   visible: true
   width: 320
@@ -505,9 +505,6 @@ Window {
         || controller.groupLocation("G:custom.reset") !== null)
       fail("V2 third-party group lifecycle transaction")
 
-    const after = {compactInk: 92, gaps: 71}, bottom = {compactInk: 125, gaps: 44, normal: 207}
-    const scale = marks.fitGaps(293.5, 4, after, bottom)
-    if (Math.abs(4 + 92 + 125 + 5 + 115 * scale - 293.499) > 1e-6) fail('joint gap fit')
     const block = (compactInk, seams = 0) => ({compactInk, gaps: 29 * seams})
     const fitPaper = (h, ws) => Paper.fit(h, block(118 + 28.6*ws, 4), block(0), block(112, 1), block(58, 2), block(381, 11))
     const full = fitPaper(1125, 5), tight = fitPaper(900, 10)
@@ -534,24 +531,24 @@ Window {
     const stored = JSON.parse(JSON.stringify(side))
     stored.right = 'G7 G4 G5 G16 G17 G18 G6 G13 G11 G15 G14 G12'.split(' ')
     if (!same(ShibumiConfig.normalizedV3Layout(stored, false), stored)) fail('stored side order changed')
-    if (marks.rows.G6.pitch !== 13.4 || marks.rows.G13 !== marks.rows.G6 || marks.rows.G12 !== marks.rows.G6
-        || marks.rows.G7.normal !== 38 || marks.hardware.normal !== 36 || marks.controls.normal !== 78)
-      fail('side row geometry')
-    for (let count = 1; count <= 5; ++count) {
-      for (let i = 0; i < count; ++i) {
-        const a = (i - (count - 1) / 2) * .6
-        for (const r of [7,11,18])
-          if (marks.sector(r * Math.sin(a), r * Math.cos(a), count) !== i) fail('arc ownership')
-      }
-      for (let y = -10; y <= 26; ++y) {
-        let last = -1
-        for (let x = -23; x <= 23; x += .5) {
-          const i = marks.sector(x, y, count)
-          if (!Number.isInteger(i) || i < 0 || i < last || i >= count) fail('arc rim')
-          last = i
-        }
-      }
+    const light = ShibumiConfig.normalize({version:1, v3LightGaps:{G3:0,G4:'0',G7:1,'G3.bell':0},
+      v3Arcs:{quick:{light:'bright'},hardware:{source:'gpu',light:'change'},ai:{source:'week'},
+        clock:{source:'minutes',light:'dim'},media:{source:'bad',light:'off'},bogus:{light:'off'}}})
+    if (!same(light.v3LightGaps,{G3:0}) || light.v3Gaps || !same(light.v3Arcs,{
+      media:{light:'off'},ai:{source:'week'},hardware:{source:'gpu',light:'change'}})
+      || !same(light,ShibumiConfig.normalize(light))) fail('Light overrides')
+    for (const bad of [false,null,[],1,{G1:false,system:{source:'battery',light:'dim'}}]) {
+      const legacy = ShibumiConfig.normalize({version:1,v3LightGaps:bad,v3Arcs:bad})
+      if (legacy.v3LightGaps || legacy.v3Arcs) fail('saved default Light settings')
     }
+    marks.palette = {stateService:{config:light,arcSources:ShibumiConfig.ArcSources}}
+    if (marks.source('system',['brightness','volume']) !== 'volume'
+        || marks.source('hardware',['storage','memory']) !== 'memory'
+        || marks.source('hardware',['cpu','gpu']) !== 'gpu'
+        || marks.source('ai',['session']) !== 'session' || marks.source('ai',[]) !== undefined
+        || marks.arcs.ai.source !== 'week') fail('Light reading fallback')
+    if (side.right.map(id => marks.unit(id)).join() !== ['ai',...Array(5).fill('hardware'),...Array(6).fill('system')].join()
+        || marks.rows.G6.pitch || !marks.rows.G5.pitch) fail('Light grouping')
     marks.palette = {strips: true}
     for (const f of [1, .86, .72, .59]) {
       marks.factor = f

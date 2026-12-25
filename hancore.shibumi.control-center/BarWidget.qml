@@ -554,13 +554,10 @@ Ui.Panel {
         anchors.fill: parent
         active: !start.m.paper && start.emblem === 'shibumi'
         sourceComponent: Item {
-          Presentation.LightStroke { cell: start; dy: -1; radius: 11.4; pen: 1.8 }
-          Presentation.LightStroke { cell: start; dy: -5.4; pen: 2.2; line: Qt.vector4d(-5.6, 0, 5.6, 0) }
-          Presentation.LightStroke { cell: start; dy: -.6; pen: 2.2; line: Qt.vector4d(-6.4, 0, 6.4, 0) }
-          Presentation.LightStroke {
-            cell: start; dy: 4.2; pen: 2.2; line: Qt.vector4d(-4.2, 0, 4.2, 0)
-            heat: !m.hot || m.hot === start ? 1 : 0
-          }
+          Presentation.LightStroke { cell: start; radius: 13; pen: 2; core: palette.hot }
+          Presentation.LightStroke { cell: start; dy: -4.2; pen: 1.7; line: Qt.vector4d(-4.6, 0, 4.6, 0) }
+          Presentation.LightStroke { cell: start; pen: 1.7; line: Qt.vector4d(-5.6, 0, 5.6, 0) }
+          Presentation.LightStroke { cell: start; dy: 4.2; pen: 1.7; line: Qt.vector4d(-3.4, 0, 3.4, 0) }
         }
       }
       FlatTintedImage {

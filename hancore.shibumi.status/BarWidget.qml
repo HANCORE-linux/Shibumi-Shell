@@ -200,7 +200,6 @@ Item {
   readonly property real notificationBadgeLayer: notificationView.badgeLayer
 
   readonly property var light: tokens.lightFor?.(root) ?? null
-  readonly property real normalSignHeight: signs.item?.normal ?? 0
   readonly property var sideTray: light ? trayView.pinnedItems.concat(trayWidget?.drawerItems ?? []) : []
   function needsAttention(item) { return !!item && item.status === Status.NeedsAttention }
   visible: light ? updatePresented || notificationPresented || trayPresented : ready && hasVisibleChild
@@ -612,8 +611,6 @@ Item {
       readonly property alias tray: trayCell
       readonly property real paperHeight: (root.updatePresented ? updates.height : 0)
         + (root.notificationPresented ? bellCell.height : 0) + (root.trayPresented ? trayCell.height : 0)
-      readonly property real normal: implicitHeight + (updates.visible || bell.visible ? m.statusBelow - m.updateAbove : 0)
-        + (updates.visible && bell.visible ? m.longBellGap - m.bellGap : 0)
       component Button: Presentation.LightCell {
         id: button
         m: status.m
@@ -621,7 +618,7 @@ Item {
         property real seam: 0
         height: m.trayGap + seam
         signal press(int which)
-        function lightY() { return m.paper ? (height + seam)/2 : this === updates ? m.updateAbove : this === bellCell ? bellCell.above : height / 2 }
+        function lightY() { return (height + seam) / 2 }
         function tip() {
           return this === updates ? root.updateWidget.tooltipText()
             : this === bellCell ? notificationView.tooltipText : trayView.drawerTooltipText
@@ -669,11 +666,10 @@ Item {
         id: updates
         visible: root.updatePresented
         open: !!root.updateWidget?.opened
-        height: m.paper ? m.trayGap : m.updateAbove + (bellCell.visible ? m.bellGap / 2 : m.statusBelow)
         onPress: which => root.updateWidget.triggerPress(which)
         Presentation.LightIcon {
           id: box
-          cell: updates; kind: 'box'; pen: 1.9
+          cell: updates; kind: 'box'
           dy: updates.lightY() - parent.height / 2
           level: root.updateWidget?.actualUpdateCount > 0 ? 1 : .5
         }
@@ -682,13 +678,11 @@ Item {
         id: bellCell
         visible: root.notificationPresented
         open: root.notificationPanelOpen
-        readonly property real above: updates.visible ? m.bellGap / 2 : m.updateAbove
         seam: updates.visible ? m.seam('G3.bell') : 0
-        height: m.paper ? m.trayGap + seam : above + (trayCell.visible ? m.trayGap / 2 : m.statusBelow)
         onPress: which => which === Qt.RightButton ? notificationView.dndRequested() : notificationView.toggleRequested()
         Presentation.LightIcon {
           id: bell
-          cell: bellCell; kind: 'bell'; pen: 1.9
+          cell: bellCell; kind: 'bell'
           detail: hollow ? 'dnd' : ''
           readonly property bool hollow: !!root.notificationService?.doNotDisturb
           property real flash: 0
@@ -707,7 +701,6 @@ Item {
           onCountChanged: Qt.callLater(arrivals)
           Component.onCompleted: arrivals()
           NumberAnimation on flash { id: flare; running: false; from: 1; to: 0; duration: 240; easing.type: Easing.OutCubic }
-          dy: bellCell.above - parent.height / 2
           scale: .5 + .08 * flash
           level: count ? 1 : .5
         }
@@ -721,8 +714,7 @@ Item {
         onPress: trayView.drawerRequested()
         Presentation.LightIcon {
           id: apps
-          cell: trayCell; kind: 'apps'; zoom: .92; pen: 1.9
-          level: root.sideTray.some(root.needsAttention) ? 1 : .5
+          cell: trayCell; kind: 'apps'
         }
       }
     }

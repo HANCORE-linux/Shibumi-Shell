@@ -85,6 +85,13 @@ Ui.Panel {
   readonly property string tooltipText: aiService
     ? aiService.tooltipText() : "No AI usage providers detected"
 
+  function lightReadings(p) {
+    if (!p || !aiService || p.ready === false || p.fresh === false) return {}
+    const limits = aiService.limitWindows(p)
+    const session = limits.find(l => l.title === 'Session'), week = limits.find(l => l.title === 'Weekly')
+    if (!session && !week) return {session: aiService.usagePercent(p) / 100}
+    return {session: session ? session.percent / 100 : -1, week: week ? week.percent / 100 : -1}
+  }
   function lightTag() {
     const [heading, ...details] = tooltipText.split('\n')
     return [0xF06A9, heading, usagePercent >= 0 ? usagePercent + '%' : '', ...details]
@@ -148,15 +155,7 @@ Ui.Panel {
         id: ring
         m: root.sign.m
         open: root.opened
-        fraction: !root.provider || root.provider.ready === false || root.provider.fresh === false
-          ? 0 : root.usagePercent / 100
-        travel: 2 * Math.PI * m.media
-        Presentation.LightStroke {
-          id: usage
-          cell: ring; radius: m.media; track: true
-          progress: ring.painted; warning: ring.fraction >= .9
-        }
-        readonly property color ink: hovered || open ? m.palette.hot : usage.core
+        readonly property color ink: hovered || open ? m.palette.hot : m.palette.core
         Presentation.LightText {
           text: root.providerId === 'claude' ? claudeGlyphBase.text : mark.visible ? '' : providerMark.fallbackText
           font.family: root.providerId === 'claude' ? claudeGlyphBase.font.family : 'Material Symbols Rounded'; font.weight: Font.Normal

@@ -6,22 +6,13 @@ import "." as Light
 import "../../core" as Core
 import "Paper.js" as Paper
 
-Rectangle {
+Item {
   id: root
 
   required property var bar
   required property var paletteTokens
   property var layoutSession: null
   property string screenName: ""
-
-  color: marks.paper ? 'transparent' : paletteTokens.plateFill
-  border.width: marks.paper ? 0 : paletteTokens.pillBorderWidth
-  border.color: paletteTokens.shellBorder
-
-  // The input strip is the entire plate; never include the glow overhang.
-  readonly property var blurRows: paletteTokens.glass && QsWindow.window && visible
-    ? [{ x: parent.x, y: 0, width, height }] : undefined
-  onBlurRowsChanged: paletteTokens.updateBlur(QsWindow.window, root, blurRows)
 
   readonly property var blocks: {
     const order = bar.layoutController.order, result = {}
@@ -92,7 +83,7 @@ Rectangle {
           when: !!slot.compatibilityPanel && !!marks.traySign
         }
         Binding {
-          target: slot.compatibilityPanel; property: 'gap'; value: 56 - root.width
+          target: slot.compatibilityPanel; property: 'gap'; value: 10
           when: slot.compatibilityPanel?.gap !== undefined
         }
         Binding {
@@ -117,10 +108,7 @@ Rectangle {
     readonly property var plugins: Array.from(parking.children).filter(p => p.slot?.moduleEnabled)
     editing: !!root.layoutSession?.editing
     readonly property bool cutting: !editing && !!tools.item?.selected
-    mini: false
-    readonly property bool cramped: !paper && (top.extent + before.extent + clock.layout.anchor > root.height / 2
-      || clock.layout.normal - clock.layout.anchor + after.extent + bottom.extent > root.height / 2)
-    readonly property real gapTarget: paper ? .64 : fitGaps(after.room, after.pad, after.block.layout, bottom.block.layout)
+    readonly property var lanesList: [top,before,clock,after,bottom]
     // A reorder reloads the sign slots and then the nested status providers.
     readonly property FrameAnimation reflow: FrameAnimation {
       onTriggered: if (currentFrame >= 2) { stop(); Qt.callLater(marks.settle) }
@@ -128,19 +116,28 @@ Rectangle {
     property real clockOffset: 0
     property var sheets: ({ runs: [], gaps: [] })
     function settle() {
-      mini = cramped
-      compactGapScale = gapTarget
-      if (!paper || reflow.running) return
+      if (!root.parent || !root.visible || reflow.running || palette?.family !== 'v3') return
+      if (!paper) {
+        const layouts = lanesList.map(l => (l.block || l).layout)
+        const room = root.height - 12 - layouts.reduce((n,l) => n + l.compactInk, 0)
+        space = Math.max(.375, Math.min(1, room / layouts.reduce((n,l) => n + l.gaps, 16)))
+        factor = 1
+        const above = top.extent + air + before.extent + clock.pivot
+        const below = bottom.extent + air + after.extent + clock.height - clock.pivot
+        clockOffset = above + below > root.height ? 0 : Math.max(above, Math.min(Math.round(root.height/2), root.height - below)) - root.height/2
+        sheets = islands(lanesList)
+        return
+      }
       const fit = Paper.fit(root.height, top.block.layout, before.block.layout,
         clock.layout, after.block.layout, bottom.block.layout)
       space = fit.k
       factor = fit.f
       clockOffset = fit.offset
-      sheets = Paper.sheets([top,before,clock,after,bottom], space)
+      sheets = Paper.sheets(lanesList, space)
     }
     onPaperChanged: Qt.callLater(settle)
-    onGapTargetChanged: Qt.callLater(settle)
-    onCrampedChanged: Qt.callLater(settle)
+    onClockOffsetChanged: Qt.callLater(settle)
+    onSpaceChanged: Qt.callLater(settle)
   }
 
   // The two halves of the centre scroll independently of the clock. Give
@@ -151,7 +148,7 @@ Rectangle {
     property alias entries: strip.entries
     property real pad: 0
     property bool fromEnd: false
-    readonly property real extent: (marks.paper ? strip.height : strip.layout.normal) + pad
+    readonly property real extent: strip.height + pad
     readonly property real end: contentHeight - height
     width: root.width
     contentHeight: Math.max(height, strip.height + pad)
@@ -160,7 +157,7 @@ Rectangle {
     boundsBehavior: Flickable.StopAtBounds
     property real previousEnd: 0
     onEndChanged: if (height > 0) Qt.callLater(alignEnd)
-    onContentYChanged: if (marks.paper) Qt.callLater(marks.settle)
+    onContentYChanged: Qt.callLater(marks.settle)
     function alignEnd() {
       contentY = fromEnd && contentY >= previousEnd - 0.5 ? end : Math.min(end, contentY)
       previousEnd = end
@@ -175,7 +172,13 @@ Rectangle {
       y: lane.fromEnd ? lane.contentHeight - lane.pad - height : lane.pad
     }
   }
-  onHeightChanged: if (marks.paper) Qt.callLater(marks.settle)
+  onHeightChanged: Qt.callLater(marks.settle)
+  onVisibleChanged: if (visible) Qt.callLater(marks.settle)
+  Loader {
+    active: !marks.paper
+    anchors.fill: parent
+    sourceComponent: Light.Islands { m: marks; offset: root.parent.x; onRight: root.bar.position === 'right' }
+  }
   Loader {
     active: marks.paper
     anchors.fill: parent
@@ -183,7 +186,7 @@ Rectangle {
       palette: root.paletteTokens
       onRight: root.bar.position === 'right'
       k: marks.space
-      runs: marks.sheets.runs
+      runs: marks.sheets.cells ? [] : marks.sheets.runs
       ink: lanes
     }
   }
@@ -192,11 +195,11 @@ Rectangle {
     anchors.fill: parent
     enabled: !marks.editing
     opacity: marks.paper && marks.editing && !marks.lifted ? .48 : 1
-    readonly property real air: marks.paper ? marks.air : 0
+    readonly property real air: marks.air
     Lane {
       id: top
       entries: root.blocks.left
-      pad: marks.paper ? 16 + 13 * marks.space : marks.start - marks.startAbove
+      pad: marks.paper ? 16 + 13 * marks.space : 6
       height: before.y - lanes.air
     }
     Lane {
@@ -214,13 +217,12 @@ Rectangle {
       continuation: before.block.height > 0
       width: parent.width
       marks: root.signTokens
-      y: parent.height / 2 - pivot + (marks.paper ? marks.clockOffset : 0)
+      y: parent.height / 2 - pivot + marks.clockOffset
     }
     Lane {
       id: after
       entries: root.blocks.center.slice(root.pivotIndex + 1)
       block.continuation: clock.height > 0 || before.block.height > 0
-      pad: !marks.paper && clock.height ? marks.mediaGap - marks.mediaAbove - marks.clockPad : 0
       y: clock.y + clock.height
       readonly property real room: parent.height - y
       height: Math.min(block.height + pad, Math.max(room / 2, room - bottom.extent - lanes.air))
@@ -229,7 +231,7 @@ Rectangle {
       id: bottom
       entries: root.blocks.right
       fromEnd: true
-      pad: marks.paper ? 16 + 5 * marks.space : marks.foot
+      pad: marks.paper ? 16 + 5 * marks.space : 6
       y: after.y + after.height + lanes.air
       height: parent.height - y
     }
@@ -237,7 +239,7 @@ Rectangle {
 
   HoverHandler {
     id: observer
-    enabled: marks.paper && !marks.editing && !root.bar.layoutController.activeLayoutProtected
+    enabled: !marks.editing && !root.bar.layoutController.activeLayoutProtected
   }
   Loader {
     id: tools
@@ -252,23 +254,4 @@ Rectangle {
     }
   }
 
-  // Edge profile of the prototype's 14px blur, offset two pixels inward.
-  Rectangle {
-    id: shadow
-    visible: !marks.paper && root.paletteTokens.castShadow
-    readonly property color tint: root.paletteTokens.shade
-    function fade(a) { return Qt.rgba(tint.r, tint.g, tint.b, tint.a * a) }
-    readonly property bool onRight: root.bar.position === "right"
-    x: onRight ? -width : root.width
-    width: 22
-    height: root.height
-    rotation: onRight ? 180 : 0
-    gradient: Gradient {
-      orientation: Gradient.Horizontal
-      GradientStop { position: 0; color: shadow.fade(0.61) }
-      GradientStop { position: 0.3; color: shadow.fade(0.26) }
-      GradientStop { position: 0.6; color: shadow.fade(0.055) }
-      GradientStop { position: 1; color: shadow.fade(0) }
-    }
-  }
 }

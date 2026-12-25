@@ -36,7 +36,7 @@ Ui.BarWidget {
   function lightTag() { return [0xF0954, tooltipText, timeText] }
   property var light: null
   property bool calendarOpen: false
-  implicitHeight: light ? light.clock + 2 * light.clockPad : bar ? bar.barSize : 35
+  implicitHeight: light ? light.clock : bar ? bar.barSize : 35
 
   function pad(value) {
     return Number(value) < 10 ? "0" + Number(value) : String(Number(value))
@@ -74,18 +74,12 @@ Ui.BarWidget {
       id: face
       m: root.light
       open: root.calendarOpen
-      Presentation.LightStroke {
-        cell: face; track: true
-        radius: m.radius
-        rise: m.clock / 2 - radius
-        progress: root.displayDate.getMinutes() / 60
-      }
       Repeater {
         model: face.m.baselines.length
         delegate: Presentation.LightText {
           required property int index
           printed: face.m.paper
-          centerY: face.m.clockPad + face.m.baselines[index]
+          centerY: face.m.baselines[index]
           limit: face.m.logo
           text: index === 0 ? root.timeText.split(':')[0] : index === 1 ? root.pad(root.displayDate.getMinutes())
             : root.displayDate.toLocaleDateString(Qt.locale(), index === 2 ? 'ddd' : 'd')

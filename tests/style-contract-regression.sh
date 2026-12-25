@@ -607,7 +607,7 @@ rg -Fq '&& tokens.v2Shell !== true && displayMode === "full" ? 2 : 0' \
   || fail "compact network icon sizing drifted"
 rg -Fq "kind: link.cable ? 'wired' : 'wifi'" hancore.shibumi.network/BarWidget.qml \
   || fail "Light network sign lost wired or Wi-Fi"
-for part in 'arc(0,6.6,12.6' 'arc(0,6.6,7.2' 'arc(0,5.5,.9'; do
+for part in 'arc(0,4.9,10.2' 'arc(0,4.9,5.7' 'arc(0,4.5,.68'; do
   rg -Fq "$part" hancore.shibumi.state/lib/presentation/LightIcon.qml \
     || fail "Light network sign lost the dot or an arc: $part"
 done

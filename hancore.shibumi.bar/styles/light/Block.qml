@@ -18,12 +18,12 @@ Item {
   property bool continuation: false
   readonly property Flickable signViewport: viewport
   readonly property var layout: measure()
-  onLayoutChanged: if (marks.paper) Qt.callLater(marks.settle)
+  onLayoutChanged: Qt.callLater(marks.settle)
   readonly property real pivot: layout.pivot
   implicitHeight: layout.height
 
-  // Only height determines participation. Width is an output: neighbouring
-  // signs share a boundary halfway between strokes, outer cells reach the rim.
+  // Only height determines participation. All hardware owners keep the
+  // same anchor; only the layout editor distinguishes individual slots.
   function measure() {
     const rows = [], places = []
     for (const cell of children) {
@@ -39,11 +39,10 @@ Item {
     }
     const pieces = []
     let gaps = 0, compactInk = 0
-    let y = 0, pivot = -1, normal = 0, anchor = -1, previous = ''
-    for (const row of rows) {
+    let y = 0, pivot = -1
+    for (const [index, row] of rows.entries()) {
       const first = row.cells[0], id = first.modelData
-      let pad = marks.paper || !y ? 0 : previous === 'G1' && id === 'G2' ? marks.wsY - marks.wsAbove - marks.start - marks.startBelow
-        : 0
+      let pad = 0, tail = 0
       if (marks.paper) {
         let pos = y
         for (const [key, size] of Paper.parts(first)) {
@@ -60,30 +59,30 @@ Item {
           compactInk += size
         }
       } else {
-        gaps += first.lightRow?.gaps ?? 0
-        compactInk += pad + (first.lightRow?.compactInk ?? row.height)
+        const system = first.lightRow === marks.system
+        const same = system && rows[index-1]?.cells[0].lightRow === marks.system
+        const more = system && rows[index+1]?.cells[0].lightRow === marks.system
+        if (!same) {
+          if (y || continuation) { y += marks.air; gaps += 8 }
+          pieces.push({ key: id, y, ids: [] })
+        }
+        if (system) { pad = same ? 0 : more ? 6 : 1; tail = more ? 0 : same ? 6 : 1 }
+        if (id === 'G3') pad = tail = row.height > marks.pitch ? 5 : 1
+        const part = pieces[pieces.length-1]
+        part.ids.push(...row.cells.map(c => c.modelData))
+        part.end = y + pad + row.height + tail
+        compactInk += pad + row.height + tail
       }
       y += pad
       row.y = y
-      normal += pad
-      previous = id
-      for (let i = 0; i < row.cells.length; ++i) {
-        const cell = row.cells[i]
+      for (const cell of row.cells) {
         const top = y + (row.height - cell.demand) / 2
-        const x = width / 2 + (i - (row.cells.length - 1) / 2) * row.pitch
-        const left = i ? x - row.pitch / 2 : 0
-        const right = i + 1 < row.cells.length ? x + row.pitch / 2 : width
-        places[cell.index] = { top, left, width: right - left, peers: row.cells }
-        if (cell.modelData === "G8") {
-          pivot = top + (cell.widget?.sideClockCenter ?? cell.height / 2)
-          anchor = normal + (cell.widget?.normalClockCenter ?? cell.height / 2)
-        }
+        places[cell.index] = { top, peers: row.cells }
+        if (cell.modelData === 'G8') pivot = top + (marks.paper ? cell.widget?.sideClockCenter ?? cell.height / 2 : cell.height / 2)
       }
-      if (!marks.paper) normal += first.lightRow?.normal ?? first.widget?.normalSignHeight ?? row.height
-      y += row.height
+      y += row.height + tail
     }
-    return { rows, places, pieces, gaps, compactInk, height: y, pivot: pivot < 0 ? y / 2 : pivot,
-      normal, anchor: anchor < 0 ? normal / 2 : anchor }
+    return { rows, places, pieces, gaps, compactInk, height: y, pivot: pivot < 0 ? y / 2 : pivot }
   }
 
   Repeater {
@@ -97,34 +96,25 @@ Item {
       readonly property var lightRow: m.rows[modelData]
       readonly property real demand: lightRow ? (widget?.visible ? lightRow.height : 0) : height
       readonly property var place: block.layout.places[index]
-      readonly property real hitWidth: place?.width ?? block.width
+      readonly property real hitWidth: block.width
       property Item meter
       readonly property bool whole: lightRow && block.viewport?.interactive
         ? block.y + y >= block.viewport.contentY - 0.001
           && block.y + y + height <= block.viewport.contentY + block.viewport.height + 0.001
         : modelData !== 'G1' || m.fits(cell, m.startAbove - m.logo / 2, m.startAbove + m.logo / 2)
       enabled: whole
-      readonly property bool inBow: lightRow === m.hardware
-      z: bow.active ? 1 : 0
-      Loader {
-        id: bow
-        active: cell.inBow && cell.place?.peers[0] === cell
-        width: block.width; height: cell.height
-        z: 1
-        // The meter lends the row its renderer without a cross-plugin import.
-        sourceComponent: active ? cell.meter?.bow ?? null : null
-      }
+      readonly property bool grouped: lightRow === m.hardware
+      z: grouped && place?.peers[0] === cell ? 1 : 0
       // Ui.WidgetButton consumes even unassigned wheels. Let those buttons
       // scroll a cramped block without stealing volume, brightness or AI.
       function scrollBy(delta) {
         const v = block.viewport
         if (v?.interactive) v.contentY = Math.max(0, Math.min(v.end, v.contentY - delta / 120 * 2 * m.pitch))
       }
-      opacity: !whole ? 0 : !meter && m.lifted === cell ? m.palette.fade : 1
-      x: place?.left ?? 0
+      opacity: !whole ? 0 : m.lifted === cell ? m.palette.fade : 1
       y: place?.top || 0
       sourceComponent: Core.GroupSlot {
-        enabled: !cell.inBow
+        enabled: !cell.grouped
         bar: block.bar
         groupId: cell.modelData
         screenName: block.screenName

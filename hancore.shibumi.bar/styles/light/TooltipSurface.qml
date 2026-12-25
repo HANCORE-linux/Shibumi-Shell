@@ -14,7 +14,8 @@ Item {
   readonly property int screenWidth: screen?.width ?? 320
   readonly property bool onRight: bar.position === 'right'
   // Keep the drawer window mapped under a native popup for outside clicks and Escape.
-  readonly property var popup: anchor?.signTokens.plugins.find(p => p.popup?.open)?.popup
+  property Item chooser
+  readonly property var popup: chooser ?? anchor?.signTokens.plugins.find(p => p.popup?.open)?.popup
   readonly property Item trayAnchor: Item {
     parent: root
     readonly property Item sign: root.anchor?.signTokens.traySign ?? null
@@ -77,7 +78,7 @@ Item {
     if (!p?.parent || ('sign' in p && !p.sign)) return 0
     return p.mapToItem(anchor, 0, p.lightY?.() ?? p.height / 2).y
   }
-  readonly property Item target: !panel && !anchor?.signTokens.editing && !anchor?.signTokens.opened && bar.tooltipShown
+  readonly property Item target: chooser ? chooser.owner : !panel && !anchor?.signTokens.editing && !anchor?.signTokens.opened && bar.tooltipShown
     && bar.targetBelongsToWindow(bar.tooltipTarget, host)
     ? bar.tooltipTarget : null
   readonly property var offer: target ? { rows: rowsFor(provider(target)), y: center(target) } : null
@@ -107,6 +108,7 @@ Item {
       rows = offer.rows
       const signY = offer.y
       tag.forceLayout()
+      if (chooser) tag.forceActiveFocus()
       plate.direct = false
       plate.unfold = 0
       plate.bounds = Qt.rect(signY, Math.max(10, Math.min(screen.height - 10 - tag.height,
@@ -142,7 +144,21 @@ Item {
           readonly property int trailing: plate.sheet && root.onRight ? 21 : 12
           readonly property int inset: leading + (!row[0] && hot ? 0 : 23)
           width: Math.min(root.screenWidth - 70, inset + label.implicitWidth + value.implicitWidth + (value.text ? 18 : 0) + trailing)
-          height: Math.max(19, label.implicitHeight, value.implicitHeight)
+          height: Math.max(root.chooser ? 32 : 19, label.implicitHeight, value.implicitHeight)
+          Rectangle {
+            width: tag.width; height: parent.height
+            color: pick.containsMouse ? root.tokens.track : 'transparent'
+            MouseArea {
+              id: pick
+              enabled: !!root.chooser; anchors.fill: parent
+              hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+              onClicked: {
+                const w = root.chooser.owner.sign.place.peers[line.index].widget
+                root.chooser.close()
+                w.open()
+              }
+            }
+          }
           component Caption: Text {
             font.family: root.bar.fontFamily
             font.pointSize: 12.5 * 72 / 96
@@ -163,7 +179,7 @@ Item {
               visible: !line.index && !!root.mark && tag.opacity > 0
               anchors.centerIn: parent
               width: 72; height: width
-              scale: !plate.sheet && root.mark?.kind === 'quick' ? .26 : .4
+              scale: .4
               readonly property var ink: visible ? root.mark?.drawing : null
               onInkChanged: if (ink) requestPaint()
               onPaint: if (visible) root.mark?.draw(getContext('2d'), true)

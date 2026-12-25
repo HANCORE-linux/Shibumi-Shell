@@ -72,7 +72,7 @@ Ui.Panel {
   readonly property int museBandCount: muse.renderedBandCount
   readonly property bool v1FullVisible: activeRow.visible
 
-  readonly property real normalSignHeight: light ? light.mediaAbove + light.longMediaBelow : 0
+  readonly property var track: sign.item
   visible: mediaService !== null
   implicitWidth: visible ? (bar && bar.vertical
     ? bar.barSize : mediaSurface.implicitWidth) : 0
@@ -196,7 +196,7 @@ Ui.Panel {
         readonly property var player: root.activePlayer
         readonly property real duration: player?.lengthSupported && player.positionSupported ? player.length : 0
         readonly property bool shown: visible && !!Window.window?.visible && !root.bar?.barHidden
-          && !root.bar?.targetWindow?.(root)?.underFullscreen && arc.opacity > 0
+          && !root.bar?.targetWindow?.(root)?.underFullscreen && m.fits(note, 0, height)
         property real progress: 0
         function sample() {
           progress = shown && duration > 0 ? Math.max(0, Math.min(1, Number(player?.position || 0) / duration)) : 0
@@ -211,16 +211,12 @@ Ui.Panel {
         }
         readonly property int step: Math.max(1000, Math.min(10000, Math.ceil(1000 * duration /
           (2 * Math.PI * m.media * (Window.window?.devicePixelRatio || 1)))))
-        Presentation.LightStroke {
-          id: arc
-          cell: note; dy: note.offset; track: true; radius: m.media
-          progress: note.progress
-        }
         Repeater {
           model: root.playing ? 2 : 1
           delegate: Presentation.LightStroke {
             required property int index
             cell: note; dy: note.offset; pen: m.symbol
+            glow: 'transparent'; halo: 'transparent'; body: 'transparent'
             dx: root.playing ? (index ? 1 : -1) * m.pauseX : 0
             track: !root.active
             lit: track ? 0 : 1

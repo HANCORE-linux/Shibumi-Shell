@@ -14,7 +14,7 @@ ShaderEffect {
   property real rise: 0
   property real progress: 1
   property real sweep: 1
-  property real pen: m.stroke
+  property real pen: m.symbol
   property real lit: 1
   property bool track: false
   property bool warning: false
@@ -27,7 +27,7 @@ ShaderEffect {
   property color glow: warning ? palette.warning : palette.glow
   readonly property color accent: palette.accent
   readonly property color hot: palette.hot
-  readonly property color halo: palette.halo
+  property color halo: palette.halo
   readonly property real blur: warning ? palette.warningBlur : palette.blur
   readonly property real bloom: palette.bloom
   readonly property size extent: Qt.size(width, height)

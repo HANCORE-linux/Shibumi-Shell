@@ -186,7 +186,7 @@ Item {
   implicitWidth: activeItemVisible
     ? !bar.vertical ? activeItemImplicitWidth
       : hostedModule ? activeItemImplicitWidth || bar.barSize
-      : activeItem?.sign?.lightRow?.pitch ? activeItemImplicitWidth : Math.max(bar.barSize, activeItemImplicitWidth)
+      : Math.max(bar.barSize, activeItemImplicitWidth)
     : 0
   implicitHeight: activeItemVisible
     ? !bar.vertical && horizontalHostHeight > 0

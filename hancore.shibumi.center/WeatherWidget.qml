@@ -57,7 +57,7 @@ Ui.BarWidget {
   }
   function lightY() { return light.weatherAbove }
   property var light: null
-  implicitHeight: light ? light.weatherAbove + light.weather - light.clockPad : bar ? bar.barSize : Commons.Style.space(35)
+  implicitHeight: light ? light.weatherAbove + light.weather : bar ? bar.barSize : Commons.Style.space(35)
 
   function refresh() {
     if (weatherService) weatherService.refresh(true)
@@ -139,7 +139,7 @@ Ui.BarWidget {
         : '\ue333\ue308\ue318'.includes(icon) ? 'rain' : ''
       Presentation.LightIcon {
         id: glyph
-        cell: sky; kind: sky.kind; zoom: 1.12
+        cell: sky; kind: sky.kind; zoom: .95
         level: sky.kind ? 1 : 0
         dy: sky.m.weatherAbove - sky.height / 2
       }

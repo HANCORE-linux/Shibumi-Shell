@@ -1,0 +1,118 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import qs.Commons as Commons
+
+Item {
+  id: root
+  required property var m
+  required property real offset
+  required property bool onRight
+  readonly property var p: m.palette
+  readonly property var runs: m.sheets.cells ? m.sheets.runs : []
+  readonly property var cells: m.sheets.cells ?? ({})
+  readonly property int duration: Commons.Style.reduceMotion ? 0 : Commons.Style.duration?.(200) ?? 200
+  property real full: runs.length > 1 && runs.every((r,i) => !i || m.joins[r.key] === 0) ? 1 : 0
+  component Join: Behavior { NumberAnimation { duration: root.duration; easing.type: Easing.OutCubic } }
+  Join on full {}
+  readonly property var devices: ({cpu:'G5', memory:'G4', gpu:'G17', temperature:'G16', storage:'G18',
+    battery:'G12', volume:'G6', brightness:'G13'})
+  readonly property var available: Object.keys(devices).filter(k => {
+    const w = cells[devices[k]]?.widget
+    return !!w && (k === 'gpu' ? w.telemetryAvailable : k === 'temperature' ? w.temperatureC > 0
+      : k === 'storage' ? w.storageSourceAvailable(w.selectedSource) : k === 'cpu' || k === 'memory' ? !!w.telemetry && w.percent >= 0 : true)
+  })
+  Repeater {
+    model: root.runs.length
+    delegate: ShaderEffect {
+      id: tile
+      required property int index
+      readonly property var run: root.runs[index]
+      readonly property var next: root.runs[index+1]
+      readonly property var prev: root.runs[index-1]
+      readonly property string unit: run?.unit ?? ''
+      readonly property var w: root.cells[run?.key]?.widget
+      readonly property real first: run?.top ?? 0
+      readonly property real lastY: run?.bottom ?? 0
+      readonly property real mid: (first+lastY)/2
+      readonly property real start: prev && run ? (prev.end+run.start)/2 : 0
+      readonly property real end: next ? (run.end+next.start)/2 : root.height
+      x: -10; width: root.width+20; y: start; height: Math.max(0,end-start)
+      property real above: prev && root.m.joins[run?.key] === 0 ? 15 : 0
+      property real below: next && root.m.joins[next.key] === 0 ? 15 : 0
+      Join on above {}
+      Join on below {}
+      readonly property vector4d bounds: Qt.vector4d(width,height,y+height/2-mid,(lastY-first)/2-15)
+      readonly property vector4d neck: Qt.vector4d(above,below,root.full,0)
+      readonly property vector4d edge: Qt.vector4d(root.runs[0].top*(1-root.full)-mid,
+        root.height-(root.height-root.runs[root.runs.length-1].bottom)*(1-root.full)-mid,root.p.pillBorderWidth,root.onRight ? 1 : -1)
+      readonly property color plate: root.p.shellFill
+      readonly property color border: root.p.islandBorder
+      readonly property color shadow: root.p.castShadow ? root.p.pillShadow : 'transparent'
+
+      readonly property string mode: unit === 'menu' ? 'off' : root.m.arcs[unit]?.light ?? 'dim'
+      readonly property bool status: unit === 'status'
+      readonly property bool position: status || unit === 'workspaces'
+      readonly property var readings: {
+        if (!w) return {}
+        if (unit === 'clock') {
+          const d = w.displayDate, n = d.getMinutes()
+          return {minutes:n/60, day:(d.getHours()*60+n)/1440}
+        }
+        if (unit === 'ai') return w.lightReadings(w.provider)
+        if (unit === 'media') return {track:w.track?.duration > 0 ? w.track.progress : -1, volume:root.cells.G6?.meter?.fraction}
+        if (status) return {both:0, updates:w.updatePresented ? 0 : -1, bell:w.notificationPresented ? 0 : -1}
+        return {}
+      }
+      readonly property bool device: unit === 'hardware' || unit === 'system'
+      readonly property var source: root.m.source(unit, device ? root.available : Object.keys(readings).filter(k => readings[k] >= 0))
+      readonly property var sensor: device && run?.ids.includes(root.devices[source]) ? root.cells[root.devices[source]]?.meter : null
+      readonly property bool alarm: source === 'battery' && !!sensor?.warning
+      readonly property real value: Math.max(0, Math.min(1, (device ? sensor?.fraction : readings[source]) || 0))
+      readonly property int updates: status && w?.updatePresented && source !== 'bell' ? w.updateWidget?.actualUpdateCount ?? 0 : 0
+      readonly property int bell: status && w?.notificationPresented && source !== 'updates' ? w.notificationCount : 0
+      readonly property var cursor: unit === 'workspaces' ? w?.cursor : null
+      readonly property vector4d nearSign: {
+        if (cursor) return Qt.vector4d(cursor.first+first-mid,cursor.last+first-mid,-999,-999)
+        const origin = first-mid+(lastY-first === 30 ? 15 : 19)
+        const a = updates ? origin : -999, b = bell ? origin+(w.updatePresented ? 28 : 0) : -999
+        return Qt.vector4d(a-5,a+5,b-5,b+5)
+      }
+      readonly property var sample: mode !== 'change' ? null : status ? updates+':'+bell : cursor ? cursor.firstTarget
+        : source === 'track' ? w?.title+':'+w?.artist+':'+w?.playing : value
+      property var last
+      onSampleChanged: {
+        if (sample != null && last != null) {
+          if (unit === 'hardware' && Math.abs(sample-last) < .09999) return
+          flash.restart()
+        }
+        last = sample
+      }
+      Timer { id: flash; interval: 1100 }
+      readonly property color rail: mode === 'off' && !alarm ? 'transparent' : root.p.track
+      readonly property color ink: alarm ? root.p.warning : position ? root.p.hot : root.p.core
+      readonly property real strength: alarm || mode === 'bright' ? 1 : mode === 'dim' ? (position ? .5 : .66) : mode === 'change' && flash.running ? .9 : 0
+      readonly property vector4d light: Qt.vector4d(alarm ? Math.max(.01,value) : value,strength,position ? 1 : 0,0)
+      fragmentShader: Qt.resolvedUrl('island.frag.qsb')
+    }
+  }
+  // Inscribe columns in the round ends, and extend only through the live neck.
+  readonly property var blurRows: {
+    if (!p.glass || !visible || !QsWindow.window) return undefined
+    const result = [], cx = offset+width/2
+    function add(r,a,b) {
+      const y = Math.max(0,Math.ceil(a)), h = Math.min(height,Math.floor(b))-y
+      if (h > 0 && r > 0) result.push({x:cx-r,y,width:2*r,height:h})
+    }
+    for (const t of children) if (t.run) {
+      for (let r=1; r<=14; ++r) {
+        const inset = 15-Math.sqrt(225-r*r)
+        add(r,Math.max(t.start,t.first+inset),Math.min(t.end,t.lastY-inset))
+      }
+      if (t.next) add(Math.floor(t.below),t.lastY-15,t.next.top+15)
+      if (full && !t.prev) add(Math.floor(15+3*full),t.edge.x+t.mid,t.edge.y+t.mid)
+    }
+    return result
+  }
+  onBlurRowsChanged: p.updateBlur(QsWindow.window,root,blurRows)
+}

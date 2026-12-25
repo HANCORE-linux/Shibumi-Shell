@@ -49,9 +49,8 @@ Item {
 
   visible: bar !== null && tokens !== null && picker !== null
   readonly property real actionGap: tokens && tokens.inkSpacing && !textMode ? tokens.iconGap : 0
-  readonly property real normalSignHeight: light ? light.longQuickGap - light.longMediaBelow + light.quickBelow : 0
   implicitWidth: light ? light.palette.bw : visible ? actionRow.implicitWidth - actionGap + 2 * tokens.pillPaddingX : 0
-  implicitHeight: light?.paper ? 2 * light.quickBelow : light ? light.quickGap - light.mediaBelow + light.quickBelow : visible && bar ? bar.barSize : 0
+  implicitHeight: light ? 2 * light.quickBelow : visible && bar ? bar.barSize : 0
 
   function showTip(owner, text) {
     if (bar) bar.showTooltip(owner, text)

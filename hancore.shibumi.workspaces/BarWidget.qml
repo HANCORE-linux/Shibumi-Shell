@@ -155,7 +155,7 @@ Ui.Panel {
 
   visible: workspaceService !== null
   implicitWidth: !visible ? 0 : light ? bar.barSize : workspaceSurface.implicitWidth
-  readonly property real normalSignHeight: signs.item?.normal ?? 0
+  readonly property var cursor: signs.item?.cursor
   implicitHeight: !visible ? 0 : light ? signs.implicitHeight : bar ? bar.barSize : 28
 
   // The three width-animated paints are centered in untransformed cell
@@ -941,15 +941,12 @@ Ui.Panel {
         })
       }
       readonly property var focusSlot: slots[root.focusedDisplayIndex]
-      readonly property var last: slots[slots.length - 1]
+      readonly property alias cursor: slider
       // Reserve the prototype's occupied slots even while some are dots.
       readonly property int used: slots.filter(s => s.info.occupied).length
       readonly property int reserve: Math.min(slots.length - 1, Math.max(3, used))
-      implicitHeight: m.paper ? slots.length * 28.6 * m.factor : last ? m.wsAbove + m.active + reserve * m.occupied
-        + (slots.length - 1) * m.gap + m.updateGap - m.updateAbove : 0
-      readonly property real normal: implicitHeight + m.longActive - m.active
-        + m.longUpdateGap - m.updateGap + m.updateAbove - m.statusBelow
-        + (slots.length - 1) * (m.longGap - m.gap)
+      implicitHeight: m.paper ? slots.length * 28.6 * m.factor : slots.length ? 25 + m.active + reserve * m.occupied
+        + (slots.length - 1) * m.gap : 0
       Repeater {
         id: targets
         model: spaces.slots.length
@@ -989,7 +986,9 @@ Ui.Panel {
             line: Qt.vector4d(0, -target.slot.len / 2, 0, target.slot.len / 2)
             pen: m.dot + m.grow * target.over
             warning: !!target.slot.info.urgent
+            glow: 'transparent'; halo: 'transparent'; body: 'transparent'
             track: !target.slot.len
+            rail: track ? palette.dim : 'transparent'
             lit: target.slot.len || warning ? 1 : target.over * 0.8
             heat: target.over * (track ? 0.7 : 0.55)
           }

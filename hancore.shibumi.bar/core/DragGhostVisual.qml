@@ -52,7 +52,6 @@ Item {
   }
 
   Loader {
-    readonly property bool single: true
     anchors.centerIn: parent
     sourceComponent: root.layoutSession?.ghostComponent ?? null
   }
