@@ -34,6 +34,7 @@ ShellRoot {
       id: state
       property var config: ({presentation: {frost: true, shadow: true}})
       property color selectedColor: "blue"
+      function paletteColor(key) { return selectedColor }
     }
     Light.VisualTokens { id: tokens; bar: win }
     S.RunChrome {
@@ -67,6 +68,8 @@ ShellRoot {
         state.config = {presentation:{shellStyle:'paper'}, v3PaperColor:'dark'}
         state.selectedColor = '#df8087'
         const accent = tokens.accent, thread = tokens.cord, palette = tokens.steps.text(state.selectedColor)
+        state.config = {presentation:{shellStyle:'light'}, v3FrameColor:'color01'}
+        const frame = tokens.frame
         state.config = {presentation: {shellStyle: "notch", frost: true}}
         if (Array.from(parts).filter(p => p.width > 0).length !== 32
             || chrome.blurRows[0].x >= chrome.blurRows[31].x) return Qt.exit(2)
@@ -76,6 +79,9 @@ ShellRoot {
         if (tokens.glass || tokens.blurProbe || win.BackgroundEffect.blurRegion
             || !near(chrome.shellFill, 0.94) || !near(tokens.barBackground, 0.94)
             || !near(tokens.panelFill, 0.94)) return Qt.exit(4)
+        state.config = {presentation:{shellStyle:'light'}, v3FrameColor:'color01'}
+        if (!Qt.colorEqual(tokens.frame.lit, frame.lit) || !Qt.colorEqual(tokens.frame.rail, frame.rail)
+            || tokens.frame.strength !== frame.strength) return Qt.exit(15)
         state.config = {presentation: {shellStyle: "fit"}}
         if (!tokens.v2ShadowEnabled || tokens.shadowEnabled) return Qt.exit(6)
         state.config = {presentation: {shellStyle: "fit", v2Shadow: false, shadow: true}}

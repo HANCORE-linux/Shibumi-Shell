@@ -79,13 +79,13 @@ Shared.VisualTokens {
       return { mark: Commons.Util.alpha(ink, amount), sign: strips ? color : on(color, 3, card),
         markedSign: on(color, 3, marked), markedInk: on(ink, 4.5, marked) }
     }
+    // Preserve hues against the plate itself. Near-greys still need the
+    // full glass lift to stay legible on a bright/dark desktop.
+    const neutral = color => Math.max(color.r, color.g, color.b) - Math.min(color.r, color.g, color.b) < .12
     if (paperLift) {
       // Text must also pass on the most strongly tinted control. Swatches
       // show the actual palette, so lift their labels, not their fills.
       const text = color => lift(color, 4.5, contrast(card, paperTile) > 1 ? card : paperTile)
-      // Preserve chromatic ink against the paper itself. Near-greys still
-      // need the full glass lift to stay legible on a bright/dark desktop.
-      const neutral = color => Math.max(color.r, color.g, color.b) - Math.min(color.r, color.g, color.b) < .12
       const onPaper = color => lift(lift(color, 4.5, paperTile, ink), 3, plate, ink)
       const palette = color => glass && !neutral(color) ? onPaper(color) : text(color)
       const highlight = color => glass && neutral(color) ? lift(text(color), 3) : onPaper(color)
@@ -99,13 +99,12 @@ Shared.VisualTokens {
     }
     const dim = lift(mix(sumi, ink, dark ? 0.4 : 0.35), 3)
     if (strips) return { alpha, dim, track: lift(mix(plate, ink, .29), 1.6), accent: lift(selected, 3) }
-    // Islands composite the rail first, then the arc. Check the actual
-    // shell fill, including its translucency, even in Dimmed mode.
+    // Islands composite the rail first, then the arc.
     const frame = tone => {
-      const surface = mix(backdrop, paper, shellFill.a)
+      const surface = neutral(tone) ? mix(backdrop, paper, shellFill.a) : paper
       const white = Qt.rgba(1,1,1,1), end = dark ? white : Qt.rgba(0,0,0,1)
       const rail = Commons.Util.alpha(lift(tone, 3, paper, end), dark ? .34 : .30)
-      // Leave headroom for dimming, but keep as much hue as possible on glass.
+      // Leave headroom for Dimmed mode.
       const lit = lift(dark ? mix(tone, white, .2) : tone, 3.2, surface, end)
       const under = Qt.tint(surface, rail)
       let strength = .5
