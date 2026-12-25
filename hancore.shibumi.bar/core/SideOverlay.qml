@@ -16,6 +16,7 @@ PanelWindow {
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.namespace: 'shibumi-light'
   WlrLayershell.keyboardFocus: !panel ? WlrKeyboardFocus.None
+    : surface.chooser ? WlrKeyboardFocus.Exclusive
     : panel.focusPrimed === false ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
   // ShibumiPanel's own window never maps here. Prime its focus on this surface instead.
   Timer {

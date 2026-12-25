@@ -1310,8 +1310,8 @@ ShibumiPanel {
   }
 
   function resetBarLayout() {
-    return bar && typeof bar.resetBarLayout === "function"
-      ? bar.resetBarLayout() : false
+    const host = bar
+    return runWithControlCenterRestore(() => host?.resetBarLayout?.() ?? false, false, activeFamily === 'v3')
   }
 
   function addV1Slot(region) {

@@ -88,7 +88,7 @@ Item {
     if (cell?.place && cell.lightRow === anchor.signTokens.hardware) {
       for (const peer of cell.place.peers) {
         const [icon, name, value] = peer.widget.lightTag()
-        rows.push([icon, name, value, plate.sheet || peer === cell])
+        rows.push([icon, name, value, plate.sheet || !!chooser || peer === cell])
       }
     } else {
       const [icon, name, value, ...detail] = p.lightTag?.() ?? [0, bar.tooltipText]
@@ -108,7 +108,6 @@ Item {
       rows = offer.rows
       const signY = offer.y
       tag.forceLayout()
-      if (chooser) tag.forceActiveFocus()
       plate.direct = false
       plate.unfold = 0
       plate.bounds = Qt.rect(signY, Math.max(10, Math.min(screen.height - 10 - tag.height,
