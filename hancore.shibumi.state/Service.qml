@@ -877,10 +877,12 @@ Item {
       }
     })
   }
-  function setLightGap(key, join) {
+  function setLightGap(key, join, form = 'flush') {
     if (key !== '' && !ShibumiConfig.GroupIds.includes(key)) return false
     return commit(next => {
       const gaps = next.v3LightGaps || (next.v3LightGaps = {})
+      // Only a bulk join chooses a form. Splitting and hand edits remember it.
+      if (!key && join) next.v3LightForm = form
       if (key && join === undefined) join = gaps[key] !== 0
       for (const id of key ? [key] : ShibumiConfig.GroupIds) gaps[id] = join ? 0 : 1
     })
@@ -888,8 +890,10 @@ Item {
   function resetV3Layout() {
     return commit(next => {
       next.v3Layout = ShibumiConfig.defaultV3Layout()
-      if (next.presentation.shellStyle === 'light') delete next.v3LightGaps
-      else delete next.v3Gaps
+      if (next.presentation.shellStyle === 'light') {
+        delete next.v3LightGaps
+        delete next.v3LightForm
+      } else delete next.v3Gaps
     })
   }
 

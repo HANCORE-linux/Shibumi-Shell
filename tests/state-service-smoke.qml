@@ -213,6 +213,18 @@ ShellRoot {
         && state.setLightGap('G8') && state.requestedConfig.v3LightGaps.G8 === 0, 'queued Light toggles')
       check(state.setLightGap('', true) && Object.keys(state.requestedConfig.v3LightGaps).length === 18
         && state.setLightGap('', false) && !state.requestedConfig.v3LightGaps, 'Light merge and split')
+      check(state.setLightGap('', true, 'floating') && state.setPresentationSetting('shellStyle','light'), 'floating join')
+    }, function() {
+      check(state.config.v3LightForm === 'floating' && Object.keys(state.config.v3LightGaps).length === 18, 'saved floating join')
+      check(state.setLightGap('G8') && state.setLightGap('G8') && state.requestedConfig.v3LightForm === 'floating'
+        && state.requestedConfig.v3LightGaps.G8 === 0, 'hand rejoin lost form')
+      check(state.setLightGap('', false) && !state.requestedConfig.v3LightGaps
+        && state.requestedConfig.v3LightForm === 'floating', 'split lost form')
+      check(state.setLightGap('', true, 'flush') && !state.requestedConfig.v3LightForm
+        && state.setLightGap('', true, 'floating'), 'change form without changing joins')
+      check(state.resetV3Layout(), 'restore Light')
+    }, function() {
+      check(!state.config.v3LightForm && !state.config.v3LightGaps && state.setShellVariant('v2'), 'reset Light form and joins')
       check(state.setThreadColor('color05') && state.setArc('hardware','source','gpu'), 'thread and source')
       for (const light of ['off','bright','change','dim']) {
         check(state.setArc('all','light',light), 'set all ' + light)

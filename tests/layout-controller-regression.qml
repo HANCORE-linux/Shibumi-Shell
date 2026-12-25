@@ -535,15 +535,15 @@ Window {
     const stored = JSON.parse(JSON.stringify(side))
     stored.right = 'G7 G4 G5 G16 G17 G18 G6 G13 G11 G15 G14 G12'.split(' ')
     if (!same(ShibumiConfig.normalizedV3Layout(stored, false), stored)) fail('stored side order changed')
-    const light = ShibumiConfig.normalize({version:1, v3LightGaps:{G3:0,G4:'0',G7:1,'G3.bell':0},
+    const light = ShibumiConfig.normalize({version:1, v3LightForm:'floating', v3LightGaps:{G3:0,G4:'0',G7:1,'G3.bell':0},
       v3Arcs:{quick:{light:'bright'},hardware:{source:'gpu',light:'change'},ai:{source:'week'},
         clock:{source:'minutes',light:'dim'},media:{source:'bad',light:'off'},bogus:{light:'off'}}})
-    if (!same(light.v3LightGaps,{G3:0}) || light.v3Gaps || !same(light.v3Arcs,{
+    if (light.v3LightForm !== 'floating' || !same(light.v3LightGaps,{G3:0}) || light.v3Gaps || !same(light.v3Arcs,{
       media:{light:'off'},ai:{source:'week'},hardware:{source:'gpu',light:'change'}})
       || !same(light,ShibumiConfig.normalize(light))) fail('Light overrides')
-    for (const bad of [false,null,[],1,{G1:false,system:{source:'battery',light:'dim'}}]) {
-      const legacy = ShibumiConfig.normalize({version:1,v3LightGaps:bad,v3Arcs:bad})
-      if (legacy.v3LightGaps || legacy.v3Arcs) fail('saved default Light settings')
+    for (const bad of [undefined,'flush','float',false,null,['floating'],1,{G1:false,system:{source:'battery',light:'dim'}}]) {
+      const legacy = ShibumiConfig.normalize({version:1,v3LightForm:bad,v3LightGaps:bad,v3Arcs:bad})
+      if ('v3LightForm' in legacy || legacy.v3LightGaps || legacy.v3Arcs) fail('saved default Light settings')
     }
     for (const v3Thread of ['accent','foreground','color05']) {
       if (ShibumiConfig.normalize({version:1,v3Thread}).v3Thread !== v3Thread) fail('thread choice')

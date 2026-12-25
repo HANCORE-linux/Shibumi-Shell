@@ -81,7 +81,9 @@ Item {
   readonly property bool switchBusy: switchService
     ? switchService.busy === true : false
   property bool v2LayoutActive: false
-  readonly property string activeFamily: stockOmarchyHost ? stateService.activeShellVariant() : v2LayoutActive ? "v2" : "v1"
+  readonly property string activeFamily: bar?.layoutController?.family
+    || (stockOmarchyHost ? stateService.activeShellVariant() : v2LayoutActive ? "v2" : "v1")
+  readonly property string sideName: rawBarPresentation.v3ShellStyle === "paper" ? "Paper" : "Light"
   property string lastSwitchTarget: ""
   property string lastQuickSystemAction: ""
   property int reloadCalls: 0

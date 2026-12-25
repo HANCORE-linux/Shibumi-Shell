@@ -11,6 +11,7 @@ Rectangle {
   required property string detail
   required property bool splitAll
   property int paperGap: -1
+  property string lightForm: ''
   property color foreground: Commons.Color.menu.text
   property color accent: Commons.Color.menu.selectedText
   property real uiScale: 1
@@ -65,6 +66,24 @@ Rectangle {
       }
     }
 
+    Rectangle {
+      anchors.centerIn: parent
+      visible: !!root.lightForm
+      width: Commons.Style.space(9); height: Commons.Style.space(root.lightForm === 'flush' ? 28 : 24)
+      radius: root.lightForm === 'floating' ? width / 2 : 0
+      color: root.lightForm === 'split' ? 'transparent' : Commons.Util.alpha(root.foreground, .76)
+      Column {
+        anchors.centerIn: parent; spacing: Commons.Style.space(root.lightForm === 'split' ? 2 : 4)
+        Repeater {
+          model: root.lightForm ? 3 : 0
+          Rectangle {
+            width: Commons.Style.space(root.lightForm === 'split' ? 7 : 3); height: width; radius: width / 2
+            color: root.lightForm === 'split' ? Commons.Util.alpha(root.foreground, .76) : root.controller.buttonFillColor
+          }
+        }
+      }
+    }
+
     Row {
       id: splitPreview
 
@@ -102,7 +121,7 @@ Rectangle {
       width: Commons.Style.space(44)
       height: Commons.Style.space(14)
       radius: height / 2
-      visible: !root.splitAll && root.paperGap < 0
+      visible: !root.splitAll && root.paperGap < 0 && !root.lightForm
       color: Commons.Util.alpha(root.foreground, 0.11)
       border.width: 1
       border.color: Commons.Util.alpha(root.foreground, 0.64)

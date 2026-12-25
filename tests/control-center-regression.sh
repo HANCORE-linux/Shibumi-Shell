@@ -855,8 +855,10 @@ for route_contract in \
   'label: "V2 · Notch"' \
   'label: "V3 · Light"' \
   'label: "V3 · Paper"' \
-  'model: root.paper ? ["Merge all", "Split all", "Cut all"] : root.side ? ["Merge all", "Split all"] : []' \
-  'onClicked: root.paper ? root.controller.stateService.setAllPaperGaps(index) : root.controller.stateService.setLightGap(' \
+  'model: root.paper ? ["Merge all", "Split all", "Cut all"] : root.side ? ["Merge all", "Floating", "Split all"] : []' \
+  'onClicked: root.paper ? root.controller.stateService.setAllPaperGaps(index)' \
+  "lightForm: root.paper ? '' : ['flush', 'floating', 'split'][index]" \
+  "root.controller.stateService.setLightGap('', lightForm !== 'split', lightForm)" \
   'model: root.visibleShellStyleOptions' \
   '? shellStyleOptions.slice(1) : [shellStyleOptions[0]]' \
   'label: "Split all"' \
@@ -885,6 +887,7 @@ for route_contract in \
 done
 for split_preview_contract in \
     'required property bool splitAll' \
+    "radius: root.lightForm === 'floating' ? width / 2 : 0" \
     'Accessible.role: Accessible.Button' \
     'Accessible.description: detail' \
     'id: splitPreview' \

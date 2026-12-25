@@ -1503,11 +1503,31 @@ ShellRoot {
               + " page-v2=" + (panel && panel.settingsPageItem
                 ? panel.settingsPageItem.v2Active : "missing")
               + " shell=" + (panel ? panel.activeShell : "missing"))
-          const effects = {}
+          const effects = {}, forms = []
           function collect(item) {
+            if (item.lightForm) forms.push(item)
             if (item.effectKey) effects[item.effectKey] = item
             for (const child of item.children) collect(child)
           }
+          const priorLayout = fakeBar.layoutController, priorStyle = panel.barPresentation.shellStyle
+          fakeBar.layoutController = {family:'v3', v2Mode:true}
+          stateService.setPresentationSetting('shellStyle', 'light')
+          collect(panel.settingsPageItem)
+          if (forms.map(t => t.label).join('|') !== 'Merge all|Floating|Split all'
+              || !forms.every(t => t.enabled && t.width === forms[0].width))
+            return root.fail('Light layout actions')
+          forms[1].clicked()
+          if (stateService.config.v3LightForm !== 'floating' || Object.keys(stateService.config.v3LightGaps).length !== 18)
+            return root.fail('Floating tile did not join all')
+          forms[2].clicked()
+          if (stateService.config.v3LightGaps || stateService.config.v3LightForm !== 'floating')
+            return root.fail('Split all tile lost floating choice')
+          forms[0].clicked()
+          if (stateService.config.v3LightForm || Object.keys(stateService.config.v3LightGaps).length !== 18)
+            return root.fail('Merge all tile did not restore flush')
+          forms[2].clicked()
+          stateService.setPresentationSetting('shellStyle', priorStyle)
+          fakeBar.layoutController = priorLayout
           collect(panel.settingsPageItem)
           if (!effects.opaque.selected || effects.glass.selected || !effects.shadow.enabled)
             return root.fail("none did not show as Opaque")

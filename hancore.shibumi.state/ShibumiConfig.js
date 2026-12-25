@@ -628,6 +628,7 @@ function normalize(value) {
   if (isPlainObject(value.v3LightGaps)) for (const key of GroupIds)
     if (value.v3LightGaps[key] === 0) joins[key] = 0
   if (Object.keys(joins).length) result.v3LightGaps = joins
+  if (value.v3LightForm === 'floating') result.v3LightForm = 'floating'
   if (Object.keys(arcs).length) result.v3Arcs = arcs
   var sideLayout = normalizedV3Layout(value.v3Layout, true)
   if (sideLayout || Styles.lookup(result.presentation.shellStyle).family === "v3")

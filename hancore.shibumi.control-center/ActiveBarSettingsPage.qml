@@ -245,21 +245,23 @@ Column {
         enabled: !root.activeLayoutProtected
         opacity: enabled ? 1 : 0.48
         Repeater {
-          model: root.paper ? ["Merge all", "Split all", "Cut all"] : root.side ? ["Merge all", "Split all"] : []
+          model: root.paper ? ["Merge all", "Split all", "Cut all"] : root.side ? ["Merge all", "Floating", "Split all"] : []
           delegate: SplitLayoutChoice {
             required property int index
             required property string modelData
-            width: root.paper ? (parent.width - 2 * parent.spacing) / 3 : (parent.width - parent.spacing) / 2
+            width: (parent.width - 2 * parent.spacing) / 3
             controller: root.controller
             label: modelData
             detail: root.paper ? ["Join signs within each block", "Hang each sign on the thread", "Give each sign its own loop"][index]
-              : index ? "Separate islands" : "One full bar"
-            paperGap: root.paper || !index ? index : 2
+              : ["One full-height bar", "One floating capsule", "Separate islands"][index]
+            paperGap: root.paper ? index : -1
+            lightForm: root.paper ? '' : ['flush', 'floating', 'split'][index]
             splitAll: false
             foreground: root.foreground
             accent: root.accent
             uiScale: root.uiScale
-            onClicked: root.paper ? root.controller.stateService.setAllPaperGaps(index) : root.controller.stateService.setLightGap('', !index)
+            onClicked: root.paper ? root.controller.stateService.setAllPaperGaps(index)
+              : root.controller.stateService.setLightGap('', lightForm !== 'split', lightForm)
           }
         }
       }

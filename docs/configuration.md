@@ -38,6 +38,18 @@ normalized when they violate the schema. Setters accept queued changes; only
 matching file readback confirms persistence. Unknown fields in the State entry,
 including nested settings, survive ordinary settings writes.
 
+### Light bar layout
+
+In **Bars → Position & Layout**, **Merge all** joins the islands into a
+square-ended, full-height bar. **Floating** joins them in a rounded capsule
+from the first sign to the last. Both reserve the same desktop space.
+**Split all** separates the islands without changing which form returns when
+you join the last gap by hand.
+
+The `shibumi.v3LightForm` setting stores `"floating"` for the capsule. A
+missing or unrecognized value means flush. **Restore layout** in Light clears
+this choice along with the saved joins.
+
 ### Show bar on
 
 With multiple monitors, use **Bars → Show bar on** to select one or more.

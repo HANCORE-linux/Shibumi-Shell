@@ -536,7 +536,12 @@ Ui.Panel {
         visible: start.m.paper; anchors.centerIn: parent; anchors.verticalCenterOffset: -1
         width: 25 * start.m.zoom; height: width; radius: 3; color: root.tokens.accent
       }
-      LightEmblem { id: mark; anchors.fill: parent; owner: root; cell: start; ink: start.ink }
+      LightEmblem {
+        id: mark
+        anchors.fill: parent; owner: root; cell: start; ink: start.ink
+        // The three luminous strokes composite over the ring, the font emblems under it.
+        z: emblem === 'shibumi' ? 1 : 0
+      }
       Presentation.LightStroke {
         readonly property string mode: m.arcs.menu?.light ?? 'dim'
         visible: !m.paper && mode !== 'off'
