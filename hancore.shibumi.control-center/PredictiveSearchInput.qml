@@ -266,6 +266,10 @@ Item {
           required property int index
           width: parent.width
           height: Commons.Style.space(34)
+          topLeftRadius: index === 0 ? Math.max(0, suggestionPopup.radius - 1) : 0
+          topRightRadius: topLeftRadius
+          bottomLeftRadius: index === suggestionRepeater.count - 1 ? Math.max(0, suggestionPopup.radius - 1) : 0
+          bottomRightRadius: bottomLeftRadius
           color: suggestionRow.index === root.activeSuggestionIndex
             || suggestionPointer.containsMouse
             ? root.controller.controlHoverFillColor : "transparent"
