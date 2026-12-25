@@ -15,11 +15,13 @@ Item {
   readonly property var shown: m.sheets.shown ?? []
   readonly property var cells: m.sheets.cells ?? ({})
   readonly property int duration: Commons.Style.reduceMotion ? 0 : Commons.Style.duration?.(200) ?? 200
-  // The joined necks already make a capsule. Only flush grows beyond it.
+  // Floating expands the joined capsule concentrically; Full squares it off.
   readonly property bool joined: runs.length > 1 && runs.every((r,i) => !i || m.joins[r.key] === 0)
   property real full: joined && p.stateService.config.v3LightForm !== 'floating' ? 1 : 0
   component Join: Behavior { NumberAnimation { duration: root.duration; easing.type: Easing.OutCubic } }
   Join on full {}
+  property real grow: joined && p.stateService.config.v3LightForm === 'floating' ? 1 : 0
+  Join on grow {}
   readonly property real topEdge: (shown[0]?.top ?? 0)*(1-full)
   readonly property real bottomEdge: height-(height-(shown[shown.length-1]?.bottom ?? 0))*(1-full)
   readonly property var devices: ({cpu:'G5', memory:'G4', gpu:'G17', temperature:'G16', storage:'G18',
@@ -61,7 +63,7 @@ Item {
       readonly property vector4d bounds: Qt.vector4d(width,height,y+height/2-mid,(lastY-first)/2-15)
       // When fully joined, bridge even neighbours separated by a scrolled-out run.
       readonly property vector4d neck: Qt.vector4d(prev && (root.joined || prev === root.runs[index-1]) ? above : 0,
-        next && (root.joined || next === root.runs[index+1]) ? below : 0,root.full,0)
+        next && (root.joined || next === root.runs[index+1]) ? below : 0,root.full,root.grow)
       readonly property vector4d edge: Qt.vector4d(root.topEdge-mid,root.bottomEdge-mid,root.p.pillBorderWidth,root.onRight ? 1 : -1)
       readonly property color plate: root.p.shellFill
       readonly property color border: root.p.islandBorder
@@ -141,21 +143,22 @@ Item {
     if (shown.length && (full || (joined && children.every(t => !t.visible || !t.next || t.neck.y === 15)))) {
       // Match the shader's shrinking corner radius during the morph. Inscribe
       // each column at its outer edge so no square of blur escapes the arc.
-      const half = 15+3*full, radius = 15*(1-full)
+      const half = 15+3*full+grow, radius = 15*(1-full)+grow
       for (let r=Math.floor(half); r>0; --r) {
         const x = Math.max(0, r-half+radius)
         const inset = radius-Math.sqrt(Math.max(0, radius*radius-x*x))
-        add(r, topEdge+inset, bottomEdge-inset)
+        add(r, topEdge-grow+inset, bottomEdge+grow-inset)
         if (!x) break
       }
       return result
     }
+    const radius = 15+grow
     for (const t of children) if (t.run?.slot >= 0) {
-      for (let r=1; r<=14; ++r) {
-        const inset = 15-Math.sqrt(225-r*r)
+      for (let r=1; r<radius; ++r) {
+        const inset = 15-Math.sqrt(radius*radius-r*r)
         add(r,Math.max(t.start,t.first+inset),Math.min(t.end,t.lastY-inset))
       }
-      if (t.next) add(Math.floor(t.neck.y),t.lastY-15,t.next.top+15)
+      if (t.next && t.neck.y) add(Math.floor(t.neck.y+grow),t.lastY-15,t.next.top+15)
     }
     return result
   }

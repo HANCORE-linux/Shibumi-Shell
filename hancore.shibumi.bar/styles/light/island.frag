@@ -14,12 +14,12 @@ void main() {
     vec2 v = p-vec2(0.,clamp(p.y,-rise,rise));
     float d = length(v)-15., x = abs(p.x);
     float w = p.y < 0. ? neck.x : neck.y;
-    float plateD = w > 0. ? min(d,x-w) : d;
+    float plateD = (w > 0. ? min(d,x-w) : d) - neck.w;
     if (neck.z > 0.) {
-        vec2 q = vec2(x-15.-3.*neck.z, max(edge.x-p.y,p.y-edge.y));
+        vec2 q = vec2(x-15.-3.*neck.z, max(edge.x-p.y,p.y-edge.y)) - neck.w;
         float box = max(q.x,q.y);
         if (neck.z < 1.) {
-            float r = 15.*(1.-neck.z);
+            float r = 15.*(1.-neck.z) + neck.w;
             box = min(box+r,0.) + length(max(q+r,0.)) - r;
         }
         plateD = min(plateD,box);
