@@ -418,7 +418,7 @@ Ui.Panel {
       sign: root.sign
       open: root.opened
       muted: root.muted
-      fraction: root.displayedOutputVolume
+      fraction: muted ? 0 : root.displayedOutputVolume
     }
   }
 }

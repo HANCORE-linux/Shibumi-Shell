@@ -555,6 +555,16 @@ Window {
         || marks.arcs.ai.source !== 'week') fail('Light reading fallback')
     if (side.right.map(id => marks.unit(id)).join() !== ['ai',...Array(5).fill('hardware'),...Array(6).fill('system')].join()
         || marks.rows.G6 === marks.hardware || marks.rows.G5 !== marks.hardware) fail('Light grouping')
+    let last, pulses = 0
+    const flash = {restart: () => ++pulses, stop: () => {}}
+    function sample(key, value, owner = marks) {
+      last = marks.observe(last, key ? {key, value, owner, hardware:true} : null, flash)
+    }
+    sample('cpu', .1); sample('memory', .7); sample('memory', .74)
+    sample('memory', .2, controller); sample(null); sample('memory', .3, controller)
+    if (pulses) fail('new, unavailable or sub-threshold reading flashed')
+    sample('memory', .36, controller); sample('memory', .4, controller)
+    if (pulses !== 1) fail('same reading did not accumulate a change')
     marks.palette = {strips: true}
     for (const f of [1, .86, .72, .59]) {
       marks.factor = f

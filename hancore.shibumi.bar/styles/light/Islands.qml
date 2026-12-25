@@ -73,34 +73,47 @@ Item {
         return {}
       }
       readonly property bool device: unit === 'hardware' || unit === 'system'
-      readonly property var source: root.m.source(unit, device ? root.available : Object.keys(readings).filter(k => readings[k] >= 0))
-      readonly property var sensor: device && run?.ids.includes(root.devices[source]) ? root.cells[root.devices[source]]?.meter : null
+      readonly property var source: root.m.source(unit, device ? root.available.filter(k => run?.ids.includes(root.devices[k]))
+        : Object.keys(readings).filter(k => readings[k] >= 0))
+      readonly property var sensor: device ? root.cells[root.devices[source]]?.meter : null
       readonly property bool alarm: source === 'battery' && !!sensor?.warning
       readonly property real value: Math.max(0, Math.min(1, (device ? sensor?.fraction : readings[source]) || 0))
       readonly property int updates: status && w?.updatePresented && source !== 'bell' ? w.updateWidget?.actualUpdateCount ?? 0 : 0
       readonly property int bell: status && w?.notificationPresented && source !== 'updates' ? w.notificationCount : 0
       readonly property var cursor: unit === 'workspaces' ? w?.cursor : null
       readonly property vector4d nearSign: {
+        if (!strength) return Qt.vector4d(0,0,0,0)
         if (cursor) return Qt.vector4d(cursor.first+first-mid,cursor.last+first-mid,-999,-999)
         const origin = first-mid+(lastY-first === 30 ? 15 : 19)
         const a = updates ? origin : -999, b = bell ? origin+(w.updatePresented ? 28 : 0) : -999
         return Qt.vector4d(a-5,a+5,b-5,b+5)
       }
-      readonly property var sample: mode !== 'change' ? null : status ? updates+':'+bell : cursor ? cursor.firstTarget
-        : source === 'track' ? w?.title+':'+w?.artist+':'+w?.playing : value
-      property var last
-      onSampleChanged: {
-        if (sample != null && last != null) {
-          if (unit === 'hardware' && Math.abs(sample-last) < .09999) return
-          flash.restart()
+      readonly property var sample: {
+        if (mode !== 'change' || !w || (!source && !cursor)) return null
+        const owner = device ? sensor?.sign?.widget : source === 'track' ? w.activePlayer : w
+        if (!owner || (cursor && w.focusedWorkspaceId < 0)) return null
+        if (source === 'cpu' && !owner.telemetry?.cpuHistory?.length) return null
+        if (source === 'memory' && owner.telemetry?.memorySampleReady === false) return null
+        if (source === 'gpu' && !(owner.selectedGpu?.utilization >= 0)) return null
+        if (status && source !== 'bell') {
+          const service = w.updateWidget?.updateService
+          if (!service || service.packageState?.state === 'loading' || service.themeState?.checkedEpoch === 0)
+            return source === 'both' ? {owner, key:'bell-only', value:bell} : null
         }
-        last = sample
+        const id = owner.providerId ?? owner.selectedDeviceId ?? owner.selectedSource ?? ''
+        return {owner, key:unit+':'+source+':'+id, hardware:unit === 'hardware',
+          value:cursor ? w.focusedWorkspaceId : status ? updates+':'+bell
+            : source === 'track' ? w.title+':'+w.artist+':'+w.playing : value}
       }
+      property var last
+      // Let the run, its owner and the dependent readings settle together.
+      onSampleChanged: Qt.callLater(compare)
+      function compare() { last = root.m.observe(last, sample, flash) }
       Timer { id: flash; interval: 1100 }
       readonly property color rail: mode === 'off' && !alarm ? 'transparent' : root.p.track
       readonly property color ink: alarm ? root.p.warning : position ? root.p.hot : root.p.core
       readonly property real strength: alarm || mode === 'bright' ? 1 : mode === 'dim' ? (position ? .5 : .66) : mode === 'change' && flash.running ? .9 : 0
-      readonly property vector4d light: Qt.vector4d(alarm ? Math.max(.01,value) : value,strength,position ? 1 : 0,0)
+      readonly property vector4d light: Qt.vector4d(!strength ? 0 : alarm ? Math.max(.01,value) : value,strength,position ? 1 : 0,0)
       fragmentShader: Qt.resolvedUrl('island.frag.qsb')
     }
   }

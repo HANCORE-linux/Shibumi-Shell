@@ -80,6 +80,13 @@ QtObject {
     const chosen = arcs[unit]?.source
     return available.includes(chosen) ? chosen : palette.stateService?.arcSources?.[unit]?.find(s => available.includes(s))
   }
+  // A tile can be reused for another island. Never carry its pulse across readings.
+  function observe(last, sample, flash) {
+    if (!sample || !last || last.owner !== sample.owner || last.key !== sample.key) flash.stop()
+    else if (sample.value === last.value || (sample.hardware && Math.abs(sample.value-last.value) < .09999)) return last
+    else flash.restart()
+    return sample
+  }
   function islands(lanes) {
     const runs = [], gaps = [], cells = {}
     for (const lane of lanes) {
