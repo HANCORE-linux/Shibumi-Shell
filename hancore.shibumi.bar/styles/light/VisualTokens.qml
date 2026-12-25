@@ -32,8 +32,9 @@ Shared.VisualTokens {
   readonly property color accent: strips && steps.accent ? steps.accent : selected
   readonly property color cord: {
     const key = strips && stateService?.config?.v3Thread
-    const color = key ? stateService.paletteColor(key) : Qt.darker(accent, 1.14)
-    return steps.lift ? steps.lift(color, 3) : color
+    // Even the default thread follows the opaque accent, not the glass text lift.
+    const color = key ? stateService.paletteColor(key) : Qt.darker(steps.paperAccent ?? accent, 1.14)
+    return fixedPaper && steps.lift ? steps.lift(color, 3, plate, ink) : color
   }
   readonly property color selected: presentation.accent === "accent" ? Commons.Color.accent
     : stateService?.selectedColor ?? Commons.Color.accent
@@ -56,12 +57,12 @@ Shared.VisualTokens {
     // Paper keeps the requested glass alpha even on a white desktop.
     // Extend the lift to pure white/black if theme ink cannot reach the floor.
     const limit = strips && glass ? (dark ? Qt.rgba(1,1,1,1) : Qt.rgba(0,0,0,1)) : ink
-    const lift = (color, floor, surface = base, toward = limit, reverse = dark) => {
+    const lift = (color, floor, surface = base, toward = limit, reverse = dark, solid = paperLift) => {
       for (let i = 0; i < 50; ++i) {
         const next = i ? Qt.tint(color, Commons.Util.alpha(toward, i / 50)) : color
         const painted = Qt.tint(surface, next)
-        if (contrast(painted, surface, reverse) >= floor + (i || paperLift ? 0.04 : 0)
-            && (paperLift || contrast(mix(base, painted, fade)) >= 1.155)) return next
+        if (contrast(painted, surface, reverse) >= floor + (i || solid ? 0.04 : 0)
+            && (solid || contrast(mix(surface, painted, fade), surface) >= 1.155)) return next
       }
       return toward
     }
@@ -70,13 +71,19 @@ Shared.VisualTokens {
       // show the actual palette, so lift their labels, not their fills.
       const card = glass ? mix(backdrop, plate, glassPanelAlpha) : paperTile
       const text = color => lift(color, 4.5, contrast(card, paperTile) > 1 ? card : paperTile)
-      const highlight = color => lift(text(color), 3)
+      // Preserve chromatic ink against the paper itself. Near-greys still
+      // need the full glass lift to stay legible on a bright/dark desktop.
+      const neutral = color => Math.max(color.r, color.g, color.b) - Math.min(color.r, color.g, color.b) < .12
+      const onPaper = color => lift(lift(color, 4.5, paperTile, ink), 3, plate, ink)
+      const palette = color => glass && !neutral(color) ? onPaper(color) : text(color)
+      const highlight = color => glass && neutral(color) ? lift(text(color), 3) : onPaper(color)
+      const paperAccent = fixedPaper ? onPaper(selected) : lift(selected, 3, plate, ink, dark, false)
       const label = fill => {
         const white = light(fill) < Math.sqrt(.05 * 1.05)
         return lift(white === dark ? ink : paper, 4.5, fill, white ? Qt.rgba(1,1,1,1) : Qt.rgba(0,0,0,1), white)
       }
-      return { alpha, lift, text, label, highlight, signInk: lift(ink, 3), dim: lift(text(sumi), 3),
-        track: lift(mix(plate, ink, .29), 3), accent: highlight(selected) }
+      return { alpha, lift, text: palette, label, highlight, paperAccent, signInk: lift(ink, 3), dim: lift(text(sumi), 3),
+        track: lift(mix(plate, ink, .29), 3), accent: glass ? highlight(selected) : paperAccent }
     }
     const dim = lift(mix(sumi, ink, dark ? 0.4 : 0.35), 3)
     if (strips) return { alpha, dim, track: lift(mix(plate, ink, .29), 1.6), accent: lift(selected, 3) }

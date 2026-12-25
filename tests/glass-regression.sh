@@ -58,6 +58,9 @@ ShellRoot {
           if (!tokens.glass || tokens.castShadow || tokens.glassLabelAlpha !== .92
               || !near(tokens.plateFill, .55) || !near(tokens.cardFill, .75)) return Qt.exit(11)
         }
+        state.config = {presentation:{shellStyle:'paper'}, v3PaperColor:'dark'}
+        state.selectedColor = '#df8087'
+        const accent = tokens.accent, thread = tokens.cord, palette = tokens.steps.text(state.selectedColor)
         state.config = {presentation: {shellStyle: "notch", frost: true}}
         if (Array.from(parts).filter(p => p.width > 0).length !== 32
             || chrome.blurRows[0].x >= chrome.blurRows[31].x) return Qt.exit(2)
@@ -71,6 +74,9 @@ ShellRoot {
         if (!tokens.v2ShadowEnabled || tokens.shadowEnabled) return Qt.exit(6)
         state.config = {presentation: {shellStyle: "fit", v2Shadow: false, shadow: true}}
         if (tokens.v2ShadowEnabled || !tokens.shadowEnabled) return Qt.exit(7)
+        state.config = {presentation:{shellStyle:'paper'}, v3PaperColor:'dark'}
+        if (!Qt.colorEqual(tokens.accent, accent) || !Qt.colorEqual(tokens.cord, thread)
+            || !Qt.colorEqual(tokens.steps.text(state.selectedColor), palette)) return Qt.exit(12)
         const theme = tokens.ink
         for (const [v3PaperColor, plate, ink] of [['light','#ece6d8','#23272a'], ['dark','#1b1f21','#e6e1d3']]) {
           state.selectedColor = plate
