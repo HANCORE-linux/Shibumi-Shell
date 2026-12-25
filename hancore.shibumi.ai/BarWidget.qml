@@ -139,6 +139,39 @@ Ui.Panel {
 
   onOpenedChanged: syncPanelLoader()
 
+  // The frame picker loads the same provider artwork without registering another cell.
+  readonly property Component lightMark: Item {
+    id: artwork
+    readonly property color ink: parent.ink
+    Presentation.LightText {
+      text: root.providerId === 'claude' ? claudeGlyphBase.text : mark.visible ? '' : providerMark.fallbackText
+      font.family: root.providerId === 'claude' ? claudeGlyphBase.font.family : 'Material Symbols Rounded'; font.weight: Font.Normal
+      pixels: 16; limit: 15; centerY: artwork.height / 2; color: artwork.ink
+    }
+    Canvas {
+      id: mark
+      readonly property bool wide: root.providerId === 'opencode'
+      readonly property string asset: wide ? Qt.resolvedUrl('assets/opencode-mark.svg') : providerMark.resolvedSource
+      visible: !!asset
+      anchors.centerIn: parent; anchors.alignWhenCentered: false
+      width: 64; height: 64; scale: .25
+      onAssetChanged: if (asset) { loadImage(asset); requestPaint() }
+      onImageLoaded: requestPaint()
+      readonly property color tint: artwork.ink
+      onTintChanged: requestPaint()
+      onPaint: {
+        const c = getContext('2d'), agy = root.providerId === 'agy'
+        // Compensate for Antigravity's padded viewBox, not its advance.
+        const w = agy ? 62 : 58, h = agy ? 54 : wide ? 37 : 58
+        c.reset()
+        if (!asset || !isImageLoaded(asset)) return
+        c.drawImage(asset, (width-w)/2, (height-h)/2, w, h)
+        c.globalCompositeOperation = 'source-in'
+        c.fillStyle = tint; c.fillRect(0,0,width,height)
+      }
+    }
+  }
+
   Item {
     id: aiSurface
     anchors.centerIn: parent
@@ -156,32 +189,10 @@ Ui.Panel {
         m: root.sign.m
         open: root.opened
         readonly property color ink: hovered || open ? m.palette.hot : m.palette.core
-        Presentation.LightText {
-          text: root.providerId === 'claude' ? claudeGlyphBase.text : mark.visible ? '' : providerMark.fallbackText
-          font.family: root.providerId === 'claude' ? claudeGlyphBase.font.family : 'Material Symbols Rounded'; font.weight: Font.Normal
-          pixels: 16; limit: 15; centerY: ring.height / 2; color: ring.ink
-        }
-        Canvas {
-          id: mark
-          readonly property bool wide: root.providerId === 'opencode'
-          readonly property string asset: wide ? Qt.resolvedUrl('assets/opencode-mark.svg') : providerMark.resolvedSource
-          visible: !!asset
-          anchors.centerIn: parent; anchors.alignWhenCentered: false
-          width: 64; height: 64; scale: .25
-          onAssetChanged: if (asset) { loadImage(asset); requestPaint() }
-          onImageLoaded: requestPaint()
-          readonly property color tint: ring.ink
-          onTintChanged: requestPaint()
-          onPaint: {
-            const c = getContext('2d'), agy = root.providerId === 'agy'
-            // Compensate for Antigravity's padded viewBox, not its advance.
-            const w = agy ? 62 : 58, h = agy ? 54 : wide ? 37 : 58
-            c.reset()
-            if (!asset || !isImageLoaded(asset)) return
-            c.drawImage(asset, (width-w)/2, (height-h)/2, w, h)
-            c.globalCompositeOperation = 'source-in'
-            c.fillStyle = tint; c.fillRect(0,0,width,height)
-          }
+        Loader {
+          anchors.fill: parent
+          readonly property color ink: ring.ink
+          sourceComponent: root.lightMark
         }
       }
     }

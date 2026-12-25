@@ -1563,8 +1563,11 @@ ShibumiPanel {
     id: keyCatcher
     anchors.fill: parent
     onCloseRequested: panel.handleEscape()
-    onTabRequested: function(direction) { panel.ownerWidget.switchPanel(direction) }
-    // Tab belongs to panel switching. Up/down enter and walk the page's
+    onTabRequested: function(direction) {
+      if (panel.settingsPage === 'bars' && panel.shellStyle === 'light') moveRequested(0, direction)
+      else panel.ownerWidget.switchPanel(direction)
+    }
+    // On Light's Bars page Tab also walks the controls. Up/down enter and walk the page's
     // existing focus chain, including the Quick tiles in their visual order.
     onMoveRequested: function(dx, dy) {
       const page = panel.settingsPageItem

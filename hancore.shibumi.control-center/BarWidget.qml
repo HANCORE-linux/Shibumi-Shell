@@ -531,24 +531,12 @@ Ui.Panel {
       id: start
       m: root.light
       open: root.opened
-      readonly property string emblem: root.sideEmblem(m.paper)
       readonly property color ink: m.paper ? (root.tokens.dark ? root.tokens.paper : root.tokens.plate) : root.tokens.accent
       Rectangle {
         visible: start.m.paper; anchors.centerIn: parent; anchors.verticalCenterOffset: -1
         width: 25 * start.m.zoom; height: width; radius: 3; color: root.tokens.accent
       }
-      Presentation.LightText {
-        printed: start.m.paper
-        visible: start.emblem !== 'shibumi'
-        text: start.emblem === 'dragon' ? '竜' : root.iconGlyph(start.emblem)
-        font.family: start.emblem !== 'dragon' ? root.iconFont(start.emblem)
-          : start.m.paper ? 'Noto Serif CJK JP' : 'Noto Sans CJK JP'
-        font.weight: start.m.paper && start.emblem === 'dragon' ? Font.Bold : Font.Medium
-        pixels: start.m.startSize * (start.m.paper ? start.m.zoom : 1)
-        centerY: start.m.startAbove - (start.m.paper ? 1 : 0)
-        limit: start.m.logo
-        color: start.ink
-      }
+      LightEmblem { id: mark; anchors.fill: parent; owner: root; cell: start; ink: start.ink }
       Presentation.LightStroke {
         readonly property string mode: m.arcs.menu?.light ?? 'dim'
         visible: !m.paper && mode !== 'off'
@@ -557,17 +545,8 @@ Ui.Panel {
         glow: track ? 'transparent' : palette.glow
         body: track ? 'transparent' : palette.body
       }
-      Loader {
-        anchors.fill: parent
-        active: !start.m.paper && start.emblem === 'shibumi'
-        sourceComponent: Item {
-          Presentation.LightStroke { cell: start; dy: -4.2; pen: 1.7; line: Qt.vector4d(-4.6, 0, 4.6, 0) }
-          Presentation.LightStroke { cell: start; pen: 1.7; line: Qt.vector4d(-5.6, 0, 5.6, 0) }
-          Presentation.LightStroke { cell: start; dy: 4.2; pen: 1.7; line: Qt.vector4d(-3.4, 0, 3.4, 0) }
-        }
-      }
       FlatTintedImage {
-        visible: start.m.paper && start.emblem === 'shibumi'
+        visible: start.m.paper && mark.emblem === 'shibumi'
         anchors.centerIn: parent
         width: 17; height: width
         anchors.verticalCenterOffset: -1

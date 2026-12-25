@@ -108,6 +108,8 @@ PRESENTATION_IMPORTERS = frozenset({
     "hancore.shibumi.control-center/ControlCenterPanel.qml",
     "hancore.shibumi.control-center/ControlSearchPage.qml",
     "hancore.shibumi.control-center/ControlSettings.qml",
+    "hancore.shibumi.control-center/FrameSettings.qml",
+    "hancore.shibumi.control-center/LightEmblem.qml",
     "hancore.shibumi.control-center/PageHeaderHero.qml",
     "hancore.shibumi.control-center/PluginCatalogPage.qml",
     "hancore.shibumi.control-center/PluginProviderSummary.qml",

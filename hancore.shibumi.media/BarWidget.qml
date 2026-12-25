@@ -219,7 +219,7 @@ Ui.Panel {
             track: !root.active
             lit: track ? 0 : 1
             corners: root.playing ? 0 : 1
-            line: root.playing ? Qt.vector4d(0, -m.pauseY, 0, m.pauseY) : m.play
+            line: root.playing ? m.pause : m.play
           }
         }
       }
