@@ -24,7 +24,7 @@ Canvas {
   opacity: cell.m.fits(this, height / 2 - 11, height / 2 + 11) ? 1 : 0
   onPaint: {
     if (!visible) return
-    draw(getContext('2d'), false)
+    draw(getContext('2d'))
   }
   function fan(c, color) {
     const k = .64, h = .33, inner = 6.4*k, outer = 18*k
@@ -54,11 +54,11 @@ Canvas {
     } else if (level <= .97) c.fillRect(8,6,8,Math.min(12,14*(1-level)))
     c.restore()
   }
-  function draw(c, tag) {
-    const pi = Math.PI
+  function draw(c, tagColor) {
+    const tag = !!tagColor, pi = Math.PI
     c.reset(); c.translate(c.canvas.width / 2, c.canvas.height / 2); c.scale(2, 2)
     c.lineJoin = c.lineCap = 'round'
-    const ink = kind === 'rec' || (!tag && detail === 'low') ? p.warning : tag ? p.accent : inverse ? p.plate
+    const ink = kind === 'rec' || (!tag && detail === 'low') ? p.warning : tag ? tagColor : inverse ? p.plate
       : hot ? (p.strips ? p.accent : p.hot) : p.strips && (kind === 'G6' || kind === 'G12') ? p.signInk : p.core
     const strength = ['G6','G12','G13','quick'].includes(kind) ? 1 : level
     function stroke(weight, value = strength) {

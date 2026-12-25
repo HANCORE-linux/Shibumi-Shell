@@ -53,9 +53,15 @@ ShellRoot {
         const parts = win.BackgroundEffect.blurRegion?.regions
         if (parts?.length !== 60 || parts[0].x + parts[0].width >= parts[30].x || !near(chrome.shellFill, 0.55)
             || !near(tokens.panelFill, 0.75) || tokens.glassLabelAlpha !== 0.92) return Qt.exit(1)
+        state.config = {presentation:{shellStyle:'light'}}
+        state.selectedColor = tokens.plate
+        if (Qt.colorEqual(tokens.tag.sign, tokens.plate) || !near(tokens.mark, tokens.dark ? .16 : .13)) return Qt.exit(13)
+        state.selectedColor = tokens.dark ? 'white' : 'black'
+        if (!Qt.colorEqual(tokens.tag.sign, state.selectedColor)
+            || !Qt.colorEqual(tokens.tag.markedSign, state.selectedColor)) return Qt.exit(14)
         for (const v3PaperColor of ['', 'light', 'dark']) {
           state.config = {presentation:{shellStyle:'paper'}, v3PaperColor}
-          if (!tokens.glass || tokens.castShadow || tokens.glassLabelAlpha !== .92
+          if (!tokens.glass || tokens.castShadow || tokens.glassLabelAlpha !== .92 || tokens.mark.a > .161
               || !near(tokens.plateFill, .55) || !near(tokens.cardFill, .75)) return Qt.exit(11)
         }
         state.config = {presentation:{shellStyle:'paper'}, v3PaperColor:'dark'}
@@ -75,7 +81,8 @@ ShellRoot {
         state.config = {presentation: {shellStyle: "fit", v2Shadow: false, shadow: true}}
         if (tokens.v2ShadowEnabled || !tokens.shadowEnabled) return Qt.exit(7)
         state.config = {presentation:{shellStyle:'paper'}, v3PaperColor:'dark'}
-        if (!Qt.colorEqual(tokens.accent, accent) || !Qt.colorEqual(tokens.cord, thread)
+        if (tokens.tag || !Qt.colorEqual(tokens.mark, tokens.track)
+            || !Qt.colorEqual(tokens.accent, accent) || !Qt.colorEqual(tokens.cord, thread)
             || !Qt.colorEqual(tokens.steps.text(state.selectedColor), palette)) return Qt.exit(12)
         const theme = tokens.ink
         for (const [v3PaperColor, plate, ink] of [['light','#ece6d8','#23272a'], ['dark','#1b1f21','#e6e1d3']]) {

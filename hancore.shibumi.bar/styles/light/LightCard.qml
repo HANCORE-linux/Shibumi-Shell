@@ -149,7 +149,7 @@ Item {
     Item {
       Rectangle {
         y: 1 - band.y; width: parent.width; height: card.height - 2
-        radius: card.corner - 1; color: card.host.tokens.track
+        radius: card.corner - 1; color: card.host.tokens.mark
       }
     }
   }
@@ -160,7 +160,7 @@ Item {
     Stock {
       bounds: Qt.vector4d(width, height, -band.y, card.height)
       edge: Qt.vector4d(card.host.onRight ? 1 : -1, 0, 1, 0)
-      paper: tokens.track; border: 'transparent'
+      paper: tokens.mark; border: 'transparent'
     }
   }
   Item {

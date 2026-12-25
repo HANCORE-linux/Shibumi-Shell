@@ -66,10 +66,22 @@ Shared.VisualTokens {
       }
       return toward
     }
+    const card = glass ? mix(backdrop, plate, glassPanelAlpha) : paperTile
+    // A raised track can be brighter than the lettering. Tint the card
+    // instead, leaving room for readable ink even on the worst backing.
+    const tag = color => {
+      let amount = dark ? .16 : .13
+      while (amount > 0 && contrast(backdrop, mix(card, ink, amount)) < 4.55)
+        amount = Math.max(0, amount - .01)
+      const marked = mix(card, ink, amount)
+      const on = (c, floor, surface) => contrast(c, surface) >= floor ? c
+        : lift(c, floor, surface, backdrop, dark, true)
+      return { mark: Commons.Util.alpha(ink, amount), sign: strips ? color : on(color, 3, card),
+        markedSign: on(color, 3, marked), markedInk: on(ink, 4.5, marked) }
+    }
     if (paperLift) {
       // Text must also pass on the most strongly tinted control. Swatches
       // show the actual palette, so lift their labels, not their fills.
-      const card = glass ? mix(backdrop, plate, glassPanelAlpha) : paperTile
       const text = color => lift(color, 4.5, contrast(card, paperTile) > 1 ? card : paperTile)
       // Preserve chromatic ink against the paper itself. Near-greys still
       // need the full glass lift to stay legible on a bright/dark desktop.
@@ -82,7 +94,7 @@ Shared.VisualTokens {
         const white = light(fill) < Math.sqrt(.05 * 1.05)
         return lift(white === dark ? ink : paper, 4.5, fill, white ? Qt.rgba(1,1,1,1) : Qt.rgba(0,0,0,1), white)
       }
-      return { alpha, lift, text: palette, label, highlight, paperAccent, signInk: lift(ink, 3), dim: lift(text(sumi), 3),
+      return { alpha, tag, lift, text: palette, label, highlight, paperAccent, signInk: lift(ink, 3), dim: lift(text(sumi), 3),
         track: lift(mix(plate, ink, .29), 3), accent: glass ? highlight(selected) : paperAccent }
     }
     const dim = lift(mix(sumi, ink, dark ? 0.4 : 0.35), 3)
@@ -101,8 +113,10 @@ Shared.VisualTokens {
         strength = Math.min(1, strength + .02)
       return {rail, lit, strength}
     }
-    return { alpha, track: lift(rail, 1.6), dim, frame }
+    return { alpha, tag, track: lift(rail, 1.6), dim, frame }
   }
+  readonly property var tag: glass && steps.tag ? steps.tag(accent) : null
+  readonly property color mark: tag?.mark ?? track
   readonly property string frameKey: strips ? '' : stateService?.config?.v3FrameColor ?? ''
   readonly property var frame: frameKey && steps.frame ? steps.frame(stateService.paletteColor(frameKey)) : null
   readonly property color plateFill: Commons.Util.alpha(plate, steps.alpha)

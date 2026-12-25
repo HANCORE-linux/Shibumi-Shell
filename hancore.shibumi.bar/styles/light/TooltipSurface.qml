@@ -152,6 +152,7 @@ Item {
           required property int index
           readonly property var row: root.rows[index] ?? []
           readonly property bool hot: !!row[3]
+          readonly property var highlight: root.chooser && plate.picked?.parent === line ? root.tokens.tag : null
           readonly property int leading: !plate.sheet ? 12 : root.onRight ? 12 : 21
           readonly property int trailing: plate.sheet && root.onRight ? 21 : 12
           readonly property int inset: leading + (!row[0] && hot ? 0 : 23)
@@ -175,7 +176,7 @@ Item {
             font.family: root.bar.fontFamily
             font.pointSize: 12.5 * 72 / 96
             textFormat: Text.PlainText
-            color: line.hot ? root.tokens.ink : root.tokens.dim
+            color: line.hot ? line.highlight?.markedInk ?? root.tokens.ink : root.tokens.dim
             anchors.verticalCenter: parent.verticalCenter
             wrapMode: Text.Wrap
             maximumLineCount: 3
@@ -184,7 +185,7 @@ Item {
           Caption {
             x: line.leading - 4; width: 19; horizontalAlignment: Text.AlignHCenter
             font.pointSize: 12
-            color: line.hot ? root.tokens.accent : root.tokens.dim
+            color: line.hot ? line.highlight?.markedSign ?? root.tokens.tag?.sign ?? root.tokens.accent : root.tokens.dim
             text: line.row[0] && !picture.visible ? String.fromCodePoint(line.row[0]) : ''
             Canvas {
               id: picture
@@ -192,9 +193,9 @@ Item {
               anchors.centerIn: parent
               width: 72; height: width
               scale: .4
-              readonly property var ink: visible ? root.mark?.drawing : null
+              readonly property var ink: visible ? [root.mark?.drawing, parent.color] : null
               onInkChanged: if (ink) requestPaint()
-              onPaint: if (visible) root.mark?.draw(getContext('2d'), true)
+              onPaint: if (visible) root.mark?.draw(getContext('2d'), parent.color)
             }
           }
           Caption {
