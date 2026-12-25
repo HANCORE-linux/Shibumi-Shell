@@ -15,7 +15,7 @@ Rectangle {
   property color accent: Commons.Color.menu.selectedText
   property string styleKey: "style"
   readonly property bool selected: (controller.workspaceConfig[styleKey]
-    || (styleKey === "v3Style" ? "numbers" : "default")) === styleValue
+    || (styleKey === "v3Style" ? "numbers" : styleKey === "v3LightStyle" ? "strokes" : "default")) === styleValue
   readonly property bool v2Active: controller.v2LayoutActive === true
   readonly property bool v1RadiusSmall: !v2Active
     && controller.barPresentation
@@ -159,12 +159,12 @@ Rectangle {
         }
 
         Rectangle {
-          visible: root.styleValue === "aurora"
+          readonly property bool strokes: root.styleValue === "strokes"
+          visible: strokes || root.styleValue === "aurora"
           anchors.centerIn: parent
-          width: Commons.Style.space(
-            marker.focused ? 27 : marker.occupied ? 6 : 4)
-          height: Commons.Style.space(
-            marker.focused ? 3 : marker.occupied ? 6 : 4)
+          width: Commons.Style.space(strokes ? (marker.focused ? 25 : marker.occupied ? 10 : 3)
+            : marker.focused ? 27 : marker.occupied ? 6 : 4)
+          height: Commons.Style.space(strokes || marker.focused ? 3 : marker.occupied ? 6 : 4)
           radius: height / 2
           color: root.foreground
           opacity: marker.focused ? 0.92 : marker.occupied ? 0.62 : 0.18
