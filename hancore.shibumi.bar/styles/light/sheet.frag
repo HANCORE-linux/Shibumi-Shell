@@ -36,24 +36,35 @@ void main() {
     float halfWidth = card ? -thread.x : thread.z;
     vec2 hole = vec2(card ? edge.x*(halfWidth-8.) : 0.,thread.y);
     vec2 q = card ? p-hole : p;
-    float dist = box(p,halfWidth);
     // Interior ink covers the shadow. Skip the edge, hole and strand work
     // outside their reach, especially on the large Control Center sheet.
-    if (dist < -max(3.,aa) && abs(q.x) > 4.+aa && (!card || edge.x*q.x < 0.)) {
-        fragColor = qt_Opacity*vec4(paper.rgb+grain(p),1.);
+    bool clear = card ? (edge.x*q.x < -4.-aa || abs(q.y) > 7.+aa)
+                      : (abs(q.x) > 4.+aa || p.y > thread.y+4.+aa);
+    float inset = min(halfWidth-abs(p.x),min(p.y,bounds.w-p.y));
+    if (inset > max(3.,aa) && clear) {
+        fragColor = qt_Opacity*vec4(paper.rgb+grain(p),paper.a);
         return;
     }
     float shadow = box(p-(card ? vec2(0.,4.) : vec2(-1.5*edge.x,3.5)),halfWidth);
     float shade = edge.w/(1.+exp(clamp(shadow*(card ? .285 : .38),-12.,12.)));
-    float twin = strand(q-vec2(.9,.6),card);
+    float dist = box(p,halfWidth);
     vec4 c = vec4(0.,0.,0.,shade);
     if (dist < aa) {
-        vec3 ink = mix(paper.rgb,border.rgb,edge.z*clamp(.5+(dist+1.)/aa,0.,1.));
-        ink += grain(p);
-        ink = mix(ink,vec3(1.),edge.y*clamp(.5+(edge.x*p.x-(halfWidth-1.))/aa,0.,1.));
-        ink *= 1.-.7*clamp(.5+(2.6-length(p-hole))/aa,0.,1.);
-        c = mix(c,vec4(ink,1.),clamp(.5-dist/aa,0.,1.));
+        // QML supplies premultiplied colours. Only the stock is translucent;
+        // lay the border, fibres, burnished edge and punched hole over it.
+        vec4 ink = mix(paper,border,edge.z*clamp(.5+(dist+1.)/aa,0.,1.));
+        ink.rgb += grain(p);
+        ink = mix(ink,vec4(1.),edge.y*clamp(.5+(edge.x*p.x-(halfWidth-1.))/aa,0.,1.));
+        float punch = clamp(.5+(2.6-length(p-hole))/aa,0.,1.);
+        ink.rgb *= 1.-.7*punch;
+        ink.a += (1.-ink.a)*punch;
+        c = mix(c,ink,clamp(.5-dist/aa,0.,1.));
     }
+    if (clear) {
+        fragColor = qt_Opacity*c;
+        return;
+    }
+    float twin = strand(q-vec2(.9,.6),card);
     c = mix(c,vec4(0.,0.,0.,1.),.33*clamp(.5+(1.1-twin)/aa,0.,1.));
     float line = strand(q,card);
     fragColor = qt_Opacity*mix(c,cord,clamp(.5+(.75-line)/aa,0.,1.));

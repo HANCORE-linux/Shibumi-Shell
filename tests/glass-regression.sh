@@ -53,6 +53,11 @@ ShellRoot {
         const parts = win.BackgroundEffect.blurRegion?.regions
         if (parts?.length !== 60 || parts[0].x + parts[0].width >= parts[30].x || !near(chrome.shellFill, 0.55)
             || !near(tokens.panelFill, 0.75) || tokens.glassLabelAlpha !== 0.92) return Qt.exit(1)
+        for (const v3PaperColor of ['', 'light', 'dark']) {
+          state.config = {presentation:{shellStyle:'paper'}, v3PaperColor}
+          if (!tokens.glass || tokens.castShadow || tokens.glassLabelAlpha !== .92
+              || !near(tokens.plateFill, .55) || !near(tokens.cardFill, .75)) return Qt.exit(11)
+        }
         state.config = {presentation: {shellStyle: "notch", frost: true}}
         if (Array.from(parts).filter(p => p.width > 0).length !== 32
             || chrome.blurRows[0].x >= chrome.blurRows[31].x) return Qt.exit(2)

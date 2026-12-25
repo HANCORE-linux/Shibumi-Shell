@@ -29,6 +29,30 @@ function fit(height, top, before, clock, after, bottom) {
   return { k, f, offset }
 }
 
+// Inscribe whole logical pixels in sheet.frag's 2px corners. Use the same
+// outline for cards and strips, never the shader quad (which includes cord).
+function blurSheet(rows, cx, top, bottom, half, pivot, angle) {
+  function add(left, right, y, end) {
+    const x = Math.ceil(left), width = Math.floor(right) - x
+    if (width > 0 && end > y) rows.push({x, y, width, height: end-y})
+  }
+  if (!angle) {
+    for (let inset = 0; inset <= 2; ++inset) {
+      const dy = 2 - Math.sqrt(4 - (2-inset)**2)
+      add(cx-half+inset, cx+half-inset, Math.ceil(top+dy), Math.floor(bottom-dy))
+    }
+    return
+  }
+  // During a swing inscribe short horizontal bands in the rotating sheet.
+  const c = Math.cos(angle), slope = Math.tan(angle), pad = Math.abs(Math.sin(angle))*half
+  const end = Math.floor(pivot + (bottom-2-pivot)*c - pad)
+  const x = y => cx - (y-pivot)*slope
+  for (let y = Math.ceil(pivot + (top+2-pivot)*c + pad); y < end; y += 8) {
+    const next = Math.min(end, y+8), a = x(y), b = x(next)
+    add(Math.max(a,b)-half/c, Math.min(a,b)+half/c, y, next)
+  }
+}
+
 function archHeight(room) { return Math.min(8, room * .55) }
 
 function sheets(lanes, k) {

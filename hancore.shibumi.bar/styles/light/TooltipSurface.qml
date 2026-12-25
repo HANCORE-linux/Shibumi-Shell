@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "." as Light
 import Quickshell
+import "Paper.js" as Paper
 
 Item {
   id: root
@@ -27,10 +28,15 @@ Item {
     && (!!panel || !!popup || plate.opacity > 0 || menu.opacity > 0)
   visible: showing && (!!panel || !host.underFullscreen)
   readonly property alias panel: plate.panel
-  readonly property var blurRows: tokens.glass && showing && QsWindow.window
-    ? [plate, menu].filter(c => c.visible).map(c => ({
-        x: c.x + 1, y: c.y + 1, width: c.width - 2, height: c.height - 2, radius: c.corner
-      })) : undefined
+  readonly property var blurRows: {
+    if (!tokens.glass || !showing || !QsWindow.window) return undefined
+    const rows = []
+    for (const c of [plate, menu]) if (c.visible) {
+      if (c.sheet) Paper.blurSheet(rows, c.x + c.width/2, c.y, c.y + c.height, c.width/2)
+      else rows.push({x: c.x + 1, y: c.y + 1, width: c.width - 2, height: c.height - 2, radius: c.corner})
+    }
+    return rows
+  }
   onBlurRowsChanged: tokens.updateBlur(QsWindow.window, root, blurRows)
   function present(p, item) {
     bar.hideTooltip(null)

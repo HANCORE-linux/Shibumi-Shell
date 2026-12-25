@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import qs.Commons as Commons
 import "Paper.js" as Paper
 
@@ -10,6 +11,18 @@ Item {
   required property var runs
   required property bool onRight
   required property real k
+  required property real center
+  readonly property var blurRows: {
+    if (!palette.glass || !visible || !QsWindow.window) return undefined
+    const rows = []
+    for (const run of moving || runs) {
+      const chain = run.parts[0].chain
+      Paper.blurSheet(rows, center, run.top + shift(run,false), run.bottom + shift(run,true),
+        palette.sheetHalf, chain?.pivot, swing * (chain?.angle ?? 0))
+    }
+    return rows
+  }
+  onBlurRowsChanged: palette.updateBlur(QsWindow.window, root, blurRows)
   readonly property color cord: palette.cord
   readonly property real hole: Math.max(2.7, 7 - 3.2 * (1-k)/.34)
 
@@ -65,7 +78,7 @@ Item {
         readonly property vector4d edge: Qt.vector4d(root.onRight ? 1 : -1, root.palette.dark ? .07 : .5,
           root.palette.pillBorderWidth, root.palette.castShadow ? .45 : 0)
         readonly property vector4d thread: Qt.vector4d(sheet.run?.cut ? .5 : sheet.room, root.hole, root.palette.sheetHalf, sheet.index)
-        readonly property color paper: root.palette.plate
+        readonly property color paper: root.palette.plateFill
         readonly property color border: root.palette.shellBorder
         readonly property color cord: root.cord
         fragmentShader: Qt.resolvedUrl('sheet.frag.qsb')

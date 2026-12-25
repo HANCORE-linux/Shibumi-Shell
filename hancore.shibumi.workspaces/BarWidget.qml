@@ -989,7 +989,7 @@ Ui.Panel {
                 : target.slot.info.occupied ? ink.ink : ink.dim)
                 : parent !== label ? (root.tokens.dark ? root.tokens.paper : root.tokens.plate)
                 : selected ? root.tokens.accent : target.slot.info.urgent ? root.tokens.warning
-                : target.slot.info.occupied ? root.tokens.ink : root.tokens.track
+                : target.slot.info.occupied ? root.tokens.signInk : root.tokens.track
             }
           }
           readonly property Component stroke: Presentation.LightStroke {

@@ -85,7 +85,7 @@ Ui.BarWidget {
           text: index === 0 ? root.timeText.split(':')[0] : index === 1 ? root.pad(root.displayDate.getMinutes())
             : root.displayDate.toLocaleDateString(Qt.locale(), index === 2 ? 'ddd' : 'd')
           color: face.m.paper && (face.hovered || face.open) ? face.m.palette.accent
-            : index < 2 ? face.m.palette.ink : face.m.palette.dim
+            : index < 2 ? face.m.palette.signInk : face.m.palette.dim
           pixels: (index < 2 ? face.m.digits : face.m.date) * (face.m.paper ? face.m.zoom : 1)
           font.family: root.bar.fontFamily
           font.weight: index < 2 ? Font.DemiBold : face.m.paper ? Font.Normal : Font.Medium

@@ -82,9 +82,10 @@ background opaque` or `omarchy bar background glassy`. Omarchy’s `none`
 shows as **Opaque**.
 
 With glass, the bar is 55% opaque and Shibumi panels are 75% opaque. This
-works at the top and bottom in V1 and in Full, Fit, Dock and Notch. V1 labels
-such as NET and BAT become stronger; muted VOL stays dim. Buttons, tooltips,
-dialogs, the drag preview and other plugins’ panels keep their usual colors.
+works in V1, Full, Fit, Dock, Notch, Light and all three Paper colours.
+Paper tooltips use the panel opacity. The thread and gaps stay clear of blur.
+V1 labels such as NET and BAT become stronger; muted VOL stays dim. Dialogs,
+the drag preview and other plugins’ panels keep their usual colors.
 
 Shibumi asks Quickshell to blur only the visible surfaces, leaving the gaps
 between islands clear. No layer rule is needed. Shibumi does not install

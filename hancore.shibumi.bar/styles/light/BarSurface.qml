@@ -194,6 +194,7 @@ Item {
       palette: root.paletteTokens
       onRight: root.bar.position === 'right'
       k: marks.space
+      center: root.parent.x + root.x + root.width / 2
       runs: marks.sheets.cells ? [] : marks.sheets.runs
       ink: lanes
     }

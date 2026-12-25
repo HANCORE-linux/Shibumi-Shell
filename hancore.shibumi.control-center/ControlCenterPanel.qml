@@ -1627,6 +1627,7 @@ ShibumiPanel {
 
         ActiveBarStatus {
           id: stateSync
+          opacity: panel.labelOpacity(.74)
           anchors.verticalCenter: parent.verticalCenter
           stockOmarchyHost: panel.stockOmarchyHost
           shellStyle: panel.shellStyle

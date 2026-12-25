@@ -13,7 +13,7 @@ Canvas {
   property bool hot: cell.open || cell.hovered
   property bool inverse: false
   readonly property var p: cell.m?.palette ?? cell.p
-  readonly property var colors: [p.core, p.dim, p.track, p.hot, p.warning, p.accent, p.plate, p.ink, p.strips]
+  readonly property var colors: [p.core, p.dim, p.track, p.hot, p.warning, p.accent, p.plate, p.signInk, p.strips]
   readonly property var drawing: [kind, level, detail, hot, zoom, pen, colors, inverse]
   onDrawingChanged: if (visible) requestPaint()
   onVisibleChanged: if (visible) requestPaint()
@@ -59,7 +59,7 @@ Canvas {
     c.reset(); c.translate(c.canvas.width / 2, c.canvas.height / 2); c.scale(2, 2)
     c.lineJoin = c.lineCap = 'round'
     const ink = kind === 'rec' || (!tag && detail === 'low') ? p.warning : tag ? p.accent : inverse ? p.plate
-      : hot ? (p.strips ? p.accent : p.hot) : p.strips && (kind === 'G6' || kind === 'G12') ? p.ink : p.core
+      : hot ? (p.strips ? p.accent : p.hot) : p.strips && (kind === 'G6' || kind === 'G12') ? p.signInk : p.core
     const strength = ['G6','G12','G13','quick'].includes(kind) ? 1 : level
     function stroke(weight, value = strength) {
       const color = value <= 0 ? p.track : value === .5 && !hot && !tag ? p.dim : ink
@@ -74,7 +74,7 @@ Canvas {
     }
     switch (kind) {
     case 'quick':
-      if (p.strips) return fan(c, tag || hot ? p.accent : p.ink)
+      if (p.strips) return fan(c, tag || hot ? p.accent : p.signInk)
       c.translate(0,4.7)
       for (const i of [-1,0,1]) {
         c.save(); c.rotate(i * .8)
