@@ -574,7 +574,7 @@ for radius_owner in \
   hancore.shibumi.workspaces/WorkspacePanelContent.qml; do
   # Approved beta.15.4 panel buttons follow their rendered panel radius.
   case "$radius_owner" in
-    hancore.shibumi.ai/AiUsagePanel.qml|hancore.shibumi.cpu/CpuPanel.qml|\
+    hancore.shibumi.ai/AiUsagePanel.qml|hancore.shibumi.battery/BatteryPanel.qml|hancore.shibumi.cpu/CpuPanel.qml|\
     hancore.shibumi.media/MediaPanel.qml|hancore.shibumi.memory/MemoryPanel.qml)
       radius_pattern='radius: panel\.lightHost \? Commons\.Style\.space\(6\) : panel\.renderedSurfaceRadius' ;;
     *) radius_pattern='radius: (panel|controller|root\.controller)\.controlRadius' ;;
