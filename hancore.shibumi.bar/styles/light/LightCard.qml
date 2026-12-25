@@ -107,21 +107,22 @@ Item {
     }
   }
   readonly property real corner: sheet ? 2 : fill.radius
+  component Stock: ShaderEffect {
+    readonly property var tokens: card.host.tokens
+    property vector4d bounds: Qt.vector4d(width, height, 20, card.height)
+    property vector4d edge: Qt.vector4d(card.host.onRight ? 1 : -1, tokens.dark ? .07 : .5,
+      tokens.pillBorderWidth, tokens.castShadow ? .4 : 0)
+    readonly property vector4d thread: Qt.vector4d(-card.width / 2, card.holeY, tokens.sheetHalf, 0)
+    property color paper: tokens.cardFill
+    property color border: tokens.panelBorder
+    readonly property color cord: tokens.cord
+    fragmentShader: Qt.resolvedUrl('sheet.frag.qsb')
+  }
   Loader {
     active: card.sheet && card.visible
     anchors.fill: parent
     anchors.margins: -20
-    sourceComponent: ShaderEffect {
-      readonly property var tokens: card.host.tokens
-      readonly property vector4d bounds: Qt.vector4d(width, height, 20, card.height)
-      readonly property vector4d edge: Qt.vector4d(card.host.onRight ? 1 : -1, tokens.dark ? .07 : .5,
-        tokens.pillBorderWidth, tokens.castShadow ? .4 : 0)
-      readonly property vector4d thread: Qt.vector4d(-card.width / 2, card.holeY, tokens.sheetHalf, 0)
-      readonly property color paper: tokens.cardFill
-      readonly property color border: tokens.panelBorder
-      readonly property color cord: tokens.cord
-      fragmentShader: Qt.resolvedUrl('sheet.frag.qsb')
-    }
+    sourceComponent: Stock {}
   }
   Rectangle {
     id: fill
@@ -131,6 +132,36 @@ Item {
     color: card.host.tokens.cardFill
     border.width: card.host.tokens.panelBorderWidth
     border.color: card.host.tokens.panelBorder
+  }
+  // Paint only the marked band, using the card's live outline as it grows.
+  property vector2d choice: Qt.vector2d(0, 0)
+  Loader {
+    id: band
+    active: card.choice.y > card.choice.x
+    visible: active; clip: true
+    x: 1; y: Math.max(1, card.choice.x)
+    width: active ? card.width - 2 : 0
+    height: active ? Math.max(0, Math.min(card.height - 1, card.choice.y) - y) : 0
+    sourceComponent: card.sheet ? paperMark : lightMark
+  }
+  Component {
+    id: lightMark
+    Item {
+      Rectangle {
+        y: 1 - band.y; width: parent.width; height: card.height - 2
+        radius: card.corner - 1; color: card.host.tokens.track
+      }
+    }
+  }
+  Component {
+    id: paperMark
+    // Reuse the grain, hole and strand at their original coordinates. A
+    // transparent one-pixel rim leaves the binding and border untouched.
+    Stock {
+      bounds: Qt.vector4d(width, height, -band.y, card.height)
+      edge: Qt.vector4d(card.host.onRight ? 1 : -1, 0, 1, 0)
+      paper: tokens.track; border: 'transparent'
+    }
   }
   Item {
     id: crop

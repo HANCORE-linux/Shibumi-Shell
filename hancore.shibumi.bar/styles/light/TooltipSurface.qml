@@ -129,6 +129,13 @@ Item {
     id: plate
     host: root
     inset: root.tokens.cardInset
+    // Row coordinates travel with the centred tag as the card grows.
+    property Item picked
+    choice: {
+      if (!root.chooser || !picked?.parent) return Qt.vector2d(0, 0)
+      const top = tag.y + picked.parent.y + picked.y
+      return Qt.vector2d(top, top + picked.height)
+    }
     Column {
       id: tag
       parent: plate.clipItem
@@ -150,18 +157,18 @@ Item {
           readonly property int inset: leading + (!row[0] && hot ? 0 : 23)
           width: Math.min(root.screenWidth - 70, inset + label.implicitWidth + value.implicitWidth + (value.text ? 18 : 0) + trailing)
           height: Math.max(root.chooser ? 32 : 19, label.implicitHeight, value.implicitHeight)
-          Rectangle {
-            width: tag.width; height: parent.height
-            color: pick.containsMouse ? root.tokens.track : 'transparent'
-            MouseArea {
-              id: pick
-              enabled: !!root.chooser; anchors.fill: parent
-              hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-              onClicked: {
-                const w = root.chooser.owner.sign.place.peers[line.index].widget
-                root.chooser.close()
-                w.open()
-              }
+          MouseArea {
+            enabled: !!root.chooser
+            width: tag.width
+            y: line.index ? 0 : -tag.topPadding
+            height: line.height - y + (line.index === root.rows.length - 1 ? tag.bottomPadding : 0)
+            hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+            onEntered: plate.picked = this
+            onExited: if (plate.picked === this) plate.picked = null
+            onClicked: {
+              const w = root.chooser.owner.sign.place.peers[line.index].widget
+              root.chooser.close()
+              w.open()
             }
           }
           component Caption: Text {
