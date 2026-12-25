@@ -86,7 +86,7 @@ PanelWindow {
 
   readonly property bool glassCard: !surfaceOverrideEnabled && shibumiTokens?.glass === true
   readonly property var blurRows: {
-    if (!glassCard || card.opacity <= 0 || !visible) return undefined
+    if (!shibumiTokens || !glassCard || card.opacity <= 0 || !visible) return undefined
     const rows = [{ x: card.x + 1, y: card.y + 1, width: card.width - 2,
       height: card.height - 2, radius: card.radius }]
     const c = connectedSurface
