@@ -2460,9 +2460,12 @@ Item {
 
   function hideTooltip(target) {
     if (target && target !== tooltipTarget && target !== pendingTooltipTarget) return
-    tooltipDelay.stop()
-    pendingTooltipTarget = null
-    pendingTooltipText = ""
+    // The next target can enter before the shown one leaves.
+    if (!target || !pendingTooltipTarget || target === pendingTooltipTarget) {
+      tooltipDelay.stop()
+      pendingTooltipTarget = null
+      pendingTooltipText = ""
+    }
     tooltipTarget = null
     tooltipText = ""
     tooltipShown = false
@@ -3870,7 +3873,7 @@ Item {
 
   Timer {
     id: tooltipDelay
-    interval: 350
+    interval: root.pendingTooltipTarget?.cutSign ? 150 : 350
     onTriggered: {
       root.tooltipTarget = root.pendingTooltipTarget
       root.tooltipText = root.pendingTooltipText

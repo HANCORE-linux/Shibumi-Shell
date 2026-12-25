@@ -21,6 +21,7 @@ MouseArea {
     id: line
     Column {
       anchors.centerIn: parent; spacing: 3
+      visible: target.bar?.tooltipShown === true && target.bar.tooltipTarget === target
       Repeater {
         model: 5
         Rectangle { width: 1; height: 2.5; color: target.bar?.visualTokens.stateService?.selectedColor ?? target.bar?.urgent }
