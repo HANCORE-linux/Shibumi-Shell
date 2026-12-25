@@ -38,16 +38,11 @@ Canvas {
     }
     c.beginPath(); c.arc(0,0,1.35,0,2*Math.PI); c.fill()
   }
-  function paperTag(c, color) {
-    c.beginPath(); c.path = 'M0,-7V1.5M-3,2.6L-7.6,-2.6M3,2.6L7.6,-2.6'
-    c.lineWidth = 1.7; c.strokeStyle = color; c.stroke()
-    c.beginPath(); c.arc(0,6,1.3,0,2*Math.PI); c.fillStyle = color; c.fill()
-  }
   function draw(c, tag) {
     const pi = Math.PI
     c.reset(); c.translate(c.canvas.width / 2, c.canvas.height / 2); c.scale(2, 2)
     c.lineJoin = c.lineCap = 'round'
-    const ink = detail === 'low' || kind === 'rec' ? p.warning : tag ? p.accent : inverse ? p.plate
+    const ink = kind === 'rec' || (!tag && detail === 'low') ? p.warning : tag ? p.accent : inverse ? p.plate
       : hot ? (p.strips ? p.accent : p.hot) : p.strips && (kind === 'G6' || kind === 'G12') ? p.ink : p.core
     const strength = ['G6','G12','G13','quick'].includes(kind) ? 1 : level
     function stroke(weight, value = strength) {
@@ -63,7 +58,7 @@ Canvas {
     }
     switch (kind) {
     case 'quick':
-      if (p.strips) return tag ? paperTag(c, ink) : fan(c, hot ? p.accent : p.ink)
+      if (p.strips) return fan(c, tag || hot ? p.accent : p.ink)
       c.translate(0,4.7)
       for (const i of [-1,0,1]) {
         c.save(); c.rotate(i * .8)
