@@ -856,10 +856,19 @@ Item {
       for (const key of ShibumiConfig.PaperKeys) next.v3Gaps[key] = gap
     })
   }
+  readonly property var arcSources: ShibumiConfig.ArcSources
+  function setLightGap(key, join) {
+    if (key !== '' && !ShibumiConfig.GroupIds.includes(key)) return false
+    return commit(next => {
+      const gaps = next.v3LightGaps || (next.v3LightGaps = {})
+      for (const id of key ? [key] : ShibumiConfig.GroupIds) gaps[id] = join ? 0 : 1
+    })
+  }
   function resetV3Layout() {
     return commit(next => {
       next.v3Layout = ShibumiConfig.defaultV3Layout()
-      delete next.v3Gaps
+      if (next.presentation.shellStyle === 'light') delete next.v3LightGaps
+      else delete next.v3Gaps
     })
   }
 

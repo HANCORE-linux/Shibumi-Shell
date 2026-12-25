@@ -78,6 +78,23 @@ function paperOverrides(value) {
   return result
 }
 
+var ArcSources = {
+  workspaces: ['active'], status: ['both','updates','bell'], clock: ['minutes','day'],
+  media: ['track','volume'], quick: ['none'], ai: ['session','week'],
+  hardware: ['cpu','memory','gpu','temperature','storage'], system: ['battery','volume','brightness']
+}
+function arcOverrides(value) {
+  const result = {}
+  if (isPlainObject(value)) for (const [unit, sources] of Object.entries(ArcSources)) {
+    const entry = value[unit], arc = {}
+    if (!isPlainObject(entry)) continue
+    if (sources.indexOf(entry.source) > 0) arc.source = entry.source
+    if (entry.light === 'off' || (unit !== 'quick' && ['change','bright'].includes(entry.light))) arc.light = entry.light
+    if (arc.source || arc.light) result[unit] = arc
+  }
+  return result
+}
+
 function defaultV3Layout() {
   return {
     left: ["G1", "G2", "G3"],
@@ -597,6 +614,11 @@ function normalize(value) {
   // Seed only on first use; never alias the V2 order.
   const gaps = paperOverrides(value.v3Gaps)
   if (Object.keys(gaps).length) result.v3Gaps = gaps
+  const joins = {}, arcs = arcOverrides(value.v3Arcs)
+  if (isPlainObject(value.v3LightGaps)) for (const key of GroupIds)
+    if (value.v3LightGaps[key] === 0) joins[key] = 0
+  if (Object.keys(joins).length) result.v3LightGaps = joins
+  if (Object.keys(arcs).length) result.v3Arcs = arcs
   var sideLayout = normalizedV3Layout(value.v3Layout, true)
   if (sideLayout || Styles.lookup(result.presentation.shellStyle).family === "v3")
     result.v3Layout = sideLayout || defaultV3Layout()
