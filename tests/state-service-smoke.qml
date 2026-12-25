@@ -211,6 +211,17 @@ ShellRoot {
         && !state.requestedConfig.v3Gaps && !state.setLightGap('G8.clock', true), 'independent Light seam')
       check(state.setLightGap('', true) && Object.keys(state.requestedConfig.v3LightGaps).length === 18
         && state.setLightGap('', false) && !state.requestedConfig.v3LightGaps, 'Light merge and split')
+      check(state.setThreadColor('gold') && state.setArc('hardware','source','gpu'), 'thread and source')
+      for (const light of ['off','bright','change','dim']) {
+        check(state.setArc('all','light',light), 'set all ' + light)
+        const arcs = state.requestedConfig.v3Arcs
+        check(arcs.hardware.source === 'gpu' && Object.keys(state.arcSources).every(id =>
+          (arcs[id]?.light ?? 'dim') === (id === 'quick' && light !== 'off' ? 'dim' : light)), 'all preserves readings')
+      }
+      check(state.same(state.requestedConfig.v3Arcs, {hardware:{source:'gpu'}}), 'dim is implicit')
+    }, function() {
+      check(state.config.v3Thread === 'gold' && state.setThreadColor('') && !state.requestedConfig.v3Thread, 'thread reset')
+      check(state.setArc('hardware','source','cpu') && !state.requestedConfig.v3Arcs, 'default readings')
       check(state.setImagePickerStyle("tanzaku") && state.setMediaPickerStyle("hearthstone"), "separate picker queue")
     }, function() {
       check(state.config.picker.imageStyle === "tanzaku" && state.config.picker.mediaStyle === "hearthstone", "picker isolation")

@@ -856,7 +856,24 @@ Item {
       for (const key of ShibumiConfig.PaperKeys) next.v3Gaps[key] = gap
     })
   }
+  readonly property var threadColors: ShibumiConfig.ThreadColors
+  function setThreadColor(key) {
+    return commit(next => { next.v3Thread = key })
+  }
   readonly property var arcSources: ShibumiConfig.ArcSources
+  function setArc(unit, field, value) {
+    const units = Object.keys(arcSources)
+    if (unit !== 'all' && !units.includes(unit)) return false
+    if (field === 'source' ? !arcSources[unit]?.includes(value)
+        : field !== 'light' || !['off','change','dim','bright'].includes(value)) return false
+    return commit(next => {
+      const arcs = next.v3Arcs || (next.v3Arcs = {})
+      for (const id of unit === 'all' ? units : [unit]) {
+        const arc = arcs[id] || (arcs[id] = {})
+        arc[field] = id === 'quick' && field === 'light' && value !== 'off' ? 'dim' : value
+      }
+    })
+  }
   function setLightGap(key, join) {
     if (key !== '' && !ShibumiConfig.GroupIds.includes(key)) return false
     return commit(next => {

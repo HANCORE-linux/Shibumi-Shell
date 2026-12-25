@@ -78,6 +78,7 @@ function paperOverrides(value) {
   return result
 }
 
+var ThreadColors = { red:'#c23b32', gold:'#d8a02c', green:'#4c8a5a', blue:'#3f6fae', violet:'#9277bd', white:'#ece6d8' }
 var ArcSources = {
   workspaces: ['active'], status: ['both','updates','bell'], clock: ['minutes','day'],
   media: ['track','volume'], quick: ['none'], ai: ['session','week'],
@@ -612,6 +613,9 @@ function normalize(value) {
   result.widgets = mergeWidgetConfig(value.widgets)
   result.presentation = normalizePresentation(value.presentation)
   // Seed only on first use; never alias the V2 order.
+  const thread = value.v3Thread
+  if (Object.keys(ThreadColors).includes(thread) || (thread !== 'color08' && PaletteIds.includes(thread)))
+    result.v3Thread = thread
   const gaps = paperOverrides(value.v3Gaps)
   if (Object.keys(gaps).length) result.v3Gaps = gaps
   const joins = {}, arcs = arcOverrides(value.v3Arcs)
