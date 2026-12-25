@@ -57,7 +57,6 @@ QtObject {
   readonly property real pauseY: 3.2
   readonly property vector4d play: Qt.vector4d(-2.4, -4, 4.2, 0)
   readonly property real startAbove: paper ? 18.5 * factor : 15
-  readonly property int wsAbove: paper ? 0 : 14
   readonly property real weatherAbove: paper ? weather : 21
   readonly property real mediaAbove: paper ? 14.5 * factor : 15
 

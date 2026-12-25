@@ -247,6 +247,9 @@ ShellRoot {
       check(state.setPickerStyle("hearthstone"), "combined picker queue")
     }, function() {
       check(state.config.picker.imageStyle === "hearthstone" && state.config.picker.mediaStyle === "hearthstone", "combined picker publication")
+      check(state.config.workspace.v3LightStyle === "strokes"
+        && !state.setWorkspacePreference("v3LightStyle", "kanji")
+        && state.setWorkspacePreference("v3LightStyle", "numbers"), "Light marker validation")
       check(state.config.workspace.v3Style === "numbers"
         && !state.setWorkspacePreference("v3Style", "rings")
         && state.setWorkspacePreference("v3Style", "kanji")
@@ -263,6 +266,7 @@ ShellRoot {
         && state.requestedConfig.launcher.icon === "rebel"
         && state.config.launcher.icon !== "rebel", "launcher queue/preview")
     }, function() {
+      check(state.config.workspace.v3LightStyle === "numbers", "Light marker independence and publication")
       check(state.config.workspace.v3Style === "kanji" && state.config.workspace.style === "rings",
         "Paper marker publication")
       check(state.config.workspace.mode === "active" && state.config.launcher.icon === "rebel" && state.config.launcher.text === "omarchy"

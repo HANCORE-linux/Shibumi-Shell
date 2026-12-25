@@ -191,7 +191,8 @@ function defaultWorkspaceConfig() {
     version: WorkspaceSchemaVersion,
     mode: "10",
     style: "default",
-    v3Style: "numbers"
+    v3Style: "numbers",
+    v3LightStyle: "strokes"
   }
 }
 
@@ -532,6 +533,7 @@ function normalizeWorkspace(value) {
   if (["10", "5", "active"].indexOf(String(value.mode || "")) !== -1)
     result.mode = String(value.mode)
   if (value.v3Style === "kanji") result.v3Style = "kanji"
+  if (value.v3LightStyle === "numbers") result.v3LightStyle = "numbers"
   var style = String(value.style || "")
   // Pre-alpha Shibumi briefly exposed two names that never existed in the
   // QS Rise contract. Preserve their visual intent while returning to the

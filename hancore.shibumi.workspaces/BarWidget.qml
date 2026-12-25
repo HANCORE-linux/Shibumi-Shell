@@ -920,7 +920,7 @@ Ui.Panel {
     property int invoked: -1
     function lightY() {
       const slot = item?.slots[invoked] ?? item?.focusSlot
-      return slot ? slot.y + slot.len / 2 : height / 2
+      return slot ? item.above + slot.y + slot.len / 2 : height / 2
     }
     active: !!root.light
     width: root.width
@@ -930,13 +930,15 @@ Ui.Panel {
       m: root.light
       open: root.opened
       onOpenChanged: if (!open) signs.invoked = -1
+      readonly property bool numbers: !m.paper && root.workspaceService?.config?.v3LightStyle === 'numbers'
+      readonly property real gap: numbers ? 0 : m.gap
       readonly property var slots: {
-        let y = m.wsAbove
+        let y = 0
         return root.displayedWorkspaceIds.map(id => {
           const info = root.workspaceState(id)
-          const len = m.paper ? 29 * m.factor : info.focused ? m.active : info.occupied ? m.occupied : 0
+          const len = m.paper ? m.trayGap : numbers || info.focused ? m.active : info.occupied ? m.occupied : 0
           const slot = { id, y, len, info }
-          y += len + m.gap
+          y += len + gap
           return slot
         })
       }
@@ -945,8 +947,11 @@ Ui.Panel {
       // Reserve the prototype's occupied slots even while some are dots.
       readonly property int used: slots.filter(s => s.info.occupied).length
       readonly property int reserve: Math.min(slots.length - 1, Math.max(3, used))
-      implicitHeight: m.paper ? slots.length * 29 * m.factor : slots.length ? 25 + m.active + reserve * m.occupied
-        + (slots.length - 1) * m.gap : 0
+      implicitHeight: m.paper ? slots.length * m.trayGap : numbers ? slots.length * m.active + 12
+        : slots.length ? 25 + m.active + reserve * m.occupied + (slots.length - 1) * gap : 0
+      // Half a stroke keeps the origin still when focus crosses to an empty workspace.
+      readonly property real above: m.paper ? 0 : numbers ? 6
+        : Math.round((implicitHeight - m.active - (used - .5) * m.occupied - (slots.length - 1) * gap) / 2)
       Repeater {
         id: targets
         model: spaces.slots.length
@@ -954,35 +959,42 @@ Ui.Panel {
           id: target
           required property int index
           readonly property var slot: spaces.slots[index]
-          property alias numeral: label.sourceComponent
+          property alias numeral: label.numeral
           function lightY() { return pad + slot.len / 2 }
           function lightTag() { return [0xF0570, ...root.workspaceTooltip(slot.id).split(' · ')] }
-          readonly property real pad: index ? spaces.m.gap / 2 : spaces.m.wsAbove
-          property real over: !spaces.m.paper && mouse.containsMouse && !slot.info.focused ? 1 : 0
+          readonly property real pad: index ? spaces.gap / 2 : spaces.above
+          property real over: !spaces.m.paper && !spaces.numbers && mouse.containsMouse && !slot.info.focused ? 1 : 0
           Behavior on over { NumberAnimation { duration: Commons.Style.duration(150) } }
           width: spaces.width
-          y: slot.y - pad
-          height: index + 1 === spaces.slots.length ? spaces.height - y : pad + slot.len + spaces.m.gap / 2
+          y: spaces.above + slot.y - pad
+          height: index + 1 === spaces.slots.length ? spaces.height - y : pad + slot.len + spaces.gap / 2
           Loader {
             id: label
-            active: spaces.m.paper; anchors.fill: parent
-            sourceComponent: Presentation.LightText {
+            x: (target.width - width) / 2
+            y: (target.height - height) / 2
+            sourceComponent: spaces.m.paper || spaces.numbers ? numeral : target.stroke
+            readonly property Component numeral: Presentation.LightText {
+              width: target.width; height: target.height
               readonly property int n: root.workspaceLabel(target.slot.id)
               readonly property bool selected: target.slot.info.focused || mouse.containsMouse || signs.invoked === target.index
-              readonly property bool kanji: root.workspaceService?.config?.v3Style === 'kanji'
+              readonly property bool kanji: spaces.m.paper && root.workspaceService?.config?.v3Style === 'kanji'
+              readonly property var ink: spaces.m.palette
               text: kanji && n >= 1 && n <= 10 ? '一二三四五六七八九十'[n-1] : String(n)
-              printed: true
-              centerY: target.height / 2 - (raised ? .5 : 0); pixels: 15.5 * spaces.m.zoom; limit: 19
+              printed: spaces.m.paper
+              centerY: spaces.numbers ? target.lightY() : target.height / 2 - (raised ? .5 : 0)
+              pixels: spaces.numbers ? spaces.m.digits : 15.5 * spaces.m.zoom; limit: 19
               font.family: kanji ? 'Noto Sans CJK JP' : root.bar.fontFamily
               font.weight: selected || target.slot.info.occupied ? Font.Bold : Font.Normal
-              color: parent !== label ? (root.tokens.dark ? root.tokens.paper : root.tokens.plate)
+              color: spaces.numbers ? (selected ? Qt.tint(ink.accent, ink.hot) : target.slot.info.urgent ? ink.warning
+                : target.slot.info.occupied ? ink.ink : ink.dim)
+                : parent !== label ? (root.tokens.dark ? root.tokens.paper : root.tokens.plate)
                 : selected ? root.tokens.accent : target.slot.info.urgent ? root.tokens.warning
                 : target.slot.info.occupied ? root.tokens.ink : root.tokens.track
             }
           }
-          Presentation.LightStroke {
+          readonly property Component stroke: Presentation.LightStroke {
             cell: spaces
-            dy: target.pad + target.slot.len / 2 - parent.height / 2
+            dy: target.lightY() - target.height / 2
             line: Qt.vector4d(0, -target.slot.len / 2, 0, target.slot.len / 2)
             pen: m.dot + m.grow * target.over
             warning: !!target.slot.info.urgent
@@ -1040,13 +1052,18 @@ Ui.Panel {
         visible: !spaces.m.paper && !!spaces.focusSlot
         property real first: firstTarget
         property real last: firstTarget + m.active
-        readonly property real firstTarget: spaces.m.paper ? 0 : spaces.focusSlot?.y ?? 0
+        readonly property real firstTarget: spaces.focusSlot && !m.paper ? spaces.above + spaces.focusSlot.y : 0
         Behavior on first { id: up; NumberAnimation { duration: Commons.Style.duration(up.targetValue < slider.first ? 130 : 240); easing.type: Easing.OutCubic } }
         Behavior on last { id: down; NumberAnimation { duration: Commons.Style.duration(down.targetValue > slider.last ? 130 : 240); easing.type: Easing.OutCubic } }
         dy: (first + last - parent.height) / 2
-        line: Qt.vector4d(0, (first-last)/2, 0, (last-first)/2)
-        pen: m.dot
-        heat: !m.hot || m.hot === spaces ? 1 : 0
+        z: spaces.numbers ? -1 : 0
+        lit: spaces.numbers ? .6 : 1
+        line: spaces.numbers ? Qt.vector4d(0, -2.5, 0, 2.5) : Qt.vector4d(0, (first-last)/2, 0, (last-first)/2)
+        pen: spaces.numbers ? 7 : m.dot
+        body: spaces.numbers ? 'transparent' : palette.body
+        core: spaces.numbers ? 'transparent' : palette.core
+        glow: spaces.numbers ? palette.halo : palette.glow
+        heat: !spaces.numbers && (!m.hot || m.hot === spaces) ? 1 : 0
       }
     }
   }
