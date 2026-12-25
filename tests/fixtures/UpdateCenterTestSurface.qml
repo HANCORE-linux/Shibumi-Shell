@@ -8,6 +8,7 @@ Item {
   default property alias panelContent: content.children
   property var owner: null
   property bool open: false
+  onOpenChanged: if (open) bar.requestPopout(owner || root)
   property Item focusTarget: null
   property real contentWidth: 0
   property real contentHeight: 0

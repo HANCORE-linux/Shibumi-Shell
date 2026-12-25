@@ -49,11 +49,8 @@ rg -q 'panelSource: Qt\.resolvedUrl\("UpdateCenterPanel\.qml"\)' "$widget" \
   || fail 'update widget does not lazy-load its panel'
 rg -Fq 'anchorItem: lightAnchor ?? panelAnchor' "$widget" \
   || fail 'update panel is not anchored to its own bar button'
-if rg -Fq 'open: ownerWidget.opened' "$panel"; then
-  fail 'update panel binds its lifecycle back to the owner widget'
-fi
-rg -Fq 'onLoaded: item.open = true' "$widget" \
-  || fail 'update panel does not receive a one-way initial open state'
+rg -Fq 'open: ownerWidget.opened' "$panel" \
+  || fail 'update panel does not follow its owner’s open state'
 for deferred_loader_contract in \
   'onOpenedChanged: panelSyncTimer.restart()' \
   'onUpdateServiceChanged: panelSyncTimer.restart()' \

@@ -257,6 +257,5 @@ Ui.Panel {
     onTriggered: root.syncPanelLoader()
   }
 
-  // Claim the popout only after the owner binding has resolved.
-  Loader { id: panelLoader; onLoaded: item.open = true }
+  Loader { id: panelLoader }
 }
