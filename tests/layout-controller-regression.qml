@@ -555,6 +555,12 @@ Window {
         || marks.arcs.ai.source !== 'week') fail('Light reading fallback')
     if (side.right.map(id => marks.unit(id)).join() !== ['ai',...Array(5).fill('hardware'),...Array(6).fill('system')].join()
         || marks.rows.G6 === marks.hardware || marks.rows.G5 !== marks.hardware) fail('Light grouping')
+    const cells = ['G7','G6','G12'].map((modelData,i) => ({modelData, whole:i === 1, y:39, height:28}))
+    const pieces = [{key:'G7', ids:['G7'], y:0, end:30}, {key:'G6', ids:['G6','G12'], y:33, end:101}]
+    const low = marks.islands([{interactive:true, y:0, height:60, contentY:18,
+      block:{y:0, layout:{rows:[{cells}], pieces}}}])
+    if (low.runs.length !== 2 || low.gaps.length || low.shown.length !== 1 || low.shown[0].top !== 20
+        || low.shown[0].bottom !== 50 || !low.cells.G7) fail('Light clipped signs and providers')
     let last, pulses = 0
     const flash = {restart: () => ++pulses, stop: () => {}}
     function sample(key, value, owner = marks) {

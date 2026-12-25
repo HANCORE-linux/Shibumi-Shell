@@ -85,19 +85,36 @@ QtObject {
     return sample
   }
   function islands(lanes) {
-    const runs = [], gaps = [], cells = {}
+    const runs = [], shown = [], gaps = [], cells = {}
     for (const lane of lanes) {
       const block = lane.block || lane, origin = block.y + (lane.block ? lane.y - lane.contentY : 0)
       for (const row of block.layout.rows) for (const c of row.cells) cells[c.modelData] = c
       for (const part of block.layout.pieces) {
-        const top = origin + part.y, bottom = origin + part.end, key = part.key
-        if (bottom <= lane.y || top >= lane.y + lane.height) continue
-        const previous = runs[runs.length-1], start = Math.max(top, lane.y)
-        if (previous && start === top && previous.bottom <= top && previous.end === previous.bottom)
-          gaps.push({key, start: previous.bottom, end: top, y: (previous.bottom + top)/2})
-        runs.push({key, top, bottom, ids: part.ids, unit: unit(key), start, end: Math.min(bottom,lane.y+lane.height)})
+        const {key, ids} = part, previous = runs[runs.length-1]
+        const run = {key, ids, unit:unit(key), top:origin+part.y, bottom:origin+part.end, slot:-1}
+        runs.push(run) // Keep providers and joins even when their tile is offscreen.
+        if (lane.interactive) {
+          const limit = lane.y + lane.height
+          if (run.unit === 'system') {
+            const signs = ids.filter(id => cells[id].whole)
+            if (!signs.length) continue
+            const first = cells[signs[0]], last = cells[signs[signs.length-1]]
+            const pad = signs.length > 1 ? 6 : 1
+            run.top = Math.max(lane.y, Math.min(limit - 30, origin + first.y - pad))
+            run.bottom = Math.min(limit, Math.max(run.top + 30, origin + last.y + last.height + pad))
+          } else {
+            if (!cells[key].whole) continue
+            run.top = Math.max(lane.y, run.top)
+            run.bottom = Math.min(limit, run.bottom)
+            if (run.bottom - run.top < 30) continue
+          }
+        }
+        run.slot = shown.length
+        shown.push(run)
+        if (previous?.slot >= 0 && previous.bottom <= run.top)
+          gaps.push({key, start: previous.bottom, end: run.top, y: (previous.bottom + run.top)/2})
       }
     }
-    return {runs, gaps, cells}
+    return {runs, shown, gaps, cells}
   }
 }

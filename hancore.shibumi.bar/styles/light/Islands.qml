@@ -10,6 +10,7 @@ Item {
   required property bool onRight
   readonly property var p: m.palette
   readonly property var runs: m.sheets.cells ? m.sheets.runs : []
+  readonly property var shown: m.sheets.shown ?? []
   readonly property var cells: m.sheets.cells ?? ({})
   readonly property int duration: Commons.Style.reduceMotion ? 0 : Commons.Style.duration?.(200) ?? 200
   property real full: runs.length > 1 && runs.every((r,i) => !i || m.joins[r.key] === 0) ? 1 : 0
@@ -19,7 +20,7 @@ Item {
     battery:'G12', volume:'G6', brightness:'G13'})
   readonly property var available: Object.keys(devices).filter(k => {
     const w = cells[devices[k]]?.widget
-    return !!w && (k === 'gpu' ? w.telemetryAvailable : k === 'temperature' ? w.temperatureC > 0
+    return !!w && (k === 'gpu' ? w.telemetryAvailable && w.selectedGpu?.utilization >= 0 : k === 'temperature' ? w.temperatureC > 0
       : k === 'storage' ? w.storageSourceAvailable(w.selectedSource) : k === 'cpu' || k === 'memory' ? !!w.telemetry && w.percent >= 0 : true)
   })
   // Resolve page choices against this output's live providers, not the saved layout.
@@ -35,24 +36,27 @@ Item {
       id: tile
       required property int index
       readonly property var run: root.runs[index]
-      readonly property var next: root.runs[index+1]
-      readonly property var prev: root.runs[index-1]
+      visible: run?.slot >= 0
+      readonly property var next: root.shown[run?.slot+1]
+      readonly property var prev: root.shown[run?.slot-1]
       readonly property string unit: run?.unit ?? ''
       readonly property var w: root.cells[run?.key]?.widget
       readonly property real first: run?.top ?? 0
       readonly property real lastY: run?.bottom ?? 0
       readonly property real mid: (first+lastY)/2
-      readonly property real start: prev && run ? (prev.end+run.start)/2 : 0
-      readonly property real end: next ? (run.end+next.start)/2 : root.height
+      readonly property real start: prev ? (prev.bottom+first)/2 : 0
+      readonly property real end: next ? (lastY+next.top)/2 : root.height
       x: -10; width: root.width+20; y: start; height: Math.max(0,end-start)
-      property real above: prev && root.m.joins[run?.key] === 0 ? 15 : 0
-      property real below: next && root.m.joins[next.key] === 0 ? 15 : 0
+      // Animate edits, not changes in which neighbours are onscreen.
+      property real above: index && root.m.joins[run?.key] === 0 ? 15 : 0
+      property real below: root.m.joins[root.runs[index+1]?.key] === 0 ? 15 : 0
       Join on above {}
       Join on below {}
       readonly property vector4d bounds: Qt.vector4d(width,height,y+height/2-mid,(lastY-first)/2-15)
-      readonly property vector4d neck: Qt.vector4d(above,below,root.full,0)
-      readonly property vector4d edge: Qt.vector4d(root.runs[0].top*(1-root.full)-mid,
-        root.height-(root.height-root.runs[root.runs.length-1].bottom)*(1-root.full)-mid,root.p.pillBorderWidth,root.onRight ? 1 : -1)
+      readonly property vector4d neck: Qt.vector4d(prev === root.runs[index-1] ? above : 0,
+        next === root.runs[index+1] ? below : 0,root.full,0)
+      readonly property vector4d edge: Qt.vector4d((root.shown[0]?.top ?? 0)*(1-root.full)-mid,
+        root.height-(root.height-(root.shown[root.shown.length-1]?.bottom ?? 0))*(1-root.full)-mid,root.p.pillBorderWidth,root.onRight ? 1 : -1)
       readonly property color plate: root.p.shellFill
       readonly property color border: root.p.islandBorder
       readonly property color shadow: root.p.castShadow ? root.p.pillShadow : 'transparent'
@@ -94,7 +98,6 @@ Item {
         if (!owner || (cursor && w.focusedWorkspaceId < 0)) return null
         if (source === 'cpu' && !owner.telemetry?.cpuHistory?.length) return null
         if (source === 'memory' && owner.telemetry?.memorySampleReady === false) return null
-        if (source === 'gpu' && !(owner.selectedGpu?.utilization >= 0)) return null
         if (status && source !== 'bell') {
           const service = w.updateWidget?.updateService
           if (!service || service.packageState?.state === 'loading' || service.themeState?.checkedEpoch === 0)
@@ -113,7 +116,8 @@ Item {
       readonly property color rail: mode === 'off' && !alarm ? 'transparent' : root.p.track
       readonly property color ink: alarm ? root.p.warning : position ? root.p.hot : root.p.core
       readonly property real strength: alarm || mode === 'bright' ? 1 : mode === 'dim' ? (position ? .5 : .66) : mode === 'change' && flash.running ? .9 : 0
-      readonly property vector4d light: Qt.vector4d(!strength ? 0 : alarm ? Math.max(.01,value) : value,strength,position ? 1 : 0,0)
+      readonly property vector4d light: Qt.vector4d(!strength ? 0 : alarm ? Math.max(.01,value)
+        : source === 'track' && mode === 'change' ? 1 : value,strength,position ? 1 : 0,0)
       fragmentShader: Qt.resolvedUrl('island.frag.qsb')
     }
   }
@@ -125,12 +129,12 @@ Item {
       const y = Math.max(0,Math.ceil(a)), h = Math.min(height,Math.floor(b))-y
       if (h > 0 && r > 0) result.push({x:cx-r,y,width:2*r,height:h})
     }
-    for (const t of children) if (t.run) {
+    for (const t of children) if (t.run?.slot >= 0) {
       for (let r=1; r<=14; ++r) {
         const inset = 15-Math.sqrt(225-r*r)
         add(r,Math.max(t.start,t.first+inset),Math.min(t.end,t.lastY-inset))
       }
-      if (t.next) add(Math.floor(t.below),t.lastY-15,t.next.top+15)
+      if (t.next) add(Math.floor(t.neck.y),t.lastY-15,t.next.top+15)
       if (full && !t.prev) add(Math.floor(15+3*full),t.edge.x+t.mid,t.edge.y+t.mid)
     }
     return result

@@ -91,7 +91,7 @@ Column {
           x: row.width * .49 + index * (slot + root.gap) - (index === 1 ? extra : 0)
           label: root.labels[modelData]
           Accessible.name: root.labels[row.unit] + ' ' + label
-          selected: row.unit === 'all' ? root.units.every(id => !offered(id) || root.mode(id) === modelData) : root.mode(row.unit) === modelData
+          selected: row.unit === 'all' ? root.units.every(id => root.mode(id) === (offered(id) ? modelData : 'dim')) : root.mode(row.unit) === modelData
           onClicked: { root.expanded = ''; root.service.setArc(row.unit, 'light', modelData) }
         }
       }
