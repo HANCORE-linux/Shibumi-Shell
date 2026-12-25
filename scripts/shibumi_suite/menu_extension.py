@@ -232,7 +232,7 @@ def install_picker_routing(
         stock = stock.get("items", stock)
     entries, missing = [], []
     for keys, mode, fields in (
-        (("style.theme", "appearance.theme"), "theme",
+        (("style.theme", "appearance.theme.choose", "appearance.theme"), "theme",
          {"icon": "󰸌", "label": "Theme", "aliases": ["theme", "themes"]}),
         (("style.background", "appearance.background.choose", "appearance.background"), "wallpaper",
          {"icon": "", "label": "Background", "aliases": ["background", "wallpaper"]}),

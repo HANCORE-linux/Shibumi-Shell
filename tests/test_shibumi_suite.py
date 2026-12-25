@@ -2281,6 +2281,14 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual({**routed[choose], "action": child["action"]}, child)
         self.assertIn("shibumi-picker-route\" wallpaper; else pick-wall; fi", routed[choose]["action"])
         self.assertEqual(install_picker_routing(submenu, json.dumps(host)), submenu)
+        theme_choose = "appearance.theme.choose"
+        host.update({"appearance.theme": {}, theme_choose: {"label": "Choose", "action": "pick-theme"}})
+        both = install_picker_routing(submenu, json.dumps(host), warnings=warnings)
+        routed = _decoded(both)["items"]
+        self.assertEqual((set(routed), warnings), ({"personal", theme_choose, choose}, []))
+        self.assertIn('shibumi-picker-route" theme; else pick-theme; fi', routed[theme_choose]["action"])
+        self.assertEqual(install_picker_routing(both, json.dumps(host)), both)
+        self.assertEqual(remove_picker_routing(both), original)
         for missing, remaining in ((background, "appearance.theme"), ("appearance.theme", background)):
             stock = json.dumps({remaining: {"action": "run"}, missing: {}})
             warnings = []

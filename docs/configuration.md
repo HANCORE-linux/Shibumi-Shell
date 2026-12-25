@@ -192,8 +192,9 @@ authoritative menu actions:
 
 During installation, Shibumi routes Quattro's `style.theme` / `style.background`
 or `appearance.theme` / `appearance.background` actions through the user extension
-at `~/.config/omarchy/extensions/omarchy-menu.jsonc`. When Background is a submenu,
-only `appearance.background.choose` is routed, leaving Loops and Intros available. Existing
+at `~/.config/omarchy/extensions/omarchy-menu.jsonc`. When Theme or Background
+is a submenu, Shibumi routes only `appearance.theme.choose` or
+`appearance.background.choose`, leaving the other submenu actions available. Existing
 user and plugin entries remain in place, updates are idempotent, and uninstall
 removes only the Shibumi-managed block. Shibumi does not patch Quattro,
 Hyprland bindings, or files below `/usr/share/omarchy`.
