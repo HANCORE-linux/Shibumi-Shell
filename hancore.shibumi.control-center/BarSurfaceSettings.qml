@@ -128,33 +128,65 @@ Column {
     text: "BAR ACCENT"
   }
 
-  Grid {
+  Swatches { id: colorRepeater; visible: root.showAccent }
+
+  Loader {
+    width: parent.width
+    active: root.showAccent && root.paper
+    sourceComponent: Column {
+      spacing: root.spacing
+      SectionLabel { text: 'THREAD COLOR' }
+      Row {
+        width: parent.width; spacing: Commons.Style.space(6)
+        CompactSettingChoice {
+          label: 'Same as accent'; width: parent.width * .27
+          controller: root.controller; foreground: root.foreground; accent: root.accent
+          horizontalPadding: 2; controlHeight: Commons.Style.space(26)
+          fontSize: Math.min(Commons.Style.font.bodySmall * root.uiScale, width / 10)
+          selected: !root.controller.requestedStateConfig.v3Thread
+          border.width: activeFocus ? 2 : 1
+          onClicked: root.controller.stateService.setThreadColor('')
+        }
+        Swatches { width: parent.width * .73 - parent.spacing; thread: true }
+      }
+      Swatches { thread: true; fixed: true; columns: 6 }
+    }
+  }
+
+  component Swatches: Grid {
+    id: strip
+    property bool thread: false
+    property bool fixed: false
+    readonly property alias count: choices.count
     width: parent.width
     columns: 9
     columnSpacing: Commons.Style.space(6)
-    visible: root.showAccent
-
     Repeater {
-      id: colorRepeater
-      model: root.showAccent ? root.colorOptions : []
+      id: choices
+      model: !root.showAccent ? [] : !strip.fixed ? root.colorOptions
+        : Object.keys(root.controller.stateService.threadColors).map(value => ({value, label:value[0].toUpperCase()+value.slice(1)}))
 
       delegate: Rectangle {
         id: swatch
         required property var modelData
-        readonly property bool selected:
-          String(root.controller.barPresentation.accent || "color01")
-          === modelData.value
+        readonly property bool selected: (strip.thread ? root.controller.requestedStateConfig.v3Thread
+          : root.controller.barPresentation.accent || 'color01') === modelData.value
+        readonly property color ink: strip.fixed ? (color.g > .48 ? 'black' : 'white')
+          : root.controller.contrastColor(swatch.modelData.value)
+        function choose() {
+          if (strip.thread) root.controller.stateService.setThreadColor(modelData.value)
+          else root.controller.setBarPresentation('accent', modelData.value)
+        }
         readonly property bool hovered: swatchMouse.containsMouse
-        width: (parent.width - parent.columnSpacing * 8) / 9
+        width: (strip.width - strip.columnSpacing * (strip.columns - 1)) / strip.columns
         height: Commons.Style.space(26)
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
-        Accessible.name: "Bar accent " + swatch.modelData.label
+        Accessible.name: (strip.thread ? 'Thread color ' : 'Bar accent ') + swatch.modelData.label
         radius: root.controller.controlRadius
-        color: root.controller.accentColor(modelData.value)
-        border.width: 1
-        border.color: swatch.activeFocus
-          ? root.accent : root.controller.controlBorderColor
+        color: strip.fixed ? root.controller.stateService.threadColors[modelData.value] : root.controller.accentColor(modelData.value)
+        border.width: activeFocus ? 2 : 1
+        border.color: activeFocus ? ink : root.controller.controlBorderColor
         scale: hovered ? 1.04 : 1
         z: hovered ? 1 : 0
 
@@ -165,7 +197,7 @@ Column {
         Text {
           anchors.centerIn: parent
           text: swatch.modelData.label
-          color: root.controller.contrastColor(swatch.modelData.value)
+          color: swatch.ink
           font.family: root.controller.marketFont
           font.pixelSize: Commons.Style.font.caption * root.uiScale
           font.weight: Font.Medium
@@ -175,11 +207,11 @@ Column {
           anchors.horizontalCenter: parent.horizontalCenter
           anchors.bottom: parent.bottom
           anchors.bottomMargin: Commons.Style.space(3)
-          width: Commons.Style.space(18)
+          width: Math.min(swatch.width - 6, Commons.Style.space(18))
           height: 2
           radius: 1
           visible: swatch.selected
-          color: root.controller.contrastColor(swatch.modelData.value)
+          color: swatch.ink
         }
 
         MouseArea {
@@ -187,16 +219,12 @@ Column {
           anchors.fill: parent
           hoverEnabled: true
           cursorShape: Qt.PointingHandCursor
-          onClicked: root.controller.setBarPresentation(
-            "accent", swatch.modelData.value)
+          onClicked: swatch.choose()
         }
 
-        Keys.onReturnPressed: root.controller.setBarPresentation(
-          "accent", swatch.modelData.value)
-        Keys.onEnterPressed: root.controller.setBarPresentation(
-          "accent", swatch.modelData.value)
-        Keys.onSpacePressed: root.controller.setBarPresentation(
-          "accent", swatch.modelData.value)
+        Keys.onReturnPressed: choose()
+        Keys.onEnterPressed: choose()
+        Keys.onSpacePressed: choose()
       }
     }
   }

@@ -896,6 +896,18 @@ Item {
           flickableDirection: Flickable.VerticalFlick
           clip: true
 
+          function reveal(item) {
+            for (let p = item; p; p = p.parent) if (p === activePage) {
+              const y = item.mapToItem(pageFlick, 0, 0).y
+              contentY += Math.min(0, y) + Math.max(0, y + item.height - height)
+              break
+            }
+          }
+          Connections {
+            target: root.compactBarsPage ? pageFlick.Window.window : null
+            function onActiveFocusItemChanged() { pageFlick.reveal(pageFlick.Window.window?.activeFocusItem) }
+          }
+
           Item {
             id: activePage
             width: parent.width
@@ -1461,6 +1473,7 @@ Item {
   Component {
     id: activeBarPage
     ActiveBarSettingsPage {
+      onRevealRequested: item => pageFlick.reveal(item)
       controller: root.controller
       uiScale: root.uiScale
       foreground: root.foreground

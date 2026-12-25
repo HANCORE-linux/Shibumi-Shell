@@ -13,6 +13,7 @@ Column {
   property color accent: Commons.Color.menu.selectedText
   property bool motionActive: false
   property bool motionDetailOpen: false
+  signal revealRequested(Item item)
 
   readonly property var monitorNames: shibumiActive && mainSettingsVisible
     ? controller.bar?.monitorNames || [] : []
@@ -202,7 +203,7 @@ Column {
       spacing: Commons.Style.space(8)
 
       SectionLabel {
-        text: root.v2Active && !root.paper ? "POSITION" : "POSITION & LAYOUT"
+        text: root.v2Active && !root.side ? "POSITION" : "POSITION & LAYOUT"
       }
 
       Row {
@@ -358,6 +359,12 @@ Column {
     uiScale: root.uiScale
   }
 
+  Loader {
+    width: parent.width
+    active: barAccentSettings.visible && root.activeStyle === 'light'
+    sourceComponent: FrameSettings { page: root }
+  }
+
   Column {
     width: parent.width
     spacing: Commons.Style.space(8)
@@ -432,7 +439,7 @@ Column {
         controller: root.controller
         glyph: "splitscreen"
         label: "Edit layout"
-        detail: root.paper ? "Move, split and cut" : root.side ? "Drag signs to a new place" : "Add slots, dividers and drag"
+        detail: root.paper ? "Move, split and cut" : root.side ? "Drag signs to move" : "Add slots, dividers and drag"
         foreground: root.foreground
         accent: root.accent
         onClicked: root.controller.beginBarEditing()
@@ -736,8 +743,8 @@ Column {
     Column {
       anchors.left: parent.left
       anchors.right: protectionTrack.left
-      anchors.leftMargin: Commons.Style.space(12)
-      anchors.rightMargin: Commons.Style.space(10)
+      anchors.leftMargin: Commons.Style.space(root.side ? 7 : 12)
+      anchors.rightMargin: Commons.Style.space(root.side ? 4 : 10)
       anchors.verticalCenter: parent.verticalCenter
       spacing: 0
 
@@ -756,6 +763,7 @@ Column {
         id: toggleDetail
         width: parent.width
         text: layoutToggle.detail
+        wrapMode: root.side ? Text.WordWrap : Text.NoWrap
         color: layoutToggle.foreground
         opacity: 0.42
         elide: Text.ElideRight
@@ -837,7 +845,7 @@ Column {
 
     Row {
       anchors.fill: parent
-      anchors.margins: Commons.Style.space(9)
+      anchors.margins: Commons.Style.space(root.side && actionCard.width < Commons.Style.space(150) ? 5 : 9)
       spacing: Commons.Style.space(8)
 
       Presentation.ControlCenterIconText {
@@ -870,6 +878,7 @@ Column {
           id: actionDetail
           width: parent.width
           text: actionCard.detail
+          wrapMode: root.side ? Text.WordWrap : Text.NoWrap
           color: actionCard.foreground
           opacity: 0.42
           elide: Text.ElideRight
