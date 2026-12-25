@@ -67,7 +67,7 @@ function defaultV2Layout() {
 
 // State belongs to the lower sign, never to its current position. Region
 // boundaries impose a minimum in the renderer, not in the saved preference.
-var PaperKeys = GroupIds.concat(['G3.bell', 'G3.tray', 'G8.clock'])
+var PaperKeys = GroupIds.concat(['G3.bell', 'G3.tray', 'G3.cup', 'G3.rec', 'G3.mic', 'G8.clock'])
 var PaperDefaults = {G3: 1, G9: 1}
 function paperOverrides(value) {
   const result = {}

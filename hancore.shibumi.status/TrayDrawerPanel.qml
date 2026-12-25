@@ -212,10 +212,14 @@ ShibumiPanel {
               id: widget
               plugin: panel.side ? modelData : null
               readonly property var slot: plugin?.slot ?? null
-              readonly property bool small: !!slot?.activeItem && slot.width > 0 && slot.width <= 26
+              // Only the docked slot has a visible parent; parking stays hidden.
+              enabled: !plugin || !!slot?.activeItem?.visible
+              opacity: enabled ? 1 : .45
+              readonly property bool small: enabled && !!slot?.activeItem && slot.width > 0 && slot.width <= 26
               offset: appRows.count; text: modelData.displayName
               trailing: !small && dock.width ? dock : arrow
               onClicked: {
+                if (!enabled) return
                 if (plugin) return plugin.openPanel()
                 const target = modelData
                 panel.closePanel()
@@ -243,7 +247,7 @@ ShibumiPanel {
               Presentation.PanelGlyph {
                 id: arrow
                 anchors.right: parent.right; anchors.rightMargin: head.gutter
-                visible: !panel.side || widget.modelData.hasPanel
+                visible: !panel.side || (widget.enabled && widget.modelData.hasPanel)
                 width: visible ? head.slot : 0; height: parent.height; inkAlignment: Text.AlignRight
                 text: "chevron_right"; font.pixelSize: Commons.Style.font.display; color: panel.controlMutedHigh
               }

@@ -381,7 +381,7 @@ Ui.Panel {
           width: implicitWidth
           height: root.implicitHeight
           bar: root.bar
-          statusService: root.statusService
+          statusService: root.side ? null : root.statusService
           contentColor: root.widgetInk
           customToneActive: root.v1CustomToneActive
         }

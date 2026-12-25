@@ -4,8 +4,7 @@
 // providers keep one hit host but expose their inner seams in reading order.
 function parts(cell) {
   const id = cell.modelData, w = cell.widget
-  if (id === 'G3') return [[id, w.updatePresented], ['G3.bell', w.notificationPresented], ['G3.tray', w.trayPresented]]
-    .filter(p => p[1]).map(p => [p[0], 29])
+  if (id === 'G3') return w.sideSigns.map(key => [key, 29])
   if (id === 'G8') return w.showWeather ? [[id,29], ['G8.clock',80]] : [['G8.clock',80]]
   return [[id, id === 'G1' ? 37 : id === 'G2' ? 29 * w.renderedWorkspaceCount : 29]]
 }

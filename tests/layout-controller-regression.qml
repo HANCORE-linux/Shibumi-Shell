@@ -528,6 +528,10 @@ Window {
       paper.v3Gaps = bad
       if (!same(ShibumiConfig.normalize(paper), clean)) fail('invalid or redundant paper gaps saved')
     }
+    const activity = {'G3.cup': 1, 'G3.rec': 2, 'G3.mic': 1}
+    if (!same(ShibumiConfig.paperOverrides(activity), activity)
+        || !same(Paper.parts({modelData:'G3', widget:{sideSigns:Object.keys(activity)}}),
+          [['G3.cup',29],['G3.rec',29],['G3.mic',29]])) fail('active status seams')
     const stored = JSON.parse(JSON.stringify(side))
     stored.right = 'G7 G4 G5 G16 G17 G18 G6 G13 G11 G15 G14 G12'.split(' ')
     if (!same(ShibumiConfig.normalizedV3Layout(stored, false), stored)) fail('stored side order changed')

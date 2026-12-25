@@ -202,10 +202,14 @@ Item {
   readonly property var light: tokens.lightFor?.(root) ?? null
   readonly property var sideTray: light ? trayView.pinnedItems.concat(trayWidget?.drawerItems ?? []) : []
   function needsAttention(item) { return !!item && item.status === Status.NeedsAttention }
-  visible: light ? updatePresented || notificationPresented || trayPresented : ready && hasVisibleChild
+  readonly property var activities: !light ? [] : [statusService?.stayAwake && 'cup',
+    statusService?.recording && 'rec', statusService?.voxtypeActive && 'mic'].filter(Boolean)
+  readonly property var sideSigns: !light ? [] : [updatePresented && 'G3', notificationPresented && 'G3.bell',
+    trayPresented && 'G3.tray', ...activities.map(kind => 'G3.' + kind)].filter(Boolean)
+  visible: light ? sideSigns.length > 0 : ready && hasVisibleChild
   implicitWidth: light ? bar.barSize : visible ? contentWidth + 2 * horizontalInset - startSlack - endSlack : 0
-  // Paper lays out the three seams synchronously, before Column's next polish.
-  implicitHeight: light?.paper ? signs.item?.paperHeight ?? 0
+  // Measure the same seams as Paper before Column's next polish.
+  implicitHeight: light?.paper ? sideSigns.reduce((h,key,i) => h + light.trayGap + (i ? light.seam(key) : 0), 0)
     : light ? signs.implicitHeight : visible ? (bar ? bar.barSize : Commons.Style.space(35)) : 0
 
   function childSettings(id) {
@@ -609,13 +613,12 @@ Item {
       Binding { target: root.updateWidget; property: 'lightAnchor'; value: updates; when: !!root.updateWidget }
       readonly property alias bell: bellCell
       readonly property alias tray: trayCell
-      readonly property real paperHeight: (root.updatePresented ? updates.height : 0)
-        + (root.notificationPresented ? bellCell.height : 0) + (root.trayPresented ? trayCell.height : 0)
       component Button: Presentation.LightCell {
         id: button
         m: status.m
         width: status.width
         property real seam: 0
+        property string kind: ''
         height: m.trayGap + seam
         signal press(int which)
         function lightY() { return (height + seam) / 2 }
@@ -623,8 +626,8 @@ Item {
           return this === updates ? root.updateWidget.tooltipText()
             : this === bellCell ? notificationView.tooltipText : trayView.drawerTooltipText
         }
-        readonly property Item tagIcon: !m.paper ? this === updates ? box : this === bellCell ? bell : apps : null
-        readonly property int symbolCode: this === updates ? 0xF03D7 : this === trayCell ? 0xF11D9 : bell.hollow ? 0xF0A91 : 0xF009C
+        property Item tagIcon: !m.paper ? this === updates ? box : this === bellCell ? bell : apps : null
+        property int symbolCode: this === updates ? 0xF03D7 : this === trayCell ? 0xF11D9 : bell.hollow ? 0xF0A91 : 0xF009C
         function lightTag() {
           const label = this === updates ? 'Updates' : this === bellCell ? 'Notifications' : 'Tray'
           return [symbolCode, label].concat(this === trayCell ? root.traySummary : tip().split(' · '))
@@ -634,19 +637,21 @@ Item {
           sourceComponent: Item {
             readonly property int count: button === updates ? root.updateWidget?.actualUpdateCount ?? 0
               : button === bellCell ? root.notificationCount : 0
-            readonly property bool hot: button.hovered || button.open || count > 0
+            readonly property bool hot: button.hovered || button.open
               || (button === trayCell && root.sideTray.some(root.needsAttention))
             Presentation.LightText {
               printed: true
               text: String.fromCodePoint(button.symbolCode)
               font.family: root.bar.fontFamily; font.weight: Font.Normal; pixels: 17 * button.m.zoom; limit: 20
-              color: parent.hot ? root.tokens.accent : root.tokens.ink
-              centerY: button.lightY(); x: parent.count ? -5 : 0
+              x: button.kind ? .25 : 0
+              color: button.kind === 'rec' ? root.tokens.warning : parent.hot ? root.tokens.accent : root.tokens.ink
+              centerY: button.lightY()
             }
-            Presentation.LightText {
-              printed: true
-              text: parent.count > 0 ? Math.min(99,parent.count) : ''; font.family: root.bar.fontFamily
-              centerY: button.lightY(); x: 10; pixels: 9.5 * button.m.zoom; limit: 13; color: root.tokens.accent
+            Rectangle {
+              visible: parent.count > 0
+              x: parent.width/2 + 8.5 - radius; y: button.lightY() - 7 - radius
+              width: 8; height: 8; radius: 4; color: root.tokens.plate
+              Rectangle { x: 1.5; y: 1.5; width: 5; height: 5; radius: 2.5; color: root.tokens.accent }
             }
           }
         }
@@ -654,7 +659,7 @@ Item {
           bar: root.bar
           anchors.fill: parent
           anchors.topMargin: button.seam
-          acceptedButtons: Qt.LeftButton | Qt.RightButton
+          acceptedButtons: button.kind === 'rec' ? Qt.LeftButton : Qt.LeftButton | Qt.RightButton
           cursorShape: Qt.PointingHandCursor
           hoverEnabled: true
           onEntered: root.bar.showTooltip(button, button.tip())
@@ -715,6 +720,39 @@ Item {
         Presentation.LightIcon {
           id: apps
           cell: trayCell; kind: 'apps'; zoom: .81
+        }
+      }
+      Repeater {
+        model: root.activities
+        delegate: Button {
+          id: activity
+          required property string modelData
+          readonly property var service: root.statusService
+          kind: modelData
+          symbolCode: kind === 'cup' ? 0xF0176 : kind === 'rec' ? 0xF0EC2 : 0xF036C
+          seam: root.sideSigns.indexOf('G3.' + kind) > 0 ? m.seam('G3.' + kind) : 0
+          tagIcon: m.paper ? null : icon
+          Presentation.LightIcon { id: icon; cell: activity; kind: activity.kind; zoom: kind === 'cup' ? .92 : 1 }
+          Binding {
+            target: activity.service; property: 'recordingTagOpen'; value: true
+            when: activity.kind === 'rec' && root.bar?.tooltipTarget === activity
+              && root.bar.targetWindow(activity)?.lightSurface?.visible && root.bar.tooltipShown
+          }
+          function tip() { return kind === 'cup' ? 'Stay awake' : kind === 'rec' ? 'Recording' : 'Voxtype' }
+          function lightTag() {
+            if (kind === 'cup') return [symbolCode, tip(), '', 'Click to enable idle lock']
+            if (kind === 'mic') return [symbolCode, tip(), service.voxtypeState, service.voxtypeHint]
+            const t = service.recordingElapsed, h = Math.floor(t/3600), pad = n => String(n).padStart(2,'0')
+            return [symbolCode, tip(), (h ? h+':' : '') + pad(Math.floor(t/60)%60) + ':' + pad(t%60), 'Click to stop']
+          }
+          onPress: which => {
+            root.bar.hideTooltip(activity)
+            if (kind === 'cup') service.toggleStayAwake()
+            else if (kind === 'rec') service.stopRecording()
+            else if (which === Qt.RightButton) service.openVoxtypeConfig()
+            else service.openVoxtypeModel()
+          }
+          Component.onDestruction: root.bar?.hideTooltip(activity)
         }
       }
     }

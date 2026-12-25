@@ -202,9 +202,9 @@ ShellRoot {
     }, function() {
       check(state.same(state.config.v3Gaps, {G3: 0, G9: 0}) && state.setAllPaperGaps(1), 'joined')
     }, function() {
-      check(Object.keys(state.config.v3Gaps).length === 19 && state.setAllPaperGaps(2), 'threaded')
+      check(Object.keys(state.config.v3Gaps).length === 22 && state.setAllPaperGaps(2), 'threaded')
     }, function() {
-      check(Object.keys(state.config.v3Gaps).length === 21 && state.resetV3Layout(), 'cut')
+      check(Object.keys(state.config.v3Gaps).length === 24 && state.resetV3Layout(), 'cut')
     }, function() {
       check(!state.config.v3Gaps && state.config.v3Layout.left[0] === 'G1', 'restore paper layout')
       check(state.setLightGap('G8', true) && state.same(state.requestedConfig.v3LightGaps, {G8:0})
