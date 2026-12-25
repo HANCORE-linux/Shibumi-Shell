@@ -669,7 +669,7 @@ Item {
         onPress: which => root.updateWidget.triggerPress(which)
         Presentation.LightIcon {
           id: box
-          cell: updates; kind: 'box'
+          cell: updates; kind: 'box'; zoom: .86
           dy: updates.lightY() - parent.height / 2
           level: root.updateWidget?.actualUpdateCount > 0 ? 1 : .5
         }
@@ -682,7 +682,7 @@ Item {
         onPress: which => which === Qt.RightButton ? notificationView.dndRequested() : notificationView.toggleRequested()
         Presentation.LightIcon {
           id: bell
-          cell: bellCell; kind: 'bell'
+          cell: bellCell; kind: 'bell'; zoom: .92
           detail: hollow ? 'dnd' : ''
           readonly property bool hollow: !!root.notificationService?.doNotDisturb
           property real flash: 0
@@ -714,7 +714,7 @@ Item {
         onPress: trayView.drawerRequested()
         Presentation.LightIcon {
           id: apps
-          cell: trayCell; kind: 'apps'
+          cell: trayCell; kind: 'apps'; zoom: .81
         }
       }
     }

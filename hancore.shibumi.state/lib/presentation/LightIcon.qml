@@ -42,7 +42,7 @@ Canvas {
       c.globalAlpha = !hot && value === .7 ? .7 : 1
       c.lineWidth = weight; c.strokeStyle = color; c.stroke(); c.globalAlpha = 1
     }
-    function path(d, w = pen, z = zoom) {
+    function path(d, w = pen, z = tag && (kind === 'box' || kind === 'bell' || kind === 'apps') ? 1 : zoom) {
       c.save(); c.scale(z, z); c.beginPath(); c.path = d; stroke(w / z); c.restore()
     }
     function arc(x, y, r, a, b, weight, v) {
@@ -80,12 +80,15 @@ Canvas {
     case 'G12':
       c.fillStyle = ink
       if (detail === 'charging') {
-        path('M-1.8,-5.4H-3.9V7.2H-2.6M2.6,-5.4H3.9V7.2H1.8M-1.4,-7.5H1.4')
-        c.beginPath(); c.path = 'M1.5,-4.4L-2.7,1.7H-.1L-1.3,6.4L2.9,.1H.3Z'; c.fill()
+        path('M-1.2,-7.6H1.2M-1.7,-5.2A2.5,2.5 0 0 0 -4.2,-2.7V4.7A2.5,2.5 0 0 0 -2.8,6.95M2.8,-4.95A2.5,2.5 0 0 1 4.2,-2.7V4.7A2.5,2.5 0 0 1 1.7,7.2')
+        c.beginPath(); c.path = 'M1.1,-3.4L-2.1,1.5H0L-.9,5.2L2.3,.3H.2Z'; c.fill(); stroke(.8)
       } else {
-        path('M-3.9,-5.4H3.9V7.2H-3.9ZM-1.4,-7.5H1.4')
+        path('M-1.7,-5.2H1.7A2.5,2.5 0 0 1 4.2,-2.7V4.7A2.5,2.5 0 0 1 1.7,7.2H-1.7A2.5,2.5 0 0 1 -4.2,4.7V-2.7A2.5,2.5 0 0 1 -1.7,-5.2ZM-1.2,-7.6H1.2')
         if (detail === 'low' && level <= .1) path('M0,-2.2V1.8M0,4.5V4.6',1.7)
-        else { c.beginPath(); c.roundedRect(-2.3,5.6-9.2*level,4.6,9.2*level,.8,.8); c.fill() }
+        else {
+          const h = Math.max(2.6, 8.6 * level)
+          c.beginPath(); c.roundedRect(-2.3,5.3-h,4.6,h,1.2,1.2); c.fill()
+        }
       }
       break
     case 'box': path('M0,-7.4L6.6,-3.7L6.6,3.7L0,7.4L-6.6,3.7L-6.6,-3.7ZM-6.4,-3.6L0,0L6.4,-3.6M0,.4L0,7.2'); break

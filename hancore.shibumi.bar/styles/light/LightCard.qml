@@ -150,23 +150,13 @@ Item {
       opacity: card.mixIn * card.reveal
     }
   }
-  Loader {
-    anchors.fill: edge
-    active: card.used && !card.sheet
-    visible: edge.visible
-    sourceComponent: RectangularShadow {
-      color: card.host.tokens.halo
-      blur: card.host.tokens.bloom
-      spread: 1
-      radius: 2
-    }
-  }
-  Rectangle {
-    id: edge
-    visible: !card.sheet && height > 0 && card.height >= 60
-    x: (card.host.onRight ? card.width : 0) - 2
-    y: Math.max(30, Math.min(card.height - 30, card.bounds.x - card.y)) - height / 2
-    width: 4; height: 42 * card.unfold; radius: 2
-    color: card.host.tokens.hot
+  ShaderEffect {
+    visible: !card.sheet && height >= 60
+    opacity: card.unfold
+    width: Math.min(34, card.width / 2); height: card.height
+    x: card.host.onRight ? card.width - width : 0
+    readonly property vector4d box: Qt.vector4d(width, height, fill.radius, card.host.onRight ? 1 : 0)
+    readonly property color ink: Commons.Util.alpha(card.host.tokens.hot, .6)
+    fragmentShader: Qt.resolvedUrl('rim.frag.qsb')
   }
 }

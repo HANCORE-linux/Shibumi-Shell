@@ -9,7 +9,7 @@ Column {
   readonly property var service: controller.stateService
   readonly property var arcs: controller.requestedStateConfig.v3Arcs ?? ({})
   readonly property var units: Object.keys(service.arcSources)
-  readonly property var labels: ({all:'All', workspaces:'Workspaces', status:'Status', clock:'Clock', media:'Media',
+  readonly property var labels: ({all:'All', menu:'Menu', workspaces:'Workspaces', status:'Status', clock:'Clock', media:'Media',
     quick:'Quick access', ai:'AI', hardware:'Hardware', system:'System', active:'Active workspace', none:'No reading',
     both:'Updates + bell', updates:'Updates', bell:'Bell', minutes:'Minutes', day:'Day', track:'Track', volume:'Volume',
     session:'Session limit', week:'Weekly limit', cpu:'CPU', memory:'Memory', gpu:'GPU', temperature:'Temperature',
@@ -43,7 +43,7 @@ Column {
       id: row
       required property string modelData
       readonly property string unit: modelData
-      readonly property bool plain: unit === 'workspaces' || unit === 'quick'
+      readonly property bool plain: unit === 'workspaces' || unit === 'quick' || unit === 'menu'
       readonly property var sources: plain ? root.service.arcSources[unit] : unit === 'all' ? []
         : root.controller.lightHost?.anchor?.frames?.sources(unit) ?? []
       readonly property string current: sources.includes(root.arcs[unit]?.source) ? root.arcs[unit].source : sources[0] ?? ''
@@ -83,7 +83,7 @@ Column {
         Choice {
           required property string modelData
           required property int index
-          function offered(unit) { return unit !== 'quick' || modelData === 'off' || modelData === 'dim' }
+          function offered(unit) { return root.service.frameMode(unit, modelData) === modelData }
           visible: offered(row.unit)
           readonly property real slot: (row.width * .51 - 3 * root.gap) / 4
           readonly property real extra: Math.max(0, root.size * 6.4 - slot)

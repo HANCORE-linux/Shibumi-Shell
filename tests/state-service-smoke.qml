@@ -218,10 +218,13 @@ ShellRoot {
         check(state.setArc('all','light',light), 'set all ' + light)
         const arcs = state.requestedConfig.v3Arcs
         check(arcs.hardware.source === 'gpu' && Object.keys(state.arcSources).every(id =>
-          (arcs[id]?.light ?? 'dim') === (id === 'quick' && light !== 'off' ? 'dim' : light)), 'all preserves readings')
+          (arcs[id]?.light ?? 'dim') === ((id === 'quick' && light !== 'off') || (id === 'menu' && light === 'change') ? 'dim' : light)), 'all preserves readings')
       }
       check(state.same(state.requestedConfig.v3Arcs, {hardware:{source:'gpu'}}), 'dim is implicit')
+      check(state.setArc('menu','light','bright'), 'menu bright')
     }, function() {
+      check(state.config.v3Arcs.menu.light === 'bright' && !state.setArc('menu','light','unknown'), 'menu validation')
+      check(state.setArc('menu','light','dim'), 'menu reset')
       check(state.config.v3Thread === 'gold' && state.setThreadColor('') && !state.requestedConfig.v3Thread, 'thread reset')
       check(state.setArc('hardware','source','cpu') && !state.requestedConfig.v3Arcs, 'default readings')
       check(state.setImagePickerStyle("tanzaku") && state.setMediaPickerStyle("hearthstone"), "separate picker queue")

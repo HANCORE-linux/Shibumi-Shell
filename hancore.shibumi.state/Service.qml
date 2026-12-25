@@ -863,6 +863,7 @@ Item {
     return commit(next => { next.v3Thread = key })
   }
   readonly property var arcSources: ShibumiConfig.ArcSources
+  function frameMode(unit, value) { return ShibumiConfig.frameMode(unit, value) }
   function setArc(unit, field, value) {
     const units = Object.keys(arcSources)
     if (unit !== 'all' && !units.includes(unit)) return false
@@ -872,7 +873,7 @@ Item {
       const arcs = next.v3Arcs || (next.v3Arcs = {})
       for (const id of unit === 'all' ? units : [unit]) {
         const arc = arcs[id] || (arcs[id] = {})
-        arc[field] = id === 'quick' && field === 'light' && value !== 'off' ? 'dim' : value
+        arc[field] = field === 'light' ? frameMode(id, value) : value
       }
     })
   }

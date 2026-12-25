@@ -80,9 +80,13 @@ function paperOverrides(value) {
 
 var ThreadColors = { red:'#c23b32', gold:'#d8a02c', green:'#4c8a5a', blue:'#3f6fae', violet:'#9277bd', white:'#ece6d8' }
 var ArcSources = {
-  workspaces: ['active'], status: ['both','updates','bell'], clock: ['minutes','day'],
+  menu: ['none'], workspaces: ['active'], status: ['both','updates','bell'], clock: ['minutes','day'],
   media: ['track','volume'], quick: ['none'], ai: ['session','week'],
   hardware: ['cpu','memory','gpu','temperature','storage'], system: ['battery','volume','brightness']
+}
+function frameMode(unit, value) {
+  if (value === 'off' || (value === 'bright' && unit !== 'quick')) return value
+  return value === 'change' && unit !== 'menu' && unit !== 'quick' ? value : 'dim'
 }
 function arcOverrides(value) {
   const result = {}
@@ -90,7 +94,8 @@ function arcOverrides(value) {
     const entry = value[unit], arc = {}
     if (!isPlainObject(entry)) continue
     if (sources.indexOf(entry.source) > 0) arc.source = entry.source
-    if (entry.light === 'off' || (unit !== 'quick' && ['change','bright'].includes(entry.light))) arc.light = entry.light
+    const mode = frameMode(unit, entry.light)
+    if (mode !== 'dim') arc.light = mode
     if (arc.source || arc.light) result[unit] = arc
   }
   return result
