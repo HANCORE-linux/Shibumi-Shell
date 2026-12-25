@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.Commons as Commons
 import "../../core" as Core
+import "." as Shibumi
 import "../../core/ResponsiveLayout.js" as ResponsiveLayout
 
 Item {
@@ -85,7 +86,8 @@ Item {
     }
     return enabledCount
   }
-  property string hoveredSeparatorGroupId: ""
+  property Item hoveredSeparator
+  readonly property string hoveredSeparatorGroupId: hoveredSeparator?.modelData.groupId ?? ''
   readonly property var stageBudgetWidths: contentItem
     && contentItem.stageBudgetWidths ? contentItem.stageBudgetWidths : []
   readonly property real editingWidthOverhead: slotEditing && contentItem
@@ -265,10 +267,14 @@ Item {
 
     Repeater {
       id: separatorHitRepeater
-      model: root.separatorGeometry
+      // Reading widths move gaps without replacing the target under the pointer.
+      model: root.separatorGeometry.length
 
-      delegate: MouseArea {
-        required property var modelData
+      delegate: Shibumi.CutTarget {
+        required property int index
+        readonly property var modelData: root?.separatorGeometry[index] ?? ({})
+        bar: root?.bar
+        split: cutting && root && root.splitAfter(modelData.index)
 
         x: Number(modelData.markerCenter || 0) - width / 2
         y: 0
@@ -283,24 +289,9 @@ Item {
         cursorShape: root && root.separatorChangesAllowed
           ? Qt.PointingHandCursor : Qt.ArrowCursor
 
-        onEntered: {
-          if (root)
-            root.hoveredSeparatorGroupId = String(modelData.groupId || "")
-        }
-        onExited: {
-          if (root && root.hoveredSeparatorGroupId
-              === String(modelData.groupId || ""))
-            root.hoveredSeparatorGroupId = ""
-        }
-        onClicked: {
-          if (root) root.toggleSeparator(
-            String(modelData.groupId || ""), Number(modelData.index))
-        }
-        Component.onDestruction: {
-          if (root && root.hoveredSeparatorGroupId
-              === String(modelData.groupId || ""))
-            root.hoveredSeparatorGroupId = ""
-        }
+        onEntered: if (root) root.hoveredSeparator = this
+        onExited: if (root?.hoveredSeparator === this) root.hoveredSeparator = null
+        onClicked: if (root && modelData.groupId) root.toggleSeparator(modelData.groupId, modelData.index)
       }
     }
   }
@@ -879,12 +870,8 @@ Item {
 
             Text {
               anchors.centerIn: parent
-              visible: root ? root.persistentSeparators
-                ? !horizontalCell.separated : !root.v2Mode : false
-              text: root
-                ? root.persistentSeparators || !horizontalCell.separated
-                  ? "•" : "│"
-                : ""
+              visible: root && root.persistentSeparators && !horizontalCell.separated
+              text: "•"
               color: root
                 ? root.hoveredSeparatorGroupId === horizontalCell.modelData
                     || horizontalCell.separated

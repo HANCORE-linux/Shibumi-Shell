@@ -118,7 +118,7 @@ fi
 rg -Fq 'onClicked: root.bar.toggleGroupSeparator(' \
   hancore.shibumi.bar/styles/shibumi/GroupSection.qml && \
   fail "separator click bypasses the V2 interaction guard"
-rg -Uq 'onClicked: \{\n[[:space:]]*if \(root\) root\.toggleSeparator\(' \
+rg -Fq 'onClicked: if (root && modelData.groupId) root.toggleSeparator(' \
   hancore.shibumi.bar/styles/shibumi/GroupSection.qml \
   || fail "within-region markers do not use the guarded interaction route"
 for v1_edit_interaction_contract in \
@@ -178,8 +178,8 @@ for boundary_protection_contract in \
     || fail "boundary layout protection drifted: $boundary_protection_contract"
 done
 for v1_boundary_contract in \
-  'visible: root.bar.layoutController.v2Mode !== true' \
-  '&& boundaryMarker.splitOn ? "│" : "•"'; do
+  'visible: root.bar.layoutController.v2Mode === true && !boundaryMarker.splitOn' \
+  'split: boundaryMarker.splitOn'; do
   rg -Fq "$v1_boundary_contract" hancore.shibumi.bar/styles/shibumi/BarSurface.qml \
     || fail "V1 boundary marker drifted: $v1_boundary_contract"
 done
@@ -377,7 +377,7 @@ for v1_shadow_contract in \
     || fail "V1 island shadow drifted: $v1_shadow_contract"
 done
 for tooltip_shadow_contract in \
-    'active: root.bar.visualTokens.shellStyle === "shibumi"' \
+    'active: !root.cutSign && root.bar.visualTokens.shellStyle === "shibumi"' \
     '&& root.bar.visualTokens.shadowEnabled === true' \
     'anchors.fill: tooltipBubble'; do
   rg -Fq "$tooltip_shadow_contract" hancore.shibumi.bar/styles/shibumi/TooltipSurface.qml \

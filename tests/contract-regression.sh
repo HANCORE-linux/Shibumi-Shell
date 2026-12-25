@@ -496,9 +496,9 @@ for shell_contract in shellStyle shellWidth shellX shellContentInset; do
 done
 [[ $(rg -c 'horizontalSurface\.shellContentInset' hancore.shibumi.bar/styles/shibumi/BarSurface.qml) -eq 2 ]] \
   || fail "Shibumi side rows do not follow the active shell inset"
-rg -q 'color: root\.bar\.background' hancore.shibumi.bar/styles/shibumi/TooltipSurface.qml \
+rg -q 'color: root\.cutSign .* : root\.bar\.background' hancore.shibumi.bar/styles/shibumi/TooltipSurface.qml \
   || fail "Shibumi tooltip does not follow the bar surface color"
-rg -q 'radius: root\.bar\.visualTokens\.tooltipRadius' hancore.shibumi.bar/styles/shibumi/TooltipSurface.qml \
+rg -q 'radius: root\.cutSign \? 10 : root\.bar\.visualTokens\.tooltipRadius' hancore.shibumi.bar/styles/shibumi/TooltipSurface.qml \
   || fail "Shibumi tooltip does not use the V1 radius token"
 rg -q 'active: !root\.bar\.barHidden' hancore.shibumi.bar/styles/shibumi/BarSurface.qml \
   || fail "Reactor renderer remains active while the bar is hidden"
@@ -1678,7 +1678,7 @@ OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/state-service-regression.sh"
   cp hancore.shibumi.bar/styles/shibumi/BarSurface.qml hancore.shibumi.bar/styles/shibumi/DragGhost.qml \
     hancore.shibumi.bar/styles/shibumi/GroupSection.qml hancore.shibumi.bar/styles/shibumi/RunChrome.qml \
     hancore.shibumi.bar/styles/shibumi/VisualTokens.qml hancore.shibumi.bar/styles/shibumi/GapEffectsLayer.qml \
-    hancore.shibumi.bar/styles/shibumi/ReactorEventLayer.qml \
+    hancore.shibumi.bar/styles/shibumi/ReactorEventLayer.qml hancore.shibumi.bar/styles/shibumi/CutTarget.qml \
     "$smoke_root/styles/shibumi/"
   python3 - "$repo_root" "$smoke_root/shell.qml" <<'PY'
 import sys
