@@ -325,7 +325,7 @@ Ui.Panel {
   Component {
     id: paper
     Presentation.PaperSign {
-      provider: root
+      provider: root; optical: .86
       glyph: String.fromCodePoint(root.percent > 66 ? 0xF00E0 : root.percent > 33 ? 0xF00DF : 0xF00DE)
     }
   }

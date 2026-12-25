@@ -577,6 +577,7 @@ Item {
     return palette.colorFor(value)
   }
 
+  function warningFor(plate, ink) { return palette.warningFor(plate, ink) }
   function paletteContrastColor(value) {
     return palette.contrastColor(value)
   }

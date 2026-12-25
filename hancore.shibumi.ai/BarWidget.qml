@@ -189,7 +189,7 @@ Ui.Panel {
     Loader {
       active: !!root.sign?.m.paper && root.visible; anchors.fill: parent; z: 1
       sourceComponent: Presentation.PaperSign {
-        provider: root; glyph: String.fromCodePoint(0xF06A9)
+        provider: root; glyph: String.fromCodePoint(0xF06A9); optical: .93
         faint: !root.provider || root.provider.ready === false || root.provider.fresh === false || root.usagePercent < 0
       }
     }

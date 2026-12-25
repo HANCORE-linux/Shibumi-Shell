@@ -7,7 +7,7 @@ import qs.Commons as Commons
 import "ThemePaletteModel.js" as ThemePaletteModel
 import "runtime" as SuiteRuntime
 
-// Quattro owns the foundational background/foreground roles. Read the seven
+// Quattro owns the foundational background/foreground roles. Read the
 // terminal swatches that its public Commons palette does not expose so the
 // V1 bar-color contract can be reproduced without duplicating theme ownership.
 Item {
@@ -24,6 +24,7 @@ Item {
     config && config.presentation ? config.presentation.accent : "color01")
   property bool hasThemeAccent: false
   property color color01: Commons.Color.urgent
+  property color brightRed: color01
   property color color02: Commons.Color.accent
   property color color03: Commons.Color.accent
   property color color04: Commons.Color.accent
@@ -46,6 +47,7 @@ Item {
     const palette = ThemePaletteModel.parse(raw)
     hasThemeAccent = !!palette.accent
     color01 = palette.color01 || Commons.Color.urgent
+    brightRed = palette.brightRed || color01
     color02 = palette.color02 || Commons.Color.accent
     color03 = palette.color03 || Commons.Color.accent
     color04 = palette.color04 || Commons.Color.accent
@@ -85,6 +87,16 @@ Item {
     const rightLuminance = relativeLuminance(right)
     return (Math.max(leftLuminance, rightLuminance) + 0.05)
       / (Math.min(leftLuminance, rightLuminance) + 0.05)
+  }
+
+  function warningFor(plate, ink) {
+    if (contrastRatio(color01, plate) >= 3) return color01
+    if (contrastRatio(brightRed, plate) >= 3) return brightRed
+    for (let i = 1; i < 50; ++i) {
+      const tint = Qt.tint(color01, Commons.Util.alpha(ink, i / 50))
+      if (contrastRatio(tint, plate) >= 3.04) return tint // allow for 8-bit rounding
+    }
+    return ink
   }
 
   function contrastColor(value) {

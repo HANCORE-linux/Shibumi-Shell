@@ -150,7 +150,7 @@ Ui.Panel {
 
   Loader { id: panelLoader }
 
-  Component { id: paper; Presentation.PaperSign { provider: root; faint: !root.powerService?.profiles?.includes(root.profile) } }
+  Component { id: paper; Presentation.PaperSign { provider: root; x: .25; faint: !root.powerService?.profiles?.includes(root.profile) } }
   Component {
     id: profileSign
     Presentation.LightCell {

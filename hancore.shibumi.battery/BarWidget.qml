@@ -65,8 +65,11 @@ Ui.Panel {
   readonly property var panelItem: panelLoader.item
 
   visible: hasBattery
-  function lightTag() { return [content.item?.glyph?.codePointAt(0) ?? (low ? 0xF007B : 0xF0080), 'Battery', percent + '%',
-    [powerService?.batteryStatus, powerService?.timeText].filter(Boolean).join(' · ')] }
+  function lightTag() {
+    const icon = !sign?.m.paper ? (low ? 0xF007B : 0xF0080) : charging ? 0xF089F : low && percent <= 10
+      ? 0xF0083 : content.item?.batteryGlyph?.(percent, full)
+    return [icon, 'Battery', percent + '%', [powerService?.batteryStatus, powerService?.timeText].filter(Boolean).join(' · ')]
+  }
   readonly property var sign: tokens.signFor?.(root) ?? null
   implicitWidth: visible ? surface.implicitWidth : 0
   implicitHeight: visible ? (sign ? sign.lightRow.height : bar ? bar.barSize : 28) : 0
@@ -148,7 +151,7 @@ Ui.Panel {
       z: root.sign ? 1 : 0
       anchors.centerIn: parent
       sourceComponent: !root.bar || !root.tokens ? null
-        : root.sign?.m.paper ? paper : root.sign ? batterySign : root.displayMode === "text" ? textContent
+        : root.sign ? batterySign : root.displayMode === "text" ? textContent
         : root.displayMode === "icon" ? compactContent
         : root.tokens.v2Shell === true && root.displayMode === "full" ? compactContent : fullContent
     }
@@ -172,21 +175,14 @@ Ui.Panel {
   Loader { id: panelLoader }
 
   Component {
-    id: paper
-    Presentation.PaperSign {
-      provider: root; number: root.percent; critical: root.low
-      glyph: root.charging ? String.fromCodePoint(0xF089F) : root.low && root.percent <= 10
-        ? String.fromCodePoint(0xF0083) : batteryIcon(root.percent, false, root.full)
-    }
-  }
-  Component {
     id: batterySign
     Presentation.LightMeter {
       sign: root.sign
       open: root.opened
       fraction: root.percent / 100
       charging: root.charging
-      warning: root.low
+      mains: !!root.powerService?.onMains
+      warning: root.low && !mains
     }
   }
 

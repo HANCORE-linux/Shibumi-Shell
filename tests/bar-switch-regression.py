@@ -115,7 +115,7 @@ print(json.dumps(rows));raise SystemExit(0 if len(rows)==1 else 1)
             assert row["style"] == (steps[index][0] if row["vertical"] else "shibumi"), row
             if row["vertical"]:
                 paper = row['style'] == 'paper'
-                assert row['size'] == row['reserved'] == (46 if paper else 36), row
+                assert row['size'] == row['reserved'] == (45 if paper else 36), row
                 assert abs(row['clock'] - (540 if paper else 557)) <= 0.5, row
                 if index and rows[index-1]["vertical"]:
                     keep = 1 if steps[index] == steps[index-1] else 4  # Fast return rebuilds the surface, not the style.
@@ -123,7 +123,7 @@ print(json.dumps(rows));raise SystemExit(0 if len(rows)==1 else 1)
                 assert row["idle"] and row["highlight"] == [True] * 5, row
                 rail, date, faded = row["levels"]
                 assert rail >= 1.6 and date >= 3 and (paper or faded >= 1.15), row
-                assert all(x == row['size']/2 and w == row['size'] and y == row['cells'][0][1] > row['clock']
+                assert all(x == (row['size']+1)//2 and w == row['size'] and y == row['cells'][0][1] > row['clock']
                            for x, y, w in row['cells']), row
         assert all(row[name]=={"present":True,"bound":True,"loader":1} for name in ("center","update","tray","audio","monitor")), row
     print("bar switch regression passed")

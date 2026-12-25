@@ -79,6 +79,7 @@ Ui.BarWidget {
         delegate: Presentation.LightText {
           required property int index
           printed: face.m.paper
+          x: printed && index < 2 ? .25 : 0
           centerY: face.m.baselines[index]
           limit: face.m.logo
           text: index === 0 ? root.timeText.split(':')[0] : index === 1 ? root.pad(root.displayDate.getMinutes())

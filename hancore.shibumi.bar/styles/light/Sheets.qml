@@ -43,7 +43,7 @@ Item {
   component Pivot: Rotation {
     required property var part
     required property real top
-    origin.x: 19; origin.y: (part?.chain?.pivot ?? 0) - top
+    origin.x: root.palette.sheetHalf; origin.y: (part?.chain?.pivot ?? 0) - top
     angle: root.swing * (part?.chain?.angle ?? 0) * 180/Math.PI
   }
   Repeater {
@@ -54,7 +54,7 @@ Item {
       readonly property var run: (root.moving || root.runs)[index]
       readonly property var above: (root.moving || root.runs)[index-1]
       readonly property real room: Math.max(0, y - (above?.bottom ?? 0) - root.shift(above,true))
-      x: root.width/2 - 19; width: 38
+      x: (root.width-width)/2; width: 2*root.palette.sheetHalf
       y: (run?.top ?? 0) + root.shift(run,false)
       height: Math.max(1, (run?.bottom ?? y) + root.shift(run,true) - y)
       ShaderEffect {
@@ -64,7 +64,7 @@ Item {
         readonly property vector4d bounds: Qt.vector4d(width, height, -y, sheet.height)
         readonly property vector4d edge: Qt.vector4d(root.onRight ? 1 : -1, root.palette.dark ? .07 : .5,
           root.palette.pillBorderWidth, root.palette.castShadow ? .45 : 0)
-        readonly property vector4d thread: Qt.vector4d(sheet.run?.cut ? .5 : sheet.room, root.hole, 1, sheet.index)
+        readonly property vector4d thread: Qt.vector4d(sheet.run?.cut ? .5 : sheet.room, root.hole, root.palette.sheetHalf, sheet.index)
         readonly property color paper: root.palette.plate
         readonly property color border: root.palette.shellBorder
         readonly property color cord: root.cord
@@ -81,13 +81,13 @@ Item {
           onCordChanged: requestPaint()
           onPaint: {
             const c = getContext('2d'), r = sheet.room, t = r - Math.min(8,r*.55), l = Math.min(30,r*.3)
-            c.reset(); c.lineCap = 'round'; c.beginPath()
+            c.reset(); c.translate(width/2,0); c.lineCap = 'round'; c.beginPath()
             if (r > 40) {
-              c.moveTo(19,0); c.bezierCurveTo(19,l*.4,13.4,l*.6,16.4,l)
-              c.lineTo(18,l+3); c.moveTo(16.4,l); c.lineTo(15,l+3.2)
+              c.moveTo(0,0); c.bezierCurveTo(0,l*.4,-5.6,l*.6,-2.6,l)
+              c.lineTo(-1,l+3); c.moveTo(-2.6,l); c.lineTo(-4,l+3.2)
             }
-            c.moveTo(19,r+root.hole); c.bezierCurveTo(13.6,r+1,14.6,t,19,t)
-            c.bezierCurveTo(23.4,t,24.4,r+1,19,r+root.hole)
+            c.moveTo(0,r+root.hole); c.bezierCurveTo(-5.4,r+1,-4.4,t,0,t)
+            c.bezierCurveTo(4.4,t,5.4,r+1,0,r+root.hole)
             c.translate(.9,.6); c.strokeStyle = 'rgba(0,0,0,.33)'; c.lineWidth = 2.2; c.stroke()
             c.translate(-.9,-.6); c.strokeStyle = cord; c.lineWidth = 1.5; c.stroke()
           }
@@ -104,7 +104,7 @@ Item {
       sourceItem: root.ink; hideSource: true; live: modelData.key === 'G2'
       opacity: root.ink.opacity
       sourceRect: Qt.rect(x, modelData.y, width, height)
-      x: root.width/2 - 19; width: 38; height: modelData.end - modelData.y
+      x: (root.width-width)/2; width: 2*root.palette.sheetHalf; height: modelData.end - modelData.y
       y: modelData.y + root.spring * modelData.dy
       transform: Pivot { part: sign.modelData; top: sign.y }
     }

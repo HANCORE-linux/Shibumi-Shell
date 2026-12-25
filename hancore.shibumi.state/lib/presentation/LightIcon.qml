@@ -17,7 +17,7 @@ Canvas {
   readonly property var drawing: [kind, level, detail, hot, zoom, pen, colors, inverse]
   onDrawingChanged: if (visible) requestPaint()
   onVisibleChanged: if (visible) requestPaint()
-  visible: !cell.m.paper || kind === 'quick'
+  visible: !cell.m.paper || kind === 'quick' || kind === 'G6' || kind === 'G12'
   width: 48; height: 48; scale: .5
   x: (parent.width - width) / 2
   y: (parent.height - height) / 2 + dy
@@ -26,7 +26,19 @@ Canvas {
     if (!visible) return
     draw(getContext('2d'), false)
   }
-  function paperQuick(c, color) {
+  function fan(c, color) {
+    const k = .64, h = .33, inner = 6.4*k, outer = 18*k
+    const x = Math.sin(h), y = -Math.cos(h)
+    c.translate(0,6); c.fillStyle = color
+    for (let i = -1; i <= 1; ++i) {
+      c.save(); c.rotate(i*.8); c.globalAlpha = i ? .55 : 1
+      c.beginPath(); c.moveTo(-inner*x,inner*y); c.lineTo(-outer*x,outer*y)
+      c.quadraticCurveTo(0,-21.2*k,outer*x,outer*y); c.lineTo(inner*x,inner*y)
+      c.arc(0,0,inner,-Math.PI/2+h,-Math.PI/2-h,true); c.closePath(); c.fill(); c.restore()
+    }
+    c.beginPath(); c.arc(0,0,1.35,0,2*Math.PI); c.fill()
+  }
+  function paperTag(c, color) {
     c.beginPath(); c.path = 'M0,-7V1.5M-3,2.6L-7.6,-2.6M3,2.6L7.6,-2.6'
     c.lineWidth = 1.7; c.strokeStyle = color; c.stroke()
     c.beginPath(); c.arc(0,6,1.3,0,2*Math.PI); c.fillStyle = color; c.fill()
@@ -35,7 +47,8 @@ Canvas {
     const pi = Math.PI
     c.reset(); c.translate(c.canvas.width / 2, c.canvas.height / 2); c.scale(2, 2)
     c.lineJoin = c.lineCap = 'round'
-    const ink = detail === 'low' ? p.warning : tag ? p.accent : inverse ? p.plate : hot ? (p.strips ? p.accent : p.hot) : p.core
+    const ink = detail === 'low' || kind === 'rec' ? p.warning : tag ? p.accent : inverse ? p.plate
+      : hot ? (p.strips ? p.accent : p.hot) : p.strips && (kind === 'G6' || kind === 'G12') ? p.ink : p.core
     const strength = ['G6','G12','G13','quick'].includes(kind) ? 1 : level
     function stroke(weight, value = strength) {
       const color = value <= 0 ? p.track : value === .5 && !hot && !tag ? p.dim : ink
@@ -50,7 +63,7 @@ Canvas {
     }
     switch (kind) {
     case 'quick':
-      if (p.strips) return paperQuick(c, tag || hot ? p.accent : p.ink)
+      if (p.strips) return tag ? paperTag(c, ink) : fan(c, hot ? p.accent : p.ink)
       c.translate(0,4.7)
       for (const i of [-1,0,1]) {
         c.save(); c.rotate(i * .8)
@@ -60,6 +73,10 @@ Canvas {
       arc(0,0,.68,0,2*pi,1.35)
       break
     case 'cup': path('M-6,-3.4H4V2.6C4,7 -6,7 -6,2.6ZM4.2,-2.2C8.4,-2.4 8.4,3 4,2.8M-3.2,-8V-5.8M1.2,-8V-5.8'); break
+    case 'rec':
+      arc(0,0,6.4,0,2*pi,pen)
+      c.beginPath(); c.arc(0,0,2.9,0,2*pi); c.fillStyle = ink; c.fill(); break
+    case 'mic': path('M-2.4,-5A2.4,2.4 0 0 1 2.4,-5V-.6A2.4,2.4 0 0 1 -2.4,-.6ZM-5.3,-1.2A5.3,5.3 0 0 0 5.3,-1.2M0,4.2V7M-2.6,7H2.6'); break
     case 'shot': path('M-7.2,-3V-6H-4M4,-6H7.2V-3M7.2,3V6H4M-4,6H-7.2V3M0,-2.6A2.6,2.6 0 1 1 -.01,-2.6'); break
     case 'film': path('M-7,-5H7V5H-7ZM-2,-2.4L2.6,0L-2,2.4Z'); break
     case 'brush': path('M6.8,-7L-.6,.6M-1.6,1.4C-4.6,.6 -5.2,3.4 -7.2,6.4C-3,7.8 1.4,6 .8,3'); break
@@ -67,6 +84,7 @@ Canvas {
     case 'chip': path('M-4.8,-4.8H4.8V4.8H-4.8ZM-2.2,-4.8V-7.4M2.2,-4.8V-7.4M-2.2,4.8V7.4M2.2,4.8V7.4M-4.8,-2.2H-7.4M-4.8,2.2H-7.4M4.8,-2.2H7.4M4.8,2.2H7.4',pen,.8); break
     case 'G6':
       path('M-7.2,-2.3H-4.2L-.8,-5.6V5.6L-4.2,2.3H-7.2Z')
+      if (p.strips) { c.fillStyle = ink; c.fill() }
       if (detail === 'mute') path('M3,-2L7,2M3,2L7,-2')
       else for (let i=0; i<2; ++i) arc(1.2,0,3.2+3*i,-pi*.27,pi*.27,pen,level > i ? 1 : 0)
       break
@@ -79,9 +97,14 @@ Canvas {
       break
     case 'G12':
       c.fillStyle = ink
-      if (detail === 'charging') {
-        path('M-1.2,-7.6H1.2M-1.7,-5.2A2.5,2.5 0 0 0 -4.2,-2.7V4.7A2.5,2.5 0 0 0 -2.8,6.95M2.8,-4.95A2.5,2.5 0 0 1 4.2,-2.7V4.7A2.5,2.5 0 0 1 1.7,7.2')
-        c.beginPath(); c.path = 'M1.1,-3.4L-2.1,1.5H0L-.9,5.2L2.3,.3H.2Z'; c.fill(); stroke(.8)
+      if (detail === 'charging' || detail === 'mains') {
+        path('M-1.2,-7.6H1.2')
+        if (detail === 'mains') {
+          c.beginPath(); c.roundedRect(-4.98,-5.98,9.96,13.96,3.2,3.2); c.fill()
+          c.globalCompositeOperation = 'destination-out'
+        } else path('M-1.7,-5.2A2.5,2.5 0 0 0 -4.2,-2.7V4.7A2.5,2.5 0 0 0 -2.8,6.95M2.8,-4.95A2.5,2.5 0 0 1 4.2,-2.7V4.7A2.5,2.5 0 0 1 1.7,7.2')
+        c.beginPath(); c.path = 'M1.1,-3.4L-2.1,1.5H0L-.9,5.2L2.3,.3H.2Z'; c.fill(); stroke(detail === 'mains' ? 1 : .8)
+        c.globalCompositeOperation = 'source-over'
       } else {
         path('M-1.7,-5.2H1.7A2.5,2.5 0 0 1 4.2,-2.7V4.7A2.5,2.5 0 0 1 1.7,7.2H-1.7A2.5,2.5 0 0 1 -4.2,4.7V-2.7A2.5,2.5 0 0 1 -1.7,-5.2ZM-1.2,-7.6H1.2')
         if (detail === 'low' && level <= .1) path('M0,-2.2V1.8M0,4.5V4.6',1.7)

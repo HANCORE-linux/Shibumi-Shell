@@ -713,7 +713,10 @@ Ui.Panel {
     }
   }
 
-  Component { id: paper; Presentation.PaperSign { provider: root; glyph: connectionIcon(root.mode, root.signal); faint: root.mode === 'none' } }
+  Component { id: paper; Presentation.PaperSign {
+    provider: root; glyph: connectionIcon(root.mode, root.signal)
+    faint: root.mode === 'none'; optical: root.mode === 'wifi' ? .97 : 1
+  } }
   Component {
     id: signalSign
     Presentation.LightCell {

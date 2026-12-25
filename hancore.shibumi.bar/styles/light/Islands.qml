@@ -111,7 +111,7 @@ Item {
       property var last
       // Let the run, its owner and the dependent readings settle together.
       onSampleChanged: Qt.callLater(compare)
-      function compare() { last = root.m.observe(last, sample, flash) }
+      function compare() { if (typeof root?.m?.observe === 'function') last = root.m.observe(last, sample, flash) }
       Timer { id: flash; interval: 1100 }
       readonly property color rail: mode === 'off' && !alarm ? 'transparent' : root.p.track
       readonly property color ink: alarm ? root.p.warning : position ? root.p.hot : root.p.core

@@ -32,7 +32,7 @@ QtObject {
     // Keep the cut outside the first and last workspace stamps.
     if ((dy > 0 ? gap.key : gap.above) === 'G2' && Math.abs(dy) >= 14.5 * factor - 11.25 * zoom) return false
     if (gap.above === 'G8.clock' && dy < baselines[3] + date / 2 * zoom - clock) return false
-    // Keep scissors clear of a raised chip or battery and its warning number.
+    // Keep the narrower cut target beside the hardware chooser and battery.
     const alert = key => rows[key] === hardware || key === 'G12'
     return !alert(dy < 0 ? gap.above : gap.key) || Math.abs(dy) < Math.max(1, 9.5 * factor - 7.5 * zoom)
   }

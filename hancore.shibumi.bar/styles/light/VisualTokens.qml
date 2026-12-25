@@ -4,8 +4,9 @@ import "../shibumi" as Shared
 
 Shared.VisualTokens {
   readonly property bool strips: shellStyle === 'paper'
-  readonly property int bw: strips ? 46 : 36
-  readonly property int cardInset: strips ? bw / 2 + 19 + 11 : bw + 10
+  readonly property int sheetHalf: 18
+  readonly property int bw: strips ? 45 : 36
+  readonly property int cardInset: strips ? Math.round(bw / 2 + sheetHalf + 11) : bw + 10
   readonly property int bindingSpace: strips ? 7 : 0
   readonly property real blur: 5
   readonly property real bloom: 11
@@ -67,7 +68,7 @@ Shared.VisualTokens {
   readonly property bool castShadow: shadowEnabled && !glass
   readonly property color dim: steps.dim
   readonly property color track: steps.track
-  readonly property color warning: Commons.Color.urgent
+  readonly property color warning: stateService?.warningFor?.(plate, ink) ?? Commons.Color.urgent
   readonly property color warningTrack: Commons.Util.alpha(warning, dark ? 0.28 : 0.24)
   readonly property color rail: dark ? Commons.Util.alpha(mix(sumi, ink, 0.35), glass ? 0.48 : 0.26)
     : Commons.Util.alpha(ink, glass ? 0.29 : 0.15)

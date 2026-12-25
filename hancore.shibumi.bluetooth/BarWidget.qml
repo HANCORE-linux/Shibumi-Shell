@@ -166,7 +166,7 @@ Ui.Panel {
     }
   }
 
-  Component { id: paper; Presentation.PaperSign { provider: root; faint: !root.radioEnabled } }
+  Component { id: paper; Presentation.PaperSign { provider: root; faint: !root.radioEnabled; optical: faint ? 1.05 : 1.1 } }
   Component {
     id: radioSign
     Presentation.LightCell {

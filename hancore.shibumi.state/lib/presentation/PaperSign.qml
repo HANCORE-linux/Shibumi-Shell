@@ -8,8 +8,7 @@ LightCell {
   required property var provider
   property string glyph: String.fromCodePoint(provider.lightTag()[0])
   function connectionIcon(kind, strength) { return Symbols.connectionIcon(kind, strength) }
-  function batteryIcon(level, charging, full) { return Symbols.verticalBatteryIcon(level, charging, full) }
-  property real number: NaN
+  property real optical: 1
   property bool faint: false
   property bool critical: false
   readonly property var colors: m?.palette
@@ -23,20 +22,9 @@ LightCell {
     anchors.fill: parent
     sourceComponent: LightText {
       printed: true; text: sign.glyph
-      centerY: sign.height/2 - (sign.critical ? 5 * sign.m.factor : 0)
-      pixels: (sign.critical ? 15 : 17) * sign.m.zoom; limit: 22
+      centerY: sign.height/2
+      pixels: 17 * sign.optical * sign.m.zoom; limit: 22
       font.family: sign.colors.fontFamily; font.weight: Font.Normal
-      color: sign.ink
-    }
-  }
-  Loader {
-    active: !!sign.m?.paper && sign.critical
-    anchors.fill: parent
-    sourceComponent: LightText {
-      printed: true; text: String(Math.round(sign.number))
-      centerY: sign.height/2 + 8.5 * sign.m.factor
-      pixels: 9.5 * sign.m.zoom; limit: 27
-      font.family: sign.colors.fontFamily
       color: sign.ink
     }
   }

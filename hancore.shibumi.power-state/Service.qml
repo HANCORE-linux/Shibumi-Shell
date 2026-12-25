@@ -44,7 +44,8 @@ Item {
     ? batteryBackend.snapshot.state : UPowerDeviceState.Unknown
   readonly property bool charging: hasBattery && batteryState === UPowerDeviceState.Charging
   readonly property bool fullyCharged: hasBattery && batteryState === UPowerDeviceState.FullyCharged
-  readonly property bool discharging: hasBattery && batteryBackend.snapshot.onBattery
+  readonly property bool onMains: hasBattery && !batteryBackend.snapshot.onBattery
+  readonly property bool discharging: hasBattery && !onMains
     && batteryState === UPowerDeviceState.Discharging
   readonly property real timeToEmpty: batteryReady ? batteryBackend.snapshot.timeToEmpty : 0
   readonly property real timeToFull: batteryReady ? batteryBackend.snapshot.timeToFull : 0

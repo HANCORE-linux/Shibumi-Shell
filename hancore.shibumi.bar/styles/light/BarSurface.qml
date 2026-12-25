@@ -14,6 +14,12 @@ Item {
   property var layoutSession: null
   property string screenName: ""
 
+  // Snap the sheet and its ink together, including the right window's overhang.
+  x: {
+    if (!marks.paper || !parent) return 0
+    const center = parent.x + width/2, dpr = Window.window?.devicePixelRatio ?? 1
+    return Math.round(center*dpr)/dpr - center
+  }
   readonly property var blocks: {
     const order = bar.layoutController.order, result = {}
     for (const key of ['left','center','right'])

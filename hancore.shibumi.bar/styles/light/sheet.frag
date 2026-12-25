@@ -25,15 +25,15 @@ float grain(vec2 p) {
 float strand(vec2 q, bool card) {
     if (!card) return length(vec2(q.x,q.y-clamp(q.y,-thread.x,thread.y)));
     // Distance along the chord from the hole to the rim of the strip.
-    float x = edge.x*q.x, t = clamp(x/19.,0.,1.);
-    float slope = 12.8*(1.-2.*t)/19.;
-    return length(vec2(x-19.*t,(q.y-12.8*t*(1.-t))/sqrt(1.+slope*slope)));
+    float x = edge.x*q.x, t = clamp(x/thread.z,0.,1.);
+    float slope = 12.8*(1.-2.*t)/thread.z;
+    return length(vec2(x-thread.z*t,(q.y-12.8*t*(1.-t))/sqrt(1.+slope*slope)));
 }
 void main() {
     vec2 p = qt_TexCoord0*bounds.xy-vec2(bounds.x*.5,bounds.z);
     float aa = length(dFdx(p));
     bool card = thread.x < 0.;
-    float halfWidth = card ? -thread.x : 19.;
+    float halfWidth = card ? -thread.x : thread.z;
     vec2 hole = vec2(card ? edge.x*(halfWidth-8.) : 0.,thread.y);
     vec2 q = card ? p-hole : p;
     float dist = box(p,halfWidth);
@@ -54,7 +54,7 @@ void main() {
         ink *= 1.-.7*clamp(.5+(2.6-length(p-hole))/aa,0.,1.);
         c = mix(c,vec4(ink,1.),clamp(.5-dist/aa,0.,1.));
     }
-    c = mix(c,vec4(0.,0.,0.,1.),.33*thread.z*clamp(.5+(1.1-twin)/aa,0.,1.));
+    c = mix(c,vec4(0.,0.,0.,1.),.33*clamp(.5+(1.1-twin)/aa,0.,1.));
     float line = strand(q,card);
-    fragColor = qt_Opacity*mix(c,cord,thread.z*clamp(.5+(.75-line)/aa,0.,1.));
+    fragColor = qt_Opacity*mix(c,cord,clamp(.5+(.75-line)/aa,0.,1.));
 }

@@ -151,7 +151,10 @@ ShellRoot {
         battery.ready = true
         root.stateEnabled = true
       } else if (root.phase === 3) {
-        root.check(p.batteryReady && p.hasBattery && p.percent === 67 && p.discharging
+        battery.onBattery = false
+        root.check(p.onMains && !p.discharging && !p.fullyCharged, 'held on mains')
+        battery.onBattery = true
+        root.check(p.batteryReady && p.hasBattery && p.percent === 67 && p.discharging && !p.onMains
           && v.batA.visible && v.batB.visible && v.batA.tokens.stateService === state
           && v.batB.tokens.stateService === state && v.pwrA.tokens.stateService === state
           && v.pwrB.tokens.stateService === state, "late battery/State tokens")
