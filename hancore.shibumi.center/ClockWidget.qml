@@ -122,7 +122,7 @@ Ui.BarWidget {
     tooltipText: root.tooltipText
     onPressed: function(button) {
       if (button === Qt.RightButton) root.openTimezoneMenu()
-      else if (root.bar?.vertical) root.calendarRequested()
+      else if (root.bar?.vertical && button === Qt.LeftButton) root.calendarRequested()
       else root.toggleFormat()
     }
   }
