@@ -28,7 +28,8 @@ function draw(c, width, height, fg, accent, right, stage, paper) {
       for (let j = 6; j < b-1; j += 5)
         stroke(cx-3*k, y + (a+j)*k, cx+3*k, y + (a+j)*k, 1.2, a === 3 && j === 6 ? accent : mark)
     }
-  } else box(bx, y + 0.5, bw, h - 1, 3.5, 0.17, 0.34)
+  } else for (const [a,b] of [[3,24],[29,7],[42,11],[55,7],[65,8],[75,8],[85,12]])
+    box(cx - 4*k, y + a*k, 8*k, b*k, 4, .17, .34)
   c.lineCap = "round"
   function arc(row, r, a = 0, b = 2, alpha = .8) {
     c.beginPath(); c.arc(cx, y + row*k, r*k, a*Math.PI, b*Math.PI)
@@ -43,13 +44,9 @@ function draw(c, width, height, fg, accent, right, stage, paper) {
     for (let i = 1; i < 3; i++)
       stroke(cx, y + (11 + i * 6) * k, cx, y + (13 + i * 6) * k, 2.1, ink(.55))
     arc(32,2.4); ribs(60); arc(69,3.3,0,2,.28); arc(69,3.3,-.5,.95)
-    arc(81,4.2,-.92,-.08,.65); ribs(81)
-    for (const i of [-1,0,1]) {
-      const x0 = cx + i*3.4*k
-      stroke(x0,y+86*k,x0,y+95*k,1.6,ink(.2))
-      stroke(x0,y+(87+Math.abs(i)*3)*k,x0,y+95*k,1.6,ink(.85))
-    }
-    arc(48,4.6,0,2,.28); arc(48,4.6,-.5,.95)
+    box(cx-1.6*k,y+77.4*k,3.2*k,3.2*k,.5,.5,.7)
+    for (const row of [88,91,94]) arc(row,.65)
+    arc(48,3.4,-.5,.95)
   }
   const wx = x + (right ? 7 : 22) * k, wy = y + 7 * k, ww = w - 29 * k, wh = h - 14 * k
   box(wx, wy, ww * 0.56, wh, 2.5, 0.05, 0.20)

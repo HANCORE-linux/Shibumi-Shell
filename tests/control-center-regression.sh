@@ -855,8 +855,8 @@ for route_contract in \
   'label: "V2 · Notch"' \
   'label: "V3 · Light"' \
   'label: "V3 · Paper"' \
-  'model: root.paper ? ["Merge all", "Split all", "Cut all"] : []' \
-  'onClicked: root.controller.stateService.setAllPaperGaps(index)' \
+  'model: root.paper ? ["Merge all", "Split all", "Cut all"] : root.side ? ["Merge all", "Split all"] : []' \
+  'onClicked: root.paper ? root.controller.stateService.setAllPaperGaps(index) : root.controller.stateService.setLightGap(' \
   'model: root.visibleShellStyleOptions' \
   '? shellStyleOptions.slice(1) : [shellStyleOptions[0]]' \
   'label: "Split all"' \
@@ -867,8 +867,7 @@ for route_contract in \
   'label: "Edit layout"' \
   'label: "Restore layout"' \
   'label: "Lock V1 layout"' \
-  'label: root.paper ? "Lock layout" : "Lock V2 layout"' \
-  'visible: !root.side || root.paper' \
+  'label: root.side ? "Lock layout" : "Lock V2 layout"' \
   'readonly property bool activeLayoutProtected:' \
   'readonly property int layoutActionCount:' \
   'readonly property bool layoutActionLabelsFit:' \

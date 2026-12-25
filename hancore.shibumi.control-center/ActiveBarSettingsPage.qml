@@ -80,10 +80,10 @@ Column {
   readonly property int splitActionPreviewCount:
     v1SplitChoiceRow.visible ? 2 : 0
   readonly property int layoutActionCount:
-    shibumiActive && mainSettingsVisible ? (side && !paper ? 1 : 3) : 0
+    shibumiActive && mainSettingsVisible ? 3 : 0
   readonly property real layoutActionControlWidth: side ? v2RestoreAction.width : v2Active
     ? v2EditAction.width : v1EditAction.width
-  readonly property bool layoutActionLabelsFit: side && !paper ? v2RestoreAction.labelFits : v2Active || paper
+  readonly property bool layoutActionLabelsFit: v2Active || side
     ? v2EditAction.labelFits && v2LockToggle.labelFits
       && v2RestoreAction.labelFits
     : v1EditAction.labelFits && v1LockToggle.labelFits
@@ -240,24 +240,25 @@ Column {
       Row {
         width: parent.width
         spacing: Commons.Style.space(8)
-        visible: root.paper
+        visible: root.side
         enabled: !root.activeLayoutProtected
         opacity: enabled ? 1 : 0.48
         Repeater {
-          model: root.paper ? ["Merge all", "Split all", "Cut all"] : []
+          model: root.paper ? ["Merge all", "Split all", "Cut all"] : root.side ? ["Merge all", "Split all"] : []
           delegate: SplitLayoutChoice {
             required property int index
             required property string modelData
-            width: (parent.width - 2 * parent.spacing) / 3
+            width: root.paper ? (parent.width - 2 * parent.spacing) / 3 : (parent.width - parent.spacing) / 2
             controller: root.controller
             label: modelData
-            detail: ["Join signs within each block", "Hang each sign on the thread", "Give each sign its own loop"][index]
-            paperGap: index
+            detail: root.paper ? ["Join signs within each block", "Hang each sign on the thread", "Give each sign its own loop"][index]
+              : index ? "Separate islands" : "One full bar"
+            paperGap: root.paper || !index ? index : 2
             splitAll: false
             foreground: root.foreground
             accent: root.accent
             uiScale: root.uiScale
-            onClicked: root.controller.stateService.setAllPaperGaps(index)
+            onClicked: root.paper ? root.controller.stateService.setAllPaperGaps(index) : root.controller.stateService.setLightGap('', !index)
           }
         }
       }
@@ -427,7 +428,7 @@ Column {
 
       ActionCard {
         id: v2EditAction
-        width: root.side && !root.paper ? (parent.width - parent.spacing) / 2 : (parent.width - parent.spacing * 2) / 3
+        width: (parent.width - parent.spacing * 2) / 3
         controller: root.controller
         glyph: "splitscreen"
         label: "Edit layout"
@@ -439,16 +440,15 @@ Column {
 
       LayoutProtectionToggle {
         id: v2LockToggle
-        visible: !root.side || root.paper
         width: (parent.width - parent.spacing * 2) / 3
         controller: root.controller
-        label: root.paper ? "Lock layout" : "Lock V2 layout"
+        label: root.side ? "Lock layout" : "Lock V2 layout"
         detail: root.activeLayoutProtected
           ? "Edit layout overrides"
-          : root.paper ? "Direct cuts on" : "Direct dividers on"
+          : root.side ? "Direct cuts on" : "Direct dividers on"
         accessibleDescription: root.activeLayoutProtected
-          ? "Locked; use Edit layout to change " + (root.paper ? "gaps" : "dividers")
-          : root.paper ? "Direct gap changes are allowed" : "Direct V2 divider changes are allowed"
+          ? "Locked; use Edit layout to change " + (root.side ? "gaps" : "dividers")
+          : root.side ? "Direct gap changes are allowed" : "Direct V2 divider changes are allowed"
         selected: root.activeLayoutProtected
         foreground: root.foreground
         accent: root.accent
