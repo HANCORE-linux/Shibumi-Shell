@@ -1,7 +1,7 @@
 import QtQuick
 
 // Coordinates relative to the sign centre. A zero-length segment is a dot;
-// a positive radius selects a clockwise ring (rise extends it into a pill).
+// a positive radius selects a ring.
 ShaderEffect {
   required property var cell
   readonly property var m: cell.m
@@ -11,9 +11,6 @@ ShaderEffect {
   property real dy: 0
   property vector4d line: Qt.vector4d(0, 0, 0, 0)
   property real radius: 0
-  property real rise: 0
-  property real progress: 1
-  property real sweep: 1
   property real pen: m.symbol
   property real lit: 1
   property bool track: false
@@ -32,7 +29,7 @@ ShaderEffect {
   readonly property real bloom: palette.bloom
   readonly property size extent: Qt.size(width, height)
   width: 2 * (Math.max(radius, Math.abs(line.x), Math.abs(line.z)) + pen + 16)
-  readonly property real halfInk: Math.max(radius + rise, Math.abs(line.y), Math.abs(line.w)) + pen / 2
+  readonly property real halfInk: Math.max(radius, Math.abs(line.y), Math.abs(line.w)) + pen / 2
   height: 2 * (halfInk + pen / 2 + 16)
   opacity: m.fits(this, height / 2 - halfInk, height / 2 + halfInk) ? 1 : 0
   x: parent.width / 2 + dx - width / 2

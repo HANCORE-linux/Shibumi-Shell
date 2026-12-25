@@ -69,7 +69,6 @@ Ui.Panel {
       : launcherConfig.mode === "icon" ? launcherConfig.icon : "dragon")
   }
   function lightTag() { return [0xF0F64, 'Shibumi settings'] }
-  function lightY() { return light?.startAbove ?? height / 2 }
   readonly property var light: tokens.lightFor?.(root) ?? null
   readonly property bool animationActive: pointer.containsMouse && !light
   readonly property var launcherStateConfig: stateService
@@ -150,7 +149,7 @@ Ui.Panel {
   SwitchService { id: switchState }
 
   implicitWidth: light ? barSize : logoWidth + logoPadding
-  implicitHeight: light ? light.startAbove + light.startBelow : barSize
+  implicitHeight: light ? 2 * light.startAbove : barSize
 
   TextMetrics {
     id: shibumiMetrics

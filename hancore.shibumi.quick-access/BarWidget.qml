@@ -50,7 +50,7 @@ Item {
   visible: bar !== null && tokens !== null && picker !== null
   readonly property real actionGap: tokens && tokens.inkSpacing && !textMode ? tokens.iconGap : 0
   implicitWidth: light ? light.palette.bw : visible ? actionRow.implicitWidth - actionGap + 2 * tokens.pillPaddingX : 0
-  implicitHeight: light ? 2 * light.quickBelow : visible && bar ? bar.barSize : 0
+  implicitHeight: light ? 2 * light.mediaAbove : visible && bar ? bar.barSize : 0
 
   function showTip(owner, text) {
     if (bar) bar.showTooltip(owner, text)
@@ -90,7 +90,6 @@ Item {
     if (pickerHere) picker.close()
   }
   function toggle() { return light ? (opened ? close() : open()) : toggleMode('wallpaper') }
-  function lightY() { return height - (light?.quickBelow ?? 0) }
   readonly property Item tagIcon: ribsLoader.item?.mark ?? null
   function lightTag() { return [0xF06E8, 'Quick access', idleInhibited ? 'Keep awake on' : ''] }
   function toggleIdleInhibitor() {
@@ -147,7 +146,6 @@ Item {
       Presentation.LightIcon {
         id: glyph
         cell: ribs; kind: 'quick'; level: root.idleInhibited ? 1 : 0
-        dy: root.lightY() - ribs.height / 2
         scale: .5 * ribs.m.zoom
       }
       Presentation.BarMouseArea {

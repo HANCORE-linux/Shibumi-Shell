@@ -52,7 +52,6 @@ Ui.Panel {
     ? spectrumService.levels : []
   property var museLevels: []
   readonly property bool pulseSettling: horizontalPulse.visible && horizontalPulse.settling
-  function lightY() { return light?.mediaAbove ?? height / 2 }
   function lightTag() {
     const note = sign.item, seconds = Math.floor(note ? note.duration * note.progress : activePlayer?.position || 0)
     return [playing || light?.paper ? 0xF075A : 0xF03E4, title || tooltipText,
@@ -174,7 +173,7 @@ Ui.Panel {
             : activeRow.implicitWidth)
           : root.tokens.inkSpacing ? idleIcon.inkWidth : idleIcon.implicitWidth)
         + 2 * root.tokens.pillPaddingX
-    implicitHeight: root.light ? root.light.mediaAbove + root.light.mediaBelow
+    implicitHeight: root.light ? 2 * root.light.mediaAbove
       : root.tokens ? root.tokens.slotHeight : 28
     width: implicitWidth
     height: implicitHeight
@@ -192,7 +191,6 @@ Ui.Panel {
         id: note
         m: root.light
         open: root.opened
-        readonly property real offset: m.mediaAbove - height / 2
         readonly property var player: root.activePlayer
         readonly property real duration: player?.lengthSupported && player.positionSupported ? player.length : 0
         readonly property bool shown: visible && !!Window.window?.visible && !root.bar?.barHidden
@@ -215,7 +213,7 @@ Ui.Panel {
           model: root.playing ? 2 : 1
           delegate: Presentation.LightStroke {
             required property int index
-            cell: note; dy: note.offset; pen: m.symbol
+            cell: note; pen: m.symbol
             glow: 'transparent'; halo: 'transparent'; body: 'transparent'
             dx: root.playing ? (index ? 1 : -1) * m.pauseX : 0
             track: !root.active

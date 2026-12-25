@@ -6,23 +6,13 @@ layout(std140,binding=0) uniform buf {
     float qt_Opacity;
     vec2 extent;
     vec4 line;
-    float radius, rise, progress, pen, lit, heat, blur, bloom;
-    float sweep;
+    float radius, pen, lit, heat, blur, bloom;
     int corners;
     vec4 rail, body, core, glow, accent, hot, halo;
 };
-const float pi = 3.14159265;
 float segment(vec2 p, vec2 a, vec2 b) {
     vec2 v = b-a;
     return length(p-a-v*clamp(dot(p-a,v)/max(dot(v,v),0.00001),0.,1.));
-}
-// Start at twelve o'clock. Mirror the second half about the vertical axis.
-vec2 tip(float s, float halfLen) {
-    float side = s > halfLen ? -1. : 1.;
-    s = min(s, 2.*halfLen-s);
-    float y = clamp(s-pi*radius*.5,0.,2.*rise);
-    float a = (s-y)/radius;
-    return vec2(side*radius*sin(a), y-rise-radius*cos(a));
 }
 vec4 over(vec4 a, vec4 b) { return a+b*(1.-a.a); }
 // Gaussian across the strip (sigma = canvas blur/2), attenuated at caps.
@@ -43,18 +33,9 @@ float profile(vec2 p, float d, float span, float b) {
 void main() {
     vec2 p = (qt_TexCoord0-.5)*extent;
     float aa = length(dFdx(p));
-    float d, span, full;
+    float d, span = 0.;
     if (radius > 0.) {
-        vec2 v = p-vec2(0.,clamp(p.y,-rise,rise));
-        full = abs(length(v)-radius);
-        float halfLen = pi*radius+2.*rise;
-        span = 2.*halfLen*sweep;
-        float s = radius*atan(abs(v.x)+.00001,-v.y)+clamp(p.y+rise,0.,2.*rise);
-        if (p.x < 0.) s = 2.*halfLen-s;
-        float start = length(p+vec2(0.,rise+radius));
-        if (s > span) full = min(length(p-tip(span,halfLen)),start);
-        span *= progress;
-        d = s <= span ? full : min(length(p-tip(span,halfLen)),start);
+        d = abs(length(p)-radius);
     } else {
         vec2 a = line.xy, b = line.zw;
         d = segment(p,a,b);
@@ -62,18 +43,12 @@ void main() {
         if (corners > 0) {
             vec2 c = vec2(a.x,-a.y);
             d = min(d,min(segment(p,b,c),segment(p,c,a)));
-            span *= 3.;
-        }
-        full = d;
-        if (progress < 1.) {
-            d = segment(p,a,mix(a,b,progress));
-            span *= progress;
         }
     }
-    vec4 col = rail*qt_Opacity*clamp(.5+(.5*pen-full)/aa,0.,1.);
-    float alpha = qt_Opacity*lit;
     float coverage = clamp(.5+(.5*pen-d)/aa,0.,1.);
-    if (alpha > 0. && progress > 0.) {
+    vec4 col = rail*qt_Opacity*coverage;
+    float alpha = qt_Opacity*lit;
+    if (alpha > 0.) {
         if (heat < .99) {
             col = over(glow*(alpha*profile(p,d,span,blur)),col);
             col = over(body*(alpha*coverage),col);
