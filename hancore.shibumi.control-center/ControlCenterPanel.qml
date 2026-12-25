@@ -1563,12 +1563,20 @@ ShibumiPanel {
     id: keyCatcher
     anchors.fill: parent
     onCloseRequested: panel.handleEscape()
-    onTabRequested: function(direction) {
-      if (panel.settingsPage === 'bars' && panel.shellStyle === 'light') moveRequested(0, direction)
-      else panel.ownerWidget.switchPanel(direction)
+    onTabRequested: function(direction) { panel.ownerWidget.switchPanel(direction) }
+    // Once a child has focus, Qt consumes Tab for its focus chain before
+    // the event can reach PanelKeyCatcher. Keep panel navigation there too.
+    Shortcut {
+      enabled: panel.open && !keyCatcher.activeFocus
+      sequence: "Tab"
+      onActivated: keyCatcher.tabRequested(1)
     }
-    // On Light's Bars page Tab also walks the controls. Up/down enter and walk the page's
-    // existing focus chain, including the Quick tiles in their visual order.
+    Shortcut {
+      enabled: panel.open && !keyCatcher.activeFocus
+      sequence: "Shift+Tab"
+      onActivated: keyCatcher.tabRequested(-1)
+    }
+    // Up/down enter and walk the page's focus chain in visual order.
     onMoveRequested: function(dx, dy) {
       const page = panel.settingsPageItem
       if (!dy || !page || !(["quick", "bars"].includes(panel.settingsPage)
