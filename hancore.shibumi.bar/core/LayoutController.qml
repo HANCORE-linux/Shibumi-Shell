@@ -129,22 +129,27 @@ Item {
 
   // Index is a gap in the original sequence, including hidden signs.
   function insertSign(blocks, source, region, index) {
-    if (family !== "v3" || mutationBusy || source === "G8"
+    const run = Array.isArray(source) ? source : [source]
+    if (family !== "v3" || mutationBusy || !run.length || run.includes("G8")
         || !V2LayoutModel.Regions.includes(region) || !Number.isInteger(index)
         || index < 0 || index > blocks[region].length) return false
     const next = {}
     let found = false
     for (const key of V2LayoutModel.Regions) {
       const ids = next[key] = blocks[key].map(e => e.id)
-      const from = ids.indexOf(source)
+      const from = ids.indexOf(run[0])
       if (from < 0) continue
       found = true
-      if (key === region && from < index) --index
-      if (key === region && from === index) return false
-      ids.splice(from, 1)
+      // Hidden entries can lie between peers. Leave them in the block.
+      if (key === region) {
+        index -= ids.slice(0, index).filter(id => run.includes(id)).length
+        if (from === index) return false
+      }
+      next[key] = ids.filter(id => !run.includes(id))
+      if (next[key].length + run.length !== ids.length) return false
     }
     if (!found) return false
-    next[region].splice(index, 0, source)
+    next[region].splice(index, 0, ...run)
     // Invisible legacy entries keep their slots across a side-bar edit.
     for (const key of V2LayoutModel.Regions)
       order[key].forEach((id, i) => { if (id.startsWith('G:')) next[key].splice(i, 0, id) })

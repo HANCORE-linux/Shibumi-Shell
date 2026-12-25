@@ -1019,7 +1019,7 @@ Ui.Panel {
         id: stamp
         visible: spaces.m.paper && !!spaces.focusSlot
         width: 22 * spaces.m.zoom; height: width; radius: 3; color: root.tokens.accent
-        readonly property real pitch: 28.6 * spaces.m.factor
+        readonly property real pitch: spaces.m.trayGap
         x: (parent.width - width) / 2; y: (spaces.focusSlot?.y ?? 0) + (pitch - height) / 2
         Behavior on y { enabled: stamp.visible; NumberAnimation { duration: Commons.Style.duration(210); easing.type: Easing.OutCubic } }
         // Clip the contrasting ink to the moving stamp, even between two slots.

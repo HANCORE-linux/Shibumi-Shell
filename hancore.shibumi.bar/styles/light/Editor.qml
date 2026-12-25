@@ -83,11 +83,12 @@ MouseArea {
       required property int index
       readonly property var part: editor.editing ? editor.gaps[index] : editor.selected
       readonly property bool hot: !!part && part === editor.selected
+      readonly property int gap: editor.marks.paper ? part?.gap ?? 0 : editor.marks.joins[part?.key] === 0 ? 0 : 2
       x: editor.width/2
       y: !part ? 0 : editor.marks.paper || !hot || part.end-part.start < 14 ? part.y
         : Math.max(part.start+4, Math.min(part.end-4, editor.editing ? editor.mouseY : editor.anchor.y))
       Row {
-        visible: seam.hot || !seam.part?.gap
+        visible: !seam.gap || (seam.hot && !editor.editing)
         anchors.centerIn: parent; spacing: 3
         Repeater {
           model: 6
@@ -104,7 +105,7 @@ MouseArea {
         Text {
           anchors.centerIn: parent; textFormat: Text.PlainText
           font.family: editor.plate.bar.fontFamily; font.pixelSize: 12
-          text: String.fromCodePoint(seam.part?.gap === 2 ? 0xF0339 : 0xF0190)
+          text: String.fromCodePoint(seam.gap === 2 ? 0xF0339 : 0xF0190)
           color: editor.marks.palette.plate
         }
       }
@@ -126,8 +127,7 @@ MouseArea {
     const v = laneAt(origin.y)
     const y = v ? origin.y - v.y + v.contentY - v.block.y : 0
     const row = v?.block.layout.rows.find(r => y >= r.y && y < r.y + r.height)
-    const slot = row?.pitch ? Math.floor((origin.x-width/2)/row.pitch + row.cells.length/2) : 0
-    let cell = row?.cells[Math.max(0, Math.min(row.cells.length-1, slot))]
+    let cell = row?.cells[0]
     if (!cell && fallback) {
       for (const lane of lanes) for (const r of lane.block.layout.rows)
         if (r.cells[0].modelData === fallback) cell = r.cells[0]
@@ -156,7 +156,7 @@ MouseArea {
       pressedGap = null
       if (!pin) pin = {key: gap.key, x: origin.x, y: origin.y}
       if (marks.paper) marks.palette.stateService.cyclePaperGap(gap.key, gap.boundary)
-      else marks.palette.stateService.setLightGap(gap.key, marks.joins[gap.key] !== 0)
+      else marks.palette.stateService.setLightGap(gap.key)
       return
     }
     if (!session.active) return
@@ -166,9 +166,9 @@ MouseArea {
       else session.drop()
       return
     }
-    const id = session.sourceGroupId
+    const ids = session.sourceItem?.place?.peers.map(c => c.modelData) ?? []
     session.cancel()
-    plate.bar.layoutController.insertSign(plate.blocks, id, t.region, t.index)
+    plate.bar.layoutController.insertSign(plate.blocks, ids, t.region, t.index)
   }
   onWheel: event => {
     event.accepted = editing
@@ -202,18 +202,12 @@ MouseArea {
     const region = v === top ? 'left' : v === bottom ? 'right' : 'center'
     const offset = v === after ? plate.pivotIndex + 1 : 0
     const y = localY(v), rows = v.block.layout.rows
-    function gap(i, dy, x = width / 2, upright = false) {
-      return { region, index: offset + i, upright, x,
+    function gap(i, dy) {
+      return { region, index: offset + i,
         y: Math.min(height - 3, v.y + v.height, Math.max(3, v.y, mouseY + dy - y)) }
     }
     for (const row of rows) {
       const mid = row.y + row.height / 2
-      if (row.pitch && row.pitch === session.sourceItem?.lightRow?.pitch && Math.abs(y - mid) < row.height / 3) {
-        const first = width / 2 - row.pitch * row.cells.length / 2
-        const i = Math.max(0, Math.min(row.cells.length, Math.round((mouseX - first) / row.pitch)))
-        const index = i < row.cells.length ? row.cells[i].index : row.cells[i - 1].index + 1
-        return gap(index, mid, first + i * row.pitch, true)
-      }
       if (y < mid) return gap(row.cells[0].index, row.y)
     }
     return gap(v.entries.length, v.block.height)
@@ -221,10 +215,8 @@ MouseArea {
   Rectangle {
     visible: !!editor.target
     color: editor.plate.bar.urgent
-    width: editor.target?.upright ? 2.5 : 22
-    height: editor.target?.upright ? 22 : 2.5
-    radius: 1.25
-    x: (editor.target?.x ?? 0) - width / 2
+    width: 22; height: 2.5; radius: 1.25
+    anchors.horizontalCenter: parent.horizontalCenter
     y: (editor.target?.y ?? 0) - height / 2
   }
 }

@@ -64,10 +64,10 @@ QtObject {
   readonly property real mediaBelow: mediaAbove
   readonly property real quickBelow: mediaAbove
 
-  readonly property var hardware: ({ height: paper ? trayGap : 30, pitch: 6 })
-  readonly property var system: ({ height: trayGap, pitch: 0 })
+  readonly property var hardware: ({ height: paper ? trayGap : 30 })
+  readonly property var system: ({ height: trayGap })
   readonly property var rows: ({
-    G7: { height: paper ? trayGap : 30, pitch: 0 }, G4: hardware, G5: hardware, G16: hardware, G17: hardware, G18: hardware,
+    G7: { height: hardware.height }, G4: hardware, G5: hardware, G16: hardware, G17: hardware, G18: hardware,
     G6: system, G13: system, G12: system, G11: system, G15: system, G14: system
   })
   function unit(id) {

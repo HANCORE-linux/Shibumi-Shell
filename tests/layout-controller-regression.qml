@@ -554,7 +554,7 @@ Window {
         || marks.source('ai',['session']) !== 'session' || marks.source('ai',[]) !== undefined
         || marks.arcs.ai.source !== 'week') fail('Light reading fallback')
     if (side.right.map(id => marks.unit(id)).join() !== ['ai',...Array(5).fill('hardware'),...Array(6).fill('system')].join()
-        || marks.rows.G6.pitch || !marks.rows.G5.pitch) fail('Light grouping')
+        || marks.rows.G6 === marks.hardware || marks.rows.G5 !== marks.hardware) fail('Light grouping')
     marks.palette = {strips: true}
     for (const f of [1, .86, .72, .59]) {
       marks.factor = f
@@ -588,6 +588,11 @@ Window {
         || controller.order.center.join() !== 'G2,G1,G8,G9,G10' || writes !== start + 5
         || !same(fakeStateService.config.order, horizontal.order)
         || !same(fakeStateService.config.v2Layout, horizontal.v2Layout)) fail('side insert')
+
+    const chip = controller.order.right.slice(1,6)
+    if (move(chip, 'right', 6) || !move(chip, 'right', 7)
+        || !same(controller.order.right.slice(2,7), chip) || !move(chip, 'center', 1)
+        || !same(controller.order.center.slice(1,6), chip)) fail('move hardware run')
 
     const legacy = JSON.parse(JSON.stringify(side))
     legacy.left.splice(1, 0, 'G:demo.clock', 'G:demo.counter#2')

@@ -22,16 +22,14 @@ Item {
   readonly property real pivot: layout.pivot
   implicitHeight: layout.height
 
-  // Only height determines participation. All hardware owners keep the
-  // same anchor; only the layout editor distinguishes individual slots.
+  // All participating hardware owners share one anchor and drag target.
   function measure() {
     const rows = [], places = []
     for (const cell of children) {
       if (!cell.item || !Number.isFinite(cell.demand) || cell.demand <= 0) continue
-      const pitch = cell.lightRow?.pitch || 0
       let row = rows[rows.length - 1]
-      if (!row || !pitch || pitch !== row.pitch) {
-        row = { pitch, cells: [], height: 0 }
+      if (!cell.grouped || !row?.cells[0].grouped) {
+        row = { cells: [], height: 0 }
         rows.push(row)
       }
       row.cells.push(cell)

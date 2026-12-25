@@ -878,6 +878,7 @@ Item {
     if (key !== '' && !ShibumiConfig.GroupIds.includes(key)) return false
     return commit(next => {
       const gaps = next.v3LightGaps || (next.v3LightGaps = {})
+      if (key && join === undefined) join = gaps[key] !== 0
       for (const id of key ? [key] : ShibumiConfig.GroupIds) gaps[id] = join ? 0 : 1
     })
   }

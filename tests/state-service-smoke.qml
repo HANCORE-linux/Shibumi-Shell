@@ -209,6 +209,8 @@ ShellRoot {
       check(!state.config.v3Gaps && state.config.v3Layout.left[0] === 'G1', 'restore paper layout')
       check(state.setLightGap('G8', true) && state.same(state.requestedConfig.v3LightGaps, {G8:0})
         && !state.requestedConfig.v3Gaps && !state.setLightGap('G8.clock', true), 'independent Light seam')
+      check(state.setLightGap('G8') && !state.requestedConfig.v3LightGaps
+        && state.setLightGap('G8') && state.requestedConfig.v3LightGaps.G8 === 0, 'queued Light toggles')
       check(state.setLightGap('', true) && Object.keys(state.requestedConfig.v3LightGaps).length === 18
         && state.setLightGap('', false) && !state.requestedConfig.v3LightGaps, 'Light merge and split')
       check(state.setThreadColor('gold') && state.setArc('hardware','source','gpu'), 'thread and source')
