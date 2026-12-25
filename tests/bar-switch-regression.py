@@ -33,6 +33,7 @@ def main():
                       ("fit", edge), ("paper", side), ("shibumi", edge)]
     steps += [("light", "left" if i % 2 else "right") if j == 0 else
               ("shibumi" if i % 2 else "fit", "top") for i in range(10) for j in range(2)]
+    steps += [("light", "left")] * 2  # Host requests full between these two samples.
     with tempfile.TemporaryDirectory(prefix="bs-", dir="/tmp") as directory:
         base = Path(directory)
         for folder in ("home", "cache", "run", "bin", "native-runtime"):
@@ -117,7 +118,8 @@ print(json.dumps(rows));raise SystemExit(0 if len(rows)==1 else 1)
                 assert row['size'] == row['reserved'] == (46 if paper else 36), row
                 assert abs(row['clock'] - (540 if paper else 557)) <= 0.5, row
                 if index and rows[index-1]["vertical"]:
-                    assert row["owners"] == rows[index-1]["owners"], row
+                    keep = 1 if steps[index] == steps[index-1] else 4  # Fast return rebuilds the surface, not the style.
+                    assert row["owners"][:keep] == rows[index-1]["owners"][:keep], row
                 assert row["idle"] and row["highlight"] == [True] * 5, row
                 rail, date, faded = row["levels"]
                 assert rail >= 1.6 and date >= 3 and (paper or faded >= 1.15), row

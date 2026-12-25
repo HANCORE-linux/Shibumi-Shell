@@ -3619,9 +3619,26 @@ Item {
     readonly property url selection: root.startupAdmissionSatisfied ? styleRegistry.source : ""
     onSelectionChanged: {
       // A temporary loss of admission hides windows, not the current style.
-      if (!root.startupAdmissionSatisfied || String(source) === String(selection)) return
+      if (!root.startupAdmissionSatisfied) return
+      if (!String(source)) {
+        source = selection
+        return
+      }
+      if (root.styleReady && String(source) === String(selection)) return
       root.styleReady = false
-      source = selection
+      swap.restart()
+    }
+    // Let Quickshell delete the hidden window and its blur surface before remapping.
+    Timer {
+      id: swap
+      interval: 16
+      onTriggered: {
+        if (!root.startupAdmissionSatisfied) return
+        if (String(styleLoader.source) === String(styleLoader.selection))
+          root.styleReady = root.validateStyle(styleLoader.item)
+        else
+          styleLoader.source = styleLoader.selection
+      }
     }
     onLoaded: {
       if (item && "bar" in item) item.bar = root

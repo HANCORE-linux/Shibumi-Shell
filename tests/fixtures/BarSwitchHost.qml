@@ -146,6 +146,11 @@ ShellRoot {
       if(code!==0){Qt.exit(2);return}
       if(scene.index+1===scene.steps.length){console.log("BAR_SWITCH_DONE");Qt.exit(0);return}
       if(scene.stock && stockLoader.item)stockLoader.item.shutdown()
+      if (scene.step[0] === "light" && scene.steps[scene.index+1][0] === "light") {
+        scene.step = ["full", "top"]
+        if (scene.currentBar.styleReady) return Qt.exit(2)
+        scene.step = Qt.binding(() => scene.steps[scene.index])
+      }
       scene.index++;scene.stepDeadline=Date.now()+4500;pace.interval=1200;pace.restart()
     }
   }
