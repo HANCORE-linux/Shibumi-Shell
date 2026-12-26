@@ -47,7 +47,8 @@ ShellRoot {
     property bool isSink: true
     property bool isStream: false
     property string name: "alsa_output.pci-1"
-    property string description: "Built-in Audio"
+    property string nickname: "HDMI 1"
+    property string description: "Built-in Audio Analog Stereo Output"
     property var audio: sinkAudioA
     property var properties: ({})
   }
@@ -59,6 +60,7 @@ ShellRoot {
     property bool isSink: true
     property bool isStream: false
     property string name: "bluez_output.AA_00_00_00_00_01.a2dp-sink"
+    property string nickname: "ALC257 Analog"
     property string description: "Headset Output"
     property var audio: sinkAudioB
     property var properties: ({ "api.bluez5.address": "AA:00:00:00:00:01" })
@@ -94,7 +96,7 @@ ShellRoot {
     property bool isSink: false
     property bool isStream: false
     property string name: "alsa_input.pci-1"
-    property string description: "Built-in Microphone"
+    property string description: "sof-soundwire Built-in Audio Microphones Input"
     property var audio: sourceAudio
     property var properties: ({})
   }
@@ -228,6 +230,28 @@ ShellRoot {
             || backend.audioSources.length !== 1
             || backend.audioStreams.length !== 1)
           return root.fail("native backend snapshots")
+        if (backend.audioSinks[0].label !== "HDMI 1"
+            || backend.audioSinks[1].label !== "Headset"
+            || backend.audioSources[0].label !== "Microphone")
+          return root.fail("short names, chip fallback or input cleanup")
+        sinkB.nickname = "ALC1220 Digital"
+        if (backend.audioSinks[1].label !== "Headset")
+          return root.fail("digital chip name exposed")
+        sinkB.nickname = "Built-in Audio HDMI 1 Output"
+        if (backend.audioSinks[0].label !== "Analog Stereo"
+            || backend.audioSinks[1].label !== "Headset"
+            || backend.sinkSnapshot.label !== "Analog Stereo"
+            || backend.volumeSinkSnapshot.label !== "Analog Stereo"
+            || nativeBridge.sinkSnapshot.label !== nativeBridge.audioSinks[0].label)
+          return root.fail("ambiguous cleaned nicknames")
+        sinkB.nickname = "(null)"
+        source.properties = { "node.nick": "HDMI 1 Input" }
+        if (backend.sinkSnapshot.label !== "HDMI 1"
+            || backend.sourceSnapshot.label !== "HDMI 1"
+            || backend.audioSinks[1].label !== "Headset"
+            || backend.audioSinks[0].name !== sinkA.name
+            || backend.audioSinks[0].description !== sinkA.description)
+          return root.fail("direction-local labels or raw node identity")
         stream.properties = { "application.name": "Friendly Player" }
         if (backend.audioStreams[0].label !== "Friendly Player") return root.fail("native stream labeler was dropped")
         const incompleteResult =

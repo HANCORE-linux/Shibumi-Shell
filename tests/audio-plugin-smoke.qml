@@ -183,7 +183,7 @@ ShellRoot {
               !== "SteelSeries Arctis 7 Chat"
             || audio.panelItem.secondSinkLabel()
               !== "SteelSeries Arctis 7 Game")
-          return root.fail("description-first output device labels")
+          return root.fail("duplicate nicknames need Chat/Game labels")
         if (!audio.panelItem.selectSecondSink()
             || audio.officialPanelState().defaultSinkChanges !== 1
             || audio.officialPanelState().sinkId !== 2)

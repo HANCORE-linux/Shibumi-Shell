@@ -39,7 +39,7 @@ Item {
     if (!ready) return null
     if (nativeAudioService !== null) return nativeAudioService.nativeSinkSnapshot
     return panel.sink !== undefined
-      ? Model.snapshot(panel.sink, "sink", true) : null
+      ? Model.snapshot(panel.sink, "sink", true, audioSinks) : null
   }
   readonly property var sourceSnapshot: {
     const version = generation
@@ -47,7 +47,7 @@ Item {
     if (!ready) return null
     if (nativeAudioService !== null) return nativeAudioService.nativeSourceSnapshot
     return panel.source !== undefined
-      ? Model.snapshot(panel.source, "source", true) : null
+      ? Model.snapshot(panel.source, "source", true, audioSources) : null
   }
   readonly property var volumeSinkSnapshot: {
     const version = generation
@@ -56,7 +56,7 @@ Item {
     if (nativeAudioService !== null)
       return nativeAudioService.nativeVolumeSinkSnapshot
     return panel.volumeSink !== undefined
-      ? Model.snapshot(panel.volumeSink, "sink", true) : null
+      ? Model.snapshot(panel.volumeSink, "sink", true, audioSinks) : null
   }
   readonly property var audioSinks: {
     const version = generation
