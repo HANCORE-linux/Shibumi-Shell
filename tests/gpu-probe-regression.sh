@@ -7,6 +7,7 @@ helper="$repo_root/hancore.shibumi.cpu/scripts/shibumi-gpu-probe"
 fixture_bin="$repo_root/tests/fixtures/gpu-bin"
 fixture_root=$(mktemp -d /tmp/shibumi-gpu-probe.XXXXXX)
 trap 'rm -rf -- "$fixture_root"' EXIT
+export XDG_RUNTIME_DIR="$fixture_root"
 
 fail() {
   printf 'GPU probe regression failed: %s\n' "$*" >&2
@@ -163,7 +164,40 @@ if grep -Eq '^(proc|counter)\|' <<<"$intel_output"; then
   fail "Intel probe still emits process details"
 fi
 
-intel_sample() { env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$intel_sys" "$helper"; }
+mkdir "$fixture_root/bin"
+cat >"$fixture_root/bin/lspci" <<'SH'
+#!/usr/bin/env bash
+echo "$*" >>"$XDG_RUNTIME_DIR/lookups"
+[[ -n ${SHIBUMI_TEST_GPU_MODEL:-} ]] || exit 1
+printf '%s VGA compatible controller: %s\n' "$3" "$SHIBUMI_TEST_GPU_MODEL"
+SH
+chmod +x "$fixture_root/bin/lspci"
+intel_sample() {
+  env PATH="$fixture_root/bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$intel_sys" timeout 2 "$helper"
+}
+echo 0x8086 >"$intel_pci/vendor"; echo 0x1234 >"$intel_pci/device"
+echo 0x1028 >"$intel_pci/subsystem_vendor"; echo 0x5678 >"$intel_pci/subsystem_device"
+echo 0x01 >"$intel_pci/revision"
+facts=$fixture_root/shibumi-gpu/0000:05:00.0
+export SHIBUMI_TEST_GPU_MODEL='Arc One'
+[[ $(intel_sample) == *'|Arc One|xe||card0|Dell|Intel|'* ]] || fail 'initial card facts'
+export SHIBUMI_TEST_GPU_MODEL='Arc Two'
+echo 27 >"$intel_pci/gpu_busy_percent"
+[[ $(intel_sample) == *'|27|49|-1|-1|Arc One|'* && $(wc -l <"$fixture_root/lookups") == 1 ]] || fail 'cached facts or fresh counters'
+echo 0x5679 >"$intel_pci/subsystem_device"
+[[ $(intel_sample) == *'|Arc Two|'* ]] || fail 'replaced board retained stale facts'
+mv "$facts" "$fixture_root/saved"
+ln -s "$fixture_root/saved" "$facts"
+export SHIBUMI_TEST_GPU_MODEL='Arc Three'
+[[ $(intel_sample) == *'|Arc Three|'* && -L $facts ]] || fail 'followed facts symlink'
+rm "$facts"
+echo damaged >"$facts"
+unset SHIBUMI_TEST_GPU_MODEL
+[[ $(intel_sample) == *'|Intel GPU|'* && $(wc -l <"$fixture_root/lookups") == 4 ]] || fail 'damaged facts not retried'
+export SHIBUMI_TEST_GPU_MODEL='Recovered'
+[[ $(intel_sample) == *'|Intel GPU|'* ]] || fail 'retried failed lookup too soon'
+touch -d '2 minutes ago' "$facts"
+[[ $(intel_sample) == *'|Recovered|'* ]] || fail 'never retried failed lookup'
 xe=$intel_pci/tile0/gt0
 mkdir -p "$xe"/{gtidle,freq0} "$intel_pci/power"
 echo 123456789 >"$xe/gtidle/idle_residency_ms"
@@ -186,7 +220,7 @@ mkfifo "$xe/gtidle/idle_residency_ms" "$xe"/freq0/{act_freq,cur_freq,max_freq} \
   "$i915"/{rc6_residency_ms,rps_act_freq_mhz,rps_max_freq_mhz}
 for driver in i915 xe; do
   ln -sfn "$intel_sys/bus/pci/drivers/$driver" "$intel_pci/driver"
-  [[ $(intel_sample) == *'|-1|-1|idle|-1'* ]] || fail "suspended $driver"
+  [[ $(intel_sample) == *'|-1|-1|idle|-1'* && $(tail -1 "$fixture_root/lookups") == *'-F /dev/stdin' ]] || fail "suspended $driver"
 done
 
 mv "$amd_sys/class/drm/card0" "$amd_sys/class/drm/card2"

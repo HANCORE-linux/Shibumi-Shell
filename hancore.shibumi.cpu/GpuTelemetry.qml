@@ -242,7 +242,7 @@ Scope {
 
   Process {
     id: probe
-    command: ["timeout", "--signal=TERM",
+    command: ["timeout", "--signal=TERM", "--kill-after=0.1",
       String(root.probeTimeoutSeconds), root.helperPath]
     stdout: StdioCollector {
       waitForEnd: true

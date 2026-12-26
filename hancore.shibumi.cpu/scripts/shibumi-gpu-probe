@@ -5,6 +5,7 @@ shopt -s extglob nullglob
 
 sys_root=${SHIBUMI_GPU_SYS_ROOT:-/sys}
 found=0
+row=''
 legacy_emitted=0
 declare -A seen_devices=()
 
@@ -61,7 +62,7 @@ emit_device() {
   node=${10:-}
   (( util > 100 )) && util=100
   [[ -n $name ]] || name="$driver GPU"
-  printf '%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s%s\n' \
+  printf -v row '%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s%s' \
     "$id" "$backend" "$util" "$temp" "$used" "$total" "$name" "$driver" "$version" "$node" \
     "$maker" "$chip" "$rpm" "$fan" "$watts" "$hotspot" "$intel"
 }
@@ -85,9 +86,9 @@ publish() {
 probe_nvidia() {
   [[ ${SHIBUMI_GPU_DISABLE_NVIDIA:-0} != 1 ]] || return 0
 
-  local nvidia_bin output summary slot name version util temp used total id
-  nvidia_bin=$(command -v nvidia-smi 2>/dev/null) || return 0
-  local query=("$nvidia_bin"
+  local output summary slot name version util temp used total id
+  command -v nvidia-smi >/dev/null 2>&1 || return 0
+  local query=(nvidia-smi
     '--query-gpu=pci.bus_id,name,driver_version,utilization.gpu,temperature.gpu,memory.used,memory.total,fan.speed,power.draw'
     '--format=csv,noheader,nounits')
   # Prefer a single slot to avoid polling sleeping peers. Some drivers reject -i.
@@ -109,19 +110,56 @@ probe_nvidia() {
     integer_field "$draw" round watts || watts=-1
     emit_device "$id" nvidia "$util" "$temp" "$used" "$total" \
       "$name" nvidia "$version" ""
-    exit 0
+    return 0
   done <<<"$output"
 }
 
-# Cached PCI attributes only, including for suspended devices.
+# Arch ships these loadable builtins with Bash. Without them, probe uncached.
+load_facts() {
+  local runtime=${XDG_RUNTIME_DIR:-} dir path=() identity name board brand kind
+  local -A info
+  [[ $runtime == /* && $vendor == 0x???? && $product == 0x???? && $sub == 0x????
+    && $sub_device == 0x???? && $revision == 0x?? ]] || return 1
+  enable -f /usr/lib/bash/stat stat || return 1
+  realpath -q -a path "$runtime" && [[ ${path[0]} == "${runtime%/}" ]] || return 1
+  dir=$runtime/shibumi-gpu
+  [[ -L $dir || -e $dir ]] || mkdir -m 700 -- "$dir"
+  # Bash stat -L is lstat, not GNU stat's dereference option.
+  stat -L -A info "$dir" || return 1
+  [[ ${info[type]} == d && ${info[uid]} == "$EUID" && ${info[perms]} == 0700 ]] || return 1
+  # A new driver binding or a sleep transition invalidates even the same PCI IDs.
+  stat -L -A info "$device/driver" || return 1
+  key="v1:$slot:$driver:${info[inode]}:$vendor:$product:$sub:$sub_device:$revision:$status"
+  cache=$dir/$slot
+  stat -L -A info "$cache" || return 1
+  [[ ${info[type]} == - && ${info[uid]} == "$EUID" && ${info[size]} -le 4096 ]] || return 1
+  local LC_ALL=C
+  IFS='|' read -r identity name board brand kind <"$cache" || return 1
+  [[ $identity == "$key" && $kind == @(pci|smi) && $brand == @(AMD|Intel|NVIDIA|) ]] || return 1
+  (( ${#identity} + ${#name} + ${#board} + ${#brand} + ${#kind} + 5 == info[size] )) || return 1
+  # Don't turn a transient PCI lookup failure into a permanent generic name.
+  if [[ $kind == pci && -z $name ]]; then
+    (( info[mtime] <= EPOCHSECONDS && info[mtime] > EPOCHSECONDS - 60 )) || return 1
+  fi
+  clean_field "$name" model
+  clean_field "$board" maker
+  chip=$brand
+  cached=$kind
+}
+
+save_facts() {
+  local tmp
+  [[ -n $cache && ! -L $cache ]] || return
+  clean_field "$model" model
+  tmp=$(mktemp -- "$cache.XXXXXXXX") || return
+  if ! printf '%s|%s|%s|%s|%s\n' "$key" "$model" "$maker" "$chip" "$1" >"$tmp" ||
+      ! mv -fT -- "$tmp" "$cache"; then
+    rm -f -- "$tmp"
+  fi
+}
+
 identify_card() {
-  local sub='' revision='' entry ids=${SHIBUMI_GPU_AMDGPU_IDS:-/usr/share/libdrm/amdgpu.ids}
-  {
-    read -r vendor <"$device/vendor"
-    read -r product <"$device/device"
-    read -r sub <"$device/subsystem_vendor"
-    read -r revision <"$device/revision"
-  } 2>/dev/null
+  local entry ids=${SHIBUMI_GPU_AMDGPU_IDS:-/usr/share/libdrm/amdgpu.ids}
   case ${vendor,,} in 0x1002) chip=AMD ;; 0x10de) chip=NVIDIA ;; 0x8086) chip=Intel ;; esac
   if [[ $driver == amdgpu && $product =~ ^0x[[:xdigit:]]{4}$ && $revision =~ ^0x[[:xdigit:]]{2}$ && -r $ids ]]; then
     entry=$(grep -im1 -- "^${product:2},[[:space:]]*${revision:2}," "$ids" 2>/dev/null)
@@ -195,26 +233,38 @@ read_intel() {
 
 probe_drm() {
   local intel=''
-  local device card_node resolved slot id driver_path driver util temp raw
+  local device card_node slot id driver util temp raw paths=()
   local total_mib used_mib model='' model_line status='' vendor='' product='' dump='' pci_args=()
+  local sub='' sub_device='' revision='' cache='' key='' cached=''
   local version maker='' chip='' rpm=-1 fan=-1 watts=-1 hotspot=-1
 
   for device in "$@"; do
     [[ -d $device ]] || continue
     card_node=${device%/device}
     card_node=${card_node##*/}
-    resolved=$(readlink -f "$device" 2>/dev/null) || continue
-    slot=${resolved##*/}
-    normalize_pci_slot "$slot" || continue
+    if enable -f /usr/lib/bash/realpath realpath 2>/dev/null; then
+      realpath -q -a paths "$device" "$device/driver" || continue
+    else
+      paths[0]=$(readlink -f "$device" 2>/dev/null) || continue
+      paths[1]=$(readlink -f "$device/driver" 2>/dev/null) || continue
+    fi
+    normalize_pci_slot "${paths[0]##*/}" || continue
     id="pci:$slot"
-    driver_path=$(readlink -f "$device/driver" 2>/dev/null) || continue
-    driver=${driver_path##*/}
+    driver=${paths[1]##*/}
 
     case $driver in ast|simpledrm|mgag200) continue ;; esac
     [[ $card_node == card+([0-9]) ]] || card_node=''
     util='' temp='' used_mib='' total_mib=''
-    identify_card
-    [[ -r $device/power/runtime_status ]] && read -r status <"$device/power/runtime_status"
+    # These are kernel-cached attributes, safe even for suspended devices.
+    {
+      read -r status <"$device/power/runtime_status"
+      read -r vendor <"$device/vendor"
+      read -r product <"$device/device"
+      read -r sub <"$device/subsystem_vendor"
+      read -r sub_device <"$device/subsystem_device"
+      read -r revision <"$device/revision"
+    } 2>/dev/null
+    load_facts 2>/dev/null || identify_card
     if [[ $status == suspended ]]; then
       [[ $driver == xe || $driver == i915 ]] && intel='|-1|-1|idle|-1'
       # Resolve cached PCI IDs offline; even lspci's config reads can wake a GPU.
@@ -224,7 +274,14 @@ probe_drm() {
           "$slot" "${vendor:4:2}" "${vendor:2:2}" "${product:4:2}" "${product:2:2}"
       fi 2>/dev/null
     else
-      [[ $driver == nvidia ]] && probe_nvidia "$slot"
+      if [[ $driver == nvidia ]]; then
+        probe_nvidia "$slot"
+        if [[ -n $row ]]; then
+          # The live NVIDIA name must not substitute for the PCI fallback.
+          [[ -n $cached ]] || save_facts smi 2>/dev/null
+          return 0
+        fi
+      fi
       [[ $driver == xe || $driver == i915 ]] && read_intel
       [[ -r $device/gpu_busy_percent ]] && read -r util <"$device/gpu_busy_percent"
       read_hwmon
@@ -236,7 +293,7 @@ probe_drm() {
       fi 2>/dev/null
     fi
 
-    if [[ -z $model ]] && model_line=$(lspci -D -s "$slot" "${pci_args[@]}" <<<"$dump" 2>/dev/null); then
+    if [[ $cached != pci && -z $model ]] && model_line=$(lspci -D -s "$slot" "${pci_args[@]}" <<<"$dump" 2>/dev/null); then
       model_line=${model_line#* }
       [[ $model_line == *": "* ]] && model=${model_line#*: }
       model=${model% \(rev *\)}
@@ -245,6 +302,7 @@ probe_drm() {
       model=${model/#NVIDIA Corporation/NVIDIA}
       [[ $model =~ \[([^][]+)\][^][]*$ ]] && model=${BASH_REMATCH[1]}
     fi
+    [[ $cached == pci ]] || save_facts pci 2>/dev/null
     case $driver in
       xe|i915) model=${model:-Intel GPU} ;;
       nvidia|nouveau) model=${model:-NVIDIA GPU} ;;
@@ -260,7 +318,11 @@ probe_drm() {
   done
 }
 
-if [[ ${1:-} == --card ]]; then probe_drm "$2"; exit; fi
+if [[ ${1:-} == --card ]]; then
+  probe_drm "$2"
+  [[ -z $row ]] || printf '%s\n' "$row"
+  exit 0
+fi
 
 # Bound cards independently; collect NVIDIA first, then DRM in numeric order.
 cards=() readers=() drm=() failed=0
@@ -270,6 +332,12 @@ done
 for device in "$sys_root"/bus/pci/drivers/nvidia/????:??:??.?; do
   [[ -d $device/drm ]] || cards+=("$device")
 done
+# A lone card is already bounded by GpuTelemetry's outer timeout.
+if (( ${#cards[@]} == 1 )); then
+  probe_drm "${cards[@]}"
+  [[ -z $row ]] || publish "$row"
+  cards=()
+fi
 for device in "${cards[@]}"; do
   exec {fd}< <(exec timeout -k 0.1 1 "$BASH" "$0" --card "$device")
   readers[fd]=$!
