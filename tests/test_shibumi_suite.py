@@ -3316,9 +3316,7 @@ class SuiteLifecycleTests(unittest.TestCase):
             for entry in active["bar"]["layout"][region]
         }
         self.assertIn("local.extra", active_ids)
-        self.assertFalse(
-            any(plugin_id.startswith("omarchy.") for plugin_id in active_ids)
-        )
+        self.assertFalse(any(pid.startswith("omarchy.") for pid in active_ids))
         self.assertEqual(active["bar"]["position"], "bottom")
         active["bar"].pop("id")  # Native bar reset/use keeps position host-shared.
         active["bar"]["position"] = "top"
@@ -3408,7 +3406,23 @@ class SuiteLifecycleTests(unittest.TestCase):
             side = apply_profile(result, profile, self.suite.plugins, self.paths.plugin_dir)
             self.assertEqual(side["bar"]["position"], "right" if edge == "right" else "left")
 
-    def test_profile_excludes_stock_widgets_and_keeps_third_party_extras(self) -> None:
+    def test_fresh_layout_from_omarchy_462_defaults(self) -> None:
+        # Visible IDs from 4.6.2 config/omarchy/shell.json, independent of the local host.
+        sections = {
+            "left": "menu workspaces", "centerBegin": "indicators", "center": "clock",
+            "centerEnd": "elsewhen weather system-update",
+            "right": "tray camera keyboard-layout agents bluetooth mv7plus audio network monitor power",
+        }
+        base = json.loads(self.defaults.read_text())
+        base["bar"]["layout"] = {key: [{"id": "omarchy." + name} for name in names.split()]
+                                 for key, names in sections.items()}
+        profile = self.suite.profile("default")
+        result = apply_profile(base, profile, self.suite.plugins, self.paths.plugin_dir)
+        self.assertEqual(result["bar"]["layout"], {
+            key: [{"id": pid} for pid in profile.layout.get(key, ())] for key in sections
+        })
+
+    def test_profile_excludes_stock_widgets_and_keeps_unrelated_extras(self) -> None:
         base = json.loads(self.defaults.read_text(encoding="utf-8"))
         extra = {"id": "local.extra", "data": [1, False]}
         base["bar"]["layout"].update(centerBegin=["omarchy.indicators", extra],
@@ -3428,9 +3442,79 @@ class SuiteLifecycleTests(unittest.TestCase):
         for section in ("centerBegin", "centerEnd"):
             self.assertEqual(result["bar"]["layout"][section], [extra])
         self.assertEqual(result["bar"]["layout"]["tray"], ["omarchy.clock"])
-        self.assertFalse(
-            any(plugin_id.startswith("omarchy.") for plugin_id in layout_ids)
-        )
+        self.assertFalse(any(pid.startswith("omarchy.") for pid in layout_ids))
+
+    def widget_manifest(self, pid, source=""):
+        manifest = {"id": pid, "kinds": ["bar-widget"]}
+        if source:
+            manifest["omarchy"] = {"clonedFrom": source}
+        atomic_write(self.paths.plugin_dir / pid.replace('.', '-') / "manifest.json", encode_config(manifest))
+
+    def test_install_hides_copies_only_and_restores_exact_layout(self):
+        config = json.loads(self.defaults.read_text())
+        for pid, source in {"me.first": "omarchy.audio", "me.second": "me.first",
+                "me.power": "", "me.clock": "", "me.weather": "", "me.menu": "omarchy.menu",
+                "me.network": "me.loop", "me.loop": "me.network", "me.media": "omarchy.spacer"}.items():
+            self.widget_manifest(pid, source)
+        config["bar"]["layout"].update(left=["me.power", "me.menu", "omarchy.keyboard-layout"],
+            centerBegin=[{"id": "me.second", "volume": 9}, "omarchy.indicators", "me.network"],
+            centerEnd=["me.weather", "me.clock", "me.media"], tray=["me.weather"])
+        config["plugins"].append({"id": "me.second", "setting": 5})
+        config["disabledPlugins"] = ["me.first"]
+        atomic_write(self.paths.config_file, encode_config(config))
+        with redirect_stdout(io.StringIO()) as out:
+            self.install()
+        message = "Hidden because Shibumi has its own: me.second, me.weather. You can switch them on under Plugins."
+        self.assertEqual(out.getvalue().splitlines()[-1], message)
+        self.assertEqual(out.getvalue().count("Hidden because"), 1)
+        active = json.loads(self.paths.config_file.read_text())
+        layout = active["bar"]["layout"]
+        self.assertEqual(layout["left"][-2:], ["me.power", "me.menu"])
+        self.assertEqual(layout["centerBegin"], ["me.network"])
+        self.assertEqual(layout["centerEnd"], ["me.clock", "me.media"])
+        self.assertEqual(layout["tray"], ["me.weather"])
+        self.assertEqual(active["disabledPlugins"], config["disabledPlugins"])
+        self.assertIn(config["plugins"][-1], active["plugins"])
+        self.assertEqual(load_install_state(self.paths, self.suite)["previousBar"], config["bar"])
+        command_deactivate(self.args(), self.suite, self.paths, self.runtime)
+        inactive = json.loads(self.paths.config_file.read_text())
+        self.assertEqual(inactive["bar"]["layout"]["centerBegin"], config["bar"]["layout"]["centerBegin"])
+        state_entry(inactive).pop("shibumiRetainedLayout")
+        atomic_write(self.paths.config_file, encode_config(inactive))
+        with redirect_stdout(io.StringIO()) as out:
+            command_activate(self.args(), self.suite, self.paths, self.runtime)
+        self.assertIn(message, out.getvalue())
+        command_uninstall(self.args(), self.suite, self.paths, self.runtime)
+        self.assertEqual(json.loads(self.paths.config_file.read_text())["bar"], config["bar"])
+        self.assertTrue((self.paths.plugin_dir / "me-second/manifest.json").exists())
+
+    def test_update_only_hides_inherited_enabled_copies_once(self):
+        for pid in ("me.workspaces", "me.weather", "me.media", "me.bluetooth"):
+            self.widget_manifest(pid)
+        self.suite.version = "0.3.0"
+        self.install()
+        state = load_install_state(self.paths, self.suite)
+        inherited = ["me.workspaces", "me.weather", "me.bluetooth"]
+        state["previousBar"]["layout"]["centerEnd"] = inherited
+        atomic_write(self.paths.state_dir / "install.json", encode_config(state))
+        active = json.loads(self.paths.config_file.read_text())
+        active["bar"]["layout"]["centerEnd"] = inherited + ["me.media"]
+        state_entry(active)["shibumi"].update(presentation={"shellStyle": "dock"},
+            widgets={"G2": {"enabledV2": True, "enabled": False}, "G8": {"enabledV2": False}})
+        atomic_write(self.paths.config_file, encode_config(active))
+        self.suite.version = "0.3.1"
+        with redirect_stdout(io.StringIO()) as out:
+            command_update(self.args(), self.suite, self.paths, self.runtime)
+        self.assertIn("Hidden because Shibumi has its own: me.workspaces.", out.getvalue())
+        result = json.loads(self.paths.config_file.read_text())
+        self.assertEqual(result["bar"]["layout"]["centerEnd"], inherited[1:] + ["me.media"])
+        atomic_write(self.paths.config_file, encode_config(active))  # user switches it back on
+        self.suite.version = "0.3.2"
+        for command in (command_update, command_deactivate, command_activate):
+            with redirect_stdout(io.StringIO()) as out:
+                command(self.args(), self.suite, self.paths, self.runtime)
+            self.assertNotIn("Hidden because", out.getvalue())
+        self.assertEqual(json.loads(self.paths.config_file.read_text())["bar"]["layout"], active["bar"]["layout"])
 
     def test_install_prunes_only_foreign_layout_ids_without_plugin_directories(
         self,

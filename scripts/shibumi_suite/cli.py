@@ -25,6 +25,7 @@ from .config import (
     profile_position,
     encode_config,
     entry_id,
+    hide_previous_copies,
     migrate_legacy_config,
     migrate_state_settings,
     native_sections,
@@ -393,8 +394,9 @@ def strip_suite_bar(
 
 
 def has_stock_widgets(bar: dict[str, Any], plugin_ids: set[str]) -> bool:
-    return any(entry_id(entry) not in plugin_ids
-               for region in ("left", "center", "right") for entry in bar.get("layout", {}).get(region, []))
+    layout = bar.get("layout", {})
+    return any(entry_id(entry) not in plugin_ids for region in native_sections(layout)
+               if region != "tray" for entry in layout.get(region, []))
 
 
 def previous_bar_for_state(
@@ -658,6 +660,12 @@ def preserve_external_bar(
     )
 
 
+def report_hidden(hidden: list[str]) -> None:
+    if hidden:
+        print(f"Hidden because Shibumi has its own: {', '.join(hidden)}. "
+              "You can switch them on under Plugins.")
+
+
 def command_install(
     args: argparse.Namespace,
     suite: Suite,
@@ -684,7 +692,7 @@ def command_install(
         if configured_bar_id(current) == "hancore.shibumi.bar" else None
     )
 
-    def desired_for(config: dict[str, Any]) -> dict[str, Any]:
+    def desired_for(config: dict[str, Any], hidden: list[str] | None = None) -> dict[str, Any]:
         return remove_plugin_ids((
             preserve_external_bar(
                 config,
@@ -693,7 +701,7 @@ def command_install(
             )
             if external
             else apply_identity_contract(
-                apply_profile(config, profile, suite.plugins, paths.plugin_dir),
+                apply_profile(config, profile, suite.plugins, paths.plugin_dir, hidden=hidden),
                 migrate_storage=suite.settings_storage_version == 1,
             )
         ), suite.retired_plugins)
@@ -729,7 +737,8 @@ def command_install(
         runtime.require_session_unlocked("Shibumi install")
         transaction.stop_shell()
         current = transaction.refresh_config_after_stop()
-        desired = desired_for(current)
+        hidden = []
+        desired = desired_for(current, hidden)
         previous_bar = current.get("bar")
         if configured_bar_id(current) == "hancore.shibumi.bar":
             previous_bar = self_reference_stock or stock_bar_for_self_reference(paths)
@@ -780,6 +789,7 @@ def command_install(
         )
     else:
         print(f"Installed and activated Shibumi ({len(specs)} plugins).")
+        report_hidden(hidden)
     return 0
 
 
@@ -930,9 +940,9 @@ def command_update(
             else config
         )
 
-    def desired_for(config: dict[str, Any]) -> dict[str, Any]:
+    def desired_for(config: dict[str, Any], hidden: list[str] | None = None) -> dict[str, Any]:
         config = storage_config(config)
-        return remove_plugin_ids((
+        desired = remove_plugin_ids((
             preserve_external_bar(
                 config,
                 profile,
@@ -952,6 +962,10 @@ def command_update(
                 profile,
             )
         ), suite.retired_plugins)
+        if (not external and isinstance(state.get("previousBar"), dict)
+                and version_key(state["suiteVersion"]) < version_key("0.3.1") <= version_key(suite.version)):
+            hide_previous_copies(desired, state["previousBar"], profile, suite.plugins, paths.plugin_dir, hidden)
+        return desired
 
     current = storage_config(current)
     drift = (
@@ -1034,7 +1048,8 @@ def command_update(
         # external mode still preserves its bar id, layout, and design.
         transaction.stop_shell()
         current = transaction.refresh_config_after_stop()
-        desired = desired_for(current)
+        hidden = []
+        desired = desired_for(current, hidden)
         desired_state = make_install_state(
             suite,
             plugin_ids,
@@ -1068,6 +1083,7 @@ def command_update(
         )
         transaction.finish(desired_state, archive_previous=True)
     print(f"Updated Shibumi ({len(specs)} plugins).")
+    report_hidden(hidden)
     return 0
 
 
@@ -1092,7 +1108,7 @@ def command_repair(
     external = external_activation(state, current)
     retired_installed = set(state["plugins"]) & set(suite.retired_plugins)
     current_installed = set(state["plugins"]) - retired_installed
-    def desired_for(config: dict[str, Any]) -> dict[str, Any]:
+    def desired_for(config: dict[str, Any], hidden: list[str] | None = None) -> dict[str, Any]:
         if state.get("settingsStorageVersion") == 1:
             config = migrate_state_settings(config, import_legacy=False)
         return remove_plugin_ids((
@@ -1103,7 +1119,7 @@ def command_repair(
             )
             if external
             else apply_identity_contract(
-                apply_profile(config, profile, suite.plugins, paths.plugin_dir),
+                apply_profile(config, profile, suite.plugins, paths.plugin_dir, hidden=hidden),
                 migrate_storage=suite.settings_storage_version == 1,
             )
         ), suite.retired_plugins)
@@ -1142,7 +1158,8 @@ def command_repair(
         runtime.require_session_unlocked("Shibumi repair")
         transaction.stop_shell()
         current = transaction.refresh_config_after_stop()
-        desired = desired_for(current)
+        hidden = []
+        desired = desired_for(current, hidden)
         desired_state = make_install_state(
             suite,
             plugin_ids,
@@ -1190,6 +1207,7 @@ def command_repair(
             if external else " and restored its managed layout."
         )
     )
+    report_hidden(hidden)
     return 0
 
 
@@ -1210,11 +1228,11 @@ def command_activate(
     profile = suite.profile(profile_id)
     current, _ = read_config(paths.config_file, paths.defaults_file)
 
-    def desired_for(config: dict[str, Any]) -> dict[str, Any]:
+    def desired_for(config: dict[str, Any], hidden: list[str] | None = None) -> dict[str, Any]:
         if state.get("settingsStorageVersion") == 1:
             config = migrate_state_settings(config, import_legacy=False)
         desired = apply_identity_contract(
-            apply_profile(config, profile, suite.plugins, paths.plugin_dir),
+            apply_profile(config, profile, suite.plugins, paths.plugin_dir, hidden=hidden),
             migrate_storage=state.get("settingsStorageVersion") == 1,
         )
         entry = state_entry(desired)
@@ -1251,7 +1269,8 @@ def command_activate(
     ) as transaction:
         transaction.stop_shell()
         current = transaction.refresh_config_after_stop()
-        desired = desired_for(current)
+        hidden = []
+        desired = desired_for(current, hidden)
         transaction.write_config(encode_config(desired))
         runtime.restart_shell()
         transaction.mark_shell_started()
@@ -1281,6 +1300,7 @@ def command_activate(
         activated_state["updatedEpoch"] = int(time.time())
         transaction.finish(activated_state, archive_previous=False)
     print("Activated Shibumi and restored its configured layout.")
+    report_hidden(hidden)
     return 0
 
 
