@@ -50,11 +50,11 @@ ShellRoot {
   Shared.Provider {
     id: stateProvider
     pluginId: "hancore.shibumi.state"
-    implementationVersion: "0.2.13"
+    implementationVersion: "0.3.0"
     owner: stateOwner
     host: stateHost
     manifest: ({ id: "hancore.shibumi.state",
-      version: "0.2.13", kinds: ["service"] })
+      version: "0.3.0", kinds: ["service"] })
   }
 
   QtObject {
@@ -77,11 +77,11 @@ ShellRoot {
       }
       Shared.Provider {
         pluginId: "hancore.shibumi.bar"
-        implementationVersion: "0.2.13"
+        implementationVersion: "0.3.0"
         owner: owner
         host: owner.providerHost
         manifest: ({ id: "hancore.shibumi.bar",
-          version: "0.2.13", kinds: ["bar"] })
+          version: "0.3.0", kinds: ["bar"] })
       }
     }
   }

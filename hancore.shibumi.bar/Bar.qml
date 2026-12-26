@@ -29,7 +29,7 @@ Item {
   SuiteRuntime.Provider {
     id: barRuntimeProvider
     pluginId: "hancore.shibumi.bar"
-    implementationVersion: "0.2.13"
+    implementationVersion: "0.3.0"
     owner: root
     host: suiteHostShell.host
     manifest: root.manifest

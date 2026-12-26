@@ -16,7 +16,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "hancore.shibumi.workspaces"
-    implementationVersion: "0.2.13"
+    implementationVersion: "0.3.0"
     owner: root
     host: root.shell
     manifest: root.manifest

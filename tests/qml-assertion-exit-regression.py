@@ -12,14 +12,17 @@ REPO = Path(__file__).resolve().parents[1]
 def main():
     with tempfile.TemporaryDirectory(prefix="sb-qml-exit-") as name:
         root = Path(name)
-        for part in ("hancore.shibumi.bar/core", "hancore.shibumi.state",
-                     "tests", "home", "run"):
+        for part in ("hancore.shibumi.bar/core", "hancore.shibumi.bar/styles/light",
+                     "hancore.shibumi.state", "tests", "home", "run"):
             (root / part).mkdir(mode=0o700, parents=True)
         # Only the backend-free canonical model/controller dependencies, no host plugins.
         for name in ("GroupRegistry.js", "LayoutModel.js", "WidgetFamilies.js",
                      "V2LayoutModel.js", "LayoutController.qml", "ShellStyles.js", "DragSession.qml"):
             shutil.copyfile(REPO / "hancore.shibumi.bar/core" / name,
                             root / "hancore.shibumi.bar/core" / name)
+        for name in ("Paper.js", "SignTokens.qml"):
+            shutil.copyfile(REPO / "hancore.shibumi.bar/styles/light" / name,
+                            root / "hancore.shibumi.bar/styles/light" / name)
         shutil.copyfile(REPO / "hancore.shibumi.state/ShellStyles.js",
                         root / "hancore.shibumi.state/ShellStyles.js")
         shutil.copyfile(REPO / "hancore.shibumi.state/ShibumiConfig.js",

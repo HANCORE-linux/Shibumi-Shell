@@ -2920,7 +2920,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         )
         state_path = self.paths.state_dir / "install.json"
         state = json.loads(state_path.read_text(encoding="utf-8"))
-        newer_version = "0.3.0"
+        newer_version = "999.0.0"
         self.assertGreater(version_key(newer_version), version_key(CURRENT_VERSION))
         state["suiteVersion"] = newer_version
         state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
@@ -2941,7 +2941,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         )
         state_path = self.paths.state_dir / "install.json"
         state = json.loads(state_path.read_text(encoding="utf-8"))
-        newer_version = "0.3.0"
+        newer_version = "999.0.0"
         self.assertGreater(version_key(newer_version), version_key(CURRENT_VERSION))
         state["suiteVersion"] = newer_version
         state["packageVersion"] = newer_version
