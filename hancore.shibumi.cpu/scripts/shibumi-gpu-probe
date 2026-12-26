@@ -265,7 +265,7 @@ probe_drm() {
       read -r revision <"$device/revision"
     } 2>/dev/null
     load_facts 2>/dev/null || identify_card
-    if [[ $status == suspended ]]; then
+    if [[ $status == suspended || $status == suspending ]]; then
       [[ $driver == xe || $driver == i915 ]] && intel='|-1|-1|idle|-1'
       # Resolve cached PCI IDs offline; even lspci's config reads can wake a GPU.
       pci_args=(-F /dev/stdin)

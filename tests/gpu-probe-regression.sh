@@ -88,14 +88,16 @@ grep -Fxq 'device|pci:0000:01:00.0|nvidia|0|-1|-1|8192|NVIDIA RTX, Special|nvidi
 
 mkdir -p "$nvidia_pci/power"
 echo 0x10de >"$nvidia_pci/vendor"; echo 0x1462 >"$nvidia_pci/subsystem_vendor"
-printf 'suspended\n' >"$nvidia_pci/power/runtime_status"
 printf '96\n' >"$nvidia_pci/gpu_busy_percent"
-sleeping=$(env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$nvidia_sys" \
-  SHIBUMI_TEST_GPU_MODEL='NVIDIA Corporation AD102 [GeForce RTX 4090] (rev a1)' \
-  SHIBUMI_TEST_QUERY_LOG="$fixture_root/queries" "$helper")
-[[ ! -e $fixture_root/queries ]] || fail 'queried suspended NVIDIA GPU'
-grep -Fxq 'device|pci:0000:01:00.0|sysfs|-1|-1|-1|-1|GeForce RTX 4090|nvidia||card0|MSI|NVIDIA|-1|-1|-1|-1' \
-  <<<"$sleeping" || fail 'suspended GPU missing or sampled'
+for status in suspending suspended; do
+  printf '%s\n' "$status" >"$nvidia_pci/power/runtime_status"
+  sleeping=$(env PATH="$fixture_bin:/usr/bin" SHIBUMI_GPU_SYS_ROOT="$nvidia_sys" \
+    SHIBUMI_TEST_GPU_MODEL='NVIDIA Corporation AD102 [GeForce RTX 4090] (rev a1)' \
+    SHIBUMI_TEST_QUERY_LOG="$fixture_root/queries" "$helper")
+  [[ ! -e $fixture_root/queries ]] || fail "queried $status NVIDIA GPU"
+  grep -Fxq 'device|pci:0000:01:00.0|sysfs|-1|-1|-1|-1|GeForce RTX 4090|nvidia||card0|MSI|NVIDIA|-1|-1|-1|-1' \
+    <<<"$sleeping" || fail "$status GPU missing or sampled"
+done
 
 amd_sys="$fixture_root/amd-sys"
 mkdir -p "$amd_sys/class/drm/card0" "$amd_sys/class/drm/card1" \
