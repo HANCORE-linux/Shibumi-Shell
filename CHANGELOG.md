@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.3.1] - 2026-12-27
+
+Validated on Omarchy 4.6.2 (package 4.6.2-1, source v4.6.2 at ce72105dc; source contracts and isolated fixtures); forward reference ce72105d (v4.6.2 itself).
+
+### Added
+
+- `install` also updates an existing installation from the package or from GitHub, keeps your settings and switches a deactivated Shibumi bar back on without taking over an external bar.
+
+### Changed
+
+- After warm-up, reading the graphics card takes about a fifth of the processor time on the Intel test machine: 7 instead of 36 ms per reading.
+- Install and update check the plugins in parallel: validating all 24 took 0.3 instead of 1.9 seconds on the test machine.
+
+### Fixed
+
+- Shibumi hides recognized copies of Omarchy widgets it replaces and restores them with the Omarchy bar. You can switch them back on under Plugins.
+- Deactivating or uninstalling restores widgets next to the clock while keeping your layout edits.
+- Plugins whose folder is not named after their id stay on the bar.
+- The audio panel prefers short device names and uses descriptions to tell similar names apart.
+- Long names in the audio, media, Bluetooth and tray panels can use a second line before being cut off.
+- The scroll bar of the network list sits beside the rows, no longer on the selected one.
+- V3 Paper shows a critical battery in red with glass or fixed paper colors, also in themes whose red is a grey.
+- Shibumi skips live readings when a graphics card reports that it is going to sleep.
+
 ## [0.3.0] - 2026-12-26
 
 Validated on Omarchy 4.6.2 (package 4.6.2-1, source v4.6.2 at ce72105dc; source contracts and isolated fixtures); forward reference ce72105d (v4.6.2 itself).

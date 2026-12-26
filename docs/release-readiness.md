@@ -13,8 +13,9 @@ separate approval.
 
 ## Stable-release scope and acceptance boundary
 
-0.3.0 adds V3 Light and Paper side bars, marks V1 split and join points,
-and follows Omarchy's new Theme submenu. The `0.x` series is release-stable but API-unstable:
+0.3.1 lets `install` update Shibumi and reactivate its bar, hides recognized
+widget copies, restores split layouts, and gives long panel labels more room.
+It also caches fixed GPU details and validates plugins in parallel. The `0.x` series is release-stable but API-unstable:
 release status does not promise frozen plugin or configuration APIs. Approval
 of the release text and local cut is not publication approval.
 
@@ -35,7 +36,8 @@ evidence and live acceptance must each identify their actual inputs.
 
 The rolling predecessor for 0.3.1 is published 0.3.0 (release 498043673,
 2026-12-26T04:36:19Z). Tag `dbf30d2c` and main integration merge `0f2f25b9`
-share its release tree and unchanged payload. Older supported identities remain
+share its release tree and unchanged payload. The later main merges `7dbca04e`
+and `fffdafb3` also carry that payload. Older supported identities remain
 admitted. Use the [update and recovery guide](install.md#update); unknown or
 modified installations need diagnosis, not manually rewritten lifecycle state.
 

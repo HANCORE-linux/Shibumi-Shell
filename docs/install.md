@@ -55,6 +55,7 @@ git clone -b v0.3.1 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi
 ```
 
 `install` also updates an existing package or source installation, keeps your settings, and reactivates a deactivated Shibumi bar.
+Recognized copies of Omarchy widgets that Shibumi replaces are hidden while Shibumi is active and return with the Omarchy bar.
 
 Do not install or update from `main`. If you previously installed from `main`, run `./scripts/shibumi-suite uninstall --keep-settings --yes` from that exact checkout before switching to a tag.
 
