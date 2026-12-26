@@ -164,7 +164,7 @@ Item {
     && compatibilityCard !== null
     && bar && bar.visualTokens !== null
   readonly property bool v2PanelConnectionEnabled: hostPanelChromeEnabled
-    && String(bar.visualTokens.shellStyle || "shibumi") !== "shibumi"
+    && bar.visualTokens.connectedPanels === true
     && (bar.position === "top" || bar.position === "bottom")
   property real compatibilityConnectionReveal:
     v2PanelConnectionEnabled && compatibilityPanel.open ? 1 : 0
@@ -184,7 +184,9 @@ Item {
       : implicitWidth
 
   implicitWidth: activeItemVisible
-    ? (bar.vertical ? bar.barSize : activeItemImplicitWidth)
+    ? !bar.vertical ? activeItemImplicitWidth
+      : hostedModule ? activeItemImplicitWidth || bar.barSize
+      : Math.max(bar.barSize, activeItemImplicitWidth)
     : 0
   implicitHeight: activeItemVisible
     ? !bar.vertical && horizontalHostHeight > 0
@@ -486,7 +488,7 @@ Item {
           && typeof candidate !== "function")) return false
     try {
       return "anchorItem" in candidate
-        && "cardOrigin" in candidate
+        && ("cardOrigin" in candidate || (bar.vertical && candidate instanceof PopupWindow && "triggerMode" in candidate))
         && "borderSpec" in candidate
         && "contentWidth" in candidate
         && "contentHeight" in candidate
@@ -796,7 +798,7 @@ Item {
   }
   Connections {
     target: "claimLoadedOwner" in root.bar ? root.bar : null
-    function onLoadedOwnersChanged() { root.requestLoaderSourceSync() }
+    function onLoadedOwnersChanged() { root?.requestLoaderSourceSync() }
   }
   Timer {
     id: scopedLoaderSync

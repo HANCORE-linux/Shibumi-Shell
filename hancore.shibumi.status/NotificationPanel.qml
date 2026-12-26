@@ -28,8 +28,7 @@ ShibumiPanel {
     const shell = panel.bar && panel.bar.shell
     const state = shell && typeof shell.serviceFor === "function"
       ? shell.serviceFor("hancore.shibumi.state") : null
-    return state && typeof state.paletteColor === "function"
-      ? state.paletteColor(id) : fallback
+    return paletteInk(state, id, fallback)
   }
 
   readonly property color liveHighlight: paletteColor("color03",
@@ -401,7 +400,7 @@ ShibumiPanel {
                 width: parent.width
                 visible: text.length > 0
                 text: notificationRow.cleanBody
-                color: Commons.Util.alpha(panel.controlForeground, 0.6)
+                color: panel.labelInk(.6)
                 font.family: panel.bar ? panel.bar.fontFamily
                   : Commons.Style.font.family
                 font.pixelSize: 10
@@ -453,7 +452,7 @@ ShibumiPanel {
           text: panel.showingRecent && notificationService.historyState !== "ready"
             ? notificationService.historyState === "loading" ? "Loading recent notifications…"
               : "Recent notifications unavailable" : "No notifications"
-          color: Commons.Util.alpha(panel.controlForeground, 0.3)
+          color: panel.labelInk(.3)
           font.family: panel.bar ? panel.bar.fontFamily
             : Commons.Style.font.family
           font.pixelSize: 11

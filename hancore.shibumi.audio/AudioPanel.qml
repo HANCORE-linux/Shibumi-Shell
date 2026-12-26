@@ -127,7 +127,7 @@ ShibumiPanel {
     syncPeakLease()
     if (open) {
       refreshModels()
-      Qt.callLater(refreshModels)
+      scheduleRefresh()
     } else {
       actionError = ""
       clearModels()

@@ -21,7 +21,7 @@ Rectangle {
   signal clicked()
 
   implicitHeight: controlHeight
-  opacity: enabled ? 1 : 0.34
+  opacity: enabled ? 1 : controller.labelOpacity(.34)
   activeFocusOnTab: true
   Accessible.role: Accessible.Button
   Accessible.name: label

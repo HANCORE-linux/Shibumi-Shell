@@ -44,6 +44,11 @@ Column {
       plugins: "Installed modules as marketplace cards",
       health: "Live checks with attention states first"
     }
+    if (root.controller.activeFamily === "v3") {
+      Object.assign(details, { bars: "Side and surface", functions: "Widget visibility", logo: "Start sign", workspaces: "Visible count" })
+      Object.assign(previewDetails, { bars: root.controller.sideName + " · side and layout", functions: "Show or hide signs and choose sources",
+        logo: "Choose the start sign", workspaces: "Ten, five or active only" })
+    }
     return {
       id: page.id,
       label: page.label,
@@ -217,7 +222,7 @@ Column {
       text: "Each route keeps its own capabilities and moves into the editor "
         + "only after you select it."
       color: root.foreground
-      opacity: 0.54
+      opacity: root.controller.labelOpacity(.54)
       wrapMode: Text.WordWrap
       font.family: root.controller.marketFont
       font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -463,7 +468,7 @@ Column {
                 visible: true
                 text: routeCard.modelData.detail
                 color: root.foreground
-                opacity: 0.38
+                opacity: root.controller.labelOpacity(.38)
                 elide: Text.ElideRight
                 font.family: root.controller.marketFont
                 font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -596,7 +601,7 @@ Column {
             ? "Favorites" : root.barsChildRouteLabel
           color: root.childRouteActive ? root.accent : root.foreground
           opacity: root.childRouteActive || parent.activeFocus
-            || surfaceRoutePointer.containsMouse ? 1 : 0.62
+            || surfaceRoutePointer.containsMouse ? 1 : root.controller.labelOpacity(.62)
           elide: Text.ElideRight
           font.family: root.controller.marketFont
           font.pixelSize: Commons.Style.font.caption * root.uiScale

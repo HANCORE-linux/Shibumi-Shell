@@ -238,9 +238,7 @@ ShibumiPanel {
         width: parent.width
         visible: !panel.bluetoothService.radioEnabled
         text: panel.bluetoothService.adapterAvailable ? "Bluetooth is off" : "No Bluetooth adapter"
-        color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-          panel.bar.foreground.g, panel.bar.foreground.b, 0.48)
-          : Commons.Color.foreground
+        color: panel.labelInk(.48)
         font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
         font.pixelSize: Commons.Style.font.body
         horizontalAlignment: Text.AlignHCenter
@@ -284,9 +282,7 @@ ShibumiPanel {
             visible: panel.rows.length === 0
             text: panel.bluetoothService.discovering
               ? "Scanning for devices..." : "No Bluetooth devices found"
-            color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-              panel.bar.foreground.g, panel.bar.foreground.b, 0.48)
-              : Commons.Color.foreground
+            color: panel.labelInk(.48)
             font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
             font.pixelSize: Commons.Style.font.body
             horizontalAlignment: Text.AlignHCenter
@@ -300,9 +296,7 @@ ShibumiPanel {
   }
 
   component SectionLabel: Text {
-    color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-      panel.bar.foreground.g, panel.bar.foreground.b, 0.58)
-      : Commons.Color.foreground
+    color: panel.labelInk(.58)
     font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
     font.pixelSize: Commons.Style.font.caption
     font.letterSpacing: 1.2
@@ -337,8 +331,8 @@ ShibumiPanel {
       bordered: true
       current: entryItem.connected
       hasCursor: entryItem.selected && !panel.actionFocused
-      foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-      accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
+      foreground: panel.controlForeground
+      accent: panel.controlAccent
 
       Presentation.PanelGlyph {
         x: head.gutter

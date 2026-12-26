@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell.Services.SystemTray
 import qs.Commons as Commons
 import qs.Ui as Ui
 import "../hancore.shibumi.state/lib/presentation" as Presentation
@@ -13,7 +12,8 @@ ShibumiPanel {
   required property var trayBackend
   readonly property var barWidgets: ownerWidget.trayBarWidgets || []
   readonly property var barWidgetRows: widgetRows
-  readonly property var drawerItems: trayBackend
+  readonly property bool side: !!ownerWidget.light
+  readonly property var drawerItems: ownerWidget.light ? ownerWidget.sideTray : trayBackend
     && Array.isArray(trayBackend.drawerItems) ? trayBackend.drawerItems : []
   readonly property int attentionCount: drawerItems.filter(itemNeedsAttention).length
   readonly property string family: bar ? bar.fontFamily : Commons.Style.font.family
@@ -57,7 +57,7 @@ ShibumiPanel {
   }
 
   function itemNeedsAttention(item) {
-    return !!item && item.status === Status.NeedsAttention
+    return ownerWidget.needsAttention(item)
   }
 
   function togglePin(item) {
@@ -128,8 +128,8 @@ ShibumiPanel {
         id: head
         x: gutter; width: parent.width - 2 * x
         panel: panel; icon: "apps"; title: "Tray"
-        value: String(panel.drawerItems.length)
-        status: value + (value === "1" ? " app" : " apps") + (panel.attentionCount
+        value: panel.side ? '' : String(panel.drawerItems.length)
+        status: panel.side ? panel.ownerWidget.traySummary : value + (value === "1" ? " app" : " apps") + (panel.attentionCount
           ? " · " + panel.attentionCount + (panel.attentionCount === 1 ? " needs" : " need") + " attention" : "")
       }
       Rectangle { x: head.x; y: head.height + 8; width: head.width; height: 1; color: panel.dividerColor }
@@ -177,7 +177,8 @@ ShibumiPanel {
                 anchors.right: parent.right; anchors.rightMargin: head.gutter
                 anchors.verticalCenter: parent.verticalCenter; spacing: 8
                 Presentation.PanelAction {
-                  panel: panel; label: "Pin"; icon: "push_pin"
+                  panel: panel; icon: "push_pin"
+                  label: panel.ownerWidget.light && panel.trayBackend?.pinnedItems?.includes(appRow.modelData) ? "Unpin" : "Pin"
                   enabled: !!appRow.modelData.id
                   onClicked: panel.togglePin(appRow.modelData)
                 }
@@ -201,7 +202,7 @@ ShibumiPanel {
           }
           Presentation.PanelHeading {
             visible: widgetRows.count > 0
-            x: head.gutter - head.bearing; text: "BAR WIDGETS"; color: panel.controlMutedHigh
+            x: head.gutter - head.bearing; text: panel.side ? 'PLUGINS' : 'BAR WIDGETS'; color: panel.controlMutedHigh
             font.family: panel.family; font.pixelSize: Commons.Style.font.caption
           }
           Repeater {
@@ -209,22 +210,45 @@ ShibumiPanel {
             model: panel.barWidgets
             delegate: DrawerRow {
               id: widget
-              offset: appRows.count; text: modelData.displayName; trailing: arrow
+              plugin: panel.side ? modelData : null
+              readonly property var slot: plugin?.slot ?? null
+              // Only the docked slot has a visible parent; parking stays hidden.
+              enabled: !plugin || !!slot?.activeItem?.visible
+              opacity: enabled ? 1 : panel.labelOpacity(.45)
+              readonly property bool small: enabled && !!slot?.activeItem && slot.width > 0 && slot.width <= 26
+              offset: appRows.count; text: modelData.displayName
+              trailing: !small && dock.width ? dock : arrow
               onClicked: {
+                if (!enabled) return
+                if (plugin) return plugin.openPanel()
                 const target = modelData
                 panel.closePanel()
                 Qt.callLater(target.openPanel)
               }
+              Item {
+                id: dock
+                width: widget.slot ? widget.slot.width * widget.slot.scale : 0
+                height: widget.slot ? widget.slot.height * widget.slot.scale : 0
+                x: widget.small ? head.gutter + (head.slot - width) / 2 : arrow.x - width - (arrow.visible ? 6 : 0)
+                y: (parent.height - height) / 2
+                clip: true
+                Binding {
+                  when: panel.side; target: panel.side ? widget.modelData : null
+                  property: 'dock'; value: dock
+                }
+              }
               Presentation.PanelGlyph {
+                visible: !widget.small
                 x: head.gutter; width: head.slot; height: parent.height
-                text: widget.modelData.widgetMetadata?.iconText || "\uf12e"
+                text: panel.side && !widget.slot?.activeItem ? '\uf12e' : widget.modelData.widgetMetadata?.iconText || "\uf12e"
                 font.family: panel.family; font.pixelSize: Commons.Style.font.iconLarge
                 color: panel.controlForeground
               }
               Presentation.PanelGlyph {
                 id: arrow
                 anchors.right: parent.right; anchors.rightMargin: head.gutter
-                width: head.slot; height: parent.height; inkAlignment: Text.AlignRight
+                visible: !panel.side || (widget.enabled && widget.modelData.hasPanel)
+                width: visible ? head.slot : 0; height: parent.height; inkAlignment: Text.AlignRight
                 text: "chevron_right"; font.pixelSize: Commons.Style.font.display; color: panel.controlMutedHigh
               }
             }
@@ -243,6 +267,7 @@ ShibumiPanel {
     property string description: ""
     property int offset: 0
     property bool hasActions: false
+    property var plugin: null
     readonly property bool selected: panel.cursorIndex === index + offset
     readonly property alias containsMouse: mouse.containsMouse
     signal clicked()
@@ -255,7 +280,7 @@ ShibumiPanel {
       width: row.hasActions ? row.trailing.x : row.width; height: parent.height
       hoverEnabled: true; cursorShape: Qt.PointingHandCursor
       onPositionChanged: panel.cursorIndex = row.index + row.offset
-      onClicked: row.clicked()
+      onClicked: event => row.plugin ? row.plugin.openPanel(event) : row.clicked()
     }
     Column {
       x: head.gutter + head.textX; width: Math.max(0, row.trailing.x - x - 6)

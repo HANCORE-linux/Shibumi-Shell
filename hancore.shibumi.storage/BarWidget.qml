@@ -53,10 +53,11 @@ Ui.Panel {
   property var acquiredStorage: null
   readonly property var panelItem: panelLoader.item
 
-  implicitWidth: bar && bar.vertical ? bar.barSize : surface.implicitWidth
-  implicitHeight: bar && bar.vertical ? surface.implicitHeight
-    : bar ? bar.barSize : 28
-  visible: root.storage && root.storage.available
+  function lightTag() { return [0xF02CA, selectedLabel, storageSourceAvailable(selectedSource) ? selectedPercent + '%' : '–'] }
+  readonly property var sign: tokens.signFor?.(root) ?? null
+  implicitWidth: surface.implicitWidth
+  implicitHeight: sign ? sign.lightRow.height : bar ? bar.barSize : 28
+  visible: !!sign || (root.storage && root.storage.available)
 
   function syncStorageOwner() {
     if (storage) storage.setInventoryConsumer(root, opened || configuredSource !== "root")
@@ -116,13 +117,24 @@ Ui.Panel {
   Item {
     id: surface
     anchors.centerIn: parent
-    implicitWidth: content.visibleContentWidth
-      + 2 * root.tokens.pillPaddingX
-    implicitHeight: root.tokens ? root.tokens.slotHeight : 28
+    implicitWidth: root.sign ? root.sign.hitWidth : content.visibleContentWidth + 2 * root.tokens.pillPaddingX
+    implicitHeight: root.sign ? root.height : root.tokens ? root.tokens.slotHeight : 28
     width: implicitWidth
     height: implicitHeight
 
+    Loader {
+      active: !!root.sign
+      z: 1
+      anchors.fill: parent
+      sourceComponent: Presentation.LightMeter {
+        sign: root.sign
+        open: root.opened
+        fraction: root.storage?.available ? root.selectedPercent / 100 : 0
+      }
+    }
+
     Presentation.PillSurface {
+      visible: !root.sign
       tokenSource: root.tokens
       bar: root.bar
       settings: root.settings
@@ -136,6 +148,7 @@ Ui.Panel {
 
     Presentation.InkRow {
       id: content
+      visible: !root.sign
       boundLastAdvance: true
       optical: !root.bar || !root.bar.vertical
       anchors.centerIn: parent
@@ -177,7 +190,7 @@ Ui.Panel {
         barText: true
         visible: root.valueVisible
         anchors.verticalCenter: parent.verticalCenter
-        text: String(Math.min(100, root.selectedPercent)).padStart(2, "0") + "%"
+        text: root.sign ? "" : String(Math.min(100, root.selectedPercent)).padStart(2, "0") + "%"
         color: root.widgetInk
         font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
         font.pixelSize: root.tokens.labelSize

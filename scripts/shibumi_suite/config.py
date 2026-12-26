@@ -20,6 +20,7 @@ IDENTITY_VERSION = 3
 STATE_PLUGIN_ID = "hancore.shibumi.state"
 STATE_STORAGE_SCHEMA = "shibumiStateSchemaVersion"
 RETAINED_LAYOUT = "shibumiRetainedLayout"
+FAMILIES = json.loads((Path(__file__).resolve().parents[2] / STATE_PLUGIN_ID / "shell-styles.json").read_text())
 
 
 class ConfigError(RuntimeError):
@@ -321,6 +322,20 @@ def _without_stock(entries: list[Any]) -> list[Any]:
     return [entry for entry in entries if not entry_id(entry).startswith(OMARCHY_PLUGIN_PREFIX)]
 
 
+def profile_position(entry: dict[str, Any], position: Any, *, active: bool = True) -> str:
+    settings = entry.get("shibumi")
+    presentation = settings.get("presentation") if isinstance(settings, dict) else None
+    presentation = presentation if isinstance(presentation, dict) else {}
+    style = presentation.get("shellStyle")
+    axis = next((f["axis"] for f in FAMILIES.values() if style in f["styles"]), "horizontal")
+    allowed = ("left", "right") if axis == "side" else ("top", "bottom")
+    edges = presentation.get("edges")
+    if active and position in allowed and isinstance(edges, dict):
+        edges[axis] = position
+    edge = edges.get(axis, position) if isinstance(edges, dict) else position
+    return edge if edge in allowed else allowed[0]
+
+
 def apply_profile(
     config: dict[str, Any],
     profile: ProfileSpec,
@@ -396,12 +411,12 @@ def apply_profile(
     )
     result["plugins"] = plugin_entries
 
+    result["bar"]["position"] = profile_position(state_entry(result) or {}, result["bar"].get("position"),
+                                                active=result["bar"].get("id") == profile.active_bar)
     result["bar"]["id"] = profile.active_bar
     if legacy_center_anchor(result["bar"]):
         result["bar"]["centerAnchor"] = "hancore.shibumi.center"
     result["bar"]["style"] = "shibumi"
-    if result["bar"].get("position") not in ("top", "bottom"):
-        result["bar"]["position"] = "top"
     if saved_layout is not None:
         # Reinstall/reactivation restores the prior layout except explicitly
         # disabled foreign widgets, never the profile plus stock extras. Consume

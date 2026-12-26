@@ -15,6 +15,7 @@ Column {
   property string selectedWidgetGroup: "G4"
   property string selectedWidgetId: ""
   property bool detailOpen: false
+  readonly property bool side: controller.activeFamily === "v3"
   property bool resetActionVisible: false
   property string resetActionLabel: ""
   property color resetActionColor: accent
@@ -1253,7 +1254,7 @@ Column {
         anchors.verticalCenter: parent.verticalCenter
         text: sectionHeader.title
         color: root.foreground
-        opacity: 0.54
+        opacity: root.controller.labelOpacity(.54)
         font.family: root.controller.marketFont
         font.pixelSize: Commons.Style.font.caption * root.uiScale
         font.weight: Font.DemiBold
@@ -1265,7 +1266,7 @@ Column {
         anchors.verticalCenter: parent.verticalCenter
         text: "|"
         color: root.foreground
-        opacity: 0.28
+        opacity: root.controller.labelOpacity(.28)
         font.family: root.controller.marketFont
         font.pixelSize: Commons.Style.font.caption * root.uiScale
         font.weight: Font.DemiBold
@@ -1325,7 +1326,7 @@ Column {
       anchors.verticalCenter: parent.verticalCenter
       text: String(sectionHeader.count)
       color: root.accent
-      opacity: 0.82
+      opacity: root.controller.paperLift ? 1 : .82
       font.family: root.controller.marketFont
       font.pixelSize: Commons.Style.font.caption * root.uiScale * 0.9
       font.weight: Font.DemiBold
@@ -1351,14 +1352,17 @@ Column {
     readonly property bool hasToggleError:
       root.toggleErrorGroup === String(option.catalogGroup || "")
     readonly property bool appearanceChanged:
-      root.widgetAppearanceChanged(option.group)
+      !root.side && root.widgetAppearanceChanged(option.group)
+    readonly property bool hasSource: root.side && active && ["G16", "G17", "G18"].includes(option.catalogGroup)
+    readonly property string sideAction: stateLocked ? "Logo" : hasSource ? "Source"
+      : active ? "Hide" : "Show"
     readonly property bool stateLocked:
       String(option.catalogGroup || "") === "G1"
 
     height: Commons.Style.space(38)
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
-    Accessible.name: option.label + (active
+    Accessible.name: root.side ? option.label + ". " + sideAction : option.label + (active
       ? ". Active. Move right to deactivate."
       : ". Inactive. Move left to activate.")
     radius: root.controller.controlRadius
@@ -1371,6 +1375,7 @@ Column {
 
     Keys.onReturnPressed: openEditor()
     Keys.onEnterPressed: openEditor()
+    Keys.onSpacePressed: if (root.side) openEditor()
     Keys.onRightPressed: {
       if (active && !stateLocked) root.setWidgetActive(option, false)
     }
@@ -1379,6 +1384,11 @@ Column {
     }
 
     function openEditor() {
+      if (root.side) {
+        if (stateLocked) return root.controller.showSettingsPage("logo")
+        if (hasSource) return root.controller.bar.summonBarWidget(option.id, root.controller.popoutScreenName)
+        return root.setWidgetActive(option, !active)
+      }
       root.selectedWidgetGroup = String(option.group || "")
       root.selectedWidgetId = String(option.id || "")
       root.widgetRequested(root.selectedWidgetGroup, root.selectedWidgetId)
@@ -1397,7 +1407,7 @@ Column {
         color: widgetRow.selected || editorPointer.containsMouse
           ? root.accent : root.foreground
         opacity: widgetRow.active || widgetRow.selected
-          || editorPointer.containsMouse ? 1 : 0.56
+          || editorPointer.containsMouse ? 1 : root.controller.labelOpacity(.56)
         horizontalAlignment: Text.AlignHCenter
         font.pixelSize: Commons.Style.font.iconLarge * root.uiScale
       }
@@ -1413,7 +1423,7 @@ Column {
           color: widgetRow.selected || editorPointer.containsMouse
             ? root.accent : root.foreground
           opacity: widgetRow.active || widgetRow.selected
-            || editorPointer.containsMouse ? 1 : 0.68
+            || editorPointer.containsMouse ? 1 : root.controller.labelOpacity(.68)
           elide: Text.ElideRight
           font.family: root.controller.marketFont
           font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -1422,9 +1432,9 @@ Column {
 
         Text {
           width: parent.width
-          visible: widgetRow.active || widgetRow.hasToggleError
+          visible: root.side || widgetRow.active || widgetRow.hasToggleError
           text: widgetRow.hasToggleError
-            ? root.toggleErrorMessage
+            ? root.toggleErrorMessage : root.side ? widgetRow.sideAction
             : root.widgetPresentationLabel(widgetRow.option.group,
                 widgetRow.option.catalogGroup)
           color: widgetRow.hasToggleError
@@ -1432,7 +1442,7 @@ Column {
             : widgetRow.selected || editorPointer.containsMouse
               ? root.accent : root.foreground
           opacity: widgetRow.selected || editorPointer.containsMouse
-            ? 0.9 : 0.42
+            ? .9 : root.controller.labelOpacity(.42)
           elide: Text.ElideRight
           font.family: root.controller.marketFont
           font.pixelSize: Commons.Style.font.caption * root.uiScale * 0.86
@@ -1515,7 +1525,7 @@ Column {
       color: moveActionControl.hovered || moveActionControl.activeFocus
         ? moveActionControl.actionAccent : root.foreground
       opacity: moveActionControl.hovered
-        || moveActionControl.activeFocus ? 1 : 0.72
+        || moveActionControl.activeFocus ? 1 : root.controller.labelOpacity(.72)
       font.pixelSize: Commons.Style.font.iconSmall * root.uiScale
     }
 
@@ -2291,7 +2301,7 @@ Column {
 
   component SectionLabel: Text {
     color: root.foreground
-    opacity: 0.48
+    opacity: root.controller.labelOpacity(.48)
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.caption * root.uiScale
     font.letterSpacing: 1
@@ -2475,7 +2485,7 @@ Column {
 
   component FieldLabel: Text {
     color: root.foreground
-    opacity: 0.4
+    opacity: root.controller.labelOpacity(.4)
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.caption * root.uiScale * 0.88
     font.letterSpacing: 0.7
@@ -2485,7 +2495,7 @@ Column {
     width: parent ? parent.width : 0
     height: 1
     color: root.controller.controlBorderColor
-    opacity: 0.6
+    opacity: root.controller.labelOpacity(.6)
   }
 
   component OptionRow: Row {

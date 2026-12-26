@@ -3,4 +3,5 @@ BarWidget 1.0 BarWidget.qml
 BluetoothBackendAdapter 1.0 BluetoothBackendAdapter.qml
 BluetoothAudioRouteAdapter 1.0 BluetoothAudioRouteAdapter.qml
 BluetoothPanel 1.0 BluetoothPanel.qml
+ShibumiPanel 1.0 ShibumiPanel.qml
 Service 1.0 Service.qml

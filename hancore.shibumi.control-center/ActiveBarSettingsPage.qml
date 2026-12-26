@@ -13,6 +13,7 @@ Column {
   property color accent: Commons.Color.menu.selectedText
   property bool motionActive: false
   property bool motionDetailOpen: false
+  signal revealRequested(Item item)
 
   readonly property var monitorNames: shibumiActive && mainSettingsVisible
     ? controller.bar?.monitorNames || [] : []
@@ -27,22 +28,24 @@ Column {
     controller.activeShell === "shibumi"
   readonly property bool v2Active:
     shibumiActive && controller.v2LayoutActive === true
+  readonly property bool side: activeVariant === "v3"
+  readonly property bool paper: side && activeStyle === 'paper'
   readonly property string activeLabel: !shibumiActive
-    ? "OMARCHY" : v2Active ? "V2" : "V1"
+    ? "OMARCHY" : activeVariant.toUpperCase()
   readonly property string activeStyle: String(
     controller.barPresentation.shellStyle || "shibumi")
   readonly property string activeDetail: !shibumiActive
     ? "Stock Omarchy bar"
+    : paper ? "Paper · strips, thread and layout"
+    : side ? controller.sideName + " · side and layout"
     : motionDetailOpen && !v2Active
       ? "Nine direct previews for V1 animated gaps"
     : v2Active
       ? activeStyle.charAt(0).toUpperCase() + activeStyle.slice(1)
         + " · slots and dividers"
       : "Split islands, slots and layout"
-  readonly property string activeVariant: v2Active ? "v2" : "v1"
-  readonly property bool activeLayoutProtected: v2Active
-    ? controller.v2LayoutProtected === true
-    : controller.v1LayoutProtected === true
+  readonly property string activeVariant: controller.activeFamily || (v2Active ? "v2" : "v1")
+  readonly property bool activeLayoutProtected: controller.layoutProtection[activeVariant] === true
   readonly property var shellStyleOptions: [
     {
       value: "shibumi", label: "V1 · Islands",
@@ -65,7 +68,9 @@ Column {
       detail: "Flowing shoulders"
     }
   ]
-  readonly property var visibleShellStyleOptions: v2Active
+  readonly property var visibleShellStyleOptions: side
+    ? [{ value: "light", label: "V3 · Light", detail: "Strokes of light" },
+       { value: "paper", label: "V3 · Paper", detail: "Strips on a thread" }] : v2Active
     ? shellStyleOptions.slice(1) : [shellStyleOptions[0]]
   readonly property int surfaceEffectOptionCount:
     barSurfaceSettings.effectOptions.length
@@ -77,9 +82,9 @@ Column {
     v1SplitChoiceRow.visible ? 2 : 0
   readonly property int layoutActionCount:
     shibumiActive && mainSettingsVisible ? 3 : 0
-  readonly property real layoutActionControlWidth: v2Active
+  readonly property real layoutActionControlWidth: side ? v2RestoreAction.width : v2Active
     ? v2EditAction.width : v1EditAction.width
-  readonly property bool layoutActionLabelsFit: v2Active
+  readonly property bool layoutActionLabelsFit: v2Active || side
     ? v2EditAction.labelFits && v2LockToggle.labelFits
       && v2RestoreAction.labelFits
     : v1EditAction.labelFits && v1LockToggle.labelFits
@@ -142,7 +147,7 @@ Column {
         width: parent.width
         text: root.activeDetail
         color: root.foreground
-        opacity: 0.48
+        opacity: root.controller.labelOpacity(.48)
         elide: Text.ElideRight
         font.family: root.controller.marketFont
         font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -198,7 +203,7 @@ Column {
       spacing: Commons.Style.space(8)
 
       SectionLabel {
-        text: root.v2Active ? "POSITION" : "POSITION & LAYOUT"
+        text: root.v2Active && !root.side ? "POSITION" : "POSITION & LAYOUT"
       }
 
       Row {
@@ -234,33 +239,80 @@ Column {
       }
 
       Row {
+        width: parent.width
+        spacing: Commons.Style.space(8)
+        visible: root.side
+        enabled: !root.activeLayoutProtected
+        opacity: enabled ? 1 : 0.48
+        Repeater {
+          model: root.paper ? ["Merge all", "Split all", "Cut all"] : root.side ? ["Merge all", "Floating", "Split all"] : []
+          delegate: SplitLayoutChoice {
+            required property int index
+            required property string modelData
+            width: (parent.width - 2 * parent.spacing) / 3
+            controller: root.controller
+            label: modelData
+            detail: root.paper ? ["Join signs within each block", "Hang each sign on the thread", "Give each sign its own loop"][index]
+              : ["One full-height bar", "One floating capsule", "Separate islands"][index]
+            paperGap: root.paper ? index : -1
+            lightForm: root.paper ? '' : ['flush', 'floating', 'split'][index]
+            splitAll: false
+            foreground: root.foreground
+            accent: root.accent
+            uiScale: root.uiScale
+            onClicked: root.paper ? root.controller.stateService.setAllPaperGaps(index)
+              : root.controller.stateService.setLightGap('', lightForm !== 'split', lightForm)
+          }
+        }
+      }
+
+      Row {
         id: positionChoiceRow
         width: parent.width
         height: Commons.Style.space(30)
-        spacing: Commons.Style.space(8)
+        spacing: Commons.Style.space(root.paper ? 4 : 8)
+        readonly property real choiceWidth: root.paper ? (width - 6 * spacing) / 5 : (width - spacing) / 2
 
         CompactSettingChoice {
-          width: (parent.width - parent.spacing) / 2
+          width: positionChoiceRow.choiceWidth
           controller: root.controller
-          label: "Top"
-          selected: root.controller.barPosition !== "bottom"
+          label: root.side ? "Left" : "Top"
+          selected: root.controller.barPosition !== (root.side ? "right" : "bottom")
           controlHeight: positionChoiceRow.height
           foreground: root.foreground
           accent: root.accent
           uiScale: root.uiScale
-          onClicked: root.controller.setBarPosition("top")
+          onClicked: if (!selected) root.controller.setBarPosition(root.side ? "left" : "top")
         }
 
         CompactSettingChoice {
-          width: (parent.width - parent.spacing) / 2
+          width: positionChoiceRow.choiceWidth
           controller: root.controller
-          label: "Bottom"
-          selected: root.controller.barPosition === "bottom"
+          label: root.side ? "Right" : "Bottom"
+          selected: root.controller.barPosition === (root.side ? "right" : "bottom")
           controlHeight: positionChoiceRow.height
           foreground: root.foreground
           accent: root.accent
           uiScale: root.uiScale
-          onClicked: root.controller.setBarPosition("bottom")
+          onClicked: if (!selected) root.controller.setBarPosition(root.side ? "right" : "bottom")
+        }
+
+        Item { visible: root.paper; width: parent.spacing; height: 1 }
+        Repeater {
+          model: root.paper ? ['Theme', 'Light', 'Dark'] : []
+          delegate: CompactSettingChoice {
+            required property string modelData
+            width: positionChoiceRow.choiceWidth
+            controller: root.controller
+            label: modelData
+            horizontalPadding: 2
+            controlHeight: positionChoiceRow.height
+            foreground: root.foreground
+            accent: root.accent
+            uiScale: root.uiScale
+            selected: (controller.requestedStateConfig.v3PaperColor || 'theme') === label.toLowerCase()
+            onClicked: if (!selected) controller.stateService.setPaperColor(label.toLowerCase())
+          }
         }
       }
     }
@@ -328,6 +380,13 @@ Column {
     uiScale: root.uiScale
   }
 
+  Loader {
+    width: parent.width
+    active: barAccentSettings.visible && root.activeStyle === 'light'
+    visible: active
+    sourceComponent: FrameSettings { page: root }
+  }
+
   Column {
     width: parent.width
     spacing: Commons.Style.space(8)
@@ -389,7 +448,7 @@ Column {
     spacing: Commons.Style.space(8)
     visible: root.v2Active && root.mainSettingsVisible
 
-    SectionLabel { text: "V2 LAYOUT" }
+    SectionLabel { text: root.side ? "V3 LAYOUT" : "V2 LAYOUT" }
 
     Row {
       width: parent.width
@@ -402,7 +461,7 @@ Column {
         controller: root.controller
         glyph: "splitscreen"
         label: "Edit layout"
-        detail: "Add slots, dividers and drag"
+        detail: root.paper ? "Move, split and cut" : root.side ? "Drag signs to move" : "Add slots, dividers and drag"
         foreground: root.foreground
         accent: root.accent
         onClicked: root.controller.beginBarEditing()
@@ -412,13 +471,13 @@ Column {
         id: v2LockToggle
         width: (parent.width - parent.spacing * 2) / 3
         controller: root.controller
-        label: "Lock V2 layout"
+        label: root.side ? "Lock layout" : "Lock V2 layout"
         detail: root.activeLayoutProtected
           ? "Edit layout overrides"
-          : "Direct dividers on"
+          : root.side ? "Direct cuts on" : "Direct dividers on"
         accessibleDescription: root.activeLayoutProtected
-          ? "Locked; use Edit layout to change dividers"
-          : "Direct V2 divider changes are allowed"
+          ? "Locked; use Edit layout to change " + (root.side ? "gaps" : "dividers")
+          : root.side ? "Direct gap changes are allowed" : "Direct V2 divider changes are allowed"
         selected: root.activeLayoutProtected
         foreground: root.foreground
         accent: root.accent
@@ -427,11 +486,11 @@ Column {
 
       ActionCard {
         id: v2RestoreAction
-        width: (parent.width - parent.spacing * 2) / 3
+        width: v2EditAction.width
         controller: root.controller
         glyph: "restart_alt"
         label: "Restore layout"
-        detail: "Reset slots and dividers"
+        detail: root.side ? "Reset order and gaps" : "Reset slots and dividers"
         foreground: root.foreground
         accent: root.accent
         onClicked: root.controller.resetBarLayout()
@@ -475,7 +534,7 @@ Column {
           mode: modelData.value
           label: modelData.label
           selected: root.controller.reactorMode === modelData.value
-          motionEnabled: root.motionActive
+          motionEnabled: root.motionActive && reactorGrid.visible
           foreground: root.foreground
           accent: root.accent
           onClicked: root.controller.setReactorMode(modelData.value)
@@ -486,7 +545,7 @@ Column {
 
   component SectionLabel: Text {
     color: root.foreground
-    opacity: 0.54
+    opacity: root.controller.labelOpacity(.54)
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.caption * root.uiScale
     font.weight: Font.DemiBold
@@ -706,8 +765,8 @@ Column {
     Column {
       anchors.left: parent.left
       anchors.right: protectionTrack.left
-      anchors.leftMargin: Commons.Style.space(12)
-      anchors.rightMargin: Commons.Style.space(10)
+      anchors.leftMargin: Commons.Style.space(root.side ? 7 : 12)
+      anchors.rightMargin: Commons.Style.space(root.side ? 4 : 10)
       anchors.verticalCenter: parent.verticalCenter
       spacing: 0
 
@@ -726,8 +785,9 @@ Column {
         id: toggleDetail
         width: parent.width
         text: layoutToggle.detail
+        wrapMode: root.side ? Text.WordWrap : Text.NoWrap
         color: layoutToggle.foreground
-        opacity: 0.42
+        opacity: root.controller.labelOpacity(.42)
         elide: Text.ElideRight
         font.family: layoutToggle.controller.marketFont
         font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -807,7 +867,7 @@ Column {
 
     Row {
       anchors.fill: parent
-      anchors.margins: Commons.Style.space(9)
+      anchors.margins: Commons.Style.space(root.side && actionCard.width < Commons.Style.space(150) ? 5 : 9)
       spacing: Commons.Style.space(8)
 
       Presentation.ControlCenterIconText {
@@ -840,8 +900,9 @@ Column {
           id: actionDetail
           width: parent.width
           text: actionCard.detail
+          wrapMode: root.side ? Text.WordWrap : Text.NoWrap
           color: actionCard.foreground
-          opacity: 0.42
+          opacity: root.controller.labelOpacity(.42)
           elide: Text.ElideRight
           font.family: actionCard.controller.marketFont
           font.pixelSize: Commons.Style.font.caption * root.uiScale

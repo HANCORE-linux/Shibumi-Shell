@@ -95,6 +95,7 @@ ShellRoot {
   QtObject {
     id: tokens
     property string shellStyle: "shibumi"
+    readonly property bool connectedPanels: shellStyle === "fit"
     property int panelBorderWidth: 1
     property int panelRadius: 12
     property int tileRadius: 6
@@ -425,8 +426,16 @@ ShellRoot {
       currentTopTarget.x = 0
       const caret = root.findObject(panel, o => "resolvedScreenX" in o, [])
       if (!caret || caret.centerX < tokens.panelRadius + 6) return root.fail("caret overlaps corner")
-      topBar.position = "left"
-      if (!root.near(panel.cardOrigin.y + panel.contentHeight / 2, panel.screenH / 2)) return root.fail("vertical centering")
+      tokens.shellStyle = "light"
+      for (const edge of ["left", "right"]) {
+        topBar.position = edge
+        topBar.barSize = 46
+        currentTopTarget.y = 310
+        if (panel.gap !== 10 || !root.near(panel.cardOrigin.x,
+            edge === "left" ? 56 : panel.screenW - 56 - panel.contentWidth)) return root.fail("side gap " + edge)
+        if (panel.connectedSurfaceEnabled || !root.near(panel.cardOrigin.y + panel.contentHeight / 2,
+            panel.anchorScreenPos.y + panel.anchorH / 2)) return root.fail("side anchor " + edge)
+      }
       stop()
       console.log("PINNED_KEYBOARD_PANEL_COMPONENT_CASES main=308 settings=209 inset=384 anchor=35")
       console.log("PANEL_WINDOW_GEOMETRY_PASS component-stub-not-native-wayland")

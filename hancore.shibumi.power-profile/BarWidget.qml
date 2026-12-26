@@ -46,9 +46,14 @@ Ui.Panel {
   property var profileOwner: null
 
   visible: profileAvailable
-  implicitWidth: visible ? (bar && bar.vertical ? bar.barSize : surface.implicitWidth) : 0
-  implicitHeight: visible
-    ? (bar && bar.vertical ? surface.implicitHeight : bar ? bar.barSize : 28) : 0
+  readonly property Item tagIcon: content.item?.mark ?? null
+  function lightTag() {
+    const gauge = profile === 'power-saver' ? 0xF0F86 : profile === 'performance' ? 0xF04C5 : 0xF0F85
+    return [gauge, 'Power profile', profileLabel]
+  }
+  readonly property var sign: tokens.signFor?.(root) ?? null
+  implicitWidth: visible ? surface.implicitWidth : 0
+  implicitHeight: visible ? (sign ? sign.lightRow.height : bar ? bar.barSize : 28) : 0
 
   function childPanelWidget(pluginId) {
     return String(pluginId || "") === "omarchy.power" ? root : null
@@ -97,16 +102,15 @@ Ui.Panel {
     id: surface
     anchors.centerIn: parent
     implicitWidth: !root.bar || !root.tokens ? 0
-      : root.bar.vertical ? root.bar.barSize
+      : root.sign ? root.sign.hitWidth
       : (root.tokens.inkSpacing && content.item && content.item.inkWidth !== undefined
           ? content.item.inkWidth : content.implicitWidth) + 2 * root.tokens.pillPaddingX
-    implicitHeight: !root.bar || !root.tokens ? 0
-      : root.bar.vertical ? content.implicitHeight + Commons.Style.space(10)
-      : root.tokens.slotHeight
+    implicitHeight: !root.bar || !root.tokens ? 0 : root.sign ? root.height : root.tokens.slotHeight
     width: implicitWidth
     height: implicitHeight
 
     Presentation.PillSurface {
+      visible: !root.sign
       tokenSource: root.tokens
       settings: root.settings
       v1AppearanceEnabled: true
@@ -120,9 +124,10 @@ Ui.Panel {
 
     Loader {
       id: content
+      z: root.sign ? 1 : 0
       anchors.centerIn: parent
       sourceComponent: !root.bar || !root.tokens ? null
-        : root.bar.vertical || root.displayMode === "icon" ? compactContent
+        : root.sign?.m.paper ? paper : root.sign ? profileSign : root.displayMode === "icon" ? compactContent
         : root.tokens.v2Shell === true && root.displayMode === "full" ? compactContent
         : root.displayMode === "text" ? textContent : fullContent
     }
@@ -144,6 +149,24 @@ Ui.Panel {
   }
 
   Loader { id: panelLoader }
+
+  Component { id: paper; Presentation.PaperSign { provider: root; x: .25; faint: !root.powerService?.profiles?.includes(root.profile) } }
+  Component {
+    id: profileSign
+    Presentation.LightCell {
+      id: gauge
+      readonly property alias mark: glyph
+      m: root.sign.m
+      open: root.opened
+      implicitWidth: root.sign.hitWidth
+      implicitHeight: root.sign.lightRow.height
+      Presentation.LightIcon {
+        id: glyph
+        cell: gauge; kind: 'gauge'; detail: root.profile
+        level: root.powerService?.profiles?.includes(root.profile) ? 1 : 0
+      }
+    }
+  }
 
   Component {
     id: fullContent

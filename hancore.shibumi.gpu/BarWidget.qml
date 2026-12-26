@@ -53,9 +53,16 @@ Ui.Panel {
   readonly property bool panelLoaded: panelLoader.status === Loader.Ready
   readonly property var panelItem: panelLoader.item
 
-  implicitWidth: bar && bar.vertical ? bar.barSize : surface.implicitWidth
-  implicitHeight: bar && bar.vertical ? surface.implicitHeight
-    : bar ? bar.barSize : 28
+  function lightTag() {
+    if (!telemetryAvailable) return [0xF08AE, 'GPU telemetry unavailable']
+    const parts = []
+    if (selectedGpu.utilization >= 0) parts.push(selectedGpu.utilization + '%')
+    if (selectedGpu.temperatureC > 0) parts.push(selectedGpu.temperatureC + '°C')
+    return [0xF08AE, selectedLabel, parts.join(' · ')]
+  }
+  readonly property var sign: tokens.signFor?.(root) ?? null
+  implicitWidth: surface.implicitWidth
+  implicitHeight: sign ? sign.lightRow.height : bar ? bar.barSize : 28
   // Activation is a layout choice, not a hardware-capability probe. Keep the
   // widget visible on unsupported/iGPU-only hosts and communicate that the
   // metric is unavailable instead of silently rendering a 0x0 active slot.
@@ -110,12 +117,24 @@ Ui.Panel {
   Item {
     id: surface
     anchors.centerIn: parent
-    implicitWidth: content.implicitWidth + 2 * root.tokens.pillPaddingX
-    implicitHeight: root.tokens ? root.tokens.slotHeight : 28
+    implicitWidth: root.sign ? root.sign.hitWidth : content.implicitWidth + 2 * root.tokens.pillPaddingX
+    implicitHeight: root.sign ? root.height : root.tokens ? root.tokens.slotHeight : 28
     width: implicitWidth
     height: implicitHeight
 
+    Loader {
+      active: !!root.sign
+      z: 1
+      anchors.fill: parent
+      sourceComponent: Presentation.LightMeter {
+        sign: root.sign
+        open: root.opened
+        fraction: root.telemetryAvailable ? root.selectedGpu.utilization / 100 : 0
+      }
+    }
+
     Presentation.PillSurface {
+      visible: !root.sign
       tokenSource: root.tokens
       bar: root.bar
       settings: root.settings
@@ -128,6 +147,7 @@ Ui.Panel {
     }
 
     Presentation.InkRow {
+      visible: !root.sign
       inkGap: root.tokens.inkSpacing ? root.tokens.contentGap : -1
       id: content
       optical: !root.bar || !root.bar.vertical
@@ -155,7 +175,7 @@ Ui.Panel {
         barText: true
         visible: root.displayMode !== "icon"
         anchors.verticalCenter: parent.verticalCenter
-        text: root.telemetryAvailable && root.selectedGpu.utilization >= 0
+        text: !root.sign && root.telemetryAvailable && root.selectedGpu.utilization >= 0
           ? String(Math.min(100, root.selectedGpu.utilization)).padStart(2, "0") + "%"
           : "--"
         color: root.widgetInk

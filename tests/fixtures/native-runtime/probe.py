@@ -132,7 +132,7 @@ def catalog_probe():
           "actual native catalog identity DTO mismatch")
     control = ready["snapshot"]["byId"]["hancore.shibumi.control-center"]
     check(control["description"] and control["author"] == "HANCORE"
-          and control["version"] == "0.2.13"
+          and control["version"] == "0.3.0"
           and control["barWidget"]["defaultSection"] == "left",
           "package-bound catalog presentation metadata was lost")
     check(host_config() == original, "read-only catalog changed native config")
@@ -981,6 +981,13 @@ with (BASE / "native.log").open("xb") as log:
         check(ipc("native-runtime-probe", "compact", "false") == (0, "queued"), "writer failed after re-selection")
         persisted(lambda value: state_settings(value)["widgets"]["G4"]["compact"] is False)
         check(host_config()["bar"].get("shibumi") == legacy, "legacy settings were rewritten")
+        for style, edge in (("light", "left"), ("fit", "top")):
+            wait_status("native-runtime-probe", lambda v: v["mutationAdmissionReady"]
+                        and not v["stateWritePending"] and not v["layoutBusy"])
+            check(ipc("shibumi-suite", "setShellStyle", style) == (0, "ok"), "axis change refused")
+            persisted(lambda v: state_settings(v)["presentation"]["shellStyle"] == style
+                      and v["bar"]["position"] == edge)
+        print("NATIVE STYLE AND EDGE READBACK PASSED", flush=True)
         probe_ended = time.monotonic()
         probe_remaining = DEADLINE - probe_ended
         print("NATIVE_TIMING " + json.dumps({"endpoint": "probe-end", "monotonic": probe_ended, "probeElapsed": probe_ended - PROBE_STARTED, "endRemaining": probe_remaining}), flush=True)

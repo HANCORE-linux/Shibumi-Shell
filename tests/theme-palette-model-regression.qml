@@ -10,6 +10,9 @@ QtObject {
   Component.onCompleted: {
     if (ThemePaletteModel.parse('accent = "#ff000080"').accent !== "#ff0000")
       return fail("trailing theme alpha changed RGB")
+    if (ThemePaletteModel.parse('bright_red = "#de6145"').brightRed !== '#de6145'
+        || ThemePaletteModel.parse('color9 = "#12345680"').brightRed !== '#123456'
+        || ThemePaletteModel.selection('color09') !== 'color01') return fail('warning swatch aliases or selection')
     const complete = ThemePaletteModel.parse([
       'red = "#010101"',
       'green = "#020202"',

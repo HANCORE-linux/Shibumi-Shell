@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.Commons as Commons
+import "../../core/ShellStyles.js" as Styles
 
 Item {
   id: root
@@ -14,11 +15,11 @@ Item {
     ? bar.shell.serviceFor("hancore.shibumi.state") : null
   readonly property var presentation: stateService && stateService.config
     ? stateService.config.presentation || ({}) : ({})
-  readonly property string shellStyle:
-    ["shibumi", "full", "fit", "dock", "notch"]
-      .indexOf(String(presentation.shellStyle || "")) >= 0
-      ? String(presentation.shellStyle) : "shibumi"
-  readonly property bool v2Shell: shellStyle !== "shibumi"
+  readonly property var styleInfo: Styles.lookup(presentation.shellStyle)
+  readonly property string shellStyle: styleInfo ? presentation.shellStyle : "shibumi"
+  readonly property string family: styleInfo?.family || "v1"
+  readonly property bool connectedPanels: styleInfo?.connected === true
+  readonly property bool v2Shell: family === "v2"
 
   readonly property string fontFamily: Commons.Style.font.family
   // Preserve the approved 35/38px V1 geometry. The original V2 contract uses
@@ -35,7 +36,7 @@ Item {
     presentation.radius === "small" ? 6 : 12)
   readonly property int islandRadius: Commons.Style.space(
     presentation.radius === "small" ? (v2Shell ? 8 : 10) : 16)
-  readonly property int tileRadius: v2Shell
+  readonly property int tileRadius: v2Shell || family === 'v3'
     ? Commons.Style.space(10)
     : Math.max(1, pillRadius - Commons.Style.space(2))
   readonly property bool inkSpacing: v2Shell && !!bar && !bar.vertical
@@ -62,25 +63,28 @@ Item {
   readonly property int shellFitRadius: Commons.Style.space(6)
   readonly property int shellDockRadius: Commons.Style.space(8)
 
-  readonly property bool borderEnabled: v2Shell
+  readonly property bool borderEnabled: family === "v3" ? presentation.v3Border === true : v2Shell
     ? (presentation.v2Border === undefined
       ? presentation.border !== false : presentation.v2Border !== false)
     : (presentation.v1Border === undefined
       ? presentation.border !== false : presentation.v1Border !== false)
-  readonly property bool panelBorderEnabled: v2Shell
+  readonly property bool panelBorderEnabled: family === "v3" ? presentation.v3PanelBorder === true : v2Shell
     ? presentation.panelBorder !== false : borderEnabled
-  readonly property bool shadowEnabled: presentation.shadow === true
+  readonly property bool shadowEnabled: family === "v3" ? presentation.v3Shadow !== false : presentation.shadow === true
   readonly property bool v2ShadowEnabled: presentation.v2Shadow !== false
-  readonly property color paper: Commons.Color.background
-  readonly property color ink: Commons.Color.foreground
-  readonly property color sumi: Commons.Color.muted
+  readonly property string paperColor: shellStyle === 'paper' ? stateService?.config?.v3PaperColor ?? '' : ''
+  readonly property bool fixedPaper: paperColor === 'light' || paperColor === 'dark'
+  readonly property bool paperLift: fixedPaper || (shellStyle === 'paper' && glass)
+  readonly property color paper: !fixedPaper ? Commons.Color.background : paperColor === 'light' ? '#ece6d8' : '#1b1f21'
+  readonly property color ink: !fixedPaper ? Commons.Color.foreground : paperColor === 'light' ? '#23272a' : '#e6e1d3'
+  readonly property color sumi: paperLift ? mix(paper, ink, glassLabelAlpha || .76) : Commons.Color.muted
   readonly property color sumiHi: mix(sumi, ink, 0.55)
-  readonly property color seal: stateService
+  readonly property color seal: family === 'v3' ? bar.urgent : stateService
     ? stateService.selectedColor : Commons.Color.bar.active
   readonly property color mutedInk: sumi
   readonly property color pill: Qt.rgba(paper.r, paper.g, paper.b, 0.18)
   readonly property color barBackground: Qt.rgba(paper.r, paper.g, paper.b, 0.94)
-  readonly property color panelBackground: Qt.rgba(paper.r, paper.g, paper.b, 0.94)
+  readonly property color panelBackground: family === 'v3' ? bar.background : Qt.rgba(paper.r, paper.g, paper.b, 0.94)
   readonly property bool glassRequested: bar?.barConfig?.background === "glassy"
   property var blurProbe: null
   property bool blurEnabled: false
@@ -97,8 +101,10 @@ Item {
     ? Qt.createComponent("Quickshell", "Region") : null
   readonly property bool glass: regionType?.status === Component.Ready
   readonly property real glassLabelAlpha: glass && !v2Shell ? 0.92 : 0
-  readonly property color shellFill: glass ? Qt.rgba(paper.r, paper.g, paper.b, 0.55) : barBackground
-  readonly property color panelFill: glass ? Qt.rgba(paper.r, paper.g, paper.b, 0.75) : panelBackground
+  readonly property real glassBarAlpha: 0.55
+  readonly property real glassPanelAlpha: 0.75
+  readonly property color shellFill: glass ? Qt.rgba(paper.r, paper.g, paper.b, glassBarAlpha) : barBackground
+  readonly property color panelFill: glass ? Qt.rgba(paper.r, paper.g, paper.b, glassPanelAlpha) : panelBackground
 
   // All three cubics have y controls at the endpoints. Invert 3t²−2t³ at the row edge.
   function cubicX(fraction, a, b, end) {
@@ -135,13 +141,14 @@ Item {
   readonly property color panelBorder: pillBorder
   readonly property int panelBorderWidth: panelBorderEnabled ? 1 : 0
   readonly property int panelRadius: v2Shell
-    ? Commons.Style.space(6) : pillRadius
+    ? Commons.Style.space(6) : family === 'v3' ? 14 : pillRadius
   readonly property color shellShadow: Qt.rgba(0, 0, 0, 0.46)
   readonly property color separator: Qt.rgba(ink.r, ink.g, ink.b, 0.18)
-  readonly property color fillActive: Qt.rgba(seal.r, seal.g, seal.b, 0.18)
-  readonly property color fillHover: Qt.rgba(seal.r, seal.g, seal.b, 0.10)
-  readonly property color fillIdle: Qt.rgba(0, 0, 0, 0.12)
-  readonly property color fillPrimaryHover: Qt.lighter(seal, 1.15)
+  readonly property color paperTile: mix(paper, ink, .10)
+  readonly property color fillActive: paperLift ? paperTile : Qt.rgba(seal.r, seal.g, seal.b, 0.18)
+  readonly property color fillHover: paperLift ? mix(paper, ink, .07) : Qt.rgba(seal.r, seal.g, seal.b, 0.10)
+  readonly property color fillIdle: paperLift ? mix(paper, ink, .04) : Qt.rgba(0, 0, 0, 0.12)
+  readonly property color fillPrimaryHover: paperLift ? mix(seal, ink, .15) : Qt.lighter(seal, 1.15)
 
   function workspacePillPadding(style) {
     if (!v2Shell && style === "rings") return Commons.Style.space(2)

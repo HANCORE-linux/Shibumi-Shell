@@ -11,7 +11,15 @@ Column {
   property color foreground: Commons.Color.menu.text
   property color accent: Commons.Color.menu.selectedText
   property bool motionActive: false
-  readonly property var workspaceStyleOptions: [
+  readonly property bool side: controller.activeFamily === "v3"
+  readonly property bool paper: side && controller.sideName === "Paper"
+  readonly property var workspaceStyleOptions: paper ? [
+    { value: "numbers", label: "Numbers" },
+    { value: "kanji", label: "Kanji" }
+  ] : side ? [
+    { value: "strokes", label: "Strokes" },
+    { value: "numbers", label: "Numbers" }
+  ] : [
     { value: "default", label: "Default" },
     { value: "numbers", label: "Numbers" },
     { value: "magic", label: "Magic" },
@@ -83,13 +91,14 @@ Column {
         required property var modelData
         width: (parent.width - parent.spacing * 3) / 4
         controller: root.controller
+        styleKey: root.paper ? "v3Style" : root.side ? "v3LightStyle" : "style"
         styleValue: modelData.value
         label: modelData.label
         foreground: root.foreground
         accent: root.accent
         uiScale: root.uiScale
         onChosen: function(styleValue) {
-          root.controller.setWorkspacePreference("style", styleValue)
+          root.controller.setWorkspacePreference(styleKey, styleValue)
         }
       }
     }
@@ -97,7 +106,7 @@ Column {
 
   component SectionLabel: Text {
     color: root.foreground
-    opacity: 0.58
+    opacity: root.controller.labelOpacity(.58)
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.caption * root.uiScale
     font.weight: Font.Medium

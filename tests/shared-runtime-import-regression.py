@@ -291,7 +291,7 @@ class PresentationImports(unittest.TestCase):
             if PRESENTATION_LINE.strip() in source.read_text(encoding="utf-8"):
                 actual.add(source.relative_to(ROOT).as_posix())
         self.assertEqual(actual, PRESENTATION_IMPORTERS)
-        self.assertEqual(len(actual), 69)
+        self.assertEqual(len(actual), 72)
 
         contract = json.loads(
             (ROOT / "contracts/plugin-suite-v1.json").read_text())
@@ -377,6 +377,12 @@ class PresentationImports(unittest.TestCase):
             "HostTokens 1.0 HostTokens.qml\n"
             "IconText 1.0 IconText.qml\n"
             "InkRow 1.0 InkRow.qml\n"
+            "LightCell 1.0 LightCell.qml\n"
+            "LightIcon 1.0 LightIcon.qml\n"
+            "LightMeter 1.0 LightMeter.qml\n"
+            "LightStroke 1.0 LightStroke.qml\n"
+            "LightText 1.0 LightText.qml\n"
+            "PaperSign 1.0 PaperSign.qml\n"
             "PacmanWorkspaceMarker 1.0 PacmanWorkspaceMarker.qml\n"
             "PanelAction 1.0 PanelAction.qml\n"
             "PanelGlyph 1.0 PanelGlyph.qml\n"

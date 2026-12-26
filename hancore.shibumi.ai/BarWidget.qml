@@ -35,7 +35,7 @@ Ui.Panel {
     ? String(provider.providerId || "") : ""
   readonly property int usagePercent: aiService
     ? aiService.usagePercent(provider) : -1
-  readonly property int steppedPercent: usagePercent < 0
+  readonly property int steppedPercent: sign || usagePercent < 0
     ? 0 : Math.round(usagePercent / 5) * 5
   readonly property var tokens: bar && "visualTokens" in bar
     && bar.visualTokens ? bar.visualTokens : hostTokens
@@ -85,10 +85,21 @@ Ui.Panel {
   readonly property string tooltipText: aiService
     ? aiService.tooltipText() : "No AI usage providers detected"
 
-  visible: aiService && aiService.providers.length > 0
-  implicitWidth: visible ? (bar && bar.vertical
-    ? bar.barSize : aiSurface.implicitWidth) : 0
-  implicitHeight: visible ? (bar ? bar.barSize : Commons.Style.space(35)) : 0
+  function lightReadings(p) {
+    if (!p || !aiService || p.ready === false || p.fresh === false) return {}
+    const limits = aiService.limitWindows(p)
+    const session = limits.find(l => l.title === 'Session'), week = limits.find(l => l.title === 'Weekly')
+    if (!session && !week) return {session: aiService.usagePercent(p) / 100}
+    return {session: session ? session.percent / 100 : -1, week: week ? week.percent / 100 : -1}
+  }
+  function lightTag() {
+    const [heading, ...details] = tooltipText.split('\n')
+    return [0xF06A9, heading, usagePercent >= 0 ? usagePercent + '%' : '', ...details]
+  }
+  readonly property var sign: tokens.signFor?.(root) ?? null
+  visible: !!aiService && aiService.providers.length > 0
+  implicitWidth: visible ? aiSurface.implicitWidth : 0
+  implicitHeight: !visible ? 0 : sign ? sign.lightRow.height : bar ? bar.barSize : Commons.Style.space(35)
 
   readonly property var markCandidates: {
     if (!providerId || providerId === "claude" || providerId === "opencode") return []
@@ -128,16 +139,73 @@ Ui.Panel {
 
   onOpenedChanged: syncPanelLoader()
 
+  // The frame picker loads the same provider artwork without registering another cell.
+  readonly property Component lightMark: Item {
+    id: artwork
+    readonly property color ink: parent.ink
+    Presentation.LightText {
+      text: root.providerId === 'claude' ? claudeGlyphBase.text : mark.visible ? '' : providerMark.fallbackText
+      font.family: root.providerId === 'claude' ? claudeGlyphBase.font.family : 'Material Symbols Rounded'; font.weight: Font.Normal
+      pixels: 16; limit: 15; centerY: artwork.height / 2; color: artwork.ink
+    }
+    Canvas {
+      id: mark
+      readonly property bool wide: root.providerId === 'opencode'
+      readonly property string asset: wide ? Qt.resolvedUrl('assets/opencode-mark.svg') : providerMark.resolvedSource
+      visible: !!asset
+      anchors.centerIn: parent; anchors.alignWhenCentered: false
+      width: 64; height: 64; scale: .25
+      onAssetChanged: if (asset) { loadImage(asset); requestPaint() }
+      onImageLoaded: requestPaint()
+      readonly property color tint: artwork.ink
+      onTintChanged: requestPaint()
+      onPaint: {
+        const c = getContext('2d'), agy = root.providerId === 'agy'
+        // Compensate for Antigravity's padded viewBox, not its advance.
+        const w = agy ? 62 : 58, h = agy ? 54 : wide ? 37 : 58
+        c.reset()
+        if (!asset || !isImageLoaded(asset)) return
+        c.drawImage(asset, (width-w)/2, (height-h)/2, w, h)
+        c.globalCompositeOperation = 'source-in'
+        c.fillStyle = tint; c.fillRect(0,0,width,height)
+      }
+    }
+  }
+
   Item {
     id: aiSurface
     anchors.centerIn: parent
-    implicitWidth: root.bar && root.bar.vertical
-      ? root.bar.barSize : contentRow.implicitWidth + 2 * (root.tokens ? root.tokens.pillPaddingX : 9)
-    implicitHeight: root.tokens ? root.tokens.slotHeight : Commons.Style.space(28)
+    implicitWidth: root.sign ? root.sign.hitWidth : contentRow.implicitWidth + 2 * (root.tokens ? root.tokens.pillPaddingX : 9)
+    implicitHeight: root.sign ? root.height : root.tokens ? root.tokens.slotHeight : Commons.Style.space(28)
     width: implicitWidth
     height: implicitHeight
 
+    Loader {
+      active: !!root.sign && !root.sign.m.paper && root.visible
+      z: 1
+      anchors.fill: parent
+      sourceComponent: Presentation.LightCell {
+        id: ring
+        m: root.sign.m
+        open: root.opened
+        readonly property color ink: hovered || open ? m.palette.hot : m.palette.core
+        Loader {
+          anchors.fill: parent
+          readonly property color ink: ring.ink
+          sourceComponent: root.lightMark
+        }
+      }
+    }
+
+    Loader {
+      active: !!root.sign?.m.paper && root.visible; anchors.fill: parent; z: 1
+      sourceComponent: Presentation.PaperSign {
+        provider: root; glyph: String.fromCodePoint(0xF06A9); optical: .93
+        faint: !root.provider || root.provider.ready === false || root.provider.fresh === false || root.usagePercent < 0
+      }
+    }
     Presentation.PillSurface {
+      visible: !root.sign
       tokenSource: root.tokens
       settings: root.settings
       v1AppearanceEnabled: true
@@ -173,6 +241,7 @@ Ui.Panel {
 
     Presentation.InkRow {
       id: contentRow
+      visible: !root.sign
       inkGap: root.tokens && root.tokens.inkSpacing ? root.tokens.contentGap : -1
       boundLastAdvance: root.tokens.v2Shell === true
       optical: !root.bar || !root.bar.vertical
@@ -264,6 +333,7 @@ Ui.Panel {
             }
 
             TintedImage {
+              id: providerMark
               anchors.fill: parent
               candidates: root.markCandidates
               fallbackText: "smart_toy"
@@ -306,7 +376,7 @@ Ui.Panel {
         barText: true
         visible: root.displayMode !== "icon"
         anchors.verticalCenter: parent.verticalCenter
-        text: root.usagePercent >= 0
+        text: !root.sign && root.usagePercent >= 0
           ? String(root.usagePercent).padStart(2, "0") + "%" : "—"
         color: root.widgetInk
         font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family

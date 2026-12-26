@@ -128,7 +128,7 @@ INVALID_EMPTY_REGISTRY_OUTPUTS = (
 
 BUG049_REACTIVATION_GUARD = """    return !!(row && row.id === id
       && (row.enabled === false || (row.enabled === true
-        && !layoutStateController.v2Mode
+        && !layoutStateController.usesSlots
         && isV1AdditionalSuiteWidget(id) && !v1AdditionalWidgetPlaced(id)
         && registeredWidgetComponent(id) !== null))
       && Array.isArray(row.kinds) && row.kinds.indexOf("bar-widget") >= 0)
@@ -2281,6 +2281,14 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual({**routed[choose], "action": child["action"]}, child)
         self.assertIn("shibumi-picker-route\" wallpaper; else pick-wall; fi", routed[choose]["action"])
         self.assertEqual(install_picker_routing(submenu, json.dumps(host)), submenu)
+        theme_choose = "appearance.theme.choose"
+        host.update({"appearance.theme": {}, theme_choose: {"label": "Choose", "action": "pick-theme"}})
+        both = install_picker_routing(submenu, json.dumps(host), warnings=warnings)
+        routed = _decoded(both)["items"]
+        self.assertEqual((set(routed), warnings), ({"personal", theme_choose, choose}, []))
+        self.assertIn('shibumi-picker-route" theme; else pick-theme; fi', routed[theme_choose]["action"])
+        self.assertEqual(install_picker_routing(both, json.dumps(host)), both)
+        self.assertEqual(remove_picker_routing(both), original)
         for missing, remaining in ((background, "appearance.theme"), ("appearance.theme", background)):
             stock = json.dumps({remaining: {"action": "run"}, missing: {}})
             warnings = []
@@ -2912,7 +2920,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         )
         state_path = self.paths.state_dir / "install.json"
         state = json.loads(state_path.read_text(encoding="utf-8"))
-        newer_version = "0.3.0"
+        newer_version = "999.0.0"
         self.assertGreater(version_key(newer_version), version_key(CURRENT_VERSION))
         state["suiteVersion"] = newer_version
         state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
@@ -2933,11 +2941,12 @@ class SuiteLifecycleTests(unittest.TestCase):
         )
         state_path = self.paths.state_dir / "install.json"
         state = json.loads(state_path.read_text(encoding="utf-8"))
-        newer_version = "0.3.0"
+        newer_version = "999.0.0"
         self.assertGreater(version_key(newer_version), version_key(CURRENT_VERSION))
         state["suiteVersion"] = newer_version
         state["packageVersion"] = newer_version
         state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+        self.set_side_bar()
 
         self.assertEqual(
             command_update(
@@ -2949,6 +2958,7 @@ class SuiteLifecycleTests(unittest.TestCase):
             0,
         )
 
+        self.assertEqual(json.loads(self.paths.config_file.read_text())["bar"]["position"], "right")
         rolled_back = load_install_state(self.paths, suite)
         self.assertEqual(rolled_back["suiteVersion"], CURRENT_VERSION)
         self.assertEqual(rolled_back["packageVersion"], CURRENT_VERSION)
@@ -3257,6 +3267,22 @@ class SuiteLifecycleTests(unittest.TestCase):
         current = json.loads(self.paths.config_file.read_text(encoding="utf-8"))
         self.assertIs(current["bar"]["transparent"], False)
 
+    def set_side_bar(self) -> None:
+        config = json.loads(self.paths.config_file.read_text())
+        config["bar"]["position"] = "right"
+        state_entry(config)["shibumi"]["presentation"] = {"shellStyle": "light",
+            "edges": {"horizontal": "bottom", "side": "right"}}
+        atomic_write(self.paths.config_file, encode_config(config))
+
+    def test_side_handoff(self) -> None:
+        self.install()
+        self.set_side_bar()
+        for operation in (command_update, command_repair, command_deactivate, command_activate):
+            self.assertEqual(operation(self.args(), self.suite, self.paths, self.runtime), 0)
+            config = json.loads(self.paths.config_file.read_text())
+            self.assertEqual(config["bar"]["position"], "top" if operation is command_deactivate else "right")
+            self.assertEqual(state_entry(config)["shibumi"]["presentation"]["edges"]["horizontal"], "bottom")
+
     def test_activate_after_deactivate_keeps_host_layouts_separate(self) -> None:
         self.install()
         config = json.loads(self.paths.config_file.read_text())
@@ -3375,6 +3401,11 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertTrue(set(profile.disabled_by_default).issubset(layout_ids))
         self.assertEqual(result["bar"]["position"], "top")
         self.assertIn("local.extra", layout_ids)
+        state_entry(result)["shibumi"] = {"version": 1, "presentation": {"shellStyle": "light"}}
+        for edge in ("top", "left", "right"):
+            result["bar"]["position"] = edge
+            side = apply_profile(result, profile, self.suite.plugins, self.paths.plugin_dir)
+            self.assertEqual(side["bar"]["position"], "right" if edge == "right" else "left")
 
     def test_profile_excludes_stock_widgets_and_keeps_third_party_extras(self) -> None:
         base = json.loads(self.defaults.read_text(encoding="utf-8"))

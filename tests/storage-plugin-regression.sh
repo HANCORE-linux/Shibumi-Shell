@@ -79,12 +79,13 @@ done
 for selection_contract in \
   'readonly property int selectedPercent:' \
   'stateService.setGroupSetting(stateGroupId, "source", target)' \
-  'text: String(Math.min(100, root.selectedPercent))'; do
+  'text: root.sign ? "" : String(Math.min(100, root.selectedPercent))' \
+  'fraction: root.storage?.available ? root.selectedPercent / 100 : 0'; do
   rg -Fq "$selection_contract" "$widget" \
     || fail "storage bar selection contract missing: $selection_contract"
 done
 for selection_contract in \
-  'ownerWidget.stateService.paletteColor("color04")' \
+  "paletteInk(ownerWidget?.stateService, 'color04', controlAccent)" \
   '· not mounted' \
   'label: "Back"' \
   'panel.usage(panel.selectedDrive)' \

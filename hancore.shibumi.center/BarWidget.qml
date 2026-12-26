@@ -16,7 +16,7 @@ Ui.Panel {
   manageIpc: false
   Presentation.HostTokens { id: hostTokens; bar: root.bar }
   HostWidgetEmbed { id: embed; bar: root.bar; widgetIds: ["omarchy.system-update"].concat(root.trayEntries.map(entry => entry.id)) }
-  readonly property var trayEntries: SuiteRuntime.HostContract.trayWidgetEntries(
+  readonly property var trayEntries: light ? [] : SuiteRuntime.HostContract.trayWidgetEntries(
     bar && "layoutConfig" in bar ? bar.layoutConfig : bar && bar.config ? bar.config.layout : null)
   readonly property var trayWidgets: trayRepeater
   readonly property bool trayEmbedsSettled: {
@@ -69,9 +69,13 @@ Ui.Panel {
   readonly property date displayDate: clock ? clock.date : new Date()
   readonly property string dateText: CalendarModel.dateLabel(displayDate)
   readonly property bool centered: availableWidth > 0
-  readonly property bool showWeather: displayMode === "full" && stage <= 1
-  readonly property bool showDate: displayMode === "full" && stage === 0
-  readonly property Item clockAnchor: displayMode === "icon" ? scheduleGlyph : clockWidget
+  readonly property bool side: bar?.vertical === true
+  readonly property var light: tokens.lightFor?.(root) ?? null
+  readonly property real weatherHeight: showWeather ? weatherView.height + (light?.seam('G8.clock') ?? 0) : 0
+  readonly property real sideClockCenter: implicitHeight - clockWidget.height / 2
+  readonly property bool showWeather: side ? weather?.enabled !== false : displayMode === "full" && stage <= 1
+  readonly property bool showDate: !side && displayMode === "full" && stage === 0
+  readonly property Item clockAnchor: !side && displayMode === "icon" ? scheduleGlyph : clockWidget
   readonly property real weatherNaturalWidth: weatherView.implicitWidth
   readonly property real indicatorNaturalWidth: statusIndicators.implicitWidth
   readonly property real updateNaturalWidth: updateView.implicitWidth
@@ -79,7 +83,7 @@ Ui.Panel {
     .reduce((sum, child) => sum + (child.width > 0.5 ? child.width + centerSpacing : 0), 0) - centerSpacing)
   readonly property var statusWidths: [displayMode === "full" ? indicatorNaturalWidth : 0,
     trayNaturalWidth, displayMode === "full" ? updateNaturalWidth : 0].filter(width => width > 0.5)
-  readonly property bool showIndicators: statusWidths.length > 0
+  readonly property bool showIndicators: !side && statusWidths.length > 0
   readonly property real statusNaturalWidth: statusWidths.reduce((sum, width) => sum + width, 0)
     + Math.max(0, statusWidths.length - 1) * centerSpacing
   readonly property real centerPadding: tokens ? tokens.pillPaddingX : 9
@@ -110,7 +114,7 @@ Ui.Panel {
 
   implicitWidth: bar && bar.vertical ? bar.barSize
     : (inkSpacing ? centerRow.implicitWidth : Math.round(centerRow.implicitWidth)) + 2 * centerPadding
-  implicitHeight: bar ? bar.barSize : Commons.Style.space(35)
+  implicitHeight: side ? weatherHeight + clockWidget.height : bar ? bar.barSize : Commons.Style.space(35)
 
   function childSettings(id) {
     if (bar && typeof bar.widgetSettings === "function")
@@ -210,6 +214,7 @@ Ui.Panel {
     bar: root.bar
     settings: root.settings
     v1AppearanceEnabled: true
+    visible: !root.side
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
@@ -218,13 +223,17 @@ Ui.Panel {
 
   Row {
     id: centerRow
-    anchors.centerIn: parent
+    width: root.side ? clockWidget.width : implicitWidth
+    height: root.side ? clockWidget.height : implicitHeight
+    anchors.centerIn: root.light ? null : parent
+    anchors.left: root.light ? parent.left : undefined
+    anchors.bottom: root.light ? parent.bottom : undefined
     spacing: root.centerSpacing
 
     Item {
       id: weatherHolder
       visible: width > 0.5
-      width: root.showWeather ? root.weatherNaturalWidth : 0
+      width: !root.side && root.showWeather ? root.weatherNaturalWidth : 0
       height: root.implicitHeight
       clip: !root.inkSpacing || width < root.weatherNaturalWidth
       opacity: root.showWeather ? 1 : 0
@@ -238,7 +247,11 @@ Ui.Panel {
 
       WeatherWidget {
         id: weatherView
-        anchors.centerIn: parent
+        light: root.light
+        visible: !root.side || root.showWeather
+        parent: root.side ? root : weatherHolder
+        anchors.centerIn: root.light ? null : parent
+        anchors.top: root.light ? parent.top : undefined
         bar: root.bar
         settings: root.weatherSettings
         panelAnchor: root.showWeather ? weatherView : root.clockAnchor
@@ -249,7 +262,10 @@ Ui.Panel {
 
     ClockWidget {
       id: clockWidget
-      visible: root.displayMode !== "icon"
+      light: root.light
+      calendarOpen: root.opened
+      visible: root.side || root.displayMode !== "icon"
+      onCalendarRequested: root.toggle()
       bar: root.bar
       settings: root.clockSettings
       clockService: root.clock
@@ -258,7 +274,7 @@ Ui.Panel {
 
     Presentation.BarGlyph {
       id: scheduleGlyph
-      visible: root.displayMode === "icon" || root.iconOnly
+      visible: !root.side && (root.displayMode === "icon" || root.iconOnly)
       anchors.verticalCenter: parent.verticalCenter
       text: "schedule"
       color: root.widgetInk
@@ -365,7 +381,7 @@ Ui.Panel {
           width: implicitWidth
           height: root.implicitHeight
           bar: root.bar
-          statusService: root.statusService
+          statusService: root.side ? null : root.statusService
           contentColor: root.widgetInk
           customToneActive: root.v1CustomToneActive
         }

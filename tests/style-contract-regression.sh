@@ -12,6 +12,10 @@ fail() {
 
 command -v rg >/dev/null 2>&1 || fail "rg is required"
 
+rg -Fq 'panel.focusPrimed === false ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand' hancore.shibumi.bar/core/SideOverlay.qml \
+  || fail "popup cards must not take exclusive keyboard focus"
+rg -q '^import QtTest' hancore.shibumi.bar/styles/light/BarSurface.qml && fail "side bars load QtTest at rest"
+
 rg -Fq 'root.bar.layoutController.v2Mode !== true' \
   hancore.shibumi.bar/styles/shibumi/BarSurface.qml \
   || fail "V1 gap animations can still load in V2 shell styles"
@@ -40,7 +44,7 @@ for style_id in "${style_dirs[@]}"; do
 
   rg -q 'readonly property int contractVersion: 1' "$style_dir/Style.qml" \
     || fail "$style_id does not implement style contract version 1"
-  rg -q "readonly property string styleId: \"${style_id}\"" "$style_dir/Style.qml" \
+  rg -q "readonly property string styleId: (bar\\?\\.styleId \\?\\? )?\"${style_id}\"" "$style_dir/Style.qml" \
     || fail "$style_id does not declare its directory id"
   rg -q 'property var layoutSession:' "$style_dir/BarSurface.qml" \
     || fail "$style_id bar surface does not accept per-output layout state"
@@ -114,7 +118,7 @@ fi
 rg -Fq 'onClicked: root.bar.toggleGroupSeparator(' \
   hancore.shibumi.bar/styles/shibumi/GroupSection.qml && \
   fail "separator click bypasses the V2 interaction guard"
-rg -Uq 'onClicked: \{\n[[:space:]]*if \(root\) root\.toggleSeparator\(' \
+rg -Fq 'onClicked: if (root && modelData.groupId) root.toggleSeparator(' \
   hancore.shibumi.bar/styles/shibumi/GroupSection.qml \
   || fail "within-region markers do not use the guarded interaction route"
 for v1_edit_interaction_contract in \
@@ -138,8 +142,8 @@ for group_activation_contract in \
   'void(stateConfig)' \
   'void(stateRevision)' \
   'stateService.groupEnabledForVariant(' \
-  'effectiveGroupId, v2Shell ? "v2" : "v1")' \
-  'const bindings = !v2Shell && bar && "v1FamilySlotBindings" in bar' \
+  'effectiveGroupId, family)'  \
+  'const bindings = family === "v1" && bar && "v1FamilySlotBindings" in bar' \
   '? GroupRegistry.dynamicGroupIdForModule(replacement) : groupId'; do
   rg -Fq "$group_activation_contract" hancore.shibumi.bar/core/GroupSlot.qml \
     || fail "optional group activation is not reactive: $group_activation_contract"
@@ -174,8 +178,8 @@ for boundary_protection_contract in \
     || fail "boundary layout protection drifted: $boundary_protection_contract"
 done
 for v1_boundary_contract in \
-  'visible: root.bar.layoutController.v2Mode !== true' \
-  '&& boundaryMarker.splitOn ? "│" : "•"'; do
+  'visible: root.bar.layoutController.v2Mode === true && !boundaryMarker.splitOn' \
+  'split: boundaryMarker.splitOn'; do
   rg -Fq "$v1_boundary_contract" hancore.shibumi.bar/styles/shibumi/BarSurface.qml \
     || fail "V1 boundary marker drifted: $v1_boundary_contract"
 done
@@ -205,9 +209,9 @@ for v2_geometry_contract in \
     || fail "original V2 shell geometry drifted: $v2_geometry_contract"
 done
 for v2_shadow_contract in \
-  'visible: root.shellStyle !== "shibumi" && root.shellStyle !== "notch"' \
+  'active: root.connected && root.shellStyle !== "notch"' \
   'offset: Qt.vector2d(0, root.atTop ? 2 : -2)' \
-  '? root.bar.visualTokens.shellShadow : Qt.rgba(0, 0, 0, 0.46)'; do
+  'root.bar.visualTokens.shellShadow ?? Qt.rgba(0, 0, 0, 0.46)'; do
   rg -Fq "$v2_shadow_contract" hancore.shibumi.bar/styles/shibumi/RunChrome.qml \
     || fail "original V2 shell shadow drifted: $v2_shadow_contract"
 done
@@ -300,7 +304,8 @@ for dynamic_v1_contract in \
 done
 for bar_window_contract in \
   'implicitHeight: !bar.vertical && validScreen ? bar.barSize + shadowPadding : 0' \
-  'implicitWidth: bar.vertical && validScreen ? bar.barSize : 0' \
+  'readonly property int overhang: bar.vertical ? 44 : 0' \
+  'implicitWidth: bar.vertical && validScreen ? bar.barSize + overhang : 0' \
   'exclusiveZone: bar.barExclusiveSize' \
   'WlrLayershell.keyboardFocus: dragSession.editing' \
   'visible: dragSession.editing' \
@@ -309,7 +314,7 @@ for bar_window_contract in \
     || fail "bar-local edit surface drifted: $bar_window_contract"
 done
 awk '/^[[:space:]]*id: barSurfaceLoader$/,/^  }$/' hancore.shibumi.bar/core/BarPanel.qml \
-  | rg -Uq '^    width: parent\.width\n    height: barWindow\.bar\.vertical \? parent\.height : barWindow\.bar\.barSize$' \
+  | rg -Uq '^    x: barWindow\.bar\.position === "right" \? barWindow\.overhang : 0\n    width: barWindow\.bar\.vertical \? barWindow\.bar\.barSize : parent\.width\n    height: barWindow\.bar\.vertical \? parent\.height : barWindow\.bar\.barSize$' \
   || fail "bar surface loader must retain its edge-local layout and input box"
 if rg -q 'MouseArea \{' hancore.shibumi.bar/core/BarPanel.qml \
   || ! rg -Fxq '  mask: underFullscreen && !dragSession.editing ? noInputRegion : stripInputRegion' hancore.shibumi.bar/core/BarPanel.qml \
@@ -364,15 +369,15 @@ for pill_contract in \
     || fail "V1/V2 widget surface separation drifted: $pill_contract"
 done
 for v1_shadow_contract in \
-    'visible: root.bar.visualTokens.shadowEnabled === true' \
+    'active: root.bar.visualTokens.shadowEnabled === true' \
     'offset: Qt.vector2d(0, root.atTop ? 1 : -1)' \
-    'root.bar.visualTokens.pillShadow !== undefined' \
+    'root.bar.visualTokens.pillShadow ??' \
     'Qt.rgba(0, 0, 0, 0.55)'; do
   rg -Fq "$v1_shadow_contract" hancore.shibumi.bar/styles/shibumi/RunChrome.qml \
     || fail "V1 island shadow drifted: $v1_shadow_contract"
 done
 for tooltip_shadow_contract in \
-    'visible: root.bar.visualTokens.shellStyle === "shibumi"' \
+    'active: !root.cutSign && root.bar.visualTokens.shellStyle === "shibumi"' \
     '&& root.bar.visualTokens.shadowEnabled === true' \
     'anchors.fill: tooltipBubble'; do
   rg -Fq "$tooltip_shadow_contract" hancore.shibumi.bar/styles/shibumi/TooltipSurface.qml \
@@ -484,7 +489,7 @@ fi
 
 panel_surface=shared/presentation/ShibumiPanel.qml
 [[ -f $panel_surface ]] || fail "shared Shibumi panel surface is missing"
-rg -Fq 'property int gap: shellStyle === "shibumi" ? 8 : 6' \
+rg -Fq 'property int gap: barPos === "left" || barPos === "right" ? 10 : connectedSurfaceEnabled ? 6 : 8' \
   "$panel_surface" \
   || fail "V1/V2 panel offset drifted from the reference 8px/6px contract"
 if rg -n '^\s+gap: 8\s*$' hancore.shibumi.* -g '*Panel.qml' \
@@ -498,7 +503,7 @@ if rg -q '^Ui\.KeyboardPanel|shibumiSurfaceBleed' "$panel_surface"; then
 fi
 [[ $(rg -c '^  Ui\.BorderSurface \{' "$panel_surface") -eq 1 ]] \
   || fail "Shibumi panel must render exactly one bordered surface"
-[[ $(rg -c '^  RectangularShadow \{' "$panel_surface") -eq 1 ]] \
+[[ $(rg -c '^    sourceComponent: RectangularShadow \{' "$panel_surface") -eq 1 ]] \
   || fail "Shibumi panel must render at most one matching shadow contour"
 rg -Fq '&& root.shellStyle === "shibumi"' "$panel_surface" \
   || fail "V2 connected panels still cast a shadow into the bar notch"
@@ -569,9 +574,9 @@ for radius_owner in \
   hancore.shibumi.workspaces/WorkspacePanelContent.qml; do
   # Approved beta.15.4 panel buttons follow their rendered panel radius.
   case "$radius_owner" in
-    hancore.shibumi.ai/AiUsagePanel.qml|hancore.shibumi.cpu/CpuPanel.qml|\
+    hancore.shibumi.ai/AiUsagePanel.qml|hancore.shibumi.battery/BatteryPanel.qml|hancore.shibumi.cpu/CpuPanel.qml|\
     hancore.shibumi.media/MediaPanel.qml|hancore.shibumi.memory/MemoryPanel.qml)
-      radius_pattern='radius: panel\.renderedSurfaceRadius' ;;
+      radius_pattern='radius: panel\.lightHost \? Commons\.Style\.space\(6\) : panel\.renderedSurfaceRadius' ;;
     *) radius_pattern='radius: (panel|controller|root\.controller)\.controlRadius' ;;
   esac
   rg -q "$radius_pattern" "$radius_owner" \
@@ -598,8 +603,14 @@ rg -Fq '&& tokens.v2Shell !== true && displayMode === "full" ? 2 : 0' \
   hancore.shibumi.bluetooth/BarWidget.qml \
   || fail "Bluetooth lost its V1 optical alignment offset"
 [[ $(rg -Fc 'font.pixelSize: root.mode === "none" ? 15 : 14' \
-  hancore.shibumi.network/BarWidget.qml) -eq 2 ]] \
-  || fail "compact/vertical network icon sizing drifted"
+  hancore.shibumi.network/BarWidget.qml) -eq 1 ]] \
+  || fail "compact network icon sizing drifted"
+rg -Fq "kind: link.cable ? 'wired' : 'wifi'" hancore.shibumi.network/BarWidget.qml \
+  || fail "Light network sign lost wired or Wi-Fi"
+for part in 'arc(0,4.9,10.2' 'arc(0,4.9,5.7' 'arc(0,4.5,.68'; do
+  rg -Fq "$part" hancore.shibumi.state/lib/presentation/LightIcon.qml \
+    || fail "Light network sign lost the dot or an arc: $part"
+done
 rg -Fq 'font.pixelSize: root.mode === "ethernet" ? 14 : 15' \
   hancore.shibumi.network/BarWidget.qml \
   || fail "V2 LAN icon sizing drifted from the reference"
@@ -756,9 +767,11 @@ rg -Fq 'if ("hostGroupId" in target) target.hostGroupId = region' \
 # semantic names internally and reads the seven terminal swatches that the
 # public Commons palette does not expose.
 for palette_contract in \
-  'readonly property color paper: Commons.Color.background' \
-  'readonly property color ink: Commons.Color.foreground' \
-  'readonly property color sumi: Commons.Color.muted'; do
+  "readonly property string paperColor: shellStyle === 'paper' ?" \
+  'readonly property color paper: !fixedPaper ? Commons.Color.background' \
+  'readonly property color ink: !fixedPaper ? Commons.Color.foreground' \
+  'readonly property color sumi: paperLift ?' \
+  ': Commons.Color.muted'; do
   rg -Fq "$palette_contract" hancore.shibumi.bar/styles/shibumi/VisualTokens.qml \
     || fail "Shibumi bypasses the canonical Quattro palette: $palette_contract"
 done

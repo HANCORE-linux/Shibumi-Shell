@@ -21,7 +21,7 @@ Column {
   readonly property string confirmationActionLabel:
     pendingAction === "reboot" ? "Reboot now"
       : pendingAction === "shutdown" ? "Shutdown now" : ""
-  readonly property bool ready: barRepeater.count === 3
+  readonly property bool ready: barRepeater.count === barOptions.length
     && actionCount === (returnOnly ? 0 : 8)
   readonly property int barOptionCount: barRepeater.count
   readonly property int actionCount: shibumiActionRepeater.count
@@ -30,15 +30,10 @@ Column {
   readonly property string shellStyle: String(
     controller.barPresentation.shellStyle || "shibumi")
   readonly property string v2ShellStyle:
-    ["full", "fit", "dock", "notch"].indexOf(shellStyle) >= 0
-      ? shellStyle : ["full", "fit", "dock", "notch"].indexOf(
-        String(controller.barPresentation.v2ShellStyle || "")) >= 0
-        ? String(controller.barPresentation.v2ShellStyle) : "full"
-  readonly property bool v2Active: controller.v2LayoutActive === true
+    controller.activeFamily === "v2" ? shellStyle : controller.barPresentation.v2ShellStyle || "full"
   readonly property string activeBarId:
-    controller.activeShell === "omarchy" ? "omarchy" : v2Active ? "v2" : "v1"
-  readonly property string rememberedBarId:
-    shellStyle === "shibumi" ? "v1" : "v2"
+    controller.activeShell === "omarchy" ? "omarchy" : controller.activeFamily
+  readonly property string rememberedBarId: controller.activeFamily
   readonly property bool switchBusy: controller.switchBusy === true
   readonly property var barOptions: [
     {
@@ -52,6 +47,12 @@ Column {
       label: "V2",
       detail: "Shibumi " + root.v2ShellStyle + " bar",
       active: root.activeBarId === "v2"
+    },
+    {
+      id: "v3",
+      label: "V3",
+      detail: "Shibumi " + (root.controller.barPresentation.v3ShellStyle || "light") + " side bar",
+      active: root.activeBarId === "v3"
     },
     {
       id: "omarchy",
@@ -97,7 +98,7 @@ Column {
     }
   ]
   readonly property int activeBarIndex:
-    activeBarId === "omarchy" ? 2 : activeBarId === "v2" ? 1 : 0
+    Math.max(0, barOptions.findIndex(option => option.active))
   readonly property var previewBar: hoveredBarIndex >= 0
     && hoveredBarIndex < barOptions.length
     ? barOptions[hoveredBarIndex] : barOptions[activeBarIndex]
@@ -106,7 +107,7 @@ Column {
     ? "bar-v2-" + v2ShellStyle : "bar-" + String(previewBar.id || "v1")
   readonly property string previewDetail: previewBar.id === "v2"
     ? "V2 · " + v2ShellStyle.charAt(0).toUpperCase()
-      + v2ShellStyle.slice(1) : String(previewBar.label || "V1")
+      + v2ShellStyle.slice(1) : previewBar.id === "v3" ? "V3 · " + controller.sideName : String(previewBar.label || "V1")
   readonly property color activeStateColor:
     typeof controller.paletteColor === "function"
       ? controller.paletteColor("color04") : accent
@@ -144,7 +145,7 @@ Column {
     if (switchBusy || requested === activeBarId) return false
     if (requested === "omarchy")
       return controller.switchShell("omarchy")
-    if (requested !== "v1" && requested !== "v2") return false
+    if (!["v1", "v2", "v3"].includes(requested)) return false
     if (controller.activeShell === "omarchy")
       return controller.switchShell(requested)
     return controller.setBarVariant(requested)
@@ -255,7 +256,7 @@ Column {
           text: actionTile.confirmation
             ? "Click again" : actionTile.modelData.detail
           color: root.foreground
-          opacity: 0.42
+          opacity: root.controller.labelOpacity(.42)
           elide: Text.ElideRight
           font.family: root.controller.marketFont
           font.pixelSize: root.detailFontSize
@@ -367,7 +368,8 @@ Column {
     property real routeGap: Commons.Style.space(34)
     property real portOffset: Commons.Style.space(6)
     width: parent.width
-    height: Commons.Style.space(130)
+    height: Commons.Style.space(176)
+    readonly property real tileHeight: (height - barButtonColumn.spacing * 3) / 4
 
     Canvas {
       id: routeCanvas
@@ -376,8 +378,7 @@ Column {
       antialiasing: true
 
       function drawRoute(context, index, emphasized) {
-        const buttonHeight = (barButtonColumn.height
-          - barButtonColumn.spacing * 2) / 3
+        const buttonHeight = barLanding.tileHeight
         const startX = barButtonColumn.width + barLanding.portOffset
         const startY = index * (buttonHeight + barButtonColumn.spacing)
           + buttonHeight / 2
@@ -409,7 +410,7 @@ Column {
         const context = getContext("2d")
         context.reset()
         context.clearRect(0, 0, width, height)
-        for (let index = 0; index < 3; index++) {
+        for (let index = 0; index < root.barOptions.length; index++) {
           if (index !== root.activeBarIndex)
             drawRoute(context, index, false)
         }
@@ -454,12 +455,11 @@ Column {
             ? root.surfaceFill(true, optionPointer.containsMouse)
             : root.surfaceFill(false, optionPointer.containsMouse)
           width: parent.width
-          height: (barButtonColumn.height
-            - barButtonColumn.spacing * 2) / 3
+          height: barLanding.tileHeight
           radius: root.controller.controlRadius
           color: barOption.optionFill
           border.width: root.controller.controlBorderWidth
-          border.color: root.surfaceBorder(
+          border.color: activeFocus ? root.foreground : root.surfaceBorder(
             barOption.modelData.active, optionPointer.containsMouse)
           activeFocusOnTab: true
           Accessible.role: Accessible.RadioButton
@@ -486,7 +486,7 @@ Column {
                 width: parent.width - statusLabel.width
                 text: barOption.modelData.label
                 color: root.foreground
-                opacity: barOption.modelData.active ? 1 : 0.76
+                opacity: barOption.modelData.active ? 1 : root.controller.labelOpacity(.76)
                 elide: Text.ElideRight
                 font.family: root.controller.marketFont
                 font.pixelSize: root.valueFontSize
@@ -497,7 +497,7 @@ Column {
                 id: statusLabel
                 text: root.barStatus(barOption.modelData)
                 color: root.activeStateColor
-                opacity: text === "" ? 0 : 0.82
+                opacity: text === "" ? 0 : root.controller.paperLift ? 1 : .82
                 font.family: root.controller.marketFont
                 font.pixelSize: root.labelFontSize
                 font.weight: Font.DemiBold
@@ -509,7 +509,7 @@ Column {
               width: parent.width
               text: barOption.modelData.detail
               color: root.foreground
-              opacity: 0.42
+              opacity: root.controller.labelOpacity(.42)
               elide: Text.ElideRight
               font.family: root.controller.marketFont
               font.pixelSize: root.detailFontSize

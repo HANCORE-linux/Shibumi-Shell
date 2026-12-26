@@ -38,7 +38,7 @@ Column {
     spacing: Commons.Style.space(12)
     SectionLabel {
       text: "THEMES"
-      opacity: root.pickerMode === "theme" ? 0.58 : 0.28
+      opacity: root.pickerMode === "theme" && root.controller.paperLift ? 1 : root.controller.labelOpacity(root.pickerMode === "theme" ? .58 : .28)
       MouseArea {
         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
         onClicked: root.pickerMode = "theme"
@@ -46,7 +46,7 @@ Column {
     }
     SectionLabel {
       text: "WALLPAPERS"
-      opacity: root.pickerMode === "wallpaper" ? 0.58 : 0.28
+      opacity: root.pickerMode === "wallpaper" && root.controller.paperLift ? 1 : root.controller.labelOpacity(root.pickerMode === "wallpaper" ? .58 : .28)
       MouseArea {
         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
         onClicked: root.pickerMode = "wallpaper"
@@ -117,7 +117,7 @@ Column {
 
   component SectionLabel: Text {
     color: root.foreground
-    opacity: 0.58
+    opacity: root.controller.labelOpacity(.58)
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.caption * root.uiScale
     font.weight: Font.Medium

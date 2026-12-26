@@ -14,8 +14,8 @@ Text {
 
   // Inputs describe the rendered host, never the pending settings draft.
   readonly property string styleName: stockOmarchyHost ? "Omarchy"
-    : ({shibumi: "Default", full: "Full", fit: "Fit", notch: "Notch",
-        dock: "Dock"})[shellStyle] || "Default"
+    : shellStyle === "shibumi" || !shellStyle ? "Default"
+    : shellStyle.charAt(0).toUpperCase() + shellStyle.slice(1)
   readonly property string positionName:
     ({top: "Top", bottom: "Bottom", left: "Left", right: "Right"})[barPosition] || "Top"
   readonly property string statusText: styleName + " · " + positionName

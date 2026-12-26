@@ -23,7 +23,7 @@ def main():
     marker = "state service smoke passed" if args.service else "state storage debounce/readback/refusal/convergence/revocation passed"
     sources = {"shell.qml": (read_regular(ROOT / "tests" / fixture, 65536), False),
         "cgroup_exec.py": (read_regular(ROOT / "tests/lib/cgroup_exec.py", 65536), False)}
-    for name in ("StateStorage.qml", "StateStorageModel.js", "ShibumiConfig.js"):
+    for name in ("StateStorage.qml", "StateStorageModel.js", "ShibumiConfig.js", "ShellStyles.js"):
         sources["state/" + name] = (read_regular(ROOT / "hancore.shibumi.state" / name, 65536), False)
     if args.service:
         for name in ("Service.qml", "ThemePalette.qml", "ThemePaletteModel.js", "runtime/qmldir",

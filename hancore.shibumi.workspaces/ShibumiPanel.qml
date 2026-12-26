@@ -16,7 +16,7 @@ PanelWindow {
   required property Item anchorItem
   required property QtObject bar
   property var owner: null
-  property int margin: Commons.Style.gapsOut
+  property int margin: lightHost ? 14 : Commons.Style.gapsOut
   property int padding: Commons.Style.spacing.popupPadding
   property int contentWidth: Commons.Style.space(280)
   property int contentHeight: Commons.Style.space(200)
@@ -25,7 +25,7 @@ PanelWindow {
   property bool open: false
   // Preserve the reference panel offset across both shell variants:
   // V1 panels sit 8 px beyond the 35 px bar; V2 connected panels use 6 px.
-  property int gap: shellStyle === "shibumi" ? 8 : 6
+  property int gap: barPos === "left" || barPos === "right" ? 10 : connectedSurfaceEnabled ? 6 : 8
   property bool popoutSwitching: false
   property bool popoutSwitchClosing: false
   property Item focusTarget: null
@@ -57,6 +57,10 @@ PanelWindow {
   readonly property var coordinatorKey: owner || root
   readonly property var anchorWindow: anchorItem
     ? anchorItem.QsWindow.window : null
+  // Light lends its output's already mapped tag window to the loaded card.
+  // The Loader still owns this panel and all its leases, focus and content.
+  readonly property var lightHost: shibumiTokens?.family === 'v3' ? anchorWindow?.lightSurface : null
+  property var companionOf: null
   readonly property string barPos: bar ? bar.position : "top"
   readonly property string popoutScreenName: screen
     ? String(screen.name || "") : ""
@@ -65,7 +69,7 @@ PanelWindow {
   readonly property string shellStyle: shibumiTokens
     ? String(shibumiTokens.shellStyle || "shibumi") : "shibumi"
   readonly property bool connectedSurfaceEnabled:
-    shellStyle !== "shibumi"
+    shibumiTokens?.connectedPanels === true
     && (barPos === "top" || barPos === "bottom")
   property real connectionReveal: connectedSurfaceEnabled
     && (open || popoutSwitching) ? 1 : 0
@@ -82,7 +86,7 @@ PanelWindow {
 
   readonly property bool glassCard: !surfaceOverrideEnabled && shibumiTokens?.glass === true
   readonly property var blurRows: {
-    if (!glassCard || card.opacity <= 0 || !visible) return undefined
+    if (!shibumiTokens || !glassCard || card.opacity <= 0 || !visible) return undefined
     const rows = [{ x: card.x + 1, y: card.y + 1, width: card.width - 2,
       height: card.height - 2, radius: card.radius }]
     const c = connectedSurface
@@ -109,7 +113,7 @@ PanelWindow {
     ? controlForegroundOverride : bar
     ? bar.foreground : Commons.Color.popups.text
   readonly property color controlAccent: surfaceOverrideEnabled
-    ? controlAccentOverride : bar
+    ? controlAccentOverride : lightHost && owner?.low ? shibumiTokens?.warning ?? Commons.Color.urgent : bar
     ? bar.urgent : Commons.Color.accent
   readonly property color controlMuted: shibumiTokens
     && shibumiTokens.sumi !== undefined
@@ -139,6 +143,20 @@ PanelWindow {
     && shibumiTokens.fillPrimaryHover !== undefined
     ? shibumiTokens.fillPrimaryHover : Qt.lighter(controlAccent, 1.15)
   readonly property color dividerColor: controlBorderColor
+
+  // Keep the host's fallback roles outside Paper. Inside it, captions and
+  // palette highlights must survive a change of paper independently of theme.
+  readonly property bool paperLift: shibumiTokens?.paperLift === true
+  readonly property color controlBackground: bar ? bar.background : Commons.Color.background
+  readonly property color controlWarning: paperLift ? shibumiTokens?.warning ?? Commons.Color.urgent : Commons.Color.urgent
+  function labelInk(alpha) {
+    return paperLift ? controlMuted : bar ? Commons.Util.alpha(bar.foreground, alpha) : Commons.Color.foreground
+  }
+  function paletteInk(state, id, fallback) {
+    const color = state?.paletteColor?.(id) ?? fallback
+    return shibumiTokens?.steps?.text?.(color) ?? color
+  }
+  function labelOpacity(alpha) { return paperLift ? Math.max(alpha, shibumiTokens?.glassLabelAlpha || .76) : alpha }
 
   Behavior on connectionReveal {
     NumberAnimation {
@@ -174,7 +192,7 @@ PanelWindow {
   }
 
   screen: anchorWindow ? anchorWindow.screen : null
-  visible: open || card.opacity > 0 || popoutSwitching
+  visible: !lightHost && (open || card.opacity > 0 || popoutSwitching)
   color: "transparent"
   exclusionMode: ExclusionMode.Ignore
 
@@ -219,7 +237,10 @@ PanelWindow {
   }
   onAnchorScreenPosChanged: if (open && connectedSurfaceEnabled) Qt.callLater(() => card?.Window.window?.update())
   readonly property real anchorW: anchorItem ? anchorItem.width : 0
-  readonly property real anchorH: anchorItem ? anchorItem.height : 0
+  readonly property real anchorH: !anchorItem ? 0
+    : anchorWindow && (barPos === "left" || barPos === "right")
+      ? anchorItem.mapToItem(anchorWindow.contentItem, 0, anchorItem.height).y - anchorScreenPos.y
+      : anchorItem.height
   readonly property real screenW: screen ? screen.width : 0
   readonly property real screenH: screen ? screen.height : 0
   readonly property real availableCardWidth: screenW > 0
@@ -277,14 +298,14 @@ PanelWindow {
     if (!anchorItem || !bar) return Qt.point(margin, margin)
     let x = 0
     let y = 0
-    if (centerOnBar && (barPos === "top" || barPos === "bottom")) {
+    if (lightHost) {
+      const inset = barW + gap + (companionOf ? companionOf.contentWidth + gap : 0)
+      x = barPos === 'left' ? inset : screenW - inset - contentWidth
+      y = lightHost.center(anchorItem) - contentHeight / 2
+    } else if (centerOnBar && (barPos === "top" || barPos === "bottom")) {
       x = screenW / 2 - contentWidth / 2 + centerOnBarOffset
       y = barPos === "bottom"
         ? screenH - barH - contentHeight - gap : barH + gap
-    } else if (centerOnBar) {
-      x = barPos === "left"
-        ? barW + gap : screenW - barW - contentWidth - gap
-      y = screenH / 2 - contentHeight / 2 + centerOnBarOffset
     } else if (barPos === "bottom") {
       x = anchorScreenPos.x + anchorW / 2 - contentWidth / 2
       y = screenH - barH - contentHeight - gap
@@ -313,6 +334,16 @@ PanelWindow {
       focusPrimed = false
     }
     if (!bar) return
+    if (lightHost) {
+      if (open) {
+        bar.requestPopout(coordinatorKey, popoutScreenName)
+        lightHost.present(root, card)
+      } else {
+        lightHost.retire(root)
+        if (!companionOf) bar.releasePopout(coordinatorKey, popoutScreenName)
+      }
+      return
+    }
     const activeOwner = typeof bar.activePopoutForScreen === "function"
       ? bar.activePopoutForScreen(popoutScreenName) : bar.activePopout
     if (open) {
@@ -330,7 +361,8 @@ PanelWindow {
   }
 
   Component.onDestruction: {
-    if (bar && typeof bar.releasePopout === "function")
+    lightHost?.retire(root)
+    if (!companionOf && bar && typeof bar.releasePopout === "function")
       bar.releasePopout(coordinatorKey, popoutScreenName)
     if (bar && typeof bar.clearConnectedPanel === "function")
       bar.clearConnectedPanel(coordinatorKey)
@@ -396,6 +428,11 @@ PanelWindow {
         if (root.bar.targetBelongsToWindow
             && !root.bar.targetBelongsToWindow(target, root.anchorWindow))
           continue
+        if (root.barPos === "left" || root.barPos === "right") {
+          const local = target.mapFromItem(root.anchorWindow.contentItem, point.x, point.y)
+          if (target.contains(local)) return target
+          continue
+        }
         const position = root.anchorWindow.itemPosition(target)
         if (point.x >= position.x && point.x <= position.x + target.width
             && point.y >= position.y && point.y <= position.y + target.height)
@@ -422,23 +459,19 @@ PanelWindow {
     }
   }
 
-  RectangularShadow {
-    x: card.x
-    y: card.y
-    width: card.width
-    height: card.height
-    // Original V2 panels and their connected bar notch are shadowless.
-    // Only the Shibumi/V1 presentation owns the optional panel shadow.
-    visible: root.shibumiTokens && root.shibumiTokens.shadowEnabled
+  // Do not allocate a V1 shadow material on every shadowless panel open.
+  Loader {
+    active: root.shibumiTokens?.shadowEnabled === true
       && root.shellStyle === "shibumi" && !root.glassCard
+    x: card.x; y: card.y
+    width: card.width; height: card.height
     opacity: card.opacity
-    radius: card.radius
-    blur: 8
-    spread: 0
-    offset: Qt.vector2d(0,
-      root.bar && root.bar.position === "bottom" ? -1 : 1)
-    color: root.shibumiTokens
-      ? root.shibumiTokens.pillShadow : "transparent"
+    sourceComponent: RectangularShadow {
+      radius: card.radius
+      blur: 8
+      offset: Qt.vector2d(0, root.bar?.position === "bottom" ? -1 : 1)
+      color: root.shibumiTokens?.pillShadow ?? "transparent"
+    }
   }
 
   // Original V2 connected silhouette: the card edge and its caret are one
@@ -590,7 +623,7 @@ PanelWindow {
     y: root.cardOrigin.y
     width: root.contentWidth
     height: root.contentHeight
-    color: root.connectedSurfaceEnabled ? "transparent"
+    color: root.lightHost || root.connectedSurfaceEnabled ? "transparent"
       : connectedSurface.surfaceColor
     borderSpec: root.connectedSurfaceEnabled
       ? Commons.Border.flat("transparent", 0) : root.borderSpec
@@ -605,7 +638,7 @@ PanelWindow {
     opacity: root.open || root.popoutSwitching ? 1 : 0
 
     Behavior on opacity {
-      enabled: !root.popoutSwitching && !root.popoutSwitchClosing
+      enabled: !root.lightHost && !root.popoutSwitching && !root.popoutSwitchClosing
       NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
     }
 

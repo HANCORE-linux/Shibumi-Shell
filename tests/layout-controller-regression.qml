@@ -1,5 +1,7 @@
 import QtQuick
 import "../hancore.shibumi.bar/core" as Core
+import "../hancore.shibumi.bar/styles/light" as Light
+import "../hancore.shibumi.bar/styles/light/Paper.js" as Paper
 import "../hancore.shibumi.bar/core/V2LayoutModel.js" as V2LayoutModel
 import "../hancore.shibumi.state/ShibumiConfig.js" as ShibumiConfig
 
@@ -13,6 +15,7 @@ Window {
       Qt.callLater(run)
     }
   }
+  Light.SignTokens { id: marks; palette: null }
   property int writes: 0
   visible: true
   width: 320
@@ -68,6 +71,14 @@ Window {
 
     function resetLayout() {
       return setLayout(ShibumiConfig.defaultOrder(), ShibumiConfig.defaultSplits())
+    }
+
+    function setLayoutFamilyTransition(patch) {
+      const side = ShibumiConfig.normalizedV3Layout(patch.v3Layout, false)
+      if (!side || Object.keys(patch).length !== 1) return false
+      config = Object.assign({}, config, {v3Layout: side})
+      root.writes++
+      return true
     }
 
     function setV2Layout(value) {
@@ -493,6 +504,138 @@ Window {
         || !controller.resetLayout()
         || controller.groupLocation("G:custom.reset") !== null)
       fail("V2 third-party group lifecycle transaction")
+
+    const block = (compactInk, seams = 0) => ({compactInk, gaps: 29 * seams})
+    const fitPaper = (h, ws) => Paper.fit(h, block(118 + 28.6*ws, 4), block(0), block(112, 1), block(58, 2), block(381, 11))
+    const full = fitPaper(1125, 5), tight = fitPaper(900, 10)
+    if (full.f < .8 || full.k !== .66 || Math.abs(full.offset + 479*full.f + 400*full.k - 533.5) > 1e-6)
+      fail('paper lower block clearance')
+    if (tight.f < .65 || Math.abs(955*tight.f + 576*tight.k - 842) > 1e-6) fail('paper ten workspace fit')
+    const centered = Paper.fit(1125, block(261, 1), block(0), block(112), block(58, 1), block(381))
+    if (centered.offset || centered.k !== 1 || centered.f !== 1) fail('paper default centre')
+    if (Paper.fit(1125, block(500), block(0), block(112), block(0), block(50)).offset !== 69.5)
+      fail('paper upper block clearance')
+    const side = ShibumiConfig.defaultV3Layout()
+    const paper = {version: 1, v3Layout: side, presentation: {shellStyle: 'paper'}}
+    const clean = ShibumiConfig.normalize(paper)
+    if ('v3Gaps' in clean || !same(clean.v3Layout, side)) fail('legacy paper changed')
+    paper.v3Gaps = {G1: 0, G3: 1, G9: 0, G7: 2, 'G3.bell': 1, 'G3.tray': 2, 'G8.clock': 2,
+      G5: -1, G6: true, G8: 3, G11: '1', G12: null, G15: 1.5, 'G:demo': 1, unknown: 2}
+    const mixed = ShibumiConfig.normalize(paper)
+    if (!same(mixed.v3Gaps, {G7: 2, G9: 0, 'G3.bell': 1, 'G3.tray': 2, 'G8.clock': 2})
+        || !same(mixed, ShibumiConfig.normalize(mixed)) || !same(mixed.splits, clean.splits)) fail('paper gap readback')
+    for (const bad of [false, null, [], '2', 42, {G3: 1, G8: 0}]) {
+      paper.v3Gaps = bad
+      if (!same(ShibumiConfig.normalize(paper), clean)) fail('invalid or redundant paper gaps saved')
+    }
+    const activity = {'G3.cup': 1, 'G3.rec': 2, 'G3.mic': 1}
+    if (!same(ShibumiConfig.paperOverrides(activity), activity)
+        || !same(Paper.parts({modelData:'G3', widget:{sideSigns:Object.keys(activity)}}),
+          [['G3.cup',29],['G3.rec',29],['G3.mic',29]])) fail('active status seams')
+    const stored = JSON.parse(JSON.stringify(side))
+    stored.right = 'G7 G4 G5 G16 G17 G18 G6 G13 G11 G15 G14 G12'.split(' ')
+    if (!same(ShibumiConfig.normalizedV3Layout(stored, false), stored)) fail('stored side order changed')
+    const light = ShibumiConfig.normalize({version:1, v3LightForm:'floating', v3LightGaps:{G3:0,G4:'0',G7:1,'G3.bell':0},
+      v3Arcs:{quick:{light:'bright'},hardware:{source:'gpu',light:'change'},ai:{source:'week'},
+        clock:{source:'minutes',light:'dim'},media:{source:'bad',light:'off'},bogus:{light:'off'}}})
+    if (light.v3LightForm !== 'floating' || !same(light.v3LightGaps,{G3:0}) || light.v3Gaps || !same(light.v3Arcs,{
+      media:{light:'off'},ai:{source:'week'},hardware:{source:'gpu',light:'change'}})
+      || !same(light,ShibumiConfig.normalize(light))) fail('Light overrides')
+    for (const bad of [undefined,'flush','float',false,null,['floating'],1,{G1:false,system:{source:'battery',light:'dim'}}]) {
+      const legacy = ShibumiConfig.normalize({version:1,v3LightForm:bad,v3LightGaps:bad,v3Arcs:bad})
+      if ('v3LightForm' in legacy || legacy.v3LightGaps || legacy.v3Arcs) fail('saved default Light settings')
+    }
+    for (const v3PaperColor of ['light', 'dark', 'theme', 'Light', 'gold', ['dark'], null, 1]) {
+      const color = ShibumiConfig.normalize({version:1, v3PaperColor}).v3PaperColor
+      if (color !== (['light', 'dark'].includes(v3PaperColor) ? v3PaperColor : undefined)) fail('paper colour')
+    }
+    for (const key of ['v3Thread','v3FrameColor']) {
+      for (const color of ['accent','foreground','color01','color02','color03','color04','color05','color06','color07']) {
+        if (ShibumiConfig.normalize({version:1,[key]:color})[key] !== color) fail(key + ' choice')
+      }
+      for (const color of [null, '', 'same', 'gold', 'color08', 'toString', ['color01'], '#ffffff']) {
+        if (key in ShibumiConfig.normalize({version:1,[key]:color})) fail(key + ' default')
+      }
+    }
+    marks.palette = {stateService:{config:light,arcSources:ShibumiConfig.ArcSources}}
+    if (marks.source('system',['brightness','volume']) !== 'volume'
+        || marks.source('hardware',['storage','memory']) !== 'memory'
+        || marks.source('hardware',['cpu','gpu']) !== 'gpu'
+        || marks.source('ai',['session']) !== 'session' || marks.source('ai',[]) !== undefined
+        || marks.arcs.ai.source !== 'week') fail('Light reading fallback')
+    if (side.right.map(id => marks.unit(id)).join() !== ['ai',...Array(5).fill('hardware'),...Array(6).fill('system')].join()
+        || marks.rows.G6 === marks.hardware || marks.rows.G5 !== marks.hardware) fail('Light grouping')
+    const cells = ['G7','G6','G12'].map((modelData,i) => ({modelData, whole:i === 1, y:39, height:28}))
+    const pieces = [{key:'G7', ids:['G7'], y:0, end:30}, {key:'G6', ids:['G6','G12'], y:33, end:101}]
+    const low = marks.islands([{interactive:true, y:0, height:60, contentY:18,
+      block:{y:0, layout:{rows:[{cells}], pieces}}}])
+    if (low.runs.length !== 2 || low.gaps.length || low.shown.length !== 1 || low.shown[0].top !== 20
+        || low.shown[0].bottom !== 50 || !low.cells.G7) fail('Light clipped signs and providers')
+    let last, pulses = 0
+    const flash = {restart: () => ++pulses, stop: () => {}}
+    function sample(key, value, owner = marks) {
+      last = marks.observe(last, key ? {key, value, owner, hardware:true} : null, flash)
+    }
+    sample('cpu', .1); sample('memory', .7); sample('memory', .74)
+    sample('memory', .2, controller); sample(null); sample('memory', .3, controller)
+    if (pulses) fail('new, unavailable or sub-threshold reading flashed')
+    sample('memory', .36, controller); sample('memory', .4, controller)
+    if (pulses !== 1) fail('same reading did not accumulate a change')
+    marks.palette = {strips: true}
+    const cut = {boundary:true, gap:2, start:5, end:8, y:6.5, signEnd:0, signStart:24}
+    if (!marks.directHit(cut, -4) || !marks.directHit(cut, 3.9) || marks.directHit(cut, 4)) fail('short cut')
+    marks.editing = true
+    if (!marks.directHit(cut, -6.4) || !marks.directHit(cut, 13.4) || marks.directHit(cut, -6.6)) fail('edit cut')
+    cut.signStart = 12
+    if (marks.directHit(cut, 6) || !marks.directHit(cut, 9.4, 17)) fail('cut overlaps sign')
+    marks.editing = false
+    for (const f of [1, .86, .72, .59]) {
+      marks.factor = f
+      if (!marks.directHit({key:'G5'}, .5) || marks.directHit({key:'G5'}, 11*f - 8*marks.zoom)
+          || marks.directHit({key:'G2'}, 3.5*f) || marks.directHit({above:'G2'}, -3.5*f) || marks.directHit({above:'G8.clock'}, -3.2)
+          || !marks.directHit({gap:2}, 3.9) || marks.directHit({gap:1}, 4)) fail('paper direct hit bounds')
+    }
+    const recovered = ShibumiConfig.normalize({version: 1, presentation: {shellStyle: 'light'},
+      v3Layout: {left: []}, widgets: {G4: {enabledV2: true, enabledV3: false}, G5: {enabledV2: true}}})
+    if (recovered.widgets.G4.enabledV3 !== false || !recovered.widgets.G5.enabledV3) fail('side repair')
+    const old = JSON.parse(JSON.stringify(side))
+    old.left.push("")
+    old.right.pop()
+    if (!same(ShibumiConfig.normalizedV3Layout(old, true), side)
+        || ShibumiConfig.normalizedV3Layout(old, false)) fail("side upgrade")
+    const horizontal = fakeStateService.config
+    fakeStateService.config = Object.assign({}, horizontal,
+      {presentation: {shellStyle: 'light'}, v3Layout: side})
+    const start = writes
+    function move(id, region, index) {
+      const blocks = {}
+      for (const key of Object.keys(side))
+        blocks[key] = controller.order[key].filter(id => !id.startsWith('G:')).map(id => ({id}))
+      return controller.insertSign(blocks, id, region, index)
+    }
+    if (move('G8', 'right', 0) || move('G4', 'right', 1) || move('G1', 'left', 9)
+        || controller.swapGroups('G1', 'G2') || writes !== start) fail('side guards')
+    if (!move('G4', 'right', 5) || controller.order.right.slice(1,6).join() !== 'G5,G16,G17,G4,G18'
+        || !move('G3', 'center', 0) || !move('G2', 'center', 1) || !move('G1', 'center', 2)
+        || controller.order.left.length || !move('G3', 'left', 0)
+        || controller.order.center.join() !== 'G2,G1,G8,G9,G10' || writes !== start + 5
+        || !same(fakeStateService.config.order, horizontal.order)
+        || !same(fakeStateService.config.v2Layout, horizontal.v2Layout)) fail('side insert')
+
+    const chip = controller.order.right.slice(1,6)
+    if (move(chip, 'right', 6) || !move(chip, 'right', 7)
+        || !same(controller.order.right.slice(2,7), chip) || !move(chip, 'center', 1)
+        || !same(controller.order.center.slice(1,6), chip)) fail('move hardware run')
+
+    const legacy = JSON.parse(JSON.stringify(side))
+    legacy.left.splice(1, 0, 'G:demo.clock', 'G:demo.counter#2')
+    fakeStateService.config = Object.assign({}, horizontal,
+      {presentation: {shellStyle: 'paper'}, v3Layout: legacy, layoutProtection: {v3: true}})
+    if (!controller.activeLayoutProtected || controller.interactiveMutationAllowed(false)
+        || !controller.interactiveMutationAllowed(true)) fail('paper lock outside edit mode')
+    if (!move('G2', 'left', 0)
+        || controller.order.left.join() !== 'G2,G:demo.clock,G:demo.counter#2,G1,G3')
+      fail('side edit lost legacy plugin entries')
 
     console.log("layout controller regression passed")
     Qt.exit(0)

@@ -24,6 +24,16 @@ def main():
              for style in (variant, "omarchy", variant)]
     steps += [("shibumi", "top"), ("omarchy", "top"), ("full", "top"),
               ("omarchy", "bottom"), ("shibumi", "bottom"), ("notch", "bottom"), ("notch", "top")]
+    for side in ("left", "right"):
+        steps += [("light", side), ("omarchy", "top"), ("light", side), ("paper", side),
+                  ("omarchy", "bottom"), ("paper", side), ("light", side)]
+        for edge in ("top", "bottom"):
+            steps += [("shibumi", edge), ("fit", edge), ("shibumi", edge),
+                      ("light", side), ("fit", edge), ("light", side), ("paper", side),
+                      ("fit", edge), ("paper", side), ("shibumi", edge)]
+    steps += [("light", "left" if i % 2 else "right") if j == 0 else
+              ("shibumi" if i % 2 else "fit", "top") for i in range(10) for j in range(2)]
+    steps += [("light", "left")] * 2  # Host requests full between these two samples.
     with tempfile.TemporaryDirectory(prefix="bs-", dir="/tmp") as directory:
         base = Path(directory)
         for folder in ("home", "cache", "run", "bin", "native-runtime"):
@@ -41,14 +51,15 @@ def main():
         shutil.copyfile(fixtures / "BarSwitchHost.qml", base / "shell.qml")
         (base / "hancore.shibumi.bar/core/BarPanel.qml").write_text('''import QtQuick
 import QtQuick.Window
-import "../styles/shibumi" as Styles
 Item {
   id: panel
   required property var bar
   property var screen: null
-  Window {visible:panel.bar.hostReady && panel.bar.styleReady; width:1800; height:100
-    Loader {active:panel.bar.hostReady && panel.bar.styleReady; width:1800; height:panel.bar.barSize
-      sourceComponent:Component {Styles.BarSurface {bar:panel.bar;screenName:"fixture-output"}}}}
+  Window {visible:panel.bar.hostReady && panel.bar.styleReady; width:panel.bar.vertical?panel.bar.barSize:1800; height:panel.bar.vertical?1080:100
+    Loader {active:panel.bar.hostReady && panel.bar.styleReady
+      width:panel.bar.vertical?panel.bar.barSize:1800; height:panel.bar.vertical?1080:panel.bar.barSize
+      sourceComponent:active ? panel.bar.activeStyle.barSurfaceComponent : null
+      onLoaded:item.screenName="fixture-output"}}
 }
 ''')
         (base / "census.py").write_text('''import json,os
@@ -98,6 +109,22 @@ print(json.dumps(rows));raise SystemExit(0 if len(rows)==1 else 1)
     for index, row in enumerate(rows):
         assert row["index"]==index and row["step"]==list(steps[index]) and census[index]==[row["pid"]], row
         assert row["bar"] and row["bell"] and row["brightness"], row
+        assert row["edge"] == steps[index][1] and row["vertical"] == (steps[index][0] in ("light", "paper")), row
+        assert row["size"] > 0, row
+        if steps[index][0] != "omarchy":
+            assert row["style"] == (steps[index][0] if row["vertical"] else "shibumi"), row
+            if row["vertical"]:
+                paper = row['style'] == 'paper'
+                assert row['size'] == row['reserved'] == (45 if paper else 36), row
+                assert abs(row['clock'] - (540 if paper else 557)) <= 0.5, row
+                if index and rows[index-1]["vertical"]:
+                    keep = 1 if steps[index] == steps[index-1] else 4  # Fast return rebuilds the surface, not the style.
+                    assert row["owners"][:keep] == rows[index-1]["owners"][:keep], row
+                assert row["idle"] and row["highlight"] == [True] * 5, row
+                rail, date, faded = row["levels"]
+                assert rail >= 1.6 and date >= 3 and (paper or faded >= 1.15), row
+                assert all(x == (row['size']+1)//2 and w == row['size'] and y == row['cells'][0][1] > row['clock']
+                           for x, y, w in row['cells']), row
         assert all(row[name]=={"present":True,"bound":True,"loader":1} for name in ("center","update","tray","audio","monitor")), row
     print("bar switch regression passed")
 

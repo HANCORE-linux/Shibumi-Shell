@@ -16,10 +16,11 @@ Column {
   property string selectedWidgetId: ""
   property bool widgetDetailOpen: false
   property string resetConfirmationVariant: ""
+  readonly property bool side: controller.activeFamily === "v3"
   readonly property string activeResetVariant:
     controller.v2LayoutActive === true ? "v2" : "v1"
   readonly property bool resetActionVisible:
-    motionActive && !widgetDetailOpen
+    !side && motionActive && !widgetDetailOpen
       && String(controller.activeShell || "") === "shibumi"
   readonly property bool resetConfirmationPending:
     resetConfirmationVariant === activeResetVariant
@@ -106,6 +107,7 @@ Column {
   }
 
   function openWidgetDetails(groupId, pluginId) {
+    if (side) return false
     const option = appearanceWorkbench.editableOption(groupId, pluginId)
     if (!option) return false
     selectedWidgetGroup = String(option.group || "")
@@ -141,7 +143,8 @@ Column {
     pageKey: "appearance"
     eyebrow: "WIDGET VISUALS"
     title: "Icons"
-    description: root.controller.v2LayoutActive !== true
+    description: root.side ? "Use the arrows to show or hide signs. Select Source for readings."
+      : root.controller.v2LayoutActive !== true
       && appearanceWorkbench.toggleErrorMessage !== ""
       ? appearanceWorkbench.toggleErrorMessage
       : "Style widget content and surfaces. Launcher identity stays under Logo."

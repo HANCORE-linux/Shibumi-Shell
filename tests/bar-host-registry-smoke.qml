@@ -11,6 +11,7 @@ ShellRoot {
 
   property int attempts: 0
   property int stage: 0
+  property int tooltipStage: 0
   property int screensaverStage: 0
   property bool mutationAdmissionChecked: false
   property var retainedItems: []
@@ -801,6 +802,24 @@ ShellRoot {
         root.mutationAdmissionChecked = true
         if (!root.verifyMutationAdmission())
           return root.fail("inactive Bar mutation escaped the admission guard")
+        return
+      }
+
+      if (root.tooltipStage < 3) {
+        if (root.tooltipStage && !hostBar.tooltipShown && root.attempts < 50) return
+        if (root.tooltipStage === 0) {
+          hostBar.showTooltip(restoreOwnerA, "old")
+        } else if (root.tooltipStage === 1) {
+          if (hostBar.tooltipTarget !== restoreOwnerA) return root.fail("old tooltip did not open")
+          hostBar.showTooltip(restoreOwnerB, "next")
+          hostBar.hideTooltip(restoreOwnerA)
+        } else {
+          if (!hostBar.tooltipShown || hostBar.tooltipTarget !== restoreOwnerB || hostBar.tooltipText !== "next")
+            return root.fail("leaving the old tooltip cancelled the next one")
+          hostBar.hideTooltip(restoreOwnerB)
+        }
+        root.tooltipStage++
+        root.attempts = 0
         return
       }
 
@@ -1711,7 +1730,7 @@ ShellRoot {
       if (hostBar.setWidgetAppearance(
             "G1", "widgetPadding", '"roomy"') !== "variant-required"
           || hostBar.setWidgetAppearanceForVariant(
-            "G1", "v3", "widgetPadding", '"roomy"') !== "invalid-variant"
+            "G1", "bad", "widgetPadding", '"roomy"') !== "invalid-variant"
           || hostBar.setWidgetAppearanceForVariant(
             "G1", "v2", "notAnAppearanceKey", "true") !== "invalid-key"
           || hostBar.setWidgetAppearanceForVariant(

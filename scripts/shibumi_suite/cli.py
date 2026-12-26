@@ -22,6 +22,7 @@ from .config import (
     atomic_write,
     ConfigError,
     apply_profile,
+    profile_position,
     encode_config,
     entry_id,
     migrate_legacy_config,
@@ -1220,8 +1221,8 @@ def command_activate(
         entry = state_entry(desired)
         if entry is not None:
             position = entry.pop("shibumiRetainedPosition", None)
-            if configured_bar_id(config) != profile.active_bar and position in ("top", "bottom"):
-                desired["bar"]["position"] = position
+            if configured_bar_id(config) != profile.active_bar and position is not None:
+                desired["bar"]["position"] = profile_position(entry, position, active=False)
             provider = entry.pop("shibumiRetainedImageStyle", None)
             picker = entry.get("shibumi", {}).get("picker")
             if (provider in ("tanzaku", "hearthstone") and isinstance(picker, dict)
@@ -1331,9 +1332,7 @@ def command_deactivate(
         if (entry is not None and configured_bar_id(config) == active_bar
                 and not external_activation(state, config)):
             # Only the supported managed handoff owns a private position snapshot.
-            position = config["bar"].get("position")
-            if position in ("top", "bottom"):
-                entry["shibumiRetainedPosition"] = position
+            entry["shibumiRetainedPosition"] = profile_position(entry, config["bar"].get("position"))
         return (
             remove_plugin_ids(select_omarchy_image_picker(
                 remove_suite(

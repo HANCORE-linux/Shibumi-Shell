@@ -131,14 +131,17 @@ ShellRoot {
   Workspaces.WorkspaceService {
     id: workspaceState
     shell: fakeShell
-    manifest: ({id: "hancore.shibumi.workspaces", version: "0.2.13", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.workspaces", version: "0.3.0", kinds: ["service"]})
     stateService: preferenceState
     backendOverride: QtObject {
       property var focusedWorkspace: ({ id: 8 })
       property var workspaces: [
         { id: 2, toplevels: { values: [{}] } },
         { id: 8, toplevels: { values: [{}, {}] } },
-        { id: -1, toplevels: { values: [{}] } }
+        { id: -1, toplevels: { values: [{}] } },
+        { id: -99, name: 'special:tools' },
+        { id: -1337, name: 'Writing room', toplevels: { values: [{}] } },
+        { id: 12345, name: '12345' }
       ]
       function focusWorkspace(id) { return actions.focusWorkspace(id) }
     }
@@ -216,6 +219,10 @@ ShellRoot {
         if (widget.workspaceTooltip(8)
             !== "Workspace 8 · 2 windows · Right-click for workspace panel")
           return root.fail("workspace tooltip contract")
+        const extra = workspaceState.sideWorkspaces('')
+        if (extra[-1337]?.name !== 'Writing room' || extra[-1337].windowCount !== 1
+            || !extra[12345] || extra[-99] || extra[-1] || workspaceState.sideWorkspaces('', -99))
+          return root.fail('Light workspace identities')
         if (!actions.focusWorkspace(9999)
             || fakeBar.lastCommand.join("|")
               !== "hyprctl|dispatch|hl.dsp.focus({ workspace = \"9999\" })")

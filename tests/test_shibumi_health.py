@@ -437,6 +437,14 @@ class HealthDiagnosticsTests(unittest.TestCase):
             checks["bar-geometry"]["value"], "Notch · Top · 1 output(s)"
         )
 
+    def test_side_style_reports_remembered_edge(self) -> None:
+        self.config["plugins"][0]["shibumi"]["presentation"] = {
+            "shellStyle": "light", "edges": {"horizontal": "top", "side": "right"}}
+        self.write_config(self.config)
+        checks = self.by_id(self.run_health())
+        self.assertEqual(checks["bar-runtime"]["value"], "Shibumi V3")
+        self.assertEqual(checks["bar-geometry"]["value"], "Light · Right · 1 output(s)")
+
     def test_missing_canonical_state_does_not_default_to_v1(self) -> None:
         self.config["plugins"] = []
         self.config["bar"]["shibumi"]["presentation"]["shellStyle"] = "notch"

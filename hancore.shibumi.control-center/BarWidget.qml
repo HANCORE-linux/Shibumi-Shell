@@ -59,13 +59,18 @@ Ui.Panel {
   readonly property var stateService: hostShell
     && typeof hostShell.serviceFor === "function"
     ? hostShell.serviceFor("hancore.shibumi.state") : null
-  readonly property bool vertical: bar ? bar.vertical === true : false
   readonly property int barSize: bar ? Number(bar.barSize || 0) : 0
   readonly property bool panelLoaded: panelLoader.item !== null
   readonly property var panelItem: panelLoader.item
   readonly property bool v1TintedLauncherIconVisible: iconMode
     && !stockOmarchyHost && launcherConfig.icon === "shibumi" && v1CustomFill
-  readonly property bool animationActive: pointer.containsMouse
+  function sideEmblem(paper) {
+    return launcherConfig.v3Icon || (!paper ? "shibumi"
+      : launcherConfig.mode === "icon" ? launcherConfig.icon : "dragon")
+  }
+  function lightTag() { return [0xF0F64, 'Shibumi settings'] }
+  readonly property var light: tokens.lightFor?.(root) ?? null
+  readonly property bool animationActive: pointer.containsMouse && !light
   readonly property var launcherStateConfig: stateService
     && stateService.requestedConfig ? stateService.requestedConfig
     : stateService && stateService.config ? stateService.config : ({})
@@ -143,8 +148,8 @@ Ui.Panel {
   HealthService { id: healthState }
   SwitchService { id: switchState }
 
-  implicitWidth: vertical ? barSize : logoWidth + logoPadding
-  implicitHeight: vertical ? logoWidth + logoPadding : barSize
+  implicitWidth: light ? barSize : logoWidth + logoPadding
+  implicitHeight: light ? 2 * light.startAbove : barSize
 
   TextMetrics {
     id: shibumiMetrics
@@ -312,27 +317,29 @@ Ui.Panel {
     }
   }
 
-  RectangularShadow {
+  Loader {
     id: pillShadow
     anchors.fill: pill
-    radius: pill.radius
-    visible: root.nativePillSurfaceVisible
+    active: !root.light && root.nativePillSurfaceVisible
       && root.tokens.shadowEnabled === true && !root.tokens.glass
-    blur: 8
-    spread: 0
-    offset: Qt.vector2d(0, root.bar && root.bar.position === "bottom" ? -1 : 1)
-    color: root.tokens ? root.tokens.pillShadow : "transparent"
     z: -1
+    sourceComponent: RectangularShadow {
+      radius: pill.radius
+      blur: 8
+      offset: Qt.vector2d(0, root.bar?.position === "bottom" ? -1 : 1)
+      color: root.tokens?.pillShadow ?? "transparent"
+    }
   }
 
   Rectangle {
     id: pill
+    visible: !root.light
     anchors.centerIn: parent
     width: root.logoWidth + root.logoPadding
     height: root.tokens ? root.tokens.pillHeight : 24
     radius: root.tokens ? root.tokens.pillRadius : 12
     color: !root.nativePillSurfaceVisible ? "transparent"
-      : pillShadow.visible && root.tokens.paper !== undefined
+      : pillShadow.active && root.tokens.paper !== undefined
       ? Qt.tint(root.tokens.paper, root.renderedPillFillColor) : root.renderedPillFillColor
     border.color: root.nativePillSurfaceVisible
       ? root.tokens.pillBorder : "transparent"
@@ -389,7 +396,7 @@ Ui.Panel {
   }
 
   Item {
-    visible: !root.iconMode
+    visible: !root.light && !root.iconMode
     anchors.verticalCenter: parent.verticalCenter
     anchors.left: parent.left
     anchors.leftMargin: root.inkSpacing ? root.logoPadding / 2 - root.wordLeft
@@ -460,7 +467,7 @@ Ui.Panel {
   }
 
   Item {
-    visible: root.iconMode
+    visible: !root.light && root.iconMode
     anchors.verticalCenter: parent.verticalCenter
     anchors.left: parent.left
     anchors.leftMargin: (root.inkSpacing ? parent.width / 2 : Math.round(parent.width / 2)) - width / 2
@@ -514,6 +521,49 @@ Ui.Panel {
     id: panelLoader
 
     onLoaded: root.injectPanel(item)
+  }
+
+  Loader {
+    anchors.fill: parent
+    active: !!root.light
+    z: 1
+    sourceComponent: Presentation.LightCell {
+      id: start
+      m: root.light
+      open: root.opened
+      readonly property color ink: m.paper ? (root.tokens.dark ? root.tokens.paper : root.tokens.plate) : root.tokens.accent
+      Rectangle {
+        visible: start.m.paper; anchors.centerIn: parent; anchors.verticalCenterOffset: -1
+        width: 25 * start.m.zoom; height: width; radius: 3; color: root.tokens.accent
+      }
+      LightEmblem {
+        id: mark
+        anchors.fill: parent; owner: root; cell: start; ink: start.ink
+        // The three luminous strokes composite over the ring, the font emblems under it.
+        z: emblem === 'shibumi' ? 1 : 0
+      }
+      Presentation.LightStroke {
+        readonly property string mode: m.arcs.menu?.light ?? 'dim'
+        visible: !m.paper && mode !== 'off'
+        cell: start; radius: 13; pen: 2; core: palette.frame?.lit ?? palette.hot
+        track: mode === 'dim'
+        rail: track ? palette.frame?.rail ?? palette.track : 'transparent'
+        readonly property real level: palette.frame?.strength ?? .5
+        lit: track ? level + (1 - level) * cell.heat : 1
+        // Brighten the chosen ring on hover without tinting it with the bar accent.
+        heat: palette.frame ? 0 : cell.heat
+        glow: track ? 'transparent' : palette.frame?.rail ?? palette.glow
+        body: track ? 'transparent' : palette.frame?.lit ?? palette.body
+      }
+      FlatTintedImage {
+        visible: start.m.paper && mark.emblem === 'shibumi'
+        anchors.centerIn: parent
+        width: 17; height: width
+        anchors.verticalCenterOffset: -1
+        source: v1TintedLauncherIcon.source
+        tint: start.ink
+      }
+    }
   }
 
   MouseArea {

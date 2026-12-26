@@ -1,7 +1,9 @@
 # Additional Shibumi bars
 
 > **Document status: Normative supporting contract.** This document defines
-> the supported way to add selectable Shibumi bar hosts. It is subordinate to
+> how to add independent Shibumi bar hosts. V3 (`light`) is a style of the
+> existing host, not an additional plugin. Its side surface shares visual
+> tokens with the horizontal style, not its chrome. This document is subordinate to
 > [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 
 ## Verified Quattro capability
@@ -192,7 +194,8 @@ The source V1 repository remains read-only.
 - construction without `required` host-injected properties;
 - host-facade version and callable surface parity;
 - one window per real output, with placeholder outputs rejected;
-- Top and Bottom geometry, tooltip, panel, and outside-dismiss routing;
+- geometry, tooltip, panel, and outside-dismiss routing at each supported
+  edge (Top and Bottom for V1/V2, Left and Right for V3);
 - G1-G15 registry resolution and user-extra preservation;
 - switching default → new → default without duplicate services, panels,
   processes, timers, or persistent feature-state changes;

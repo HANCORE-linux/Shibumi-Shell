@@ -86,7 +86,7 @@ Column {
           Text {
             text: modelData.eyebrow
             color: root.foreground
-            opacity: 0.48
+            opacity: root.controller.labelOpacity(.48)
             font.family: root.controller.marketFont
             font.pixelSize: Commons.Style.font.caption * root.uiScale
             font.weight: Font.Medium
@@ -104,7 +104,7 @@ Column {
           Text {
             text: modelData.detail
             color: root.foreground
-            opacity: 0.58
+            opacity: root.controller.labelOpacity(.58)
             font.family: root.controller.marketFont
             font.pixelSize: Commons.Style.font.caption * root.uiScale
           }
@@ -170,7 +170,7 @@ Column {
         width: parent.width
         text: "Shibumi plugins use every design token. Standard Omarchy KeyboardPanel widgets inherit bar, tooltip, and panel chrome; custom panel implementations keep their own surface."
         color: root.foreground
-        opacity: 0.62
+        opacity: root.controller.labelOpacity(.62)
         wrapMode: Text.WordWrap
         font.family: root.controller.marketFont
         font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -180,7 +180,7 @@ Column {
 
   component SectionLabel: Text {
     color: root.foreground
-    opacity: 0.48
+    opacity: root.controller.labelOpacity(.48)
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.caption * root.uiScale
     font.weight: Font.Medium

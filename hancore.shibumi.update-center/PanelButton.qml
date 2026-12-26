@@ -14,6 +14,7 @@ Rectangle {
   property string tooltipText: ""
   property bool selected: false
   property bool primary: false
+  readonly property color primaryInk: panel.paperLift ? panel.controlBackground : Commons.Color.background
   property bool destructive: false
   property color accent: panel.controlAccent
   property int fontSize: Commons.Style.font.bodySmall
@@ -33,7 +34,7 @@ Rectangle {
   implicitHeight: controlHeight
   radius: panel.shibumiTokens ? panel.shibumiTokens.tileRadius
     : Commons.Style.space(6)
-  opacity: enabled ? 1 : 0.42
+  opacity: enabled ? 1 : panel.labelOpacity(.42)
   color: primary
     ? (hovered ? panel.controlPrimaryHoverColor : actionColor)
     : selected ? panel.controlActiveFillColor
@@ -58,7 +59,7 @@ Rectangle {
       visible: root.iconText !== ""
       anchors.verticalCenter: parent.verticalCenter
       text: root.iconText
-      color: root.primary ? Commons.Color.background
+      color: root.primary ? root.primaryInk
         : root.selected ? root.actionColor
           : root.hovered ? root.hoverTextColor : root.idleTextColor
       font.family: root.materialIcon ? "Material Symbols Rounded"
@@ -71,7 +72,7 @@ Rectangle {
       visible: root.text !== ""
       anchors.verticalCenter: parent.verticalCenter
       text: root.text
-      color: root.primary ? Commons.Color.background
+      color: root.primary ? root.primaryInk
         : root.selected ? root.actionColor
           : root.hovered ? root.hoverTextColor : root.idleTextColor
       font.family: root.panel.bar

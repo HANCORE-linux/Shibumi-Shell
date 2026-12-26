@@ -15,7 +15,7 @@ Item {
 
   Loader {
     anchors.fill: parent
-    sourceComponent: root.bar.vertical ? verticalContent : horizontalContent
+    sourceComponent: horizontalContent
   }
 
   Component {
@@ -55,47 +55,6 @@ Item {
         entries: root.afterEntries
         anchors.left: anchorSlot.right
         anchors.verticalCenter: anchorSlot.verticalCenter
-      }
-    }
-  }
-
-  Component {
-    id: verticalContent
-
-    Item {
-      BarSection {
-        visible: root.anchorIndex < 0
-        bar: root.bar
-        region: "center"
-        entries: root.anchorIndex < 0 ? root.entries : []
-        anchors.centerIn: parent
-      }
-
-      BarSection {
-        visible: root.anchorIndex >= 0
-        bar: root.bar
-        region: "center"
-        entries: root.beforeEntries
-        anchors.bottom: anchorSlot.top
-        anchors.horizontalCenter: anchorSlot.horizontalCenter
-      }
-
-      WidgetSlot {
-        id: anchorSlot
-        visible: root.anchorIndex >= 0
-        bar: root.bar
-        region: "center"
-        entry: root.anchorEntry
-        anchors.centerIn: parent
-      }
-
-      BarSection {
-        visible: root.anchorIndex >= 0
-        bar: root.bar
-        region: "center"
-        entries: root.afterEntries
-        anchors.top: anchorSlot.bottom
-        anchors.horizontalCenter: anchorSlot.horizontalCenter
       }
     }
   }

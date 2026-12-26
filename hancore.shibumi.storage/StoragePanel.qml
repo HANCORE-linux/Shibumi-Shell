@@ -10,10 +10,7 @@ ShibumiPanel {
 
   required property var ownerWidget
   required property var storage
-  readonly property color unmountedAccent: ownerWidget
-    && ownerWidget.stateService
-    && typeof ownerWidget.stateService.paletteColor === "function"
-    ? ownerWidget.stateService.paletteColor("color04") : panel.controlAccent
+  readonly property color unmountedAccent: paletteInk(ownerWidget?.stateService, 'color04', controlAccent)
   readonly property int driveGroupSpacing: Commons.Style.space(6)
   property string activeView: "drives"
   property string detailSource: "root"

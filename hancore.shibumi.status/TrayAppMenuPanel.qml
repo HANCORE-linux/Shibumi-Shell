@@ -31,6 +31,7 @@ ShibumiPanel {
   // Share the drawer's popout owner. A separate owner makes the coordinator
   // close the status group while this menu is still opening.
   owner: ownerWidget
+  companionOf: ownerWidget.light ? ownerWidget.trayDrawerItem : null
   open: ownerWidget.trayAppMenuOpen
   focusTarget: keyCatcher
   padding: Commons.Style.space(8)

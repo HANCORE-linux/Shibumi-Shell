@@ -38,6 +38,45 @@ normalized when they violate the schema. Setters accept queued changes; only
 matching file readback confirms persistence. Unknown fields in the State entry,
 including nested settings, survive ordinary settings writes.
 
+### Light bar layout
+
+In **Bars → Position & Layout**, **Merge all** joins the islands into a
+square-ended, full-height bar. **Floating** joins them in a rounded capsule
+from the first sign to the last. Both reserve the same desktop space.
+**Split all** separates the islands without changing which form returns when
+you join the last gap by hand.
+
+The `shibumi.v3LightForm` setting stores `"floating"` for the capsule. A
+missing or unrecognized value means flush. **Restore layout** in Light clears
+this choice along with the saved joins.
+
+### Light frame and Paper thread colours
+
+In **Bars → Frame Color**, choose a theme swatch to tint the frames and
+menu ring independently of **Bar Accent**. The bright arc and dim track
+follow theme changes. Signs, workspace strokes and battery warnings keep
+their own colours. Choose **Off** to restore the original frames.
+
+In Paper, **Thread Color** follows **Bar Accent** by default. The underline
+shows the current choice. Choose a different swatch to set the thread
+independently, or choose the current bar accent swatch to follow it again.
+**A** is the theme accent in both rows.
+
+State stores the palette key (`accent`, `color01` through `color07`, or
+`foreground`) in `shibumi.v3FrameColor` or `shibumi.v3Thread`. Missing or
+unknown keys mean **Off** for frames and follow the bar accent for threads.
+
+### Paper colour
+
+In **Bars → Position & Layout**, choose **Theme**, **Light** or **Dark** next
+to the left and right edge controls. **Theme** follows Omarchy. **Light** uses
+washi `#ece6d8` with `#23272a` ink; **Dark** uses `#1b1f21` with `#e6e1d3` ink.
+The choice applies only to Paper, including its tooltips and panels. Theme
+accents and thread colours keep their hue, adjusted for contrast.
+
+State stores `shibumi.v3PaperColor` as `"light"` or `"dark"`. A missing or
+unrecognized value means **Theme**.
+
 ### Show bar on
 
 With multiple monitors, use **Bars → Show bar on** to select one or more.
@@ -59,9 +98,10 @@ background opaque` or `omarchy bar background glassy`. Omarchy’s `none`
 shows as **Opaque**.
 
 With glass, the bar is 55% opaque and Shibumi panels are 75% opaque. This
-works at the top and bottom in V1 and in Full, Fit, Dock and Notch. V1 labels
-such as NET and BAT become stronger; muted VOL stays dim. Buttons, tooltips,
-dialogs, the drag preview and other plugins’ panels keep their usual colors.
+works in V1, Full, Fit, Dock, Notch, Light and all three Paper colours.
+Paper tooltips use the panel opacity. The thread and gaps stay clear of blur.
+V1 labels such as NET and BAT become stronger; muted VOL stays dim. Dialogs,
+the drag preview and other plugins’ panels keep their usual colors.
 
 Shibumi asks Quickshell to blur only the visible surfaces, leaving the gaps
 between islands clear. No layer rule is needed. Shibumi does not install
@@ -192,8 +232,9 @@ authoritative menu actions:
 
 During installation, Shibumi routes Quattro's `style.theme` / `style.background`
 or `appearance.theme` / `appearance.background` actions through the user extension
-at `~/.config/omarchy/extensions/omarchy-menu.jsonc`. When Background is a submenu,
-only `appearance.background.choose` is routed, leaving Loops and Intros available. Existing
+at `~/.config/omarchy/extensions/omarchy-menu.jsonc`. When Theme or Background
+is a submenu, Shibumi routes only `appearance.theme.choose` or
+`appearance.background.choose`, leaving the other submenu actions available. Existing
 user and plugin entries remain in place, updates are idempotent, and uninstall
 removes only the Shibumi-managed block. Shibumi does not patch Quattro,
 Hyprland bindings, or files below `/usr/share/omarchy`.

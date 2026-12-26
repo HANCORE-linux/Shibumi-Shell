@@ -8,6 +8,7 @@ import qs.Commons
 import qs.Commons as Commons
 import "core" as Core
 import "core/GroupRegistry.js" as GroupRegistry
+import "core/ShellStyles.js" as ShellStyles
 import "core/PanelRouting.js" as PanelRouting
 import "core/LayoutModel.js" as LayoutModel
 import "core/V2LayoutModel.js" as V2LayoutModel
@@ -28,7 +29,7 @@ Item {
   SuiteRuntime.Provider {
     id: barRuntimeProvider
     pluginId: "hancore.shibumi.bar"
-    implementationVersion: "0.2.13"
+    implementationVersion: "0.3.0"
     owner: root
     host: suiteHostShell.host
     manifest: root.manifest
@@ -109,7 +110,9 @@ Item {
   property var layoutConfig: fallbackBarConfig.layout
   readonly property string trayDrawerDiagnostic: SuiteRuntime.HostContract.trayDrawerDiagnostic
     + " " + deferredTrayEntries.map(entry => entry.id).join(", ")
-  readonly property var deferredTrayEntries: SuiteRuntime.HostContract.trayWidgetEntries(layoutConfig)
+  readonly property var nativeTrayEntries: SuiteRuntime.HostContract.trayWidgetEntries(layoutConfig)
+  // V3 gives each entry a row even while its component is unavailable.
+  readonly property var deferredTrayEntries: vertical ? [] : nativeTrayEntries
     .filter(entry => !moduleSlots.some(slot => slot && slot.activeItem
       && "shownTrayIds" in slot.activeItem && slot.activeItem.shownTrayIds.indexOf(entry.id) >= 0))
   readonly property bool trayDrawerDeferred: deferredTrayEntries.length > 0
@@ -125,7 +128,27 @@ Item {
     }
   }
   property string centerAnchor: ""
-  property string position: "top"
+  readonly property bool sideAxis: layoutStateController.style.axis === "side"
+  readonly property var rememberedEdges: layoutStateController.config.presentation?.edges
+  readonly property string nativePosition: String(barConfig?.position || "")
+  property string lastHorizontal: "top"
+  property string lastSide: "left"
+  readonly property string position: acceptsPosition(nativePosition) ? nativePosition
+    : rememberedEdges?.[layoutStateController.style.axis] || (sideAxis ? lastSide : lastHorizontal)
+  // Observe actual edge changes, not unrelated shell.json rewrites. A wrong-axis
+  // request must neither move this bar nor overwrite the other axis's memory.
+  onNativePositionChanged: {
+    if (!acceptsPosition(nativePosition)) return
+    if (sideAxis) lastSide = nativePosition
+    else lastHorizontal = nativePosition
+  }
+  readonly property bool edgeStale: hostReady && !!rememberedEdges && acceptsPosition(nativePosition)
+    && rememberedEdges[layoutStateController.style.axis] !== nativePosition
+  onEdgeStaleChanged: if (edgeStale) Qt.callLater(rememberNativeEdge)
+  function rememberNativeEdge() {
+    if (!shutdownPrepared && edgeStale)
+      layoutStateController.stateService.rememberEdge(nativePosition)
+  }
   // Quattro keeps this facade surface for stock-widget compatibility, but
   // barConfig.transparent belongs exclusively to the stock Omarchy bar.
   readonly property bool requestedTransparent: false
@@ -141,13 +164,19 @@ Item {
   readonly property bool screensaverPreHidden: !!(idleService
     && idleService.screensaverStartedThisCycle)
   readonly property bool barHidden: barToggledOff || screensaverPreHidden
+  readonly property bool sessionLocked: vertical && !!shell?.sessionLocked
+  onSessionLockedChanged: if (sessionLocked) {
+    hideTooltip(null)
+    dismissActivePopout()
+    for (const session of layoutSessions) session.setEditing(false)
+  }
   property bool foregroundAnimationEnabled: true
   property bool centerSectionRevealHeld: false
   property bool centerHoverRevealSuppressed: false
   property string requestedStyleId: "shibumi"
   property bool styleReady: false
   readonly property var activeStyle: styleLoader.item
-  readonly property var visualTokens: styleReady ? activeStyle.visualTokens : null
+  readonly property var visualTokens: activeStyle?.visualTokens ?? null
   readonly property var hostWidgetResolver: hostWidgetResolverService
   readonly property var layoutController: layoutStateController
   property int providerRegistryRevision: 0
@@ -200,7 +229,7 @@ Item {
       layoutStateController.v1Slots, pluginRegistry, catalogObservation,
       suiteHostShell.scoped)
   }
-  readonly property string styleId: styleRegistry.resolvedId
+  readonly property alias styleId: styleRegistry.resolvedId
   property color foreground: styleReady ? activeStyle.foreground : Commons.Color.bar.text
   property color barForeground: styleReady ? activeStyle.barForeground : Commons.Color.bar.text
   property color background: styleReady ? activeStyle.background : Commons.Color.bar.background
@@ -212,7 +241,8 @@ Item {
     && pluginRegistry !== null
     && barWidgetRegistry !== null
     && Util.isPlainObject(barConfig)
-  readonly property bool vertical: position === "left" || position === "right"
+  // Keep the outgoing widgets on their own axis through surface retirement.
+  readonly property bool vertical: activeStyle ? activeStyle.vertical === true : sideAxis
   readonly property int barSize: styleReady
     ? (vertical ? activeStyle.sizeVertical : activeStyle.sizeHorizontal)
     : (vertical ? Style.bar.sizeVertical : Style.bar.sizeHorizontal)
@@ -263,6 +293,7 @@ Item {
   readonly property bool restoreAdmitted: mutationAdmissionReady
     && (!suiteHostShell.scoped || suiteRuntimeReady)
   property var activeRestoreCalls: []
+  property var pendingAxisWrites: []
   property var lastProviderUndoReceipt: null
   property var lastCatalogTransitionSnapshot: null
   readonly property alias layoutTransitionBusy: layoutTransition.busy
@@ -499,9 +530,9 @@ Item {
     return true
   }
 
-  function normalizePosition(value) {
-    const candidate = String(value || "").trim()
-    return /^(top|bottom|left|right)$/.test(candidate) ? candidate : "top"
+  function acceptsPosition(value) {
+    return sideAxis ? value === "left" || value === "right"
+      : value === "top" || value === "bottom"
   }
 
   function captureSuiteMarker(raw) {
@@ -560,7 +591,7 @@ Item {
       valueJson) {
     if (!mutationAdmissionReady) return "not-ready"
     const variant = String(variantValue || "").toLowerCase()
-    if (["v1", "v2"].indexOf(variant) < 0) return "invalid-variant"
+    if (!Object.keys(ShellStyles.families).includes(variant)) return "invalid-variant"
     const state = pluginService("hancore.shibumi.state")
     if (!state
         || typeof state.setGroupAppearanceSettingForVariant !== "function")
@@ -687,7 +718,6 @@ Item {
     const config = Util.isPlainObject(barConfig) ? barConfig : fallbackBarConfig
     const nextLayout = normalizeNativeLayout(config.layout)
     if (!nextLayout) return
-    position = normalizePosition(config.position)
     requestedStyleId = String(config.style || "shibumi")
     centerAnchor = !("centerBegin" in config.layout)
       && !("centerEnd" in config.layout)
@@ -709,15 +739,19 @@ Item {
   function setBarPosition(value, ownerValue, screenName) {
     if (!mutationAdmissionReady || layoutTransitionBusy) return false
     const next = String(value || "")
-    if (["top", "bottom"].indexOf(next) < 0 || !shell
+    if (!acceptsPosition(next) || !shell
         || typeof shell.mutateShellConfig !== "function") return false
     root.scheduleOpenControlCenterRestores(
       "bars", false, ownerValue, screenName)
+    writeNativePosition(next)
+    return true
+  }
+
+  function writeNativePosition(next) {
     shell.mutateShellConfig(function(config) {
       if (!Util.isPlainObject(config.bar)) config.bar = {}
       config.bar.position = next
     })
-    return true
   }
 
   function setAllSplits(value) {
@@ -728,7 +762,7 @@ Item {
 
   function toggleGroupSeparator(groupId, editingValue) {
     const state = pluginService("hancore.shibumi.state")
-    return layoutStateController.v2Mode
+    return layoutStateController.family === "v2"
       && layoutStateController.interactiveMutationAllowed(editingValue)
       && state && typeof state.toggleGroupSeparator === "function"
       ? state.toggleGroupSeparator(String(groupId || "")) : false
@@ -736,7 +770,7 @@ Item {
 
   function resetBarLayout() {
     const reset = layoutStateController.resetLayout()
-    if (reset && !layoutStateController.v2Mode)
+    if (reset && !layoutStateController.usesSlots)
       v1PluginReconcileTimer.restart()
     return reset
   }
@@ -780,7 +814,7 @@ Item {
   function setStyle(value) {
     if (!mutationAdmissionReady) return false
     const next = styleRegistry.normalizeId(value)
-    if (!styleRegistry.hasStyle(next)) return false
+    if (!styleRegistry.hasStyle(next) || ShellStyles.lookup(next)?.axis === "side") return false
 
     if (shell && typeof shell.mutateShellConfig === "function") {
       shell.mutateShellConfig(function(config) {
@@ -827,12 +861,12 @@ Item {
     const entries = []
     for (const section of GroupRegistry.NativeSections)
       if (GroupRegistry.presentationRegion(section) === region)
-        entries.push(...GroupRegistry.unassignedEntries(layoutConfig, section))
+        entries.push(...GroupRegistry.unassignedEntries(layoutConfig, section, vertical))
     const removing = layoutTransitionBusy && layoutTransition.operation
       && layoutTransition.operation.intent
       && Array.isArray(layoutTransition.operation.intent.removeIds)
       ? layoutTransition.operation.intent.removeIds : []
-    if (layoutStateController.v2Mode) {
+    if (layoutStateController.usesSlots) {
       // G16-G18 use V1 extension slots but remain native fixed groups in V2.
       // Keep their persisted V1 provider entries out of V2's unassigned deck,
       // otherwise the same widget would be rendered twice after a switch.
@@ -840,7 +874,7 @@ Item {
         const id = entryId(entry)
         if (isV1AdditionalSuiteWidget(id) || removing.indexOf(id) >= 0) return false
         const groupId = GroupRegistry.dynamicGroupIdForModule(id)
-        return groupId === "" || !layoutStateController.groupLocation(groupId)
+        return layoutStateController.family === "v3" || groupId === "" || !layoutStateController.groupLocation(groupId)
       }))
     }
     const familyProviders = Object.values(v1FamilySlotBindings)
@@ -909,7 +943,7 @@ Item {
   }
 
   function activePluginSpecsForLayout(layoutValue, excludeValue, includeSpec) {
-    return layoutStateController.v2Mode
+    return layoutStateController.usesSlots
       ? v2PluginSpecsForLayout(layoutValue, excludeValue, includeSpec)
       : v1PluginSpecsForLayout(layoutValue, excludeValue, includeSpec)
   }
@@ -920,7 +954,7 @@ Item {
   }
 
   function reconcileActivePluginGroups(specs, syncValue, followRegionsValue, allowPartialValue) {
-    if (layoutStateController.v2Mode)
+    if (layoutStateController.usesSlots)
       return layoutStateController.reconcileV2PluginGroups(
         specs, syncValue, followRegionsValue, allowPartialValue)
     if (!Array.isArray(specs)) return false
@@ -935,7 +969,7 @@ Item {
   }
 
   function reconcileV1PluginGroups() {
-    if (layoutStateController.v2Mode) return true
+    if (layoutStateController.usesSlots) return true
     if (!reconcileActivePluginGroups(v1PluginSpecs()))
       return false
     return reconcileWidgetFamilyProviders()
@@ -948,7 +982,7 @@ Item {
     // whose provider entry was moved outside the V2 editor. Explicit V2 drag
     // mutations update both stores first, so this does not undo an edit.
     if (!reconcileActivePluginGroups(
-          activePluginSpecs(), true, layoutStateController.v2Mode, true))
+          activePluginSpecs(), true, layoutStateController.usesSlots, true))
       return false
     return reconcileWidgetFamilyProviders()
   }
@@ -982,7 +1016,7 @@ Item {
   // the third-party module marker. Membership alone must not invent a slot.
   function v1AdditionalWidgetPlaced(widgetId) {
     const id = String(widgetId || "")
-    return !layoutStateController.v2Mode && isV1AdditionalSuiteWidget(id)
+    return !layoutStateController.usesSlots && isV1AdditionalSuiteWidget(id)
       && GroupRegistry.configuredEntry(layoutConfig, id, true) !== null
       && layoutStateController.groupLocation("G:" + id) !== null
   }
@@ -1297,10 +1331,8 @@ Item {
   }
 
   function requestV2LayoutTransition(patch) {
-    if (!mutationAdmissionReady) return false
-    return layoutTransition.request(patch, {
-      kind: "v2-layout", slots: patch && patch.v2Layout
-    })
+    if (!mutationAdmissionReady || layoutStateController.family === "v3") return false
+    return layoutTransition.request(patch, { kind: "v2-layout", slots: patch?.v2Layout })
   }
 
   function syncV2DynamicLayout(slotsValue) {
@@ -1323,14 +1355,14 @@ Item {
   }
 
   function currentV2LayoutSnapshot() {
-    return layoutStateController.v2Mode
+    return layoutStateController.usesSlots
       && layoutStateController.v2Slots
       ? JSON.parse(JSON.stringify(layoutStateController.v2Slots)) : null
   }
 
   function restoreV2LayoutSnapshot(snapshotValue) {
     return snapshotValue === null || snapshotValue === undefined
-      || !layoutStateController.v2Mode
+      || !layoutStateController.usesSlots
       ? true : layoutStateController.restoreV2Layout(snapshotValue)
   }
 
@@ -1366,7 +1398,7 @@ Item {
       layout: layout,
       groupStates: states || ({}),
       v2Layout: currentV2LayoutSnapshot(),
-      variant: layoutStateController.v2Mode ? "v2" : "v1",
+      variant: layoutStateController.family,
       transitionPatch: patch
     }
   }
@@ -1388,7 +1420,7 @@ Item {
           || typeof states.v2 !== "boolean") return false
     }
     const variant = String(snapshotValue.variant || "")
-    if (["v1", "v2"].indexOf(variant) < 0) return false
+    if (!Object.keys(ShellStyles.families).includes(variant)) return false
     const patch = snapshotValue.transitionPatch
     const keys = Object.keys(patch).sort()
     const expectedKeys = ["familyStates", variant + "Layout"].sort()
@@ -1398,8 +1430,8 @@ Item {
         || !providerSnapshotTransition.same(
           Object.keys(snapshotValue.expectedStatePatch).sort(), expectedKeys))
       return false
-    return variant !== "v2" || providerSnapshotTransition.same(
-      patch.v2Layout, snapshotValue.v2Layout)
+    return variant === "v1" || providerSnapshotTransition.same(
+      patch[variant + "Layout"], snapshotValue.v2Layout)
   }
 
   function legacyFamilyMutationAllowed() {
@@ -1501,6 +1533,8 @@ Item {
         v1: stateService.groupEnabledForVariant(group, "v1"),
         v2: stateService.groupEnabledForVariant(group, "v2")
       }
+      if (stateService.config?.v3Layout)
+        states[group].v3 = stateService.groupEnabledForVariant(group, "v3")
     }
     return states
   }
@@ -1556,12 +1590,18 @@ Item {
     })
   }
 
+  function allFamilyFlags(enabled) {
+    const flags = {v1: enabled, v2: enabled}
+    if (layoutStateController.config.v3Layout) flags.v3 = enabled
+    return flags
+  }
+
   function setWidgetGroupsEnabledForAllVariants(groupValues, enabled) {
     const groups = normalizedProviderGroups(groupValues)
     if (groups.length === 0 || typeof enabled !== "boolean") return false
     const states = ({})
     for (let index = 0; index < groups.length; index++)
-      states[groups[index]] = { v1: enabled, v2: enabled }
+      states[groups[index]] = allFamilyFlags(enabled)
     return setWidgetGroupVariantStates(states)
   }
 
@@ -1573,7 +1613,7 @@ Item {
 
   function v1FixedGroupEnablePlan(groupId) {
     const service = layoutStateController.stateService
-    if (layoutStateController.v2Mode || !mutationAdmissionReady
+    if (layoutStateController.usesSlots || !mutationAdmissionReady
         || layoutTransitionBusy || providerSnapshotTransitionBusy
         || stateTransitionBusy || !service || service.ready !== true
         || service.writePending !== false || !v1FixedGroupUnplaced(groupId))
@@ -1600,7 +1640,7 @@ Item {
     if (!layoutTransitionsSupported
         || layoutTransitionBusy || providerSnapshotTransitionBusy
         || stateTransitionBusy || GroupRegistry.GroupIds.indexOf(group) < 0
-        || ["v1", "v2"].indexOf(variant) < 0
+        || !Object.keys(ShellStyles.families).includes(variant)
         || typeof enabled !== "boolean") return false
     if (variant === "v1" && enabled && v1FixedGroupUnplaced(group)) {
       const planned = v1FixedGroupEnablePlan(group)
@@ -1640,11 +1680,11 @@ Item {
     }
     const stateValues = ({})
     for (let index = 0; index < ownedGroups.length; index++)
-      stateValues[ownedGroups[index]] = { v1: false, v2: false }
+      stateValues[ownedGroups[index]] = allFamilyFlags(false)
     for (let index = 0; index < displacedGroups.length; index++) {
       const group = displacedGroups[index]
       if (ownedGroups.indexOf(group) < 0)
-        stateValues[group] = { v1: true, v2: true }
+        stateValues[group] = allFamilyFlags(true)
     }
     if (removedProviderIds.length > 0)
       return applyProviderLayoutTransaction(nextLayout,
@@ -1666,7 +1706,7 @@ Item {
 
   function v1CatalogPlacementFull(widgetId, region) {
     const service = layoutStateController.stateService
-    if (layoutStateController.v2Mode || !mutationAdmissionReady
+    if (layoutStateController.usesSlots || !mutationAdmissionReady
         || layoutTransitionBusy || !service || service.ready !== true
         || service.writePending !== false) return false
     const id = String(widgetId || "")
@@ -1685,11 +1725,13 @@ Item {
     if (!Util.isPlainObject(nextLayout)) return null
     const specs = activePluginSpecsForLayout(nextLayout)
     const patch = ({})
-    if (layoutStateController.v2Mode) {
+    if (layoutStateController.family === "v3") {
+      patch.v3Layout = layoutStateController.order
+    } else if (layoutStateController.usesSlots) {
       const planned = V2LayoutModel.reconcilePluginGroups(
         layoutStateController.v2Slots, specs, true)
       if (!planned || planned.unplaced.length > 0) return null
-      patch.v2Layout = planned.layout
+      patch[layoutStateController.layoutKey] = planned.layout
     } else {
       const planned = v1CatalogPlan(nextLayout, stateValues)
       if (!planned || planned.unplaced.length > 0) return null
@@ -1730,9 +1772,8 @@ Item {
     const owned = providerFamilyGroupsInLayout(next)
     const states = ({})
     for (const group of affectedGroups)
-      states[group] = {v1: owned.indexOf(group) < 0,
-        v2: owned.indexOf(group) < 0}
-    if (!layoutStateController.v2Mode && isV1AdditionalSuiteWidget(id)) {
+      states[group] = allFamilyFlags(owned.indexOf(group) < 0)
+    if (!layoutStateController.usesSlots && isV1AdditionalSuiteWidget(id)) {
       const group = "G:" + id
       const service = layoutStateController.stateService
       if (!service || typeof service.layoutFamilySnapshot !== "function")
@@ -1775,7 +1816,7 @@ Item {
       ? snapshot.byId[id] : null
     return !!(row && row.id === id
       && (row.enabled === false || (row.enabled === true
-        && !layoutStateController.v2Mode
+        && !layoutStateController.usesSlots
         && isV1AdditionalSuiteWidget(id) && !v1AdditionalWidgetPlaced(id)
         && registeredWidgetComponent(id) !== null))
       && Array.isArray(row.kinds) && row.kinds.indexOf("bar-widget") >= 0)
@@ -1828,7 +1869,7 @@ Item {
     // Refuse an ambiguous multi-instance replacement before changing layout,
     // registry enablement or either generation's family state. Existing
     // layouts and unrelated allowMultiple entries keep their old semantics.
-    if (installed === true && !layoutStateController.v2Mode
+    if (installed === true && !layoutStateController.usesSlots
         && familyGroups.length > 0 && widgetAllowsMultiple(id, selection))
       return false
 
@@ -1840,7 +1881,7 @@ Item {
     if (installed === true && !widgetAllowsMultiple(id, selection)
         && existingEntries.length > 1) return false
     const previousV2Layout = currentV2LayoutSnapshot()
-    const previousV1Order = !layoutStateController.v2Mode
+    const previousV1Order = !layoutStateController.usesSlots
       ? layoutStateController.currentV1Order() : null
     const previousV1Splits = previousV1Order
       ? layoutStateController.currentV1Splits(previousV1Order) : null
@@ -1872,11 +1913,11 @@ Item {
     const stateValues = ({})
     if (installed === true) {
       for (let index = 0; index < familyGroups.length; index++)
-        stateValues[familyGroups[index]] = { v1: false, v2: false }
+        stateValues[familyGroups[index]] = allFamilyFlags(false)
       for (let index = 0; index < displacedGroups.length; index++) {
         const group = displacedGroups[index]
         if (nextOwnedGroups.indexOf(group) < 0)
-          stateValues[group] = { v1: true, v2: true }
+          stateValues[group] = allFamilyFlags(true)
       }
     }
     const stateGroups = Object.keys(stateValues)
@@ -1899,7 +1940,7 @@ Item {
     const desiredSpecs = activePluginSpecsForLayout(nextLayout,
       installed === true ? [] : replacedProviderIds)
     if (!reconcileActivePluginGroups(
-          desiredSpecs, false, layoutStateController.v2Mode))
+          desiredSpecs, false, layoutStateController.usesSlots))
       return false
 
     if (installed === true && registryWasEnabled !== true
@@ -1949,7 +1990,7 @@ Item {
     const previousSpecs = activePluginSpecs()
     const previousLayout = currentLayoutSnapshot()
     const previousV2Layout = currentV2LayoutSnapshot()
-    const previousV1Order = !layoutStateController.v2Mode
+    const previousV1Order = !layoutStateController.usesSlots
       ? layoutStateController.currentV1Order() : null
     const previousV1Splits = previousV1Order
       ? layoutStateController.currentV1Splits(previousV1Order) : null
@@ -2052,7 +2093,7 @@ Item {
         const group = affectedGroups[index]
         if (ownedGroups.indexOf(group) < 0
             && !Object.prototype.hasOwnProperty.call(effectiveStates, group))
-          effectiveStates[group] = {v1: true, v2: true}
+          effectiveStates[group] = allFamilyFlags(true)
       }
       const patch = catalogLayoutPatch(next, effectiveStates)
       const snapshot = patch ? providerLayoutSnapshot(affectedGroups) : null
@@ -2078,7 +2119,7 @@ Item {
         const group = alternativeGroups[groupIndex]
         if (ownedGroups.indexOf(group) < 0
             && !Object.prototype.hasOwnProperty.call(effectiveStates, group))
-          effectiveStates[group] = { v1: true, v2: true }
+          effectiveStates[group] = allFamilyFlags(true)
       }
     }
     return applyProviderLayoutTransaction(
@@ -2090,13 +2131,13 @@ Item {
     if (groups.length === 0) return false
     const states = ({})
     for (let index = 0; index < groups.length; index++)
-      states[groups[index]] = { v1: true, v2: true }
+      states[groups[index]] = allFamilyFlags(true)
     return restoreWidgetFamilyProviderStates(states)
   }
 
   function canRemoveBarWidget(widgetId) {
     const id = String(widgetId || "")
-    return id !== "" && (layoutStateController.v2Mode
+    return id !== "" && (layoutStateController.usesSlots
       || layoutStateController.canRemoveV1PluginGroup(id))
   }
 
@@ -2112,7 +2153,7 @@ Item {
     for (let groupIndex = 0; groupIndex < groups.length; groupIndex++) {
       const group = groups[groupIndex]
       if (ownedGroups.indexOf(group) < 0)
-        states[group] = { v1: true, v2: true }
+        states[group] = allFamilyFlags(true)
     }
     return applyProviderLayoutTransaction(
       nextLayout, activePluginSpecs([id]), states)
@@ -2405,16 +2446,26 @@ Item {
       hideTooltip(target)
       return
     }
+    const light = vertical && targetWindow(target)?.lightSurface
+    if (light?.panel) return
     pendingTooltipTarget = target
     pendingTooltipText = nextText
-    tooltipDelay.restart()
+    if (light?.visible) {
+      tooltipDelay.stop()
+      tooltipText = nextText
+      tooltipTarget = target
+      tooltipShown = true
+    } else tooltipDelay.restart()
   }
 
   function hideTooltip(target) {
     if (target && target !== tooltipTarget && target !== pendingTooltipTarget) return
-    tooltipDelay.stop()
-    pendingTooltipTarget = null
-    pendingTooltipText = ""
+    // The next target can enter before the shown one leaves.
+    if (!target || !pendingTooltipTarget || target === pendingTooltipTarget) {
+      tooltipDelay.stop()
+      pendingTooltipTarget = null
+      pendingTooltipText = ""
+    }
     tooltipTarget = null
     tooltipText = ""
     tooltipShown = false
@@ -2468,7 +2519,7 @@ Item {
   }
 
   function setLayoutEditing(enabled, screenName) {
-    if (!mutationAdmissionReady) return false
+    if (!mutationAdmissionReady || (enabled && vertical && (barHidden || sessionLocked))) return false
     let requested = String(screenName || "") || focusedOutputName()
     if (barMonitors.length && monitorNames.includes(requested) && !barMonitors.includes(requested))
       requested = barMonitors[0]
@@ -2496,7 +2547,8 @@ Item {
     const screen = slots.some(slot => slot.screenName === focused) ? focused
       : slots.length ? slots[0].screenName : ""
     slots = slots.filter(slot => slot.screenName === screen)
-    slots.sort((a, b) => a.mapToItem(null, 0, 0).x - b.mapToItem(null, 0, 0).x)
+    const axis = vertical ? "y" : "x"
+    slots.sort((a, b) => a.mapToItem(null, 0, 0)[axis] - b.mapToItem(null, 0, 0)[axis])
     const slot = slots[Math.round(Number(index)) - 1]
     return slot ? String(slot.moduleName || "") : ""
   }
@@ -2515,6 +2567,8 @@ Item {
 
   function switchPanelFrom(owner, direction) {
     const slots = panelSlotsFor(owner)
+    const surface = vertical && targetWindow(owner)?.lightSurface
+    if (surface) return surface.neighbour(slots, owner, direction)
     if (slots.length < 2) return false
     const current = slots.findIndex(slot => slot.activeItem === owner)
     if (current < 0) return false
@@ -2665,6 +2719,7 @@ Item {
     const records = scheduleOpenControlCenterRestores(page, needsReplacement,
       preferredOwner, preferredScreenName, true)
     if (!restoreAdmitted) { cancelCreatedWidgetRestores(records); return false }
+    const previousAxis = ShellStyles.lookup(writer?.requestedConfig?.presentation?.shellStyle)?.axis
     const call = {writer: writer, serial: serial, settlements: []}
     activeRestoreCalls.push(call)
     let accepted = false
@@ -2682,6 +2737,12 @@ Item {
         && !call.settlements.some(item => item.serial >= writer.writeSerial)) {
       cancelCreatedWidgetRestores(records)
       return false
+    }
+    // Only an accepted local style request owns a host edge write, never a file notification.
+    if (stateQueued && previousAxis) {
+      const axis = ShellStyles.lookup(writer.requestedConfig.presentation.shellStyle)?.axis
+      if (axis && axis !== previousAxis)
+        pendingAxisWrites.push({writer, serial: writer.writeSerial, axis})
     }
     const hold = layoutTransitionBusy && layoutTransition.operation.id > layoutSerial
       ? layoutTransition.operation.id
@@ -2739,6 +2800,7 @@ Item {
 
   function revokeStateRestores() {
     const writer = restoreStateService
+    pendingAxisWrites = pendingAxisWrites.filter(item => restoreAdmitted && writer?.ready && item.writer === writer)
     pendingWidgetRestores = pendingWidgetRestores.filter(function(record) {
       return root.restoreAdmitted && (!record.stateBound
         || (record.writeOwner === writer && writer && writer.ready))
@@ -2749,6 +2811,12 @@ Item {
   function settleStateRestores(throughSerial, result, observedRevision) {
     const writer = restoreStateService
     if (!restoreAdmitted || !writer || !writer.ready) { revokeStateRestores(); return }
+    if (pendingAxisWrites.length) {
+      const completed = pendingAxisWrites.filter(item => item.writer === writer && item.serial <= throughSerial)
+      pendingAxisWrites = pendingAxisWrites.filter(item => item.writer === writer && item.serial > throughSerial)
+      if (result === "confirmed" && completed.length && completed[completed.length - 1].axis === layoutStateController.style.axis
+          && position !== nativePosition) writeNativePosition(position)
+    }
     const revision = observedRevision === undefined ? writer.revision : observedRevision
     const next = []
     for (const record of pendingWidgetRestores) {
@@ -3402,7 +3470,7 @@ Item {
     target: layoutStateController
     ignoreUnknownSignals: true
 
-    function onV2ModeChanged() {
+    function onFamilyChanged() {
       if (!root.shutdownPrepared) v1PluginReconcileTimer.restart()
     }
 
@@ -3446,6 +3514,8 @@ Item {
   Styles.StyleRegistry {
     id: styleRegistry
     requestedId: root.requestedStyleId
+    family: layoutStateController.family
+    sideStyle: layoutStateController.config.presentation?.v3ShellStyle || ShellStyles.families.v3.styles[0]
   }
 
   Services.HostWidgetResolver {
@@ -3480,7 +3550,7 @@ Item {
           || !saved || groups.length === 0
           || groups.length !== intent.providerGroups.length
           || !providerSnapshotTransition.same(groups, savedGroups)
-          || ["v1", "v2"].indexOf(saved.variant) < 0
+          || !Object.keys(ShellStyles.families).includes(saved.variant)
           || !Util.isPlainObject(saved.transitionPatch)) return
       let expectedStatePatch = JSON.parse(JSON.stringify(context.patch))
       if (saved.variant === "v2") {
@@ -3488,7 +3558,7 @@ Item {
         const planned = V2LayoutModel.reconcilePluginGroups(
           saved.v2Layout, specs, true)
         if (!planned || planned.unplaced.length > 0) return
-        expectedStatePatch.v2Layout = planned.layout
+        expectedStatePatch[saved.variant + "Layout"] = planned.layout
       }
       root.lastProviderUndoReceipt = {
         serial: serial,
@@ -3547,18 +3617,39 @@ Item {
   Loader {
     id: styleLoader
 
-    active: true
     visible: false
-    source: styleRegistry.source
-
-    onSourceChanged: root.styleReady = false
+    // Retire output surfaces before releasing the style that owns their components.
+    readonly property url selection: root.startupAdmissionSatisfied ? styleRegistry.source : ""
+    onSelectionChanged: {
+      // A temporary loss of admission hides windows, not the current style.
+      if (!root.startupAdmissionSatisfied) return
+      if (!String(source)) {
+        source = selection
+        return
+      }
+      if (root.styleReady && String(source) === String(selection)) return
+      root.styleReady = false
+      swap.restart()
+    }
+    // Let Quickshell delete the hidden window and its blur surface before remapping.
+    Timer {
+      id: swap
+      interval: 16
+      onTriggered: {
+        if (!root.startupAdmissionSatisfied) return
+        if (String(styleLoader.source) === String(styleLoader.selection))
+          root.styleReady = root.validateStyle(styleLoader.item)
+        else
+          styleLoader.source = styleLoader.selection
+      }
+    }
     onLoaded: {
       if (item && "bar" in item) item.bar = root
       root.styleReady = root.validateStyle(item)
       if (!root.styleReady)
         console.warn("Shibumi rejected invalid bar style:", styleRegistry.resolvedId)
       else if (styleRegistry.fallbackUsed)
-        console.warn("Shibumi unknown bar style; using shibumi:", root.requestedStyleId)
+        console.warn("Shibumi unknown bar style; using", styleRegistry.resolvedId, "for", root.requestedStyleId)
     }
     onStatusChanged: {
       if (status === Loader.Error) {
@@ -3665,6 +3756,7 @@ Item {
       } catch (error) {
         // Plain strings remain convenient for CLI callers.
       }
+      if (name === "shellStyle" && ShellStyles.lookup(value)?.axis === "side") return "rejected"
       const changed = root.runWithControlCenterRestore(function() {
         return state.setPresentationSetting(name, value)
       }, "bars", name === "shellStyle", null, "")
@@ -3679,18 +3771,18 @@ Item {
     }
 
     function addV1Slot(region: string): string {
-      if (layoutStateController.v2Mode) return "wrong-style"
+      if (layoutStateController.usesSlots) return "wrong-style"
       return root.addV1Slot(String(region || "")) ? "ok" : "rejected"
     }
 
     function removeV1Slot(region: string): string {
-      if (layoutStateController.v2Mode) return "wrong-style"
+      if (layoutStateController.usesSlots) return "wrong-style"
       return root.removeV1Slot(String(region || "")) ? "ok" : "rejected"
     }
 
     function moveV1GroupToSlot(groupId: string, region: string,
         index: string): string {
-      if (layoutStateController.v2Mode) return "wrong-style"
+      if (layoutStateController.usesSlots) return "wrong-style"
       const targetIndex = Number(index)
       if (!Number.isInteger(targetIndex)) return "invalid-index"
       return layoutStateController.moveGroupToSlot(
@@ -3709,12 +3801,14 @@ Item {
       const state = root.pluginService("hancore.shibumi.state")
       const changed = root.runWithControlCenterRestore(function() {
         return state && typeof state.setPresentationSetting === "function"
-          && state.setPresentationSetting("shellStyle", value)
+          && state.setPresentationSetting("shellStyle", value, root.position)
       }, "bars", true, null, "")
       return changed ? "ok" : "rejected"
     }
 
     function setBarPosition(position: string): string {
+      if (!root.acceptsPosition(position)) return root.sideAxis
+        ? "expected left or right" : "expected top or bottom"
       return root.setBarPosition(String(position || ""))
         ? "ok" : "rejected"
     }
@@ -3779,7 +3873,7 @@ Item {
 
   Timer {
     id: tooltipDelay
-    interval: 350
+    interval: root.pendingTooltipTarget?.cutSign ? 150 : 350
     onTriggered: {
       root.tooltipTarget = root.pendingTooltipTarget
       root.tooltipText = root.pendingTooltipText

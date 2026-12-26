@@ -11,6 +11,7 @@ Ui.BarWidget {
   moduleName: "omarchy.clock"
 
   required property var clockService
+  signal calendarRequested()
   property color contentColor: bar
     ? bar.foreground : Commons.Color.foreground
   readonly property var stateService: bar && bar.shell
@@ -32,7 +33,10 @@ Ui.BarWidget {
   }
   implicitWidth: bar && bar.vertical ? bar.barSize
     : trim ? metrics.tightBoundingRect.width / 64 : label.implicitWidth
-  implicitHeight: bar ? bar.barSize : 35
+  function lightTag() { return [0xF0954, tooltipText, timeText] }
+  property var light: null
+  property bool calendarOpen: false
+  implicitHeight: light ? light.clock : bar ? bar.barSize : 35
 
   function pad(value) {
     return Number(value) < 10 ? "0" + Number(value) : String(Number(value))
@@ -62,22 +66,49 @@ Ui.BarWidget {
     return true
   }
 
+  Loader {
+    anchors.fill: parent
+    active: !!root.light
+    z: 1
+    sourceComponent: Presentation.LightCell {
+      id: face
+      m: root.light
+      open: root.calendarOpen
+      Repeater {
+        model: face.m.baselines.length
+        delegate: Presentation.LightText {
+          required property int index
+          printed: face.m.paper
+          x: printed && index < 2 ? .25 : 0
+          centerY: face.m.baselines[index]
+          limit: face.m.logo
+          text: index === 0 ? root.timeText.split(':')[0] : index === 1 ? root.pad(root.displayDate.getMinutes())
+            : root.displayDate.toLocaleDateString(Qt.locale(), index === 2 ? 'ddd' : 'd')
+          color: face.m.paper && (face.hovered || face.open) ? face.m.palette.accent
+            : index < 2 ? face.m.palette.signInk : face.m.palette.dim
+          pixels: (index < 2 ? face.m.digits : face.m.date) * (face.m.paper ? face.m.zoom : 1)
+          font.family: root.bar.fontFamily
+          font.weight: index < 2 ? Font.DemiBold : face.m.paper ? Font.Normal : Font.Medium
+        }
+      }
+    }
+  }
   Presentation.IconText {
     id: label
+    visible: !root.light
     barText: true
     anchors.centerIn: parent
     anchors.alignWhenCentered: !root.trim
     anchors.horizontalCenterOffset: root.trim
       ? (width - root.implicitWidth) / 2 - metrics.tightBoundingRect.x / 64 : 0
-    text: root.bar && root.bar.vertical
-      ? Qt.formatTime(root.displayDate, "HH\nmm") : root.timeText
+    text: root.timeText
     horizontalAlignment: Text.AlignHCenter
     color: root.contentColor
     font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
     font.pixelSize: root.bar && "visualTokens" in root.bar
       && root.bar.visualTokens
       ? root.bar.visualTokens.labelSize : 12
-    font.letterSpacing: root.bar && root.bar.vertical ? 0 : 1
+    font.letterSpacing: 1
     renderType: Text.NativeRendering
   }
 
@@ -91,6 +122,7 @@ Ui.BarWidget {
     tooltipText: root.tooltipText
     onPressed: function(button) {
       if (button === Qt.RightButton) root.openTimezoneMenu()
+      else if (root.bar?.vertical && button === Qt.LeftButton) root.calendarRequested()
       else root.toggleFormat()
     }
   }

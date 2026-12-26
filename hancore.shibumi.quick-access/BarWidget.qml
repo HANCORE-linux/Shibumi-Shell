@@ -24,7 +24,8 @@ Item {
     : (bar ? bar.urgent : Commons.Color.accent)
   readonly property bool iconOnly: tokens && tokens.v2Shell !== true
     && settings && settings.displayMode === "icon-only"
-  readonly property string displayMode: iconOnly ? "full" : String(settings
+  readonly property var light: tokens.lightFor?.(root) ?? null
+  readonly property string displayMode: light || iconOnly ? "full" : String(settings
     && settings.displayMode !== undefined ? settings.displayMode
     : (settings && settings.compact === true ? "icon" : "full"))
   readonly property bool compact: displayMode === "icon"
@@ -36,16 +37,20 @@ Item {
     ? root.QsWindow.window : null
   readonly property var targetScreen: targetScreenOverride
     || (targetWindow ? targetWindow.screen : null)
-  readonly property bool opened: picker && picker.opened
+  property bool quickOpen: false
+  readonly property bool pickerHere: !!picker && picker.opened
     && picker.activeScreenName === (targetScreen ? String(targetScreen.name || "") : "")
+  readonly property bool opened: quickOpen || pickerHere
+  onPickerHereChanged: if (pickerHere) quickOpen = false
+  onVisibleChanged: if (!visible && quickOpen) close()
   readonly property bool panelLoaded: opened
   readonly property bool idleInhibited: picker
     ? picker.idleInhibited === true : false
 
   visible: bar !== null && tokens !== null && picker !== null
   readonly property real actionGap: tokens && tokens.inkSpacing && !textMode ? tokens.iconGap : 0
-  implicitWidth: visible ? actionRow.implicitWidth - actionGap + 2 * tokens.pillPaddingX : 0
-  implicitHeight: visible ? bar.barSize : 0
+  implicitWidth: light ? light.palette.bw : visible ? actionRow.implicitWidth - actionGap + 2 * tokens.pillPaddingX : 0
+  implicitHeight: light ? 2 * light.mediaAbove : visible && bar ? bar.barSize : 0
 
   function showTip(owner, text) {
     if (bar) bar.showTooltip(owner, text)
@@ -58,7 +63,9 @@ Item {
   function openMode(mode) {
     if (!picker) return false
     if (bar) bar.requestPopout(root)
-    return picker.openMode(mode, targetScreen)
+    const started = picker.openMode(mode, targetScreen)
+    quickOpen = false
+    return started
   }
 
   function toggleMode(mode) {
@@ -70,9 +77,21 @@ Item {
     return openMode(mode)
   }
 
-  function open() { return openMode("wallpaper") }
-  function close() { if (picker) picker.close() }
-  function toggle() { return toggleMode("wallpaper") }
+  function open() {
+    if (!light) return openMode('wallpaper')
+    if (!visible || !targetWindow?.lightSurface) return false
+    if (pickerHere) picker.close()
+    bar.requestPopout(root, targetScreen.name)
+    quickOpen = true
+    return true
+  }
+  function close() {
+    quickOpen = false
+    if (pickerHere) picker.close()
+  }
+  function toggle() { return light ? (opened ? close() : open()) : toggleMode('wallpaper') }
+  readonly property Item tagIcon: ribsLoader.item?.mark ?? null
+  function lightTag() { return [0xF06E8, 'Quick access', idleInhibited ? 'Keep awake on' : ''] }
   function toggleIdleInhibitor() {
     return picker && typeof picker.toggleIdleInhibitor === "function"
       ? picker.toggleIdleInhibitor() : false
@@ -101,6 +120,7 @@ Item {
   }
 
   Presentation.PillSurface {
+    visible: !root.light
     tokenSource: root.tokens
     settings: root.settings
     v1AppearanceEnabled: true
@@ -111,8 +131,36 @@ Item {
     bar: root.bar
   }
 
+  Loader {
+    active: root.quickOpen
+    sourceComponent: QuickPanel { owner: root }
+  }
+  Loader {
+    id: ribsLoader
+    active: !!root.light
+    anchors.fill: parent
+    sourceComponent: Presentation.LightCell {
+      id: ribs
+      readonly property alias mark: glyph
+      m: root.light; open: root.opened
+      Presentation.LightIcon {
+        id: glyph
+        cell: ribs; kind: 'quick'; level: root.idleInhibited ? 1 : 0
+        scale: .5 * ribs.m.zoom
+      }
+      Presentation.BarMouseArea {
+        bar: root.bar; anchors.fill: parent
+        hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+        onEntered: root.showTip(root, 'Quick access')
+        onExited: root.hideTip(root)
+        onActivated: root.toggle()
+      }
+    }
+  }
+
   Row {
     id: actionRow
+    visible: !root.light
     anchors.centerIn: parent
     spacing: root.actionGap ? 0 : Commons.Style.space(4)
 
@@ -197,7 +245,7 @@ Item {
       id: symbolIcon
       anchors.centerIn: parent
       anchors.alignWhenCentered: !root.actionGap
-      visible: !action.nerdGlyph
+      visible: !root.light && !action.nerdGlyph
       text: action.icon
       optical: !root.bar || !root.bar.vertical
       color: action.iconColor
@@ -211,7 +259,7 @@ Item {
       id: nerdIcon
       anchors.centerIn: parent
       anchors.alignWhenCentered: !root.actionGap
-      visible: action.nerdGlyph
+      visible: !root.light && action.nerdGlyph
       optical: !root.bar || !root.bar.vertical
       text: action.icon
       color: action.iconColor

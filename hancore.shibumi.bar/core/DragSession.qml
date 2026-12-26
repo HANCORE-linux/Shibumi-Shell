@@ -10,6 +10,8 @@ Item {
   property real originX: 0
   property real originY: 0
   property string geometryKey: ""
+  readonly property bool side: layoutController?.family === "v3"
+  onSideChanged: { setEditing(false); cancel() }
   property bool editing: false
   property bool active: false
   property bool returning: false
@@ -27,6 +29,7 @@ Item {
   property real ghostHeight: 0
   property real ghostHomeX: 0
   property real ghostHomeY: 0
+  readonly property Component ghostComponent: side ? sourceItem?.meter?.ghost ?? null : null
   property url ghostImageUrl: ""
   // The image-provider URL is valid only while its grab result is retained.
   property var ghostImageGrab: null
@@ -62,6 +65,7 @@ Item {
   }
 
   function cancelForGeometryChange() {
+    if (side && editing) return setEditing(false)
     if (!active && !returning) return false
     cancel()
     return true
@@ -191,7 +195,7 @@ Item {
   function begin(groupId, item, windowX, windowY) {
     const source = String(groupId || "")
     cancel()
-    if (!groupExists(source) || !item || !item.visible || !positiveSize(item)
+    if ((side ? !editing || source === "G8" : !groupExists(source)) || !item || !item.visible || !positiveSize(item)
         || typeof item.mapToItem !== "function"
         || typeof item.grabToImage !== "function") return false
     const window = item.Window.window
@@ -205,10 +209,11 @@ Item {
     sourceWindow = window
     ghostHomeX = origin.x
     ghostHomeY = origin.y
-    ghostWidth = item.width
-    ghostHeight = item.height
+    ghostWidth = item.width * (side ? item.scale : 1)
+    ghostHeight = item.height * (side ? item.scale : 1)
     ghostX = pointer ? pointer.x - ghostWidth / 2 : ghostHomeX
     ghostY = pointer ? pointer.y - ghostHeight / 2 : ghostHomeY
+    if (ghostComponent) { active = true; return true }
     const generation = captureGeneration
     const capturedItem = sourceItem
     // Bound the raster to the source bar window's validated logical size,

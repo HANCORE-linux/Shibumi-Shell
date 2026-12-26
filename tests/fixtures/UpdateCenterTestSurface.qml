@@ -8,10 +8,13 @@ Item {
   default property alias panelContent: content.children
   property var owner: null
   property bool open: false
+  onOpenChanged: if (open) bar.requestPopout(owner || root)
   property Item focusTarget: null
   property real contentWidth: 0
   property real contentHeight: 0
   readonly property var shibumiTokens: null
+  readonly property bool paperLift: false
+  function labelOpacity(alpha) { return alpha }
   readonly property color controlForeground: "#eeeeee"
   readonly property color controlMuted: "#909090"
   readonly property color controlMutedHigh: "#b0b0b0"
@@ -30,7 +33,7 @@ Item {
   height: contentHeight
 
   function fittedContentWidth(value) { return Number(value) || 0 }
-  function cappedContentHeight(value) { return Number(value) || 0 }
+  function fittedContentHeight(value, cap) { return Math.min(Number(value) || 0, cap) }
 
   Item {
     id: content

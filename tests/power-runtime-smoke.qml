@@ -24,7 +24,7 @@ ShellRoot {
   readonly property var power: serviceLoader.item
   readonly property string fixturePath: Quickshell.env("SHIBUMI_POWER_SCOPE_DIR")
   readonly property string helper: decodeURIComponent(String(Qt.resolvedUrl("fixtures/power-runtime-helper.py")).substring(7))
-  readonly property var validManifest: ({ id: "hancore.shibumi.power-state", version: "0.2.13", kinds: ["service"], entryPoints: { service: "Service.qml" } })
+  readonly property var validManifest: ({ id: "hancore.shibumi.power-state", version: "0.3.0", kinds: ["service"], entryPoints: { service: "Service.qml" } })
   readonly property var fakeCommands: ({
     profiles: ["/usr/bin/python3", "-I", helper, fixturePath, "profiles"],
     activeProfile: ["/usr/bin/python3", "-I", helper, fixturePath, "activeProfile"],
@@ -55,10 +55,10 @@ ShellRoot {
   }
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.state"
-    implementationVersion: "0.2.13"
+    implementationVersion: "0.3.0"
     owner: state
     host: root.stateEnabled ? stateHost : null
-    manifest: ({ id: "hancore.shibumi.state", version: "0.2.13", kinds: ["service"] })
+    manifest: ({ id: "hancore.shibumi.state", version: "0.3.0", kinds: ["service"] })
   }
   QtObject {
     id: battery
@@ -151,7 +151,10 @@ ShellRoot {
         battery.ready = true
         root.stateEnabled = true
       } else if (root.phase === 3) {
-        root.check(p.batteryReady && p.hasBattery && p.percent === 67 && p.discharging
+        battery.onBattery = false
+        root.check(p.onMains && !p.discharging && !p.fullyCharged, 'held on mains')
+        battery.onBattery = true
+        root.check(p.batteryReady && p.hasBattery && p.percent === 67 && p.discharging && !p.onMains
           && v.batA.visible && v.batB.visible && v.batA.tokens.stateService === state
           && v.batB.tokens.stateService === state && v.pwrA.tokens.stateService === state
           && v.pwrB.tokens.stateService === state, "late battery/State tokens")

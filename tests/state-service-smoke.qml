@@ -55,7 +55,7 @@ ShellRoot {
     id: state
     omarchyPath: Quickshell.env("OMARCHY_PATH")
     shell: fakeShell
-    manifest: ({id: "hancore.shibumi.state", version: "0.2.13", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.state", version: "0.3.0", kinds: ["service"]})
   }
   Component.onCompleted: steps = [
     function() {
@@ -64,7 +64,7 @@ ShellRoot {
       check(state.config.v2Layout.left.length === 10 && state.config.v2Layout.center.length === 1
         && state.config.v2Layout.right.length === 13 && state.config.v2Layout.right.indexOf("G18") >= 0
         && state.config.v2Boundaries.length === 2, "V2 defaults")
-      check(!state.setGroupSetting("BAD", "compact", true) && !state.setGroupEnabledForVariant("G4", "v3", false), "invalid group/variant")
+      check(!state.setGroupSetting("BAD", "compact", true) && !state.setGroupEnabledForVariant("G4", "bad", false), "invalid group/variant")
       check(!state.setWidgetSetting("G4", "example.widget", "number", Infinity), "non-finite setter accepted")
       check(state.setGroupEnabledForVariant("G4", "v1", false), "V1 disable queue")
       check(state.groupEnabledForVariant("G4", "v1")
@@ -88,10 +88,11 @@ ShellRoot {
       check(state.groupEnabledForVariant("G6", "v1") && !state.groupEnabledForVariant("G6", "v2")
         && !state.groupEnabledForVariant("G8", "v1") && state.groupEnabledForVariant("G8", "v2"), "mixed publication")
       check(state.setGroupsEnabledForAllVariants(["G6", "G8"], true), "bulk restore")
-      check(!state.config.layoutProtection.v1 && !state.config.layoutProtection.v2, "protection defaults")
+      check(!state.config.layoutProtection.v1 && !state.config.layoutProtection.v2
+        && state.config.layoutProtection.v3 === false, "protection defaults")
       check(state.setLayoutProtection("v1", true) && !state.setLayoutProtection("v1", true)
         && state.setLayoutProtection("v2", true) && state.setLayoutProtection("v2", false)
-        && !state.setLayoutProtection("v3", true) && !state.setLayoutProtection("v1", "true"), "protection queue validation")
+        && !state.setLayoutProtection("bad", true) && !state.setLayoutProtection("v1", "true"), "protection queue validation")
       check(state.setGroupSetting("G4", "compact", true) && !state.setGroupSetting("G4", "compact", true), "compact/no-op")
     }, function() {
       check(state.config.layoutProtection.v1 && !state.config.layoutProtection.v2
@@ -116,7 +117,7 @@ ShellRoot {
         && state.setGroupAppearanceSettingForVariant("G9", "v1", "mediaStyle", "full")
         && state.setGroupSetting("G5", "color", "color06") && state.setGroupSetting("G4", "separator", true), "global reset setup")
     }, function() {
-      check(state.resetAllGroupAppearancesForVariant("v1") && !state.resetAllGroupAppearancesForVariant("v3"), "V1 global reset")
+      check(state.resetAllGroupAppearancesForVariant("v1") && !state.resetAllGroupAppearancesForVariant("bad"), "V1 global reset")
     }, function() {
       check(appearance("G4", "v1", "color") === "inherit" && appearance("G9", "v1", "mediaStyle") === "default"
         && appearance("G5", "v1", "color") === "inherit" && appearance("G5", "v2", "color") === "color06"
@@ -159,8 +160,100 @@ ShellRoot {
     }, function() {
       check(state.config.presentation.shellStyle === "notch" && state.config.presentation.v1Border
         && !state.config.presentation.v2Border, "V2 memory")
+      for (const id of ["G4", "G5", "G6"]) check(state.setGroupEnabledForVariant(id, "v2", false), "hide " + id)
+      check(!state.config.v3Layout && state.setShellVariant("v3", "bottom"), "first side use")
+    }, function() {
+      const side = state.config.v3Layout
+      const p = state.config.presentation
+      check(!p.v3Border && !p.v3PanelBorder && p.v3Shadow && p.edges.horizontal === "bottom", "Light defaults")
+      check(state.setPresentationSetting("border", true) && state.setPresentationSetting("panelBorder", true)
+        && state.setPresentationSetting("shadow", false), "Light surface")
+      check(state.activeShellVariant() === "v3" && !state.same(side, state.config.v2Layout)
+        && side.left.filter(Boolean).join() === "G1,G2,G3" && side.center.join() === "G8,G9,G10"
+        && side.right.join() === "G7,G4,G5,G16,G17,G18,G11,G15,G14,G6,G13,G12"
+        && state.config.presentation.v2ShellStyle === "notch", "side seed")
+      for (const id of ["G4", "G5", "G6"]) check(!state.groupEnabled(id), "side visibility seed " + id)
+      check(state.config.presentation.shellStyle === "light"
+        && state.setPresentationSetting("shellStyle", "paper") && state.setShellVariant("v2")
+        && state.requestedConfig.presentation.shellStyle === "notch" && state.setShellVariant("v3")
+        && state.requestedConfig.presentation.shellStyle === "paper" && state.same(side, state.requestedConfig.v3Layout), "paper return")
+      check(!state.config.v3Gaps && state.paperGaps.G3 === 1 && state.paperGaps.G9 === 1, 'legacy seams')
+      check(!state.cyclePaperGap('G999', false) && !state.setAllPaperGaps('1'), 'bad paper request')
+      check(state.cyclePaperGap('G4', false) && state.cyclePaperGap('G4', false)
+        && state.cyclePaperGap('G3.bell', false) && state.cyclePaperGap('G8', true)
+        && state.cyclePaperGap('G8', true), 'queued paper cycles')
+      const slots = copy(state.config.v3Layout); slots.left.reverse()
+      check(state.setLayoutFamilyTransition({v3Layout: slots}) && state.setLayoutProtection("v3", true)
+        && state.setGroupEnabledForVariant("G4", "v3", true), "side edits")
+    }, function() {
+      check(state.same(state.config.v3Gaps, {G4: 2, G8: 1, 'G3.bell': 1}), 'paper gaps did not travel')
+      check(state.config.presentation.shellStyle === "paper" && state.config.v3Layout.left[2] === "G1" && state.groupEnabled("G4") && state.config.layoutProtection.v3
+        && !state.same(state.config.v3Layout, state.config.v2Layout) && state.setShellVariant("v2"), "side ownership")
+    }, function() {
+      check(state.config.presentation.shellStyle === "notch" && !state.groupEnabled("G4")
+        && !state.config.layoutProtection.v2 && state.config.layoutProtection.v3
+        && state.setLayoutProtection("v3", false), "return to V2")
+      for (const id of ["G4", "G5", "G6"]) check(state.setGroupEnabledForVariant(id, "v2", true), "show " + id)
+    }, function() {
+      const p = state.config.presentation
+      check(p.v3Border && p.v3PanelBorder && !p.v3Shadow && !p.v2Border && p.v1Border, "Light memory")
+      check(!state.groupEnabledForVariant("G5", "v3") && state.groupEnabledForVariant("G4", "v3"), "side edits retained")
+      check(!state.config.layoutProtection.v3 && state.paperGaps.G4 === 2 && state.setAllPaperGaps(0), 'paper gaps lost on switch')
+    }, function() {
+      check(state.same(state.config.v3Gaps, {G3: 0, G9: 0}) && state.setAllPaperGaps(1), 'joined')
+    }, function() {
+      check(Object.keys(state.config.v3Gaps).length === 22 && state.setAllPaperGaps(2), 'threaded')
+    }, function() {
+      check(Object.keys(state.config.v3Gaps).length === 24 && state.resetV3Layout(), 'cut')
+    }, function() {
+      check(!state.config.v3Gaps && state.config.v3Layout.left[0] === 'G1', 'restore paper layout')
+      check(state.setLightGap('G8', true) && state.same(state.requestedConfig.v3LightGaps, {G8:0})
+        && !state.requestedConfig.v3Gaps && !state.setLightGap('G8.clock', true), 'independent Light seam')
+      check(state.setLightGap('G8') && !state.requestedConfig.v3LightGaps
+        && state.setLightGap('G8') && state.requestedConfig.v3LightGaps.G8 === 0, 'queued Light toggles')
+      check(state.setLightGap('', true) && Object.keys(state.requestedConfig.v3LightGaps).length === 18
+        && state.setLightGap('', false) && !state.requestedConfig.v3LightGaps, 'Light merge and split')
+      check(state.setLightGap('', true, 'floating') && state.setPresentationSetting('shellStyle','light'), 'floating join')
+    }, function() {
+      check(state.config.v3LightForm === 'floating' && Object.keys(state.config.v3LightGaps).length === 18, 'saved floating join')
+      check(state.setLightGap('G8') && state.setLightGap('G8') && state.requestedConfig.v3LightForm === 'floating'
+        && state.requestedConfig.v3LightGaps.G8 === 0, 'hand rejoin lost form')
+      check(state.setLightGap('', false) && !state.requestedConfig.v3LightGaps
+        && state.requestedConfig.v3LightForm === 'floating', 'split lost form')
+      check(state.setLightGap('', true, 'flush') && !state.requestedConfig.v3LightForm
+        && state.setLightGap('', true, 'floating'), 'change form without changing joins')
+      check(state.resetV3Layout(), 'restore Light')
+    }, function() {
+      check(!state.config.v3LightForm && !state.config.v3LightGaps && state.setShellVariant('v2'), 'reset Light form and joins')
+      check(state.setPaperColor('light') && state.requestedConfig.v3PaperColor === 'light'
+        && state.setPaperColor('dark'), 'queue paper colour')
+      check(state.setThreadColor('color05') && state.setArc('hardware','source','gpu'), 'thread and source')
+      check(state.setFrameColor('accent') && state.requestedConfig.v3FrameColor === 'accent'
+        && state.setFrameColor('color04'), 'queue frame colour')
+      for (const light of ['off','bright','change','dim']) {
+        check(state.setArc('all','light',light), 'set all ' + light)
+        const arcs = state.requestedConfig.v3Arcs
+        check(arcs.hardware.source === 'gpu' && Object.keys(state.arcSources).every(id =>
+          (arcs[id]?.light ?? 'dim') === ((id === 'quick' && light !== 'off') || (id === 'menu' && light === 'change') ? 'dim' : light)), 'all preserves readings')
+      }
+      check(state.same(state.requestedConfig.v3Arcs, {hardware:{source:'gpu'}}), 'dim is implicit')
+      check(state.setArc('menu','light','bright'), 'menu bright')
+    }, function() {
+      check(state.config.v3Arcs.menu.light === 'bright' && !state.setArc('menu','light','unknown'), 'menu validation')
+      check(state.setArc('menu','light','dim'), 'menu reset')
+      check(state.config.v3PaperColor === 'dark' && state.setPaperColor('theme')
+        && !('v3PaperColor' in state.requestedConfig), 'paper colour reset')
+      check(state.config.v3Thread === 'color05' && state.setPresentationSetting('accent','color05')
+        && state.requestedConfig.v3Thread === 'color05', 'moving the accent preserves an explicit thread')
+      check(state.setThreadColor('color05') && !('v3Thread' in state.requestedConfig)
+        && state.setPresentationSetting('accent','color02'), 'choose queued accent to follow it')
+      check(state.config.v3FrameColor === 'color04' && state.requestedConfig.v3FrameColor === 'color04'
+        && state.setFrameColor('') && !('v3FrameColor' in state.requestedConfig), 'independent frame reset')
+      check(state.setArc('hardware','source','cpu') && !state.requestedConfig.v3Arcs, 'default readings')
       check(state.setImagePickerStyle("tanzaku") && state.setMediaPickerStyle("hearthstone"), "separate picker queue")
     }, function() {
+      check(!('v3Thread' in state.config) && state.config.presentation.accent === 'color02', 'persist thread reset')
+      check(!('v3FrameColor' in state.config), 'persist frame reset')
       check(state.config.picker.imageStyle === "tanzaku" && state.config.picker.mediaStyle === "hearthstone", "picker isolation")
       check(state.setImagePickerStyleFor("theme", "hearthstone")
         && !state.setImagePickerStyleFor("theme", "carousel")
@@ -182,6 +275,15 @@ ShellRoot {
       check(state.setPickerStyle("hearthstone"), "combined picker queue")
     }, function() {
       check(state.config.picker.imageStyle === "hearthstone" && state.config.picker.mediaStyle === "hearthstone", "combined picker publication")
+      check(state.config.workspace.v3LightStyle === "strokes"
+        && !state.setWorkspacePreference("v3LightStyle", "kanji")
+        && state.setWorkspacePreference("v3LightStyle", "numbers"), "Light marker validation")
+      check(state.config.workspace.v3Style === "numbers"
+        && !state.setWorkspacePreference("v3Style", "rings")
+        && state.setWorkspacePreference("v3Style", "kanji")
+        && state.requestedConfig.workspace.style === state.config.workspace.style
+        && state.setWorkspacePreference("style", "rings")
+        && state.requestedConfig.workspace.v3Style === "kanji", "Paper marker independence")
       check(state.setPickerStyle("carousel") && state.setWorkspacePreference("mode", "active")
         && !state.setWorkspacePreference("mode", "invalid"), "picker/workspace validation")
       check(state.requestedConfig.workspace.mode === "active"
@@ -192,6 +294,9 @@ ShellRoot {
         && state.requestedConfig.launcher.icon === "rebel"
         && state.config.launcher.icon !== "rebel", "launcher queue/preview")
     }, function() {
+      check(state.config.workspace.v3LightStyle === "numbers", "Light marker independence and publication")
+      check(state.config.workspace.v3Style === "kanji" && state.config.workspace.style === "rings",
+        "Paper marker publication")
       check(state.config.workspace.mode === "active" && state.config.launcher.icon === "rebel" && state.config.launcher.text === "omarchy"
         && state.config.picker.style === "carousel", "workspace/launcher publication")
       const order = copy(state.config.order); const first = order.left[0]; order.left[0] = order.left[1]; order.left[1] = first

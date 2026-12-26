@@ -46,6 +46,7 @@ ShellRoot {
   function compactTooltipContract() {
     const scoped = {backend:"omarchy.agents", limits:[{label:"Claude/GPT Session",percent:0.99},{label:"Session",percent:0.2},{label:"Weekly",percent:0.4}]}
     if (agentsService.bindingWindow(scoped).title !== "Weekly" || agentsService.usagePercent(scoped) !== 40) return false
+    if (JSON.stringify(firstLoader.item.lightReadings(scoped)) !== '{"session":0.2,"week":0.4}') return false
     scoped.limits = [{label:"Claude/GPT Monthly",percent:0.9},{label:"Session",percent:0.2}]
     if (agentsService.bindingWindow(scoped).title !== "Claude/GPT Monthly") return false
     scoped.limits = [{label:"Claude/GPT Weekly",percent:0.4},{label:"Session",percent:0.4}]

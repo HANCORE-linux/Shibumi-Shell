@@ -54,10 +54,17 @@ ShibumiPanel {
   readonly property var requestedStateConfig: stateService
     && stateService.requestedConfig ? stateService.requestedConfig : stateConfig
   readonly property var rawBarPresentation: stateConfig.presentation || ({})
+  readonly property string sideName: rawBarPresentation.v3ShellStyle === "paper" ? "Paper" : "Light"
   readonly property var barPresentation: {
     const source = rawBarPresentation
     const effective = {}
     for (const key in source) effective[key] = source[key]
+    if (activeFamily === "v3") {
+      effective.border = source.v3Border === true
+      effective.panelBorder = source.v3PanelBorder === true
+      effective.shadow = source.v3Shadow !== false
+      return effective
+    }
     const profileBorder = v2LayoutActive ? source.v2Border : source.v1Border
     effective.border = profileBorder === undefined
       ? source.border !== false : profileBorder !== false
@@ -209,8 +216,10 @@ ShibumiPanel {
     + "/manager/shibumi-plugin-updates"
   readonly property string activeShell: HostIdentity.shellName(bar)
   readonly property bool stockOmarchyHost: activeShell === "omarchy"
+  readonly property string activeFamily: bar?.layoutController?.family
+    || (stockOmarchyHost ? stateService?.activeShellVariant?.() : null) || (v2LayoutActive ? "v2" : "v1")
   readonly property bool v2LayoutActive: bar && bar.layoutController
-    ? bar.layoutController.v2Mode === true : false
+    ? (bar.layoutController.usesSlots ?? bar.layoutController.v2Mode) === true : false
   readonly property var activeWidgetOrder: bar && bar.layoutController
     && bar.layoutController.order
     ? bar.layoutController.order : ({ left: [], center: [], right: [] })
@@ -279,7 +288,7 @@ ShibumiPanel {
     ? switchService.busy === true : false
   readonly property real returnOnlyQuickPanelHeight:
     Commons.Style.space(28) + Commons.Style.spacing.sm * 2
-      + Commons.Style.space(1) + Commons.Style.space(130)
+      + Commons.Style.space(1) + Commons.Style.space(176)
       + Commons.Style.space(12)
       + (switchPhase === "error"
         ? Commons.Style.space(10) + Commons.Style.space(42) : 0)
@@ -287,6 +296,8 @@ ShibumiPanel {
   readonly property bool settingsFitsWidth: settings.fitsWidth
   readonly property bool settingsPageReady: settings.pageReady
   readonly property string settingsPage: settings.restorePage
+  onSettingsPageChanged: if (!keyCatcher.Window.window?.activeFocusItem?.visible && open)
+    keyCatcher.forceActiveFocus()
   readonly property var settingsPageItem: settings.pageItem
   readonly property int headerHealthErrorCount: settings.healthErrorCount
   readonly property var settingsPageOptions: settings.pageOptions
@@ -300,7 +311,7 @@ ShibumiPanel {
   readonly property bool pluginOperationRunning:
     pluginRemoval.running || settings.pluginInstallRunning
   open: ownerWidget.opened && stateService && stateService.ready
-  visible: open
+  visible: open && !panel.lightHost
   focusTarget: keyCatcher
   centerOnBar: false
   surfaceOverrideEnabled: false
@@ -308,10 +319,9 @@ ShibumiPanel {
     Commons.Style.space(900))
   contentHeight: settings.currentPage === "quick"
     ? settings.returnOnly
-      ? fittedContentHeight(returnOnlyQuickPanelHeight,
-          Commons.Style.space(260))
+      ? fittedContentHeight(returnOnlyQuickPanelHeight)
       : fittedContentHeight(Commons.Style.space(
-          switchPhase === "error" ? 488 : 436), Commons.Style.space(495))
+          switchPhase === "error" ? 534 : 482), Commons.Style.space(541))
     : settings.compactConfigureLanding
       ? fittedContentHeight(settings.compactConfigureLandingPanelHeight,
           Commons.Style.space(680))
@@ -345,8 +355,8 @@ ShibumiPanel {
   function switchShell(target) {
     let requested = String(target || "")
     if (requested === "shibumi")
-      requested = v2LayoutActive ? "v2" : "v1"
-    if (["v1", "v2", "omarchy"].indexOf(requested) < 0
+      requested = activeFamily
+    if (["v1", "v2", "v3", "omarchy"].indexOf(requested) < 0
         || managerCommand === "" || switchBusy
         || !switchService.begin(requested)) return false
     console.info("Shibumi continuity request:", requested)
@@ -364,7 +374,7 @@ ShibumiPanel {
   function beginBarEditing() {
     if (!bar || typeof bar.setLayoutEditing !== "function"
         || stockOmarchyHost) return false
-    const changed = bar.setLayoutEditing(true, "")
+    const changed = bar.setLayoutEditing(true, activeFamily === "v3" ? screen?.name || "" : "")
     if (changed) ownerWidget.close()
     return changed
   }
@@ -618,7 +628,7 @@ ShibumiPanel {
         conflictingProviderStates: conflictingProviderStates,
         replacementTargetEnabled: replacementGroups.some(function(groupId) {
           const states = replacementTargetStates[groupId] || ({})
-          return states.v1 === true || states.v2 === true
+          return states.v1 === true || states.v2 === true || states.v3 === true
         }),
         replacementInEffect: false,
         replaced: false,
@@ -653,7 +663,7 @@ ShibumiPanel {
         entry.replacementInEffect = entry.installedInBar === true
           && replacementGroups.every(function(groupId) {
             const states = targetStates[groupId] || ({})
-            return states.v1 === false && states.v2 === false
+            return states.v1 === false && states.v2 === false && states.v3 !== true
           })
         continue
       }
@@ -1064,7 +1074,7 @@ ShibumiPanel {
     return stateService
       && typeof stateService.groupAppearanceSettingForVariant === "function"
       ? stateService.groupAppearanceSettingForVariant(groupId,
-          v2LayoutActive ? "v2" : "v1", key, fallback)
+          activeFamily, key, fallback)
       : stateService && typeof stateService.groupSetting === "function"
         ? stateService.groupSetting(groupId, key, fallback) : fallback
   }
@@ -1074,7 +1084,7 @@ ShibumiPanel {
     // nested service method calls are not a reliable dependency surface.
     void(requestedStateConfig)
     const variant = String(variantValue || "").toLowerCase()
-    if (["v1", "v2"].indexOf(variant) < 0) return false
+    if (["v1", "v2", "v3"].indexOf(variant) < 0) return false
     return stateService
       && typeof stateService.requestedGroupEnabledForVariant === "function"
       ? stateService.requestedGroupEnabledForVariant(groupId, variant)
@@ -1085,7 +1095,7 @@ ShibumiPanel {
 
   function groupEnabled(groupId) {
     return groupEnabledForVariant(
-      groupId, v2LayoutActive ? "v2" : "v1")
+      groupId, activeFamily)
   }
 
   function groupVariantStates(groupValues) {
@@ -1099,13 +1109,14 @@ ShibumiPanel {
         v1: groupEnabledForVariant(group, "v1"),
         v2: groupEnabledForVariant(group, "v2")
       }
+      if (stateConfig.v3Layout) states[group].v3 = groupEnabledForVariant(group, "v3")
     }
     return states
   }
 
   function setGroupEnabled(groupId, enabled, coalescePresentation) {
     const group = String(groupId || "")
-    const variant = v2LayoutActive ? "v2" : "v1"
+    const variant = activeFamily
     if (variant === "v1" && enabled === true && bar
         && typeof bar.v1FixedGroupUnplaced === "function"
         && bar.v1FixedGroupUnplaced(group)) {
@@ -1154,7 +1165,7 @@ ShibumiPanel {
         && typeof stateService.setGroupAppearanceSettingForVariant
           === "function"
         ? stateService.setGroupAppearanceSettingForVariant(groupId,
-            v2LayoutActive ? "v2" : "v1", key, value)
+            activeFamily, key, value)
         : stateService && typeof stateService.setGroupSetting === "function"
           ? stateService.setGroupSetting(groupId, key, value) : false
     })
@@ -1175,7 +1186,7 @@ ShibumiPanel {
       return stateService
         && typeof stateService.resetGroupAppearanceForVariant === "function"
         ? stateService.resetGroupAppearanceForVariant(groupId,
-            v2LayoutActive ? "v2" : "v1")
+            activeFamily)
         : stateService
             && typeof stateService.resetGroupAppearance === "function"
           ? stateService.resetGroupAppearance(groupId) : false
@@ -1184,7 +1195,7 @@ ShibumiPanel {
 
   function resetAllGroupAppearances(variantValue) {
     const variant = String(variantValue || "").toLowerCase()
-    if (["v1", "v2"].indexOf(variant) < 0) return false
+    if (["v1", "v2", "v3"].indexOf(variant) < 0) return false
     return runWithControlCenterRestore(function() {
       return stateService
         && typeof stateService.resetAllGroupAppearancesForVariant
@@ -1218,7 +1229,10 @@ ShibumiPanel {
     // the restore before touching state instead of consulting a binding that
     // can disappear during the mutation.
     const presentationName = String(name || "")
-    const preservePanel = [
+    // The two side styles share their owner, surface and output. No handoff
+    // is needed, and a delayed restore must not undo keyboard navigation.
+    const sideChange = presentationName === "shellStyle" && activeFamily === "v3" && ["light", "paper"].includes(value)
+    const preservePanel = !sideChange && [
       "accent", "border", "panelBorder", "shadow", "v2Shadow",
       "radius", "shellStyle", "monitors"
     ].indexOf(presentationName) >= 0
@@ -1231,7 +1245,7 @@ ShibumiPanel {
 
   function setLayoutProtection(variant, enabled) {
     const requested = String(variant || "").toLowerCase()
-    if (["v1", "v2"].indexOf(requested) < 0
+    if (["v1", "v2", "v3"].indexOf(requested) < 0
         || typeof enabled !== "boolean") return false
     const state = stateService
     // A weaker lock restore must not downgrade an existing variant handoff.
@@ -1243,12 +1257,12 @@ ShibumiPanel {
 
   function setBarVariant(target) {
     const requested = String(target || "")
-    if (requested !== "v1" && requested !== "v2"
+    if (!["v1", "v2", "v3"].includes(requested)
         || !stateService
         || typeof stateService.setShellVariant !== "function") return false
     const state = stateService
     return runWithControlCenterRestore(function() {
-      return state.setShellVariant(requested)
+      return state.setShellVariant(requested, barPosition)
     })
   }
 
@@ -1296,8 +1310,8 @@ ShibumiPanel {
   }
 
   function resetBarLayout() {
-    return bar && typeof bar.resetBarLayout === "function"
-      ? bar.resetBarLayout() : false
+    const host = bar
+    return runWithControlCenterRestore(() => host?.resetBarLayout?.() ?? false, false, activeFamily === 'v3')
   }
 
   function addV1Slot(region) {
@@ -1367,8 +1381,13 @@ ShibumiPanel {
         ? launcherIconOptions : []
     if (options.indexOf(nextValue) < 0) return false
     const next = JSON.parse(JSON.stringify(launcherConfig))
-    next.mode = nextMode
-    next[nextMode] = nextValue
+    if (activeFamily === "v3") {
+      if (nextMode !== "icon") return false
+      next.v3Icon = nextValue
+    } else {
+      next.mode = nextMode
+      next[nextMode] = nextValue
+    }
     return stateService.setLauncherConfig(next)
   }
 
@@ -1405,11 +1424,11 @@ ShibumiPanel {
   }
 
   function accentColor(value) {
-    return stateService && typeof stateService.paletteColor === "function"
-      ? stateService.paletteColor(value) : Commons.Color.urgent
+    return paletteInk(stateService, value, Commons.Color.urgent)
   }
 
   function contrastColor(value) {
+    if (shibumiTokens?.steps?.label) return shibumiTokens.steps.label(stateService.paletteColor(value))
     return stateService
       && typeof stateService.paletteContrastColor === "function"
       ? stateService.paletteContrastColor(value) : Commons.Color.background
@@ -1545,6 +1564,30 @@ ShibumiPanel {
     anchors.fill: parent
     onCloseRequested: panel.handleEscape()
     onTabRequested: function(direction) { panel.ownerWidget.switchPanel(direction) }
+    // Once a child has focus, Qt consumes Tab for its focus chain before
+    // the event can reach PanelKeyCatcher. Keep panel navigation there too.
+    Shortcut {
+      enabled: panel.open && !keyCatcher.activeFocus
+      sequence: "Tab"
+      onActivated: keyCatcher.tabRequested(1)
+    }
+    Shortcut {
+      enabled: panel.open && !keyCatcher.activeFocus
+      sequence: "Shift+Tab"
+      onActivated: keyCatcher.tabRequested(-1)
+    }
+    // Up/down enter and walk the page's focus chain in visual order.
+    onMoveRequested: function(dx, dy) {
+      const page = panel.settingsPageItem
+      if (!dy || !page || !(["quick", "bars"].includes(panel.settingsPage)
+          || (panel.activeFamily === "v3" && ["logo", "functions", "workspaces"].includes(panel.settingsPage)))) return
+      const from = activeFocus ? page : Window.window.activeFocusItem
+      const next = from?.nextItemInFocusChain(dy > 0)
+      for (let item = next; item; item = item.parent) {
+        if (item === page) return next.forceActiveFocus(Qt.TabFocusReason)
+      }
+      forceActiveFocus()
+    }
 
     Column {
       anchors.fill: parent
@@ -1592,6 +1635,7 @@ ShibumiPanel {
 
         ActiveBarStatus {
           id: stateSync
+          opacity: panel.labelOpacity(.74)
           anchors.verticalCenter: parent.verticalCenter
           stockOmarchyHost: panel.stockOmarchyHost
           shellStyle: panel.shellStyle

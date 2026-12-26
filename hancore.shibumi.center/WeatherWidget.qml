@@ -44,7 +44,21 @@ Ui.BarWidget {
   }
 
   implicitWidth: bar && bar.vertical ? bar.barSize : iconSlotWidth
-  implicitHeight: bar ? bar.barSize : Commons.Style.space(35)
+  readonly property Item tagIcon: skyLoader.item?.mark ?? null
+  readonly property string paperIcon: {
+    const glyph = weatherService?.conditionIcon || weatherIcon.text || '–'
+    if (glyph === '\ue32b') return String.fromCodePoint(0xF0594)
+    return glyph === '\ue318' ? String.fromCodePoint(0xF0597) : glyph
+  }
+  function lightTag() {
+    if (!weatherService?.loaded) return [weatherIcon.text.codePointAt(0), tooltipText]
+    const icon = light?.paper ? paperIcon : weatherService.conditionIcon || weatherService.icon || ''
+    return [icon.codePointAt(0), weatherService.description || weatherService.place || 'Weather', temperature + unitSuffix,
+      weatherService.description ? weatherService.place : '', weatherService.unavailable ? 'Weather stale' : '']
+  }
+  function lightY() { return light.weatherAbove }
+  property var light: null
+  implicitHeight: light ? light.weatherAbove + light.weather : bar ? bar.barSize : Commons.Style.space(35)
 
   function refresh() {
     if (weatherService) weatherService.refresh(true)
@@ -101,8 +115,40 @@ Ui.BarWidget {
   onWeatherServiceChanged: if (panelOpen) syncPanelLoader()
   onBarChanged: if (panelOpen) syncPanelLoader()
 
+  Loader {
+    active: !!root.light?.paper; anchors.fill: parent; z: 1
+    sourceComponent: Presentation.PaperSign {
+      provider: root; faint: !root.weatherService?.loaded || !!root.weatherService.unavailable
+      glyph: root.paperIcon
+    }
+  }
+  Loader {
+    id: skyLoader
+    active: !!root.light && !root.light.paper
+    anchors.fill: parent
+    z: 1
+    sourceComponent: Presentation.LightCell {
+      id: sky
+      readonly property alias mark: glyph
+      m: root.light
+      open: root.opened
+      readonly property string icon: root.weatherService?.loaded
+        ? root.weatherService.conditionIcon || root.weatherService.icon : ''
+      readonly property string kind: !icon ? '' : icon === '\ue30d' ? 'day' : icon === '\ue32b' ? 'night'
+        : '\ue32e\ue302\ue33d'.includes(icon) ? 'cloud' : icon === '\ue313' ? 'fog'
+        : '\ue327\ue30a\ue31a\ue3ad'.includes(icon) ? 'snow' : icon === '\ue31d' ? 'bolt'
+        : '\ue333\ue308\ue318'.includes(icon) ? 'rain' : ''
+      Presentation.LightIcon {
+        id: glyph
+        cell: sky; kind: sky.kind; zoom: .95
+        level: sky.kind ? 1 : 0
+        dy: sky.m.weatherAbove - sky.height / 2
+      }
+    }
+  }
   Presentation.BarGlyph {
     id: weatherIcon
+    visible: !root.light
     optical: !root.bar || !root.bar.vertical
     anchors.centerIn: parent
     width: optical ? parent.width : implicitWidth

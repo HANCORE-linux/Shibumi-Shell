@@ -196,7 +196,7 @@ ShibumiPanel {
           verticalAlignment: Text.AlignVCenter; textFormat: Text.PlainText
           text: choice.detail
           color: panel.bar.foreground
-          opacity: 0.56
+          opacity: panel.labelOpacity(.56)
           font.family: panel.bar.fontFamily
           font.pixelSize: Commons.Style.font.caption
           elide: Text.ElideRight
@@ -263,8 +263,7 @@ ShibumiPanel {
         width: parent.width
         text: panel.selectedGpu ? "Last GPU refresh failed · showing previous sample"
           : "Last GPU refresh failed"
-        color: panel.bar.foreground
-        opacity: 0.58
+        color: panel.labelInk(.58)
         font.family: panel.bar.fontFamily
         font.pixelSize: Commons.Style.font.caption
         elide: Text.ElideRight
@@ -275,8 +274,7 @@ ShibumiPanel {
           && panel.ownerWidget.configuredDeviceMissing
         width: parent.width
         text: "Configured GPU is unavailable · using automatic fallback"
-        color: panel.bar.foreground
-        opacity: 0.58
+        color: panel.labelInk(.58)
         font.family: panel.bar.fontFamily
         font.pixelSize: Commons.Style.font.caption
         elide: Text.ElideRight
@@ -351,7 +349,7 @@ ShibumiPanel {
           width: parent.width
           text: "BAR SOURCE"
           color: panel.bar.foreground
-          opacity: 0.62
+          opacity: panel.labelOpacity(.62)
           font.family: panel.bar.fontFamily
           font.pixelSize: Commons.Style.font.caption
           font.weight: Font.Medium

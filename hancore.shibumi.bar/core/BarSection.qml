@@ -19,30 +19,13 @@ Item {
 
   Loader {
     id: content
-    sourceComponent: root.bar.vertical ? verticalList : horizontalList
+    sourceComponent: horizontalList
   }
 
   Component {
     id: horizontalList
 
     Row {
-      Repeater {
-        model: root.entries
-        WidgetSlot {
-          required property var modelData
-          bar: root.bar
-          entry: modelData
-          region: root.region
-          screenName: root.screenName
-        }
-      }
-    }
-  }
-
-  Component {
-    id: verticalList
-
-    Column {
       Repeater {
         model: root.entries
         WidgetSlot {

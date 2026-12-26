@@ -248,7 +248,7 @@ ShibumiPanel {
             // Keep the shared slider's pointer, wheel and drag handling. V1
             // paints individual stops, V2 its existing segmented track.
             Repeater {
-              model: panel.shellStyle === "shibumi" ? panel.monitorService.textSizeStops.length : 0
+              model: panel.connectedSurfaceEnabled ? 0 : panel.monitorService.textSizeStops.length
               Rectangle {
                 required property int index
                 readonly property bool current: index === Math.round(textSizeSlider.liveValue)
@@ -260,7 +260,7 @@ ShibumiPanel {
             }
             Row {
               id: v2TextSizeSegments
-              visible: panel.shellStyle !== "shibumi"
+              visible: panel.connectedSurfaceEnabled
               anchors.left: parent.left
               anchors.right: parent.right
               anchors.verticalCenter: textSizeSlider.verticalCenter
@@ -306,7 +306,7 @@ ShibumiPanel {
                 panel.monitorService.textSizeStops.length - 1)
               step: 1
               integer: true
-              opacity: panel.shellStyle === "shibumi" ? 0 : 1
+              opacity: panel.connectedSurfaceEnabled ? 1 : 0
               trackColor: "transparent"; fillColor: "transparent"
               knobColor: panel.controlAccent
               value: panel.monitorService.textSizeIndex

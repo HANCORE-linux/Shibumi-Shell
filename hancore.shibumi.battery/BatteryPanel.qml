@@ -84,8 +84,8 @@ ShibumiPanel {
 
       Rectangle {
         width: parent.width
-        height: Commons.Style.space(30)
-        radius: panel.controlRadius
+        height: 28
+        radius: panel.lightHost ? Commons.Style.space(6) : panel.renderedSurfaceRadius
         color: btopMouse.containsMouse && panel.bar
           ? Qt.lighter(panel.bar.urgent, 1.08)
           : panel.bar ? panel.bar.urgent : Commons.Color.accent
@@ -94,7 +94,8 @@ ShibumiPanel {
           text: "Open btop"
           color: panel.bar ? panel.bar.background : Commons.Color.background
           font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
-          font.pixelSize: Commons.Style.font.body
+          font.pixelSize: 11
+          renderType: Text.NativeRendering
         }
         MouseArea {
           id: btopMouse

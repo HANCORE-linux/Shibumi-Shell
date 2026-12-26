@@ -140,7 +140,7 @@ full_content=$(sed -n \
   '/id: fullHorizontalContent/,/id: compactHorizontalContent/p' \
   "$audio_widget")
 compact_content=$(sed -n \
-  '/id: compactHorizontalContent/,/id: verticalContent/p' \
+  '/id: compactHorizontalContent/,/id: meter/p' \
   "$audio_widget")
 grep -Fq 'horizontalAlignment: Text.AlignRight' <<<"$full_content" \
   || fail "full audio value does not preserve its fixed right edge"

@@ -445,6 +445,16 @@ class PackageReleaseTests(unittest.TestCase):
             "settingsStorageVersion": 1,
             "payloadDigest": "e9aea378d46a7f9669992bd392e1279eb0c54efa995fad5dcd813342b362dbc5",
         }
+        expected["source-0.2.13"] = {
+            **expected["public-0.2.13"],
+            "sourceRevisions": ["f71dc6afe48065bfd35158de872034024ed144ba", "9712a90b4d2c2e33f0adaf5011dc49d77b4b50af"],
+        }
+        expected["public-0.3.0"] = {
+            "suiteVersion": "0.3.0",
+            "sourceRevisions": ["package:0.3.0"],
+            "settingsStorageVersion": 1,
+            "payloadDigest": "3b58b8b73ee4768f528259f63a1df35d7a6c97290ca3c6874310d5051782669c",
+        }
         self.assertEqual(set(states), set(expected))
         for identity_id, pinned in expected.items():
             with self.subTest(identity=identity_id):
@@ -467,7 +477,7 @@ class PackageReleaseTests(unittest.TestCase):
 
         suite = Suite.load(ROOT)
         current_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        current_id = "public-0.2.13"
+        current_id = "public-0.3.0"
         self.assertEqual(states[current_id]["suiteVersion"], current_version)
         current_plugin_digests = {
             plugin_id: spec.payload_digest()
@@ -2057,6 +2067,7 @@ time.sleep(30)
         module = importlib.util.module_from_spec(spec)
         loader.exec_module(module)
         files, directories = module.expected_package_inventory()
+        self.assertIn("usr/share/shibumi-shell/hancore.shibumi.bar/styles/light/PluginClick.qml", files)
         with tempfile.TemporaryDirectory(prefix="shibumi-package-inventory.") as temporary:
             extracted = Path(temporary)
             for directory in sorted(directories):

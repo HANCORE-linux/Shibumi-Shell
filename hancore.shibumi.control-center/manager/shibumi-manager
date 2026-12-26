@@ -21,6 +21,8 @@ from typing import Any
 REGIONS = ("left", "center", "right")
 NATIVE_SECTIONS = ("left", "centerBegin", "center", "centerEnd", "right", "tray")
 SUITE_ID = "hancore.shibumi"
+FAMILIES = json.loads(Path(__file__).with_name("shell-styles.json").read_text())
+STYLES = {style: info for info in FAMILIES.values() for style in info["styles"]}
 
 
 class ManagerError(RuntimeError):
@@ -336,6 +338,8 @@ def load_layout_profiles(runtime_paths: dict[str, Path]) -> dict[str, Any]:
         "layouts": {},
         "centerAnchors": {},
     }
+    if value.get("stockSide") in ("left", "right"):
+        result["stockSide"] = value["stockSide"]
     center_anchors = value.get("centerAnchors", {})
     if not isinstance(center_anchors, dict):
         raise ManagerError("shell layout profile center anchors are malformed")
@@ -463,6 +467,25 @@ def state_settings(config: dict[str, Any]) -> dict[str, Any]:
     return settings
 
 
+def restore_position(config: dict[str, Any], retained: Any = None, *, from_stock: bool = False) -> None:
+    presentation = state_settings(config).get("presentation")
+    presentation = presentation if isinstance(presentation, dict) else {}
+    axis = STYLES.get(str(presentation.get("shellStyle")), FAMILIES["v1"])["axis"]
+    allowed = ("left", "right") if axis == "side" else ("top", "bottom")
+    edges = presentation.get("edges")
+    native = config["bar"].get("position")
+    if not from_stock and native in allowed:
+        if isinstance(edges, dict):
+            edges[axis] = native
+        return
+    edge = edges.get(axis) if isinstance(edges, dict) else retained
+    if edge not in allowed:
+        if axis == "horizontal" and "position" not in config["bar"]:
+            return  # An absent horizontal setting already means top.
+        edge = config["bar"].get("position")
+    config["bar"]["position"] = edge if edge in allowed else allowed[0]
+
+
 def activate_config(
     config: dict[str, Any],
     state: dict[str, Any],
@@ -500,8 +523,13 @@ def activate_config(
     result["bar"]["style"] = "shibumi"
     entry = next(entry for entry in result["plugins"] if entry_id(entry) == "hancore.shibumi.state")
     position = entry.pop("shibumiRetainedPosition", None)
-    if config["bar"].get("id") != activation["activeBar"] and position in ("top", "bottom"):
-        result["bar"]["position"] = position
+    from_stock = config["bar"].get("id") != activation["activeBar"]
+    edge = config["bar"].get("position", "top")
+    presentation = entry["shibumi"].get("presentation")
+    if from_stock and edge in ("top", "bottom") and isinstance(presentation, dict):
+        if isinstance(presentation.get("edges"), dict):
+            presentation["edges"]["horizontal"] = edge
+    restore_position(result, position if from_stock else None, from_stock=from_stock)
     picker = entry.get("shibumi", {}).get("picker")
     provider = entry.pop("shibumiRetainedImageStyle", None)
     if isinstance(picker, dict) and provider in ("tanzaku", "hearthstone") and picker.get("imageStyle") == "omarchy":
@@ -523,9 +551,18 @@ def deactivate_config(
     state: dict[str, Any],
     target_layout: dict[str, list[Any]] | None = None,
     target_center_anchor: str | None = None,
+    stock_side: str | None = None,
 ) -> dict[str, Any]:
-    state_settings(config)
     result = normalize(config)
+    presentation = state_settings(result).get("presentation")
+    # Top/bottom are shared. Light's side never belongs to the stock bar.
+    if config["bar"].get("id") == state["activation"]["activeBar"]:
+        restore_position(result)
+        if stock_side:
+            result["bar"]["position"] = stock_side
+        elif isinstance(presentation, dict) and presentation.get("shellStyle") in FAMILIES["v3"]["styles"]:
+            edges = presentation.get("edges")
+            result["bar"]["position"] = "bottom" if isinstance(edges, dict) and edges.get("horizontal") == "bottom" else "top"
     managed_ids = set(state["plugins"])
     activation = state["activation"]
     result["bar"]["layout"] = copy_layout(
@@ -591,7 +628,7 @@ def apply_shibumi_variant(
     config: dict[str, Any], target: str
 ) -> dict[str, Any]:
     """Persist the remembered Shibumi return target transactionally."""
-    if target not in {"v1", "v2"}:
+    if target not in FAMILIES:
         return config
     result = normalize(config)
     shibumi = state_settings(result)
@@ -599,22 +636,19 @@ def apply_shibumi_variant(
     if not isinstance(presentation, dict):
         presentation = {}
         shibumi["presentation"] = presentation
-    v2_styles = {"full", "fit", "dock", "notch"}
     current_style = str(presentation.get("shellStyle") or "")
-    if target == "v1":
-        if current_style in v2_styles:
-            presentation["v2ShellStyle"] = current_style
-        presentation["shellStyle"] = "shibumi"
-    else:
-        remembered = (
-            current_style
-            if current_style in v2_styles
-            else str(presentation.get("v2ShellStyle") or "")
-        )
-        if remembered not in v2_styles:
-            remembered = "full"
-        presentation["v2ShellStyle"] = remembered
-        presentation["shellStyle"] = remembered
+    family = STYLES.get(current_style, FAMILIES["v1"])["family"]
+    if family != "v1":
+        presentation[family + "ShellStyle"] = current_style
+    if target == "v3" and not isinstance(presentation.get("edges"), dict):
+        bottom = result["bar"].get("position") == "bottom"
+        presentation["edges"] = {"horizontal": "bottom" if bottom else "top", "side": "left"}
+    styles = FAMILIES[target]["styles"]
+    saved = presentation.get(target + "ShellStyle")
+    presentation["shellStyle"] = saved if saved in styles else styles[0]
+    if target != "v1":
+        presentation[target + "ShellStyle"] = presentation["shellStyle"]
+    restore_position(result)
     return result
 
 
@@ -1080,7 +1114,7 @@ def write_status(
 
 
 def perform(target: str) -> int:
-    runtime_target = "shibumi" if target in {"shibumi", "v1", "v2"} else target
+    runtime_target = "shibumi" if target == "shibumi" or target in FAMILIES else target
     runtime_paths = paths()
     runtime_paths["lock"].parent.mkdir(parents=True, exist_ok=True)
     with runtime_paths["lock"].open("a+") as lock:
@@ -1137,17 +1171,19 @@ def perform(target: str) -> int:
                 runtime_target, defaults, state
             )
             center_anchors[runtime_target] = target_center_anchor
-        desired_for = lambda current: (
-            activate_config(current, state, target_layout)
-            if runtime_target == "shibumi"
-            else deactivate_config(
-                current,
-                defaults,
-                state,
-                target_layout,
-                target_center_anchor,
-            )
-        )
+
+        def desired_for(current: dict[str, Any]) -> dict[str, Any]:
+            if runtime_target == "shibumi":
+                if current_shell == "omarchy":
+                    edge = current["bar"].get("position")
+                    if edge in ("left", "right"):
+                        profiles["stockSide"] = edge
+                    else:
+                        profiles.pop("stockSide", None)
+                return activate_config(current, state, target_layout)
+            return deactivate_config(current, defaults, state, target_layout,
+                                     target_center_anchor, profiles.get("stockSide"))
+
         desired = apply_shibumi_variant(desired_for(current), target)
         desired_state = copy.deepcopy(state)
         desired_activation = desired_state["activation"]
@@ -1267,7 +1303,7 @@ def recover_locked(runtime_paths: dict[str, Path]) -> int:
     if type(schema) is not int or schema != 1:
         raise ManagerError("switch journal schema is unsupported")
     if not isinstance(target, str) or target not in {
-        "omarchy", "shibumi", "v1", "v2"
+        "omarchy", "shibumi", *FAMILIES
     }:
         raise ManagerError("switch journal target is malformed")
     if not isinstance(config_existed, bool):
@@ -1395,7 +1431,7 @@ def show_status() -> int:
                 if active == state["activation"]["activeBar"]
                 else "omarchy",
                 "barId": active,
-                "variant": "v1" if shell_style == "shibumi" else "v2",
+                "variant": STYLES.get(shell_style, FAMILIES["v1"])["family"],
                 "switch": switch_status,
             }
         )
@@ -1410,11 +1446,11 @@ def parser() -> argparse.ArgumentParser:
         command = commands.add_parser(name)
         if name == "request":
             command.add_argument(
-                "target", choices=("shibumi", "v1", "v2", "omarchy")
+                "target", choices=("shibumi", *FAMILIES, "omarchy")
             )
     worker = commands.add_parser("_worker")
     worker.add_argument(
-        "target", choices=("shibumi", "v1", "v2", "omarchy")
+        "target", choices=("shibumi", *FAMILIES, "omarchy")
     )
     commands.add_parser("status")
     commands.add_parser("recover")

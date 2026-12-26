@@ -35,7 +35,7 @@ Item {
   Loader {
     id: contentLoader
     anchors.fill: parent
-    sourceComponent: root.bar.vertical ? verticalContent : horizontalContent
+    sourceComponent: horizontalContent
   }
 
   MouseArea {
@@ -77,10 +77,7 @@ Item {
           ? root.bar.visualTokens.islandContentInsetX : Commons.Style.space(4)
       readonly property int cutPadding: Commons.Style.space(4)
       readonly property int centerGap: Commons.Style.space(12)
-      readonly property string shellStyle:
-        ["shibumi", "full", "fit", "dock", "notch"]
-          .indexOf(String(root.bar.visualTokens.shellStyle || "")) >= 0
-          ? String(root.bar.visualTokens.shellStyle) : "shibumi"
+      readonly property string shellStyle: root.bar.visualTokens.shellStyle || "shibumi"
       readonly property bool shibumiShell: shellStyle === "shibumi"
       readonly property bool compactShell:
         ["fit", "dock", "notch"].indexOf(shellStyle) >= 0
@@ -517,14 +514,9 @@ Item {
 
         Text {
           anchors.centerIn: parent
-          visible: root.bar.layoutController.v2Mode !== true
-            || !boundaryMarker.splitOn
-          text: root.bar.layoutController.v2Mode !== true
-              && boundaryMarker.splitOn ? "│" : "•"
-          color: boundaryMouse.containsMouse
-              || (root.bar.layoutController.v2Mode !== true
-                && boundaryMarker.splitOn)
-            ? root.bar.urgent : root.bar.visualTokens.sumi
+          visible: root.bar.layoutController.v2Mode === true && !boundaryMarker.splitOn
+          text: "•"
+          color: boundaryMouse.containsMouse ? root.bar.urgent : root.bar.visualTokens.sumi
           font.pixelSize: 10
           font.family: root.bar.fontFamily
           opacity: root.layoutSession && root.layoutSession.editing
@@ -534,8 +526,10 @@ Item {
           Behavior on opacity { NumberAnimation { duration: 120 } }
         }
 
-        MouseArea {
+        Shibumi.CutTarget {
           id: boundaryMouse
+          bar: root.bar
+          split: boundaryMarker.splitOn
           anchors.fill: parent
           enabled: root.layoutChangesAllowed
           hoverEnabled: true
@@ -555,70 +549,6 @@ Item {
         boundaryIndex: 1
         boundaryX: centerRegion.width > 0.5 && rightRegion.width > 0.5
           ? rightRegion.x - Commons.Style.space(9) : 0
-      }
-    }
-  }
-
-  Component {
-    id: verticalContent
-
-    Item {
-      Column {
-        anchors.top: parent.top
-        anchors.topMargin: Commons.Style.space(2)
-        anchors.horizontalCenter: parent.horizontalCenter
-
-        Shibumi.GroupSection {
-          bar: root.bar
-          region: "left"
-          screenName: root.screenName
-          layoutSession: root.layoutSession
-        }
-
-        Core.BarSection {
-          bar: root.bar
-          region: "left-extra"
-          screenName: root.screenName
-          entries: root.bar.unassignedLayoutEntries("left")
-        }
-      }
-
-      Shibumi.GroupSection {
-        id: centerGroups
-        bar: root.bar
-        region: "center"
-        screenName: root.screenName
-        layoutSession: root.layoutSession
-        anchors.centerIn: parent
-      }
-
-      Core.BarSection {
-        bar: root.bar
-        region: "center-extra"
-        screenName: root.screenName
-        entries: root.bar.unassignedLayoutEntries("center")
-        anchors.top: centerGroups.bottom
-        anchors.horizontalCenter: centerGroups.horizontalCenter
-      }
-
-      Column {
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: Commons.Style.space(2)
-        anchors.horizontalCenter: parent.horizontalCenter
-
-        Core.BarSection {
-          bar: root.bar
-          region: "right-extra"
-          screenName: root.screenName
-          entries: root.bar.unassignedLayoutEntries("right")
-        }
-
-        Shibumi.GroupSection {
-          bar: root.bar
-          region: "right"
-          screenName: root.screenName
-          layoutSession: root.layoutSession
-        }
       }
     }
   }

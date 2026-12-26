@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Commons as Commons
 
 // Offscreen host for loading the production AiUsagePanel content without a
 // LayerShell backend. The test replaces only ShibumiPanel's window/chrome;
@@ -17,6 +18,8 @@ Item {
   readonly property real controlRadius: 8
   readonly property color controlForeground: bar ? bar.foreground : "white"
   readonly property color controlAccent: bar ? bar.urgent : "red"
+  readonly property color controlWarning: Commons.Color.urgent
+  function labelOpacity(alpha) { return alpha }
   readonly property color controlMuted: "#888888"
   readonly property color controlMutedHigh: "#aaaaaa"
   readonly property color controlBorderColor: "#555555"

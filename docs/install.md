@@ -6,8 +6,8 @@ Shibumi installs 24 independent plugin roots into Omarchy's normal plugin
 directory. The repository root is a suite source, not a single installable
 Omarchy plugin.
 
-`0.2.13` is the current stable release target. See the
-[release notes](../.github/release-notes/v0.2.13.md) for changes.
+`0.3.0` is the current stable release target. See the
+[release notes](../.github/release-notes/v0.3.0.md) for changes.
 Install from the release tag using the source workflow below.
 Do not install or update from `main`.
 
@@ -52,7 +52,7 @@ For an intentional non-interactive installation:
 sudo pacman -S --needed python jq curl networkmanager power-profiles-daemon upower xdg-utils libnotify wl-clipboard ttf-material-symbols-variable ttf-jetbrains-mono-nerd-basic noto-fonts-cjk adwaita-fonts
 git clone https://github.com/HANCORE-linux/Shibumi-Shell.git
 cd Shibumi-Shell
-git checkout v0.2.13
+git checkout v0.3.0
 ./scripts/shibumi-suite install --yes
 ```
 
@@ -68,7 +68,7 @@ To inspect the transaction before installing:
 sudo pacman -S --needed python jq curl networkmanager power-profiles-daemon upower xdg-utils libnotify wl-clipboard ttf-material-symbols-variable ttf-jetbrains-mono-nerd-basic noto-fonts-cjk adwaita-fonts
 git clone https://github.com/HANCORE-linux/Shibumi-Shell.git
 cd Shibumi-Shell
-git checkout v0.2.13
+git checkout v0.3.0
 ./scripts/shibumi-suite install --dry-run
 ./scripts/shibumi-suite install
 ```
@@ -173,9 +173,9 @@ or change its configuration. Uninstall removes Shibumi's marked hook;
 deactivation leaves it in place. A foreign file at the hook path is never replaced
 or removed.
 
-Update an exactly admitted source installation to 0.2.13 from its trusted
-checkout. The most recent published predecessor is 0.2.12: tag `8e266278` and
-the main integration merge `7f19f4ea` (#127)
+Update an exactly admitted source installation to 0.3.0 from its trusted
+checkout. The most recent published predecessor is 0.2.13: tag `f71dc6af` and
+the main integration merge `9712a90b` (#129)
 carry the same released payload; its package identity is admitted too. Older
 supported identities, including Beta.16.4 and Beta.16.5, remain in the
 [lifecycle predecessor contract](../contracts/lifecycle-predecessors-v1.json).
@@ -184,7 +184,7 @@ Do not treat this list as a version range:
 ```bash
 cd Shibumi-Shell
 git fetch --tags
-git checkout v0.2.13
+git checkout v0.3.0
 ./scripts/shibumi-suite update --dry-run
 ./scripts/shibumi-suite update --yes
 ./scripts/shibumi-suite status
@@ -241,6 +241,9 @@ authoritative origin. The old checkout is not deleted or modified.
 
 > [!WARNING]
 > **Downgrade warning (also applies to 0.2.0).**
+> Before going back to 0.2.13, switch to V1 or V2 and keep a copy of
+> `~/.config/omarchy/shell.json`. Otherwise you can lose the V3 layout.
+>
 > Beta.15.4 and older cannot read V1 layouts containing
 > `order.parked`. They reset V1 order, roles, and splits to defaults; other
 > settings and V2 remain. `uninstall --keep-settings` does not prevent this.
@@ -270,6 +273,9 @@ failure recovery, but only between identities that release explicitly admits.
 It is not a Step-6 rollback mechanism.
 
 ### Backup before downgrade
+
+0.2.13 does not recognize V3. Switch to V1 or V2 and save a copy of
+`~/.config/omarchy/shell.json` before going back, or you may lose the V3 layout.
 
 Save a complete, consistent copy outside the live configuration directories,
 with no settings or lifecycle transaction being written. Include:
@@ -443,7 +449,7 @@ then install the published tag. For example, only if the recorded revision is
 ```bash
 git checkout e92d8ee1ce9821d0b203a9d4d5dd9932d2e460fb
 ./scripts/shibumi-suite uninstall --keep-settings --yes
-git checkout v0.2.13
+git checkout v0.3.0
 ./scripts/shibumi-suite install --yes
 ```
 

@@ -16,6 +16,7 @@ function parse(raw) {
   return {
     accent: values.accent || "",
     color01: values.color1 || values.red || "",
+    brightRed: values.bright_red || values.color9 || "",
     color02: values.color2 || values.green || "",
     color03: values.color3 || values.yellow || "",
     color04: values.color4 || values.blue || "",

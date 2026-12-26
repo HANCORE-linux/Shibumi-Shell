@@ -57,8 +57,11 @@ Item {
     : glyphX + ink.tightBoundingRect.x
   readonly property real inkRight: symbol ? inkLeft + (root.inkAligned
     ? root.nativeBounds.width / placement.metricScale : symbolInk.width) : inkLeft + ink.tightBoundingRect.width
-  readonly property real inkWidth: symbol && inkAligned
-    ? nativeBounds.width / placement.metricScale : inkRight - inkLeft
+  // Unrotated width is translation-independent. Reading both mapped edges
+  // during an axis change feeds parent placement back into the reservation.
+  readonly property real inkWidth: symbol && symbolRotation === 0
+    ? inkAligned ? nativeBounds.width / placement.metricScale : nativeGlyph.tightWidth
+    : inkRight - inkLeft
   readonly property real inkTop: symbol ? symbolInk.y
     : glyph.y + glyph.baselineOffset + ink.tightBoundingRect.y
   // Keep the approved badge reservation independent of the new paint snap.

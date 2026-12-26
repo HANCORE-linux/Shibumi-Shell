@@ -39,7 +39,7 @@ Item {
         verticalAlignment: Text.AlignVCenter
         text: root.title
         color: root.foreground
-        opacity: 0.48
+        opacity: root.controller.labelOpacity(.48)
         font.family: root.controller.marketFont
         font.pixelSize: root.filterFontSize
         font.weight: root.filterFontWeight
@@ -64,7 +64,7 @@ Item {
             text: option.modelData
             color: option.active ? root.accent : root.foreground
             opacity: option.active ? 1
-              : optionPointer.containsMouse ? 0.82 : 0.48
+              : root.controller.labelOpacity(optionPointer.containsMouse ? .82 : .48)
             font.family: root.controller.marketFont
             font.pixelSize: root.filterFontSize
             font.weight: root.filterFontWeight

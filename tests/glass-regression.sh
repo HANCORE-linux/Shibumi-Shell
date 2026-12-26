@@ -6,9 +6,11 @@ grep -Fq 'Qt.createComponent("../../core/BlurProbe.qml")' "$tokens"
 grep -Fq 'Qt.createComponent("Quickshell", "Region")' "$tokens"
 d=$(mktemp -d); trap 'rm -rf -- "$d"' EXIT
 mkdir -p "$d"/{bin,styles/shibumi,core,home,run}; chmod 700 "$d/run"
+mkdir "$d/styles/light"
+cp hancore.shibumi.bar/styles/light/VisualTokens.qml "$d/styles/light/"
 cp -r "${OMARCHY_PATH:-/usr/share/omarchy}"/shell/{Commons,Ui} "$d/"
 cp "$tokens" "${tokens%/*}/RunChrome.qml" "$d/styles/shibumi/"
-cp hancore.shibumi.bar/core/BlurProbe.qml "$d/core/"
+cp hancore.shibumi.bar/core/{BlurProbe.qml,ShellStyles.js} "$d/core/"
 printf '%s\n' '#!/bin/sh' '[ "$3" = decoration:blur:enabled ] || exit 1' \
   'v=true; mkdir "$HOME/first" 2>/dev/null && v=false; echo "{\"option\":\"$3\",\"bool\":$v}"' > "$d/bin/hyprctl"
 chmod +x "$d/bin/hyprctl"
@@ -17,6 +19,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "styles/shibumi" as S
+import "styles/light" as Light
 ShellRoot {
   FloatingWindow {
     id: win
@@ -25,12 +28,15 @@ ShellRoot {
     property var visualTokens: tokens
     property var shell: ({ serviceFor: () => state })
     property string position: "top"
+    property color background: tokens.plate
+    property color urgent: tokens.accent
     QtObject {
       id: state
       property var config: ({presentation: {frost: true, shadow: true}})
       property color selectedColor: "blue"
+      function paletteColor(key) { return selectedColor }
     }
-    S.VisualTokens { id: tokens; bar: win }
+    Light.VisualTokens { id: tokens; bar: win }
     S.RunChrome {
       id: chrome
       bar: win; width: 400; height: 32
@@ -48,6 +54,22 @@ ShellRoot {
         const parts = win.BackgroundEffect.blurRegion?.regions
         if (parts?.length !== 60 || parts[0].x + parts[0].width >= parts[30].x || !near(chrome.shellFill, 0.55)
             || !near(tokens.panelFill, 0.75) || tokens.glassLabelAlpha !== 0.92) return Qt.exit(1)
+        state.config = {presentation:{shellStyle:'light'}}
+        state.selectedColor = tokens.plate
+        if (Qt.colorEqual(tokens.tag.sign, tokens.plate) || !near(tokens.mark, tokens.dark ? .16 : .13)) return Qt.exit(13)
+        state.selectedColor = tokens.dark ? 'white' : 'black'
+        if (!Qt.colorEqual(tokens.tag.sign, state.selectedColor)
+            || !Qt.colorEqual(tokens.tag.markedSign, state.selectedColor)) return Qt.exit(14)
+        for (const v3PaperColor of ['', 'light', 'dark']) {
+          state.config = {presentation:{shellStyle:'paper'}, v3PaperColor}
+          if (!tokens.glass || tokens.castShadow || tokens.glassLabelAlpha !== .92 || tokens.mark.a > .161
+              || !near(tokens.plateFill, .55) || !near(tokens.cardFill, .75)) return Qt.exit(11)
+        }
+        state.config = {presentation:{shellStyle:'paper'}, v3PaperColor:'dark'}
+        state.selectedColor = '#df8087'
+        const accent = tokens.accent, thread = tokens.cord, palette = tokens.steps.text(state.selectedColor)
+        state.config = {presentation:{shellStyle:'light'}, v3FrameColor:'color01'}
+        const frame = tokens.frame
         state.config = {presentation: {shellStyle: "notch", frost: true}}
         if (Array.from(parts).filter(p => p.width > 0).length !== 32
             || chrome.blurRows[0].x >= chrome.blurRows[31].x) return Qt.exit(2)
@@ -57,10 +79,29 @@ ShellRoot {
         if (tokens.glass || tokens.blurProbe || win.BackgroundEffect.blurRegion
             || !near(chrome.shellFill, 0.94) || !near(tokens.barBackground, 0.94)
             || !near(tokens.panelFill, 0.94)) return Qt.exit(4)
+        state.config = {presentation:{shellStyle:'light'}, v3FrameColor:'color01'}
+        if (!Qt.colorEqual(tokens.frame.lit, frame.lit) || !Qt.colorEqual(tokens.frame.rail, frame.rail)
+            || tokens.frame.strength !== frame.strength) return Qt.exit(15)
         state.config = {presentation: {shellStyle: "fit"}}
         if (!tokens.v2ShadowEnabled || tokens.shadowEnabled) return Qt.exit(6)
         state.config = {presentation: {shellStyle: "fit", v2Shadow: false, shadow: true}}
         if (tokens.v2ShadowEnabled || !tokens.shadowEnabled) return Qt.exit(7)
+        state.config = {presentation:{shellStyle:'paper'}, v3PaperColor:'dark'}
+        if (tokens.tag || !Qt.colorEqual(tokens.mark, tokens.track)
+            || !Qt.colorEqual(tokens.accent, accent) || !Qt.colorEqual(tokens.cord, thread)
+            || !Qt.colorEqual(tokens.steps.text(state.selectedColor), palette)) return Qt.exit(12)
+        const theme = tokens.ink
+        for (const [v3PaperColor, plate, ink] of [['light','#ece6d8','#23272a'], ['dark','#1b1f21','#e6e1d3']]) {
+          state.selectedColor = plate
+          state.config = {presentation:{shellStyle:'paper'}, v3PaperColor}
+          if (!Qt.colorEqual(tokens.plate, plate) || !Qt.colorEqual(tokens.ink, ink)
+              || Qt.colorEqual(tokens.accent, plate) || Qt.colorEqual(tokens.cord, plate)
+              || !tokens.paperLift || tokens.fillIdle.a !== 1) return Qt.exit(8)
+          state.config = {presentation:{shellStyle:'light'}, v3PaperColor}
+          if (tokens.paperLift || !Qt.colorEqual(tokens.ink, theme)) return Qt.exit(9)
+        }
+        state.config = {presentation:{shellStyle:'paper'}}
+        if (tokens.paperLift || !Qt.colorEqual(tokens.ink, theme)) return Qt.exit(10)
         console.log("Glass regression passed")
         Qt.quit()
       }

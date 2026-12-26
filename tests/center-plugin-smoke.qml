@@ -158,6 +158,7 @@ ShellRoot {
     property var updateService: null
     function firstPartyServiceFor(id) { return id === "omarchy.system-update" ? updateService : null }
     property int weatherSettingCount: 0
+    property bool clock12h: false
     property color palette01: "#cc3355"
     function serviceFor(id) {
       if (id === "hancore.shibumi.center") return sharedCenter
@@ -166,6 +167,7 @@ ShellRoot {
       return null
     }
     function setWidgetSetting(group, module, key, value) {
+      if (group === "G8" && module === "omarchy.clock" && key === "clock12h") clock12h = value
       if (group === "G8" && module === "omarchy.weather"
           && key === "unit" && value === "imperial") weatherSettingCount++
       return true
@@ -248,7 +250,7 @@ ShellRoot {
     function widgetSettings(_group, module) {
       if (module === "omarchy.weather") return ({ unit: "metric" })
       if (module === "omarchy.system-update") return ({ marker: "G8-update" })
-      return ({ clock12h: false })
+      return ({ clock12h: fakeShell.clock12h })
     }
     function setWidgetSetting(_group, _module, _key, _value) { return true }
     function registeredWidgetComponent(id) {
@@ -505,6 +507,10 @@ ShellRoot {
         const clock = Array.from(center.children).reduce((all, c) => all.concat(Array.from(c.children || [])), []).find(c => "clockService" in c)
         if (!center.iconOnly || center.showDate || center.showWeather || !clock || !clock.visible)
           return root.fail("Icon-only keeps clock, hides date/weather")
+        fakeBar.vertical = true
+        Array.from(clock.children).find(c => "triggerPress" in c).triggerPress(Qt.MiddleButton)
+        if (!clock.clock12h) return root.fail("Side clock middle click toggles 12-hour time")
+        fakeBar.vertical = false
         const drawer = center.trayWidgets.itemAt(0)
         if (center.trayWidgets.count !== 3 || !drawer || !drawer.item
             || drawer.item.moduleName !== "fixture.drawer" || drawer.item.bar !== fakeBar

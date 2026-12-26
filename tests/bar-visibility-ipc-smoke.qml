@@ -60,7 +60,7 @@ ShellRoot {
     shell: fakeShell
     manifest: ({
       id: "hancore.shibumi.bar",
-      version: "0.2.13",
+      version: "0.3.0",
       kinds: ["bar"]
     })
     pluginRegistry: fakePluginRegistry

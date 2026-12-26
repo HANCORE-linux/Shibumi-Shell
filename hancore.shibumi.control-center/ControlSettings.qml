@@ -32,6 +32,7 @@ Item {
     && normalizedInstallUrl !== installUrl.trim()
   readonly property bool returnOnly: controller.stockOmarchyHost === true
 
+  readonly property bool side: controller.activeFamily === "v3"
   readonly property var pageOptions: {
     const pages = [
       { id: "bars", label: "Bars", glyph: "align_vertical_center" },
@@ -46,16 +47,19 @@ Item {
   }
   readonly property var settingsSearchEntries: {
     const pageKeywords = {
-      bars: "bars shell omarchy shibumi switch continuity layout v1 v2 "
+      bars: side ? "bars light paper strips thread merge split cut gaps layout edit drag signs restore reset order side position left right surface color accent border panels shadow opaque glass"
+        + (controller.bar?.monitorNames?.length > 1 ? " monitors outputs" : "")
+        : "bars shell omarchy shibumi switch continuity layout v1 v2 "
         + "protect protection lock split gap slots divider separator "
         + "full fit dock notch position monitors outputs "
         + "surface color accent border panel tooltip shadow opaque glass",
       plugins: "widgets modules plugins add install enable disable remove "
         + "delete provider active available",
-      workspaces: "workspace workspaces count active marker style navigation",
+      workspaces: side ? "workspace workspaces count ten five active" : "workspace workspaces count active marker style navigation",
       pickers: "picker pickers theme wallpaper screenshot video media browser",
-      logo: "logo launcher identity wordmark icon",
-      functions: "icons icon appearance widget color surface style content "
+      logo: side ? "logo launcher icon start sign" : "logo launcher identity wordmark icon",
+      functions: side ? "icons widget enable disable temperature sensor drive storage gpu source"
+        : "icons icon appearance widget color surface style content "
         + "tone shape spacing opacity outline",
       health: "health runtime diagnostics errors warnings lifecycle plugins "
         + "source git drift versions updates"
@@ -75,6 +79,11 @@ Item {
         kinds: ["setting"],
         glyph: page.glyph
       }
+    })
+    if (!returnOnly) values.push({
+      kind: "page", id: "quick", name: "V3 · " + controller.sideName, label: "V3 · " + controller.sideName,
+      description: "Shibumi side bar", detail: "Quick", provider: "Settings",
+      searchTags: ["side", "bar", "switch"], kinds: ["setting"], glyph: "align_vertical_center"
     })
     const plugins = (controller.pluginEntries || []).filter(function(entry) {
       return entry.userToggleable === true && entry.styleAvailable !== false
@@ -182,16 +191,16 @@ Item {
     && configureDetailPage === "workspaces"
     && settingsQuery.trim() === ""
     && pageLoader.item !== null
-  readonly property real compactWorkspacesPanelHeight:
-    configureDetailPanelChromeHeight
+  readonly property real compactWorkspacesPanelHeight: side ? Commons.Style.space(470)
+    : configureDetailPanelChromeHeight
     + Math.max(1, Number(pageLoader.item
       ? pageLoader.item.implicitHeight : 1))
   readonly property bool compactLogoPage:
     currentPage === "configure"
     && configureDetailPage === "logo"
     && settingsQuery.trim() === ""
-  readonly property real compactLogoPanelHeight:
-    Commons.Style.space(470)
+  readonly property real compactLogoPanelHeight: side ? Commons.Style.space(470)
+    : Commons.Style.space(470)
     + Math.max(0, Number(pageLoader.item
       ? pageLoader.item.optionRowCount : 2) - 2)
       * Commons.Style.space(63)
@@ -552,7 +561,7 @@ Item {
 
   Shortcut {
     sequence: "Ctrl+K"
-    enabled: !root.returnOnly
+    enabled: root.controller.open && !root.returnOnly
     onActivated: settingsSearch.forceInputFocus()
   }
 
@@ -674,7 +683,7 @@ Item {
                   text: modeOption.modelData.label
                   color: root.foreground
                   opacity: modeOption.active || modeOptionPointer.containsMouse
-                    ? 1 : 0.42
+                    ? 1 : root.controller.labelOpacity(.42)
                   font.family: root.controller.marketFont
                   font.pixelSize: Commons.Style.font.caption * root.uiScale
                   font.weight: Font.DemiBold
@@ -731,7 +740,7 @@ Item {
                   : root.healthWarningCount > 0
                     ? root.accent
                     : root.healthPassed ? root.healthPassColor : root.foreground
-                opacity: root.configureDetailPage === "health"
+                opacity: root.controller.paperLift || root.configureDetailPage === "health"
                   || healthStatusPointer.containsMouse ? 1 : 0.62
                 font.family: root.controller.marketFont
                 font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -760,7 +769,7 @@ Item {
               Row {
                 anchors.centerIn: parent
                 spacing: Commons.Style.space(6)
-                opacity: root.configureDetailPage === "plugins"
+                opacity: root.controller.paperLift || root.configureDetailPage === "plugins"
                   || pluginRegistryPointer.containsMouse ? 1 : 0.62
 
                 Text {
@@ -886,6 +895,18 @@ Item {
           boundsBehavior: Flickable.StopAtBounds
           flickableDirection: Flickable.VerticalFlick
           clip: true
+
+          function reveal(item) {
+            for (let p = item; p; p = p.parent) if (p === activePage) {
+              const y = item.mapToItem(pageFlick, 0, 0).y
+              contentY += Math.min(0, y) + Math.max(0, y + item.height - height)
+              break
+            }
+          }
+          Connections {
+            target: root.compactBarsPage ? pageFlick.Window.window : null
+            function onActiveFocusItemChanged() { pageFlick.reveal(pageFlick.Window.window?.activeFocusItem) }
+          }
 
           Item {
             id: activePage
@@ -1452,6 +1473,7 @@ Item {
   Component {
     id: activeBarPage
     ActiveBarSettingsPage {
+      onRevealRequested: item => pageFlick.reveal(item)
       controller: root.controller
       uiScale: root.uiScale
       foreground: root.foreground

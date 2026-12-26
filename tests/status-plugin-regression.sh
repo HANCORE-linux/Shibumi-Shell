@@ -142,6 +142,7 @@ if rg -q 'notification(Source|Component|Loader|Widget)' "$status_widget"; then
 fi
 rg -q 'notificationPanelSource: Qt\.resolvedUrl\("NotificationPanel\.qml"\)' \
   "$status_widget" || fail "status view does not own the V1 notification panel"
+rg -Uq 'id: trayLoader\s+visible: !root\.light' "$status_widget" || fail 'hidden host tray intercepts side bar hover'
 tray_view="$repo_root/hancore.shibumi.status/TrayStatusView.qml"
 rg -Fq 'source: String(trayDelegate.modelData.icon || "")' "$tray_view" \
   || fail "pinned tray items must render their application icon"
@@ -183,7 +184,8 @@ done
 rg -U -q 'Connections \{[^}]*target: root\.bar[^}]*onLayoutConfigChanged\(\)[^}]*root\.injectChildren\(\)' \
   "$status_widget" \
   || fail "embedded official widgets do not react to host layout settings"
-for tray_contract in 'title: "Tray"' 'label: "Pin"' \
+for tray_contract in 'title: "Tray"' \
+  'label: panel.ownerWidget.light && panel.trayBackend?.pinnedItems?.includes(appRow.modelData) ? "Unpin" : "Pin"' \
   'label: enabled ? "App menu" : "No menu"' \
   'trayBackend.togglePin' 'trayBackend.openTrayMenu'; do
   rg -Fq "$tray_contract" "$tray_panel" \

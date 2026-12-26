@@ -59,10 +59,11 @@ Ui.Panel {
   readonly property bool panelLoaded: panelItem !== null
   readonly property var interactionTarget: actionButton
 
-  visible: monitorReady
-  implicitWidth: visible ? (bar && bar.vertical ? bar.barSize : surface.implicitWidth) : 0
-  implicitHeight: visible
-    ? (bar && bar.vertical ? surface.implicitHeight : bar ? bar.barSize : 28) : 0
+  function lightTag() { return [0xF00E0, ...tooltipText.split(' · ')] }
+  readonly property var sign: tokens.signFor?.(root) ?? null
+  visible: sign ? brightnessAvailable : monitorReady
+  implicitWidth: visible ? surface.implicitWidth : 0
+  implicitHeight: visible ? (sign ? sign.lightRow.height : bar ? bar.barSize : 28) : 0
 
   function setting(name, fallback) {
     const value = settings ? settings[name] : undefined
@@ -147,11 +148,8 @@ Ui.Panel {
     id: surface
     anchors.centerIn: parent
     implicitWidth: !root.bar || !root.tokens ? 0
-      : root.bar.vertical ? root.bar.barSize
-      : content.implicitWidth + 2 * root.tokens.pillPaddingX
-    implicitHeight: !root.bar || !root.tokens ? 0
-      : root.bar.vertical ? content.implicitHeight + Commons.Style.space(10)
-      : root.tokens.slotHeight
+      : root.sign ? root.sign.hitWidth : content.implicitWidth + 2 * root.tokens.pillPaddingX
+    implicitHeight: !root.bar || !root.tokens ? 0 : root.sign ? root.height : root.tokens.slotHeight
     width: implicitWidth
     height: implicitHeight
 
@@ -161,7 +159,7 @@ Ui.Panel {
         ? Math.round((parent.height - root.tokens.pillHeight) / 2) : 0
       anchors.bottomMargin: root.tokens
         ? Math.round((parent.height - root.tokens.pillHeight) / 2) : 0
-      active: root.bar !== null && root.tokens !== null
+      active: !root.sign && root.bar !== null && root.tokens !== null
       sourceComponent: Component {
         Presentation.PillSurface {
           tokenSource: root.tokens
@@ -175,16 +173,17 @@ Ui.Panel {
 
     Loader {
       id: content
+      z: root.sign ? 1 : 0
       anchors.centerIn: parent
       sourceComponent: !root.bar || !root.tokens ? null
-        : root.internalDisplay
-        ? (root.bar.vertical || root.displayMode === "icon"
+        : root.sign?.m.paper ? paper : root.sign ? meter : root.internalDisplay
+        ? (root.displayMode === "icon"
           ? compactBrightnessContent
           : root.tokens.v2Shell === true && root.displayMode === "full"
             ? compactBrightnessContent
           : root.displayMode === "text"
             ? textBrightnessContent : fullBrightnessContent)
-        : root.bar.vertical ? displayContent : horizontalDisplayContent
+        : horizontalDisplayContent
     }
 
     Ui.WidgetButton {
@@ -324,14 +323,18 @@ Ui.Panel {
   }
 
   Component {
-    id: displayContent
-
-    Text {
-      text: root.displayGlyph
-      color: root.widgetInk
-      font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
-      font.pixelSize: root.tokens.iconSize
-      renderType: Text.NativeRendering
+    id: paper
+    Presentation.PaperSign {
+      provider: root; optical: .86
+      glyph: String.fromCodePoint(root.percent > 66 ? 0xF00E0 : root.percent > 33 ? 0xF00DF : 0xF00DE)
+    }
+  }
+  Component {
+    id: meter
+    Presentation.LightMeter {
+      sign: root.sign
+      open: root.opened
+      fraction: root.percent / 100
     }
   }
 

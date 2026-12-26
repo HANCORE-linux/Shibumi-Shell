@@ -1,4 +1,5 @@
 .pragma library
+.import "ShellStyles.js" as Styles
 
 var SchemaVersion = 1
 var IdentityVersion = 3
@@ -64,12 +65,82 @@ function defaultV2Layout() {
   }
 }
 
+// State belongs to the lower sign, never to its current position. Region
+// boundaries impose a minimum in the renderer, not in the saved preference.
+var PaperKeys = GroupIds.concat(['G3.bell', 'G3.tray', 'G3.cup', 'G3.rec', 'G3.mic', 'G8.clock'])
+var PaperDefaults = {G3: 1, G9: 1}
+function paperOverrides(value) {
+  const result = {}
+  if (isPlainObject(value)) for (const key of PaperKeys) {
+    const gap = value[key]
+    if ([0, 1, 2].includes(gap) && gap !== (PaperDefaults[key] || 0)) result[key] = gap
+  }
+  return result
+}
+
+var ArcSources = {
+  menu: ['none'], workspaces: ['active'], status: ['both','updates','bell'], clock: ['minutes','day'],
+  media: ['track','volume'], quick: ['none'], ai: ['session','week'],
+  hardware: ['cpu','memory','gpu','temperature','storage'], system: ['battery','volume','brightness']
+}
+function frameMode(unit, value) {
+  if (value === 'off' || (value === 'bright' && unit !== 'quick')) return value
+  return value === 'change' && unit !== 'menu' && unit !== 'quick' ? value : 'dim'
+}
+function arcOverrides(value) {
+  const result = {}
+  if (isPlainObject(value)) for (const [unit, sources] of Object.entries(ArcSources)) {
+    const entry = value[unit], arc = {}
+    if (!isPlainObject(entry)) continue
+    if (sources.indexOf(entry.source) > 0) arc.source = entry.source
+    const mode = frameMode(unit, entry.light)
+    if (mode !== 'dim') arc.light = mode
+    if (arc.source || arc.light) result[unit] = arc
+  }
+  return result
+}
+
+function defaultV3Layout() {
+  return {
+    left: ["G1", "G2", "G3"],
+    center: ["G8", "G9", "G10"],
+    right: ["G7", "G4", "G5", "G16", "G17", "G18", "G11", "G15", "G14", "G6", "G13", "G12"]
+  }
+}
+
+// Compact the original padded side layout on read. Only migration may
+// supply missing signs; a live edit must be a complete permutation.
+function normalizedV3Layout(value, migrate) {
+  if (!isPlainObject(value)) return null
+  const defaults = defaultV3Layout(), seen = new Set()
+  const result = { left: [], center: [], right: [] }
+  for (const region of Object.keys(result)) {
+    const ids = value[region]
+    if (!Array.isArray(ids) || ids.length > 512) return null
+    for (const id of ids) {
+      if (migrate && id === "") continue
+      if (typeof id !== "string" || seen.has(id) || (id === "G8" && region !== "center")
+          || (!isGroupId(id) && !/^G:[a-z0-9][a-z0-9._-]{0,159}#[1-9]\d{0,3}$/.test(id))) return null
+      seen.add(id)
+      result[region].push(id)
+    }
+  }
+  for (const region of Object.keys(result)) {
+    for (const id of defaults[region]) {
+      if (seen.has(id)) continue
+      if (!migrate || id === "G8") return null
+      result[region].push(id)
+    }
+  }
+  return result
+}
+
 function defaultV2Boundaries() {
   return [false, false]
 }
 
 function defaultLayoutProtectionConfig() {
-  return { v1: false, v2: false }
+  return { v1: false, v2: false, v3: false }
 }
 
 function defaultConfig() {
@@ -123,7 +194,9 @@ function defaultWorkspaceConfig() {
   return {
     version: WorkspaceSchemaVersion,
     mode: "10",
-    style: "default"
+    style: "default",
+    v3Style: "numbers",
+    v3LightStyle: "strokes"
   }
 }
 
@@ -383,9 +456,13 @@ function normalizedMonitors(value) {
 
 function normalizePresentation(value) {
   var result = defaultPresentationConfig()
-  var v2Styles = ["full", "fit", "dock", "notch"]
+  var v2Styles = Styles.families.v2.styles
   if (!isPlainObject(value)) return result
   result.monitors = normalizedMonitors(value.monitors)
+  if (isPlainObject(value.edges)) result.edges = {
+    horizontal: value.edges.horizontal === "bottom" ? "bottom" : "top",
+    side: value.edges.side === "right" ? "right" : "left"
+  }
   if (typeof value.border === "boolean") result.border = value.border
   result.v1Border = typeof value.v1Border === "boolean"
     ? value.v1Border : result.border
@@ -395,12 +472,20 @@ function normalizePresentation(value) {
     result.panelBorder = value.panelBorder
   if (typeof value.shadow === "boolean") result.shadow = value.shadow
   if (typeof value.v2Shadow === "boolean") result.v2Shadow = value.v2Shadow
+  const side = Styles.lookup(value.shellStyle)?.axis === "side"
+  if (side || Styles.lookup(value.v3ShellStyle)?.family === "v3")
+    result.v3ShellStyle = side ? value.shellStyle : value.v3ShellStyle
+  if (side || [value.v3Border, value.v3PanelBorder, value.v3Shadow]
+      .some(choice => typeof choice === "boolean")) {
+    result.v3Border = value.v3Border === true
+    result.v3PanelBorder = value.v3PanelBorder === true
+    result.v3Shadow = value.v3Shadow !== false
+  }
   if (["large", "small"].indexOf(String(value.radius || "")) !== -1)
     result.radius = String(value.radius)
   if (paletteIdValid(value.accent))
     result.accent = normalizedPaletteId(value.accent)
-  if (["shibumi", "full", "fit", "dock", "notch"]
-      .indexOf(String(value.shellStyle || "")) !== -1)
+  if (Styles.lookup(value.shellStyle))
     result.shellStyle = String(value.shellStyle)
   if (v2Styles.indexOf(String(value.v2ShellStyle || "")) !== -1)
     result.v2ShellStyle = String(value.v2ShellStyle)
@@ -435,14 +520,13 @@ function normalizeLauncher(value) {
   var result = defaultLauncherConfig()
   if (!isPlainObject(value)) return result
   if (["text", "icon"].indexOf(String(value.mode || "")) !== -1)
-      result.mode = String(value.mode)
-    if (["shibumi", "omarchy", "hyprland", "arch", "omacom"]
-        .indexOf(String(value.text || "")) !== -1)
-      result.text = String(value.text)
-    if (["shibumi", "omarchy", "hyprland", "arch", "grid", "spark", "power",
-         "dragon", "mark", "nix", "branch", "rebel"]
-        .indexOf(String(value.icon || "")) !== -1)
-      result.icon = String(value.icon)
+    result.mode = String(value.mode)
+  if (["shibumi", "omarchy", "hyprland", "arch", "omacom"].includes(value.text))
+    result.text = value.text
+  var icons = ["shibumi", "omarchy", "hyprland", "arch", "grid", "spark", "power",
+               "dragon", "mark", "nix", "branch", "rebel"]
+  if (icons.includes(value.icon)) result.icon = value.icon
+  if (icons.includes(value.v3Icon)) result.v3Icon = value.v3Icon
   return result
 }
 
@@ -452,6 +536,8 @@ function normalizeWorkspace(value) {
       || Number(value.version) !== WorkspaceSchemaVersion) return result
   if (["10", "5", "active"].indexOf(String(value.mode || "")) !== -1)
     result.mode = String(value.mode)
+  if (value.v3Style === "kanji") result.v3Style = "kanji"
+  if (value.v3LightStyle === "numbers") result.v3LightStyle = "numbers"
   var style = String(value.style || "")
   // Pre-alpha Shibumi briefly exposed two names that never existed in the
   // QS Rise contract. Preserve their visual intent while returning to the
@@ -507,6 +593,7 @@ function normalizeLayoutProtection(value) {
   if (!isPlainObject(value)) return result
   if (typeof value.v1 === "boolean") result.v1 = value.v1
   if (typeof value.v2 === "boolean") result.v2 = value.v2
+  if (typeof value.v3 === "boolean") result.v3 = value.v3
   return result
 }
 
@@ -531,6 +618,28 @@ function normalize(value) {
   result.layoutProtection = normalizeLayoutProtection(value.layoutProtection)
   result.widgets = mergeWidgetConfig(value.widgets)
   result.presentation = normalizePresentation(value.presentation)
+  // Seed only on first use; never alias the V2 order.
+  if (value.v3PaperColor === 'light' || value.v3PaperColor === 'dark') result.v3PaperColor = value.v3PaperColor
+  for (const key of ['v3Thread', 'v3FrameColor']) {
+    const color = value[key]
+    if (color !== 'color08' && PaletteIds.includes(color)) result[key] = color
+  }
+  const gaps = paperOverrides(value.v3Gaps)
+  if (Object.keys(gaps).length) result.v3Gaps = gaps
+  const joins = {}, arcs = arcOverrides(value.v3Arcs)
+  if (isPlainObject(value.v3LightGaps)) for (const key of GroupIds)
+    if (value.v3LightGaps[key] === 0) joins[key] = 0
+  if (Object.keys(joins).length) result.v3LightGaps = joins
+  if (value.v3LightForm === 'floating') result.v3LightForm = 'floating'
+  if (Object.keys(arcs).length) result.v3Arcs = arcs
+  var sideLayout = normalizedV3Layout(value.v3Layout, true)
+  if (sideLayout || Styles.lookup(result.presentation.shellStyle).family === "v3")
+    result.v3Layout = sideLayout || defaultV3Layout()
+  if (!sideLayout && result.v3Layout) {
+    for (var settings of Object.values(result.widgets))
+      if (typeof settings.enabledV3 !== "boolean" && typeof settings.enabledV2 === "boolean")
+        settings.enabledV3 = settings.enabledV2
+  }
   result.workspace = normalizeWorkspace(value.workspace)
   var launcherSource = value.launcher
   if (!isPlainObject(launcherSource) && isPlainObject(value.menu))

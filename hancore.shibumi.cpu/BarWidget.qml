@@ -57,8 +57,10 @@ Ui.Panel {
   property var acquiredTelemetry: null
   readonly property var panelItem: panelLoader.item
 
-  implicitWidth: bar && bar.vertical ? bar.barSize : cpuSurface.implicitWidth
-  implicitHeight: bar && bar.vertical ? cpuSurface.implicitHeight : bar ? bar.barSize : 28
+  function lightTag() { return [0xF0EE0, 'Processor', percent + '%'] }
+  readonly property var sign: tokens.signFor?.(root) ?? null
+  implicitWidth: cpuSurface.implicitWidth
+  implicitHeight: sign ? sign.lightRow.height : bar ? bar.barSize : 28
 
   function syncTelemetryOwner() {
     if (acquiredTelemetry === telemetry) return
@@ -97,17 +99,14 @@ Ui.Panel {
     id: cpuSurface
 
     anchors.centerIn: parent
-    implicitWidth: root.bar && root.bar.vertical
-      ? root.bar.barSize
-      : content.implicitWidth + 2 * root.tokens.pillPaddingX
-    implicitHeight: root.bar && root.bar.vertical
-      ? content.implicitHeight + Commons.Style.space(10)
-      : root.tokens ? root.tokens.slotHeight : 28
+    implicitWidth: root.sign ? root.sign.hitWidth : content.implicitWidth + 2 * root.tokens.pillPaddingX
+    implicitHeight: root.sign ? root.height : root.tokens ? root.tokens.slotHeight : 28
     width: implicitWidth
     height: implicitHeight
 
   Presentation.PillSurface {
     id: cpuPill
+    visible: !root.sign
     tokenSource: root.tokens
     bar: root.bar
     settings: root.settings
@@ -119,8 +118,9 @@ Ui.Panel {
 
     Loader {
       id: content
+      z: root.sign ? 1 : 0
       anchors.centerIn: parent
-      sourceComponent: root.bar && root.bar.vertical ? verticalContent : horizontalContent
+      sourceComponent: root.sign ? meter : horizontalContent
     }
 
     Presentation.BarMouseArea {
@@ -198,39 +198,7 @@ Ui.Panel {
   }
 
   Component {
-    id: verticalContent
-
-    Column {
-      spacing: Commons.Style.space(2)
-
-      Presentation.BarGlyph {
-        visible: root.iconOnly
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: "planner_review"
-        color: root.widgetInk
-        font.pixelSize: root.tokens.iconSize
-      }
-
-      Text {
-        visible: !root.iconOnly
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: "CPU"
-        color: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
-          root.widgetInk.b, root.tokens.glassLabelAlpha || 0.68)
-        font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
-        font.pixelSize: Commons.Style.font.caption
-        renderType: Text.NativeRendering
-      }
-
-      Text {
-        visible: !root.iconOnly
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: String(root.percent).padStart(2, "0") + "%"
-        color: root.widgetInk
-        font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
-        font.pixelSize: Commons.Style.font.caption
-        renderType: Text.NativeRendering
-      }
-    }
+    id: meter
+    Presentation.LightMeter { sign: root.sign; open: root.opened; fraction: root.percent / 100 }
   }
 }

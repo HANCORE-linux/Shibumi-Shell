@@ -179,7 +179,7 @@ rg -Fq 'HostIdentity.shellName(bar)' "$control_dir/ControlCenterPanel.qml" \
 rg -Fq 'readonly property real returnOnlyQuickPanelHeight:' \
   "$control_dir/ControlCenterPanel.qml" \
   || fail "Omarchy return panel does not derive its compact content height"
-rg -Fq '? fittedContentHeight(returnOnlyQuickPanelHeight,' \
+rg -Fq '? fittedContentHeight(returnOnlyQuickPanelHeight)' \
   "$control_dir/ControlCenterPanel.qml" \
   || fail "Omarchy return panel still reserves a full Control Center viewport"
 rg -Fq 'text: "shibumi"' "$repo_root/hancore.shibumi.state/ShibumiConfig.js" \
@@ -195,7 +195,6 @@ for contract in \
   'ControlMainPage.qml:RUNTIME' \
   'ActiveBarSettingsPage.qml:BAR FORM' \
   'ActiveBarSettingsPage.qml:V1 LAYOUT' \
-  'ActiveBarSettingsPage.qml:V2 LAYOUT' \
   'ActiveBarSettingsPage.qml:GAP ANIMATIONS' \
   'BarSurfaceSettings.qml:BAR SURFACE' \
   'BarSurfaceSettings.qml:BAR ACCENT' \
@@ -209,6 +208,8 @@ for contract in \
   rg -Fq "text: \"$section\"" "$control_dir/$file" \
     || fail "missing control-center section: $section"
 done
+
+rg -Fq 'text: root.side ? "V3 LAYOUT" : "V2 LAYOUT"' "$control_dir/ActiveBarSettingsPage.qml" || fail 'missing slot layout section'
 
 for launcher_owner_contract in \
     'BarWidget.qml:|| String(launcherConfig.mode || "text") === "icon"' \
@@ -254,7 +255,7 @@ rg -Fq 'name === "shellStyle"' \
   || fail "bar shell style is not persisted by the state service"
 for variant_memory_contract in \
     'ShibumiConfig.js:v2ShellStyle: "full"' \
-    'Service.qml:function setShellVariant(target)' \
+    'Service.qml:function setShellVariant(target, outgoingPosition)' \
     'Service.qml:next.presentation.v2ShellStyle = current' \
     'ControlCenterPanel.qml:function setBarVariant(target)' \
     'QuickControlPage.qml:return controller.setBarVariant(requested)' \
@@ -271,8 +272,7 @@ for layout_protection_contract in \
     'Service.qml:function setLayoutProtection(variantValue, enabled)' \
     'ControlCenterPanel.qml:function setLayoutProtection(variant, enabled)' \
     'ActiveBarSettingsPage.qml:controller.setLayoutProtection(' \
-    'ActiveBarSettingsPage.qml:? controller.v2LayoutProtected === true' \
-    'ActiveBarSettingsPage.qml:: controller.v1LayoutProtected === true'; do
+    'ActiveBarSettingsPage.qml:controller.layoutProtection[activeVariant] === true'; do
   file=${layout_protection_contract%%:*}
   label=${layout_protection_contract#*:}
   target_file="$control_dir/$file"
@@ -461,7 +461,7 @@ for configure_contract in \
   'ActiveBarSettingsPage.qml:property bool motionDetailOpen: false' \
   'ActiveBarSettingsPage.qml:columns: 3' \
   'ActiveBarSettingsPage.qml:motionEnabled && (selected || previewPointer.containsMouse)' \
-  'ActiveBarSettingsPage.qml:detail: "Add slots, dividers and drag"' \
+  'ActiveBarSettingsPage.qml:detail: root.paper ? "Move, split and cut" : root.side ? "Drag signs to move" : "Add slots, dividers and drag"' \
   'ControlSettings.qml:id: page.id === "main" ? "configure" : page.id' \
   'ControlCenterPanel.qml:: settings.restorePage === "configure" ? "CONFIGURE"'; do
   file=${configure_contract%%:*}
@@ -834,8 +834,8 @@ for quick_contract in \
   'ControlSettings.qml:id: activePage' \
   'ControlSettings.qml:width: parent.width' \
   'ControlSettings.qml:const acceptedPages = Array.isArray(validPageIds)' \
-  'ControlCenterPanel.qml:switchPhase === "error" ? 488 : 436' \
-  'ControlCenterPanel.qml:Commons.Style.space(495))'; do
+  'ControlCenterPanel.qml:switchPhase === "error" ? 534 : 482' \
+  'ControlCenterPanel.qml:Commons.Style.space(541))'; do
   file=${quick_contract%%:*}
   label=${quick_contract#*:}
   rg -Fq "$label" "$control_dir/$file" \
@@ -846,13 +846,19 @@ if rg -q 'AT A GLANCE|label: "POSITION"|statRepeater|statGrid' \
   fail "Quick page reintroduced the oversized ambiguous status grid"
 fi
 for route_contract in \
-  'label: "Top"' \
-  'label: "Bottom"' \
+  'label: root.side ? "Left" : "Top"' \
+  'label: root.side ? "Right" : "Bottom"' \
   'label: "V1 · Islands"' \
   'label: "V2 · Full"' \
   'label: "V2 · Fit"' \
   'label: "V2 · Dock"' \
   'label: "V2 · Notch"' \
+  'label: "V3 · Light"' \
+  'label: "V3 · Paper"' \
+  'model: root.paper ? ["Merge all", "Split all", "Cut all"] : root.side ? ["Merge all", "Floating", "Split all"] : []' \
+  'onClicked: root.paper ? root.controller.stateService.setAllPaperGaps(index)' \
+  "lightForm: root.paper ? '' : ['flush', 'floating', 'split'][index]" \
+  "root.controller.stateService.setLightGap('', lightForm !== 'split', lightForm)" \
   'model: root.visibleShellStyleOptions' \
   '? shellStyleOptions.slice(1) : [shellStyleOptions[0]]' \
   'label: "Split all"' \
@@ -863,7 +869,7 @@ for route_contract in \
   'label: "Edit layout"' \
   'label: "Restore layout"' \
   'label: "Lock V1 layout"' \
-  'label: "Lock V2 layout"' \
+  'label: root.side ? "Lock layout" : "Lock V2 layout"' \
   'readonly property bool activeLayoutProtected:' \
   'readonly property int layoutActionCount:' \
   'readonly property bool layoutActionLabelsFit:' \
@@ -881,6 +887,7 @@ for route_contract in \
 done
 for split_preview_contract in \
     'required property bool splitAll' \
+    "radius: root.lightForm === 'floating' ? width / 2 : 0" \
     'Accessible.role: Accessible.Button' \
     'Accessible.description: detail' \
     'id: splitPreview' \
@@ -971,7 +978,7 @@ rg -Fq 'visible: root.shibumiActive && !root.v2Active' \
 rg -Fq 'visible: root.v2Active' \
   "$control_dir/ActiveBarSettingsPage.qml" \
   || fail "V2 slot and divider controls are not capability-gated"
-rg -Fq 'detail: "Add slots, dividers and drag"' \
+rg -Fq 'root.side ? "Drag signs to move" : "Add slots, dividers and drag"' \
   "$control_dir/ActiveBarSettingsPage.qml" \
   || fail "V2 edit mode does not explain its layout capability"
 
@@ -1198,7 +1205,7 @@ for return_contract in \
     'ControlSettings.qml:readonly property bool returnOnly: controller.stockOmarchyHost === true' \
     'ControlSettings.qml:return root.returnOnly ? [] : pages' \
     'ControlSettings.qml:if (returnOnly && next !== "quick") return false' \
-    'ControlSettings.qml:enabled: !root.returnOnly' \
+    'ControlSettings.qml:enabled: root.controller.open && !root.returnOnly' \
     'QuickControlPage.qml:model: root.returnOnly ? [] :' \
     'QuickControlPage.qml:if (returnOnly) return false' \
     'QuickControlPage.qml:id: actionConnector' \
@@ -1250,7 +1257,7 @@ for effect_preview_contract in \
     'Accessible.RadioButton : Accessible.CheckBox' \
     'Accessible.checked: selected' \
     'gradient: root.effectKey === "glass" ? glassGradient : null' \
-    'visible: root.effectKey === "shadow"' \
+    'active: root.effectKey === "shadow"' \
     'root.effectKey === "panelBorder"' \
     'root.effectKey === "border"'; do
   rg -Fq "$effect_preview_contract" \
@@ -1287,7 +1294,7 @@ if rg -Fq 'text: "ACTIVE BAR"' \
     "$control_dir/ActiveBarSettingsPage.qml"; then
   fail "Bars repeats the already explicit V1/V2 active state"
 fi
-position_line=$(rg -n -m1 'text: root.v2Active ? "POSITION"' -F \
+position_line=$(rg -n -m1 'text: root.v2Active && !root.side ? "POSITION"' -F \
   "$control_dir/ActiveBarSettingsPage.qml" | cut -d: -f1)
 surface_line=$(rg -n -m1 'id: barSurfaceSettings' \
   "$control_dir/ActiveBarSettingsPage.qml" | cut -d: -f1)
@@ -1310,8 +1317,10 @@ for color_contract in \
   rg -Fq "$color_contract" "$control_dir/BarSurfaceSettings.qml" \
     || fail "missing V1 palette choice: $color_contract"
 done
-rg -Fq 'columns: 9' "$control_dir/BarSurfaceSettings.qml" \
-  || fail "Bars palette picker is not a compact nine-column strip"
+rg -Fq 'columns: root.colorOptions.length + (allowOff ? 1 : 0)' "$control_dir/BarSurfaceSettings.qml" \
+  || fail "Bars palette does not allocate one column per choice"
+rg -Fq 'allowOff: !root.paper' "$control_dir/BarSurfaceSettings.qml" \
+  || fail "Only the Light frame strip should add an Off tile"
 rg -Fq 'activeFocusOnTab: true' "$control_dir/BarSurfaceSettings.qml" \
   || fail "Bars palette choices are not keyboard-focusable"
 if rg -Fq '{ value: "color08", label: "08" }' \
@@ -1721,7 +1730,7 @@ rg -Fq 'function beginBarEditing()' \
 rg -Fq 'visible: root.shibumiActive && !root.v2Active' \
   "$control_dir/ActiveBarSettingsPage.qml" \
   || fail "V1-only split and gap controls are not capability-gated"
-rg -Fq 'detail: "Add slots, dividers and drag"' \
+rg -Fq 'root.side ? "Drag signs to move" : "Add slots, dividers and drag"' \
   "$control_dir/ActiveBarSettingsPage.qml" \
   || fail "V2 layout action does not explain its capability contract"
 if rg -Fq 'label: "Group separator"' "$control_dir/BarFunctionsPage.qml"; then
@@ -2178,7 +2187,7 @@ for density_contract in \
     'LogoSettingsPage.qml:height: Commons.Style.space(56)' \
     'WordmarkPreview.qml:implicitHeight: 24' \
     'WorkspaceMarkerPreviewCard.qml:height: Commons.Style.space(68)' \
-    'BarStylePreviewCard.qml:height: Commons.Style.space(92)' \
+    'BarStylePreviewCard.qml:height: Commons.Style.space(side ? 144 : 92)' \
     'WidgetModuleTile.qml:implicitHeight: Commons.Style.space(58)' \
     'AppearanceWidgetTile.qml:implicitHeight: Commons.Style.space(62)'; do
   file=${density_contract%%:*}

@@ -234,8 +234,7 @@ Item {
 
       if (host.externalMode) {
         host.configureVariant(host.requestedV2, host.requestedEditing)
-        const expectedTargets = host.requestedVertical
-          ? 0 : host.baseGroups.length
+        const expectedTargets = host.baseGroups.length // GroupSection is always horizontal.
         if (!host.readyEmitted && sectionLoader.status === Loader.Ready
             && host.targetCount === expectedTargets) {
           host.readyEmitted = true

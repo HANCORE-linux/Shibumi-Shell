@@ -98,6 +98,7 @@ for retired_root_copy in \
   services \
   styles/StyleRegistry.qml \
   styles/shibumi \
+  styles/light \
   shared/state \
   shared/telemetry \
   shared/power-state \
@@ -193,9 +194,9 @@ rg -Fxq '  implicitHeight: !bar.vertical && validScreen ? bar.barSize + shadowPa
     return tokens.v2ShadowEnabled && !tokens.glass ? 11 : 0
   }' hancore.shibumi.bar/core/BarPanel.qml \
   || fail "unexpected desktop-side shadow padding"
-rg -Fq 'implicitWidth: bar.vertical && validScreen ? bar.barSize : 0' \
+rg -Fq 'implicitWidth: bar.vertical && validScreen ? bar.barSize + overhang : 0' \
   hancore.shibumi.bar/core/BarPanel.qml \
-  || fail "vertical host must remain bar-width during edit"
+  || fail "vertical host must include the desktop overhang"
 rg -Fq 'WlrLayershell.keyboardFocus: dragSession.editing' \
   hancore.shibumi.bar/core/BarPanel.qml \
   || fail "stable bar surface must own temporary edit focus"
@@ -243,9 +244,10 @@ if rg -q 'barOrigin[XY]' hancore.shibumi.bar/core/DragGhostPanel.qml hancore.shi
   fail "drag ghost must not add an edge offset to full-window coordinates"
 fi
 awk '/^[[:space:]]*id: barSurfaceLoader$/,/^  }$/' hancore.shibumi.bar/core/BarPanel.qml \
-  | awk '/^    width: parent[.]width$/ { width++ } /^    height: barWindow[.]bar[.]vertical [?] parent[.]height : barWindow[.]bar[.]barSize$/ { height++ }
+  | awk '/^    x: barWindow[.]bar[.]position === "right" [?] barWindow[.]overhang : 0$/ { side++; next }
+      /^    width: barWindow[.]bar[.]vertical [?] barWindow[.]bar[.]barSize : parent[.]width$/ { width++ } /^    height: barWindow[.]bar[.]vertical [?] parent[.]height : barWindow[.]bar[.]barSize$/ { height++ }
       /^    y: barWindow[.]bar[.]position === "bottom" [?] parent[.]height - height : 0$/ { edge++; next }
-      /^[[:space:]]*((x|y|scale|rotation|transform)[[:space:]]*:|anchors[.:[:space:]{])/ { shifted=1 } END { exit !(width == 1 && height == 1 && edge == 1 && !shifted) }' \
+      /^[[:space:]]*((x|y|scale|rotation|transform)[[:space:]]*:|anchors[.:[:space:]{])/ { shifted=1 } END { exit !(width == 1 && height == 1 && edge == 1 && side == 1 && !shifted) }' \
   && rg -Fq 'Math.max(0, barWindow.screen.height - barWindow.height)' hancore.shibumi.bar/core/BarPanel.qml \
   || fail "bar surface and drag origin must account for bottom shadow padding"
 rg -q '^Scope \{' hancore.shibumi.bar/core/WindowRecovery.qml \
@@ -303,8 +305,8 @@ fi
 if rg -U -q 'visible: root\.anchorIndex < 0\n[[:space:]]*bar: root\.bar\n[[:space:]]*region: "center"\n[[:space:]]*entries: root\.entries' hancore.shibumi.bar/core/CenterSection.qml; then
   fail "inactive center fallback must not instantiate duplicate widgets"
 fi
-[[ $(rg -c 'entries: root\.anchorIndex < 0 \? root\.entries : \[\]' hancore.shibumi.bar/core/CenterSection.qml) -eq 2 ]] \
-  || fail "both center orientations must suppress the inactive fallback model"
+[[ $(rg -c 'entries: root\.anchorIndex < 0 \? root\.entries : \[\]' hancore.shibumi.bar/core/CenterSection.qml) -eq 1 ]] \
+  || fail "the horizontal center must suppress the inactive fallback model"
 rg -q 'bar\.registeredWidgetComponent\(moduleName\)' hancore.shibumi.bar/core/WidgetSlot.qml \
   || fail "legacy widget slots lost their isolated host resolver"
 rg -Fq 'const widgets = registry ? registry.widgets : null' \
@@ -442,7 +444,7 @@ rg -q 'active: root\.groupEnabled' hancore.shibumi.bar/core/GroupSlot.qml \
 rg -Fq 'readonly property bool appearanceFill: v2Shell &&' \
   hancore.shibumi.bar/core/GroupSlot.qml \
   || fail "V2 group appearance settings leak into the V1 pill surface"
-rg -Fq 'customDecorated: shellStyle !== "shibumi"' \
+rg -Fq 'customDecorated: tokens?.v2Shell === true' \
   hancore.shibumi.state/lib/presentation/PillSurface.qml \
   || fail "V2 widget appearance settings suppress the V1 native pill"
 rg -Fq 'presentation.v2Border === undefined' \
@@ -494,9 +496,9 @@ for shell_contract in shellStyle shellWidth shellX shellContentInset; do
 done
 [[ $(rg -c 'horizontalSurface\.shellContentInset' hancore.shibumi.bar/styles/shibumi/BarSurface.qml) -eq 2 ]] \
   || fail "Shibumi side rows do not follow the active shell inset"
-rg -q 'color: root\.bar\.background' hancore.shibumi.bar/styles/shibumi/TooltipSurface.qml \
+rg -q 'color: root\.cutSign .* : root\.bar\.background' hancore.shibumi.bar/styles/shibumi/TooltipSurface.qml \
   || fail "Shibumi tooltip does not follow the bar surface color"
-rg -q 'radius: root\.bar\.visualTokens\.tooltipRadius' hancore.shibumi.bar/styles/shibumi/TooltipSurface.qml \
+rg -q 'radius: root\.cutSign \? 10 : root\.bar\.visualTokens\.tooltipRadius' hancore.shibumi.bar/styles/shibumi/TooltipSurface.qml \
   || fail "Shibumi tooltip does not use the V1 radius token"
 rg -q 'active: !root\.bar\.barHidden' hancore.shibumi.bar/styles/shibumi/BarSurface.qml \
   || fail "Reactor renderer remains active while the bar is hidden"
@@ -733,9 +735,10 @@ if rg -q 'Process \{|FileView \{|Animation.*\{|Qt\.callLater' hancore.shibumi.me
   || rg -q 'Process \{|Timer \{|FileView \{|Animation.*\{|Qt\.callLater' \
     hancore.shibumi.media/MediaPulse.qml hancore.shibumi.media/MediaSpectrum.qml hancore.shibumi.media/MediaMuse.qml \
   || [[ $(rg -c 'Timer \{' hancore.shibumi.media/BarWidget.qml) -ne 1 ]] \
-  || ! rg -q 'interval: 40' hancore.shibumi.media/BarWidget.qml \
-  || ! rg -q 'running: root.motionRunning' hancore.shibumi.media/BarWidget.qml \
-  || ! rg -Fq 'readonly property bool motionRunning: visible && !opened && (playing || pulseSettling) && !iconMode' hancore.shibumi.media/BarWidget.qml \
+  || ! rg -Fq 'interval: sign.item?.step ?? 40' hancore.shibumi.media/BarWidget.qml \
+  || ! rg -Fq 'step: Math.max(1000, Math.min(10000, Math.ceil(1000 * duration /' hancore.shibumi.media/BarWidget.qml \
+  || ! rg -Fq 'running: root.motionRunning || (!!sign.item?.shown && root.playing && sign.item.duration > 0)' hancore.shibumi.media/BarWidget.qml \
+  || ! rg -Fq 'readonly property bool motionRunning: visible && !opened && (playing || pulseSettling) && !iconMode && !light' hancore.shibumi.media/BarWidget.qml \
   || ! rg -Fq 'restElapsed = Math.min(480, restElapsed + milliseconds)' hancore.shibumi.media/MediaPulse.qml; then
   fail "media surface must own exactly one bounded cadence and no backend workers"
 fi
@@ -1160,15 +1163,20 @@ rg -q 'G1: \["hancore.shibumi.control-center"\]' hancore.shibumi.bar/core/GroupR
 rg -q 'function setGroupSetting\(groupId, key, value\)' \
   hancore.shibumi.state/Service.qml \
   || fail "G1 cannot persist group settings through the state owner"
-rg -q 'function setPresentationSetting\(key, value\)' \
+rg -q 'function setPresentationSetting\(key, value, outgoingPosition\)' \
   hancore.shibumi.state/Service.qml \
   || fail "G1 cannot persist Shibumi presentation settings"
 rg -q 'function setBarPosition\(value, ownerValue, screenName\)' hancore.shibumi.bar/Bar.qml \
   || fail "G1 cannot persist output-local top/bottom position"
 rg -q 'function setAllSplits\(value\)' hancore.shibumi.bar/Bar.qml \
   || fail "G1 cannot persist split presets"
+# QUICK is content for the existing V3 overlay only, never a panel window.
+quick=hancore.shibumi.quick-access/QuickPanel.qml
+rg -q '^Item \{' "$quick" && rg -Fq 'host.present(panel, panel)' "$quick" \
+  && rg -Fq 'host?.retire(panel)' "$quick" && ! rg -q '(Window|Timer|Process) \{' "$quick" \
+  || fail 'QUICK must borrow and release the output-local side surface'
 detail_panel_count=$(find hancore.shibumi.* -maxdepth 1 -type f \
-  -name '*Panel.qml' ! -name ShibumiPanel.qml | wc -l)
+  -name '*Panel.qml' ! -name ShibumiPanel.qml ! -path "$quick" | wc -l)
 [[ $(rg -l '^ShibumiPanel \{' hancore.shibumi.*/*Panel.qml | wc -l) \
   -eq $detail_panel_count ]] \
   || fail "shipped detail panels do not share the Shibumi surface contract"
@@ -1666,11 +1674,11 @@ OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/state-service-regression.sh"
     hancore.shibumi.bar/core/PanelRouting.js \
     hancore.shibumi.bar/core/ResponsiveLayout.js hancore.shibumi.bar/core/RunGeometry.js \
     hancore.shibumi.bar/core/WidgetSlot.qml "$smoke_root/core/"
-  cp hancore.shibumi.bar/core/DragSession.qml "$smoke_root/core/"
+  cp hancore.shibumi.bar/core/{DragSession.qml,ShellStyles.js} "$smoke_root/core/"
   cp hancore.shibumi.bar/styles/shibumi/BarSurface.qml hancore.shibumi.bar/styles/shibumi/DragGhost.qml \
     hancore.shibumi.bar/styles/shibumi/GroupSection.qml hancore.shibumi.bar/styles/shibumi/RunChrome.qml \
     hancore.shibumi.bar/styles/shibumi/VisualTokens.qml hancore.shibumi.bar/styles/shibumi/GapEffectsLayer.qml \
-    hancore.shibumi.bar/styles/shibumi/ReactorEventLayer.qml \
+    hancore.shibumi.bar/styles/shibumi/ReactorEventLayer.qml hancore.shibumi.bar/styles/shibumi/CutTarget.qml \
     "$smoke_root/styles/shibumi/"
   python3 - "$repo_root" "$smoke_root/shell.qml" <<'PY'
 import sys

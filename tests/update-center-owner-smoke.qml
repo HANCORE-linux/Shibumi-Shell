@@ -137,7 +137,7 @@ ShellRoot {
         head.panel.activeTab = "themes"
         if (head.status !== "— packages · — themes · theme check incomplete" || !items.some(i => i.text === "Themes (—)"))
           return root.fail("unreachable themes were presented as a checked count: " + head.status)
-        fakeBar.activePopout = widget
+        if (fakeBar.activePopout !== widget) return root.fail("panel claimed before owner was ready")
         widget.close()
       } else if (root.phase === 2
           && (widget.opened || widget.panelLoaded)) {

@@ -70,7 +70,8 @@ OWNER_ORDER = {
 PACKAGE_NAME = "shibumi-shell"
 STATE_PLUGIN_ID = "hancore.shibumi.state"
 STATE_STORAGE_SCHEMA = "shibumiStateSchemaVersion"
-SHELL_STYLES = {"shibumi", "full", "fit", "dock", "notch"}
+FAMILIES = json.loads(Path(__file__).with_name("shell-styles.json").read_text())
+SHELL_STYLES = {style: info for info in FAMILIES.values() for style in info["styles"]}
 
 
 @dataclass
@@ -270,6 +271,7 @@ class Probe:
         self.state: dict[str, Any] = {}
         self.config: dict[str, Any] = {}
         self.shell_style: str | None = None
+        self.shell_edges = None
         self.shell_style_source = ""
         self.registry: list[dict[str, Any]] = []
         self.processes: list[dict[str, Any]] = []
@@ -536,7 +538,7 @@ class Probe:
         presentation = settings.get("presentation")
         presentation = presentation if isinstance(presentation, dict) else {}
         candidate = presentation.get("shellStyle")
-        return candidate if candidate in SHELL_STYLES else "shibumi"
+        return candidate if isinstance(candidate, str) and candidate in SHELL_STYLES else "shibumi"
 
     def configured_shell_style(self) -> tuple[str, str]:
         """Read the form from canonical State, with pre-migration compatibility."""
@@ -603,6 +605,8 @@ class Probe:
                 raise ValueError(
                     "canonical State settings are invalid; refusing legacy fallback"
                 )
+            presentation = entry["shibumi"].get("presentation")
+            self.shell_edges = presentation.get("edges") if isinstance(presentation, dict) else None
             return self.normalized_shell_style(entry["shibumi"]), "State service"
 
         legacy = bar.get("shibumi", {"version": 1})
@@ -876,7 +880,7 @@ class Probe:
         shell_style = self.shell_style
         selected = "Omarchy" if configured_id == "omarchy.bar" else (
             "Shibumi (form unknown)" if shell_style is None else (
-                "Shibumi V1" if shell_style == "shibumi" else "Shibumi V2"
+                "Shibumi " + SHELL_STYLES[shell_style]["family"].upper()
             )
         )
         running_label = "None" if not running else (
@@ -900,7 +904,16 @@ class Probe:
         form = "Unknown" if shell_style is None else (
             "Islands" if shell_style == "shibumi" else shell_style.title()
         )
-        position = str(bar.get("position") or "top").title()
+        position = str(bar.get("position") or "")
+        if configured_id == "hancore.shibumi.bar" and shell_style:
+            axis = SHELL_STYLES[shell_style]["axis"]
+            allowed = ("left", "right") if axis == "side" else ("top", "bottom")
+            edges = self.shell_edges
+            if position not in allowed and isinstance(edges, dict):
+                position = edges.get(axis, position)
+            if position not in allowed:
+                position = allowed[0]
+        position = (position or "top").title()
         output_values = []
         for output in outputs:
             name = safe_text(output.get("name"), 48)

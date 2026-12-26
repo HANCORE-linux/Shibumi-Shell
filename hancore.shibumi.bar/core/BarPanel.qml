@@ -68,7 +68,8 @@ PanelWindow {
 
   // Keep the anchor window edge-local in every presentation and while editing.
   // The reserved desktop area remains the independent exclusiveZone below.
-  implicitWidth: bar.vertical && validScreen ? bar.barSize : 0
+  readonly property int overhang: bar.vertical ? 44 : 0
+  implicitWidth: bar.vertical && validScreen ? bar.barSize + overhang : 0
   implicitHeight: !bar.vertical && validScreen ? bar.barSize + shadowPadding : 0
   mask: underFullscreen && !dragSession.editing ? noInputRegion : stripInputRegion
   color: "transparent"
@@ -111,7 +112,7 @@ PanelWindow {
     screenName: barWindow.screen ? String(barWindow.screen.name || "") : ""
     originX: barWindow.bar.vertical && barWindow.bar.position === "right"
       && barWindow.validScreen
-        ? Math.max(0, barWindow.screen.width - barWindow.bar.barSize) : 0
+        ? Math.max(0, barWindow.screen.width - barWindow.width) : 0
     originY: !barWindow.bar.vertical && barWindow.bar.position === "bottom"
       && barWindow.validScreen
         ? Math.max(0, barWindow.screen.height - barWindow.height) : 0
@@ -176,7 +177,8 @@ PanelWindow {
   Loader {
     id: barSurfaceLoader
 
-    width: parent.width
+    x: barWindow.bar.position === "right" ? barWindow.overhang : 0
+    width: barWindow.bar.vertical ? barWindow.bar.barSize : parent.width
     height: barWindow.bar.vertical ? parent.height : barWindow.bar.barSize
     y: barWindow.bar.position === "bottom" ? parent.height - height : 0
     active: barWindow.bar.hostReady && barWindow.bar.styleReady
@@ -184,16 +186,20 @@ PanelWindow {
     sourceComponent: active ? barWindow.bar.activeStyle.barSurfaceComponent : null
     z: 10
     onLoaded: {
+      if (item?.lightSurface) sideOverlay.createObject(item, { surface: item.lightSurface })
       if (item && "layoutSession" in item) item.layoutSession = dragSession
       if (item && "screenName" in item)
         item.screenName = barWindow.screen ? String(barWindow.screen.name || "") : ""
     }
   }
 
+  Component { id: sideOverlay; SideOverlay { bar: barWindow.bar; screen: barWindow.screen } }
+  readonly property var lightSurface: bar.vertical ? barSurfaceLoader.item?.lightSurface : null
+
   PopupWindow {
     id: tooltipWindow
 
-    visible: barWindow.bar.styleReady
+    visible: !barWindow.bar.vertical && barWindow.bar.styleReady
       && barWindow.bar.tooltipShown
       && barWindow.bar.targetBelongsToWindow(barWindow.bar.tooltipTarget, barWindow)
     color: "transparent"
@@ -216,18 +222,9 @@ PanelWindow {
         const target = barWindow.bar.tooltipTarget
         if (!barWindow.bar.targetBelongsToWindow(target, barWindow)) return
 
-        let localX = target.width / 2 - tooltipWindow.implicitWidth / 2
+        const localX = (target.width - tooltipWindow.implicitWidth) / 2
         const gap = barWindow.bar.activeStyle.tooltipGap
-        let localY = target.height + gap
-        if (barWindow.bar.position === "bottom")
-          localY = -tooltipWindow.implicitHeight - gap
-        else if (barWindow.bar.position === "left") {
-          localX = target.width + gap
-          localY = target.height / 2 - tooltipWindow.implicitHeight / 2
-        } else if (barWindow.bar.position === "right") {
-          localX = -tooltipWindow.implicitWidth - gap
-          localY = target.height / 2 - tooltipWindow.implicitHeight / 2
-        }
+        const localY = barWindow.bar.position === "bottom" ? -tooltipWindow.implicitHeight - gap : target.height + gap
 
         const point = barWindow.contentItem.mapFromItem(target, localX, localY)
         tooltipWindow.anchor.rect.x = Math.round(point.x)
@@ -239,7 +236,7 @@ PanelWindow {
       id: tooltipSurfaceLoader
 
       anchors.fill: parent
-      active: barWindow.bar.styleReady
+      active: !barWindow.bar.vertical && barWindow.bar.styleReady
         && barWindow.bar.visualTokens !== null
       sourceComponent: active ? barWindow.bar.activeStyle.tooltipSurfaceComponent : null
     }

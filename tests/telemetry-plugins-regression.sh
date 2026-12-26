@@ -230,7 +230,8 @@ rg -q 'setGroupSetting\(stateGroupId, "unit", candidate\)' \
   "$repo_root/hancore.shibumi.temperature/BarWidget.qml" \
   || fail "temperature unit selection is not persisted"
 for temperature_contract in \
-  'text: root.temperatureText(root.temperatureC)' \
+  'text: root.sign ? "" : root.temperatureText(root.temperatureC)' \
+  'fraction: root.temperatureC / 100' \
   'root.sourceLabel + " · " + root.temperatureText(root.temperatureC)'; do
   rg -Fq "$temperature_contract" \
     "$repo_root/hancore.shibumi.temperature/BarWidget.qml" \

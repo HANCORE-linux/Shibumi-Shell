@@ -25,6 +25,7 @@ ShellRoot {
   }
   QtObject {
     id: controller
+    property string family: "v1"
     function groupLocation(id) {
       if (id === "G4") return { region: "left", index: 3 }
       if (id === "G5") return { region: "left", index: 4 }
@@ -46,6 +47,9 @@ ShellRoot {
     onFrameSwapped: test.frameSeen = true
     Rectangle {
       id: source
+      property QtObject meter: QtObject {
+        readonly property Component ghost: Rectangle { objectName: "single-sign"; width: 10; height: 20 }
+      }
       x: 40
       y: 12
       width: 96
@@ -239,6 +243,14 @@ ShellRoot {
         if (session.sourceItem !== null) return
         if (session.active || session.returning || session.ghostImageGrab !== null)
           return test.fail("destroyed source left active drag/capture")
+        controller.family = "v3"
+        session.setEditing(true)
+        if (!test.begin() || session.ghostImageGrab || !ghost.active
+            || !Array.from(ghost.children).some(c => c.item?.objectName === "single-sign"))
+          return test.fail("shared row must lend just the dragged sign")
+        session.setEditing(false)
+        if (ghost.active || session.ghostComponent || Array.from(ghost.children).some(c => c.item))
+          return test.fail("single sign survived drag cancellation")
         test.tokens = null
         stop()
         console.log("drag ghost render regression passed")

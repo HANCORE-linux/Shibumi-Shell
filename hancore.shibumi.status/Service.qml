@@ -16,7 +16,7 @@ Item {
   SuiteRuntime.HostShell { id: suiteShell; host: root.shell }
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.status"
-    implementationVersion: "0.2.13"
+    implementationVersion: "0.3.0"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -46,6 +46,7 @@ Item {
 
   property string recordingPid: ""
   property int recordingElapsed: 0
+  property bool recordingTagOpen: false
   property int recordingBaseElapsed: 0
   property double recordingBaseMs: 0
   property bool recordingRefreshPending: false
@@ -212,7 +213,8 @@ Item {
 
   Timer {
     interval: 1000
-    running: root.runtimeProbesEnabled && root.recording
+    running: root.runtimeProbesEnabled && root.recording && (root.recordingTagOpen
+      || suiteShell.serviceFor('hancore.shibumi.state')?.activeShellVariant?.() !== 'v3')
     repeat: true
     triggeredOnStart: true
     onTriggered: root.updateRecordingElapsed()

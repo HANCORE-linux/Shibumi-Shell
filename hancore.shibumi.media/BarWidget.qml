@@ -42,7 +42,6 @@ Ui.Panel {
   readonly property bool fullMode: mediaStyle === "full" && !iconMode
   readonly property bool iconMode: v1Presentation
     && setting("displayMode", "full") === "icon-only"
-  readonly property bool textMode: false
   readonly property bool v1Presentation: !tokens
     || String(tokens.shellStyle || "shibumi") === "shibumi"
   readonly property bool museMode: fullMode
@@ -52,9 +51,14 @@ Ui.Panel {
   readonly property var pendingLevels: spectrumService && spectrumService.levels
     ? spectrumService.levels : []
   property var museLevels: []
-  readonly property bool pulseSettling: (horizontalPulse.visible && horizontalPulse.settling)
-    || (verticalPulse.visible && verticalPulse.settling)
-  readonly property bool motionRunning: visible && !opened && (playing || pulseSettling) && !iconMode
+  readonly property bool pulseSettling: horizontalPulse.visible && horizontalPulse.settling
+  function lightTag() {
+    const note = sign.item, seconds = Math.floor(note ? note.duration * note.progress : activePlayer?.position || 0)
+    return [playing || light?.paper ? 0xF075A : 0xF03E4, title || tooltipText,
+      (note ? note.duration : activePlayer?.positionSupported) ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : '', title ? artist : '']
+  }
+  readonly property var light: tokens.lightFor?.(root) ?? null
+  readonly property bool motionRunning: visible && !opened && (playing || pulseSettling) && !iconMode && !light
   property bool motionStepping: false
   property int motionStep: 0
   readonly property string spectrumState: spectrumService
@@ -67,6 +71,7 @@ Ui.Panel {
   readonly property int museBandCount: muse.renderedBandCount
   readonly property bool v1FullVisible: activeRow.visible
 
+  readonly property var track: sign.item
   visible: mediaService !== null
   implicitWidth: visible ? (bar && bar.vertical
     ? bar.barSize : mediaSurface.implicitWidth) : 0
@@ -84,7 +89,6 @@ Ui.Panel {
       if (playing) marqueeClip.advance(delta)
       horizontalPulse.advance(delta)
     }
-    if (verticalPulse.visible) verticalPulse.advance(delta)
     if (playing && muse.visible) {
       muse.advance(delta)
       if (!Motion.sameLevels(museLevels, pendingLevels)) museLevels = pendingLevels
@@ -94,10 +98,10 @@ Ui.Panel {
 
   // One clock per output-local widget, not one animation driver per primitive.
   Timer {
-    interval: 40
+    interval: sign.item?.step ?? 40
     repeat: true
-    running: root.motionRunning
-    onTriggered: root.advanceMotion()
+    running: root.motionRunning || (!!sign.item?.shown && root.playing && sign.item.duration > 0)
+    onTriggered: sign.item ? sign.item.sample() : root.advanceMotion()
   }
 
   onPendingLevelsChanged: {
@@ -169,12 +173,59 @@ Ui.Panel {
             : activeRow.implicitWidth)
           : root.tokens.inkSpacing ? idleIcon.inkWidth : idleIcon.implicitWidth)
         + 2 * root.tokens.pillPaddingX
-    implicitHeight: root.bar && root.bar.vertical
-      ? Commons.Style.space(34) : root.tokens ? root.tokens.slotHeight : 28
+    implicitHeight: root.light ? 2 * root.light.mediaAbove
+      : root.tokens ? root.tokens.slotHeight : 28
     width: implicitWidth
     height: implicitHeight
 
+    Loader {
+      active: !!root.light?.paper; anchors.fill: parent; z: 1
+      sourceComponent: Presentation.PaperSign { provider: root; glyph: String.fromCodePoint(0xF075A); faint: !root.active }
+    }
+    Loader {
+      id: sign
+      active: !!root.light && !root.light.paper
+      anchors.fill: parent
+      z: 1
+      sourceComponent: Presentation.LightCell {
+        id: note
+        m: root.light
+        open: root.opened
+        readonly property var player: root.activePlayer
+        readonly property real duration: player?.lengthSupported && player.positionSupported ? player.length : 0
+        readonly property bool shown: visible && !!Window.window?.visible && !root.bar?.barHidden
+          && !root.bar?.targetWindow?.(root)?.underFullscreen && m.fits(note, 0, height)
+        property real progress: 0
+        function sample() {
+          progress = shown && duration > 0 ? Math.max(0, Math.min(1, Number(player?.position || 0) / duration)) : 0
+        }
+        onShownChanged: sample()
+        onDurationChanged: sample()
+        onPlayerChanged: sample()
+        Connections {
+          target: root
+          function onPlayingChanged() { note.sample() }
+          function onTitleChanged() { note.sample() }
+        }
+        readonly property int step: Math.max(1000, Math.min(10000, Math.ceil(1000 * duration /
+          (2 * Math.PI * m.media * (Window.window?.devicePixelRatio || 1)))))
+        Repeater {
+          model: root.playing ? 2 : 1
+          delegate: Presentation.LightStroke {
+            required property int index
+            cell: note; pen: m.symbol
+            glow: 'transparent'; halo: 'transparent'; body: 'transparent'
+            dx: root.playing ? (index ? 1 : -1) * m.pauseX : 0
+            track: !root.active
+            lit: track ? 0 : 1
+            corners: root.playing ? 0 : 1
+            line: root.playing ? m.pause : m.play
+          }
+        }
+      }
+    }
     Presentation.PillSurface {
+      visible: !root.light
       tokenSource: root.tokens
       settings: root.settings
       v1AppearanceEnabled: true
@@ -211,7 +262,7 @@ Ui.Panel {
       id: idleIcon
       anchors.centerIn: parent
       anchors.alignWhenCentered: !(root.tokens && root.tokens.inkSpacing)
-      visible: !root.active && !root.iconMode
+      visible: !root.light && !root.active && !root.iconMode
       text: "music_note"
       color: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
         root.widgetInk.b, 0.45)
@@ -251,7 +302,7 @@ Ui.Panel {
         width: Commons.Style.space(88)
         height: mediaSurface.height
         visible: false
-        layer.enabled: true
+        layer.enabled: !root.light
 
         Rectangle {
           anchors.fill: parent
@@ -315,7 +366,7 @@ Ui.Panel {
 
           ShaderEffectSource {
             id: marqueeTexture
-            sourceItem: marqueeContent
+            sourceItem: root.light ? null : marqueeContent
             hideSource: true
             textureSize: Qt.size(Math.round(marqueeContent.width * paintGrid.dpr),
               Math.round(marqueeContent.height * paintGrid.dpr))
@@ -331,7 +382,7 @@ Ui.Panel {
               id: marqueeText
               barText: true
               anchors.verticalCenter: parent.verticalCenter
-              text: root.trackLabel
+              text: root.light ? "" : root.trackLabel
               color: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
                 root.widgetInk.b, root.playing ? 0.85 : 0.42)
               font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
@@ -392,47 +443,6 @@ Ui.Panel {
       color: root.widgetInk
       font.pixelSize: root.tokens ? root.tokens.iconSize : 14
       fill: 1
-    }
-
-    Presentation.IconText {
-      id: activeText
-      barText: true
-      visible: root.active && root.textMode
-        && (!root.bar || !root.bar.vertical)
-      anchors.centerIn: parent
-      width: Math.min(implicitWidth, Commons.Style.space(116))
-      text: root.trackLabel || (root.playing ? "PLAYING" : "PAUSED")
-      color: root.widgetInk
-      font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
-      font.pixelSize: root.tokens
-        ? root.tokens.labelSize : Commons.Style.font.body
-      font.weight: Font.Medium
-      elide: Text.ElideRight
-      maximumLineCount: 1
-      renderType: Text.NativeRendering
-    }
-
-    Column {
-      visible: root.active && !root.iconMode && root.bar && root.bar.vertical
-      anchors.centerIn: parent
-      spacing: Commons.Style.space(2)
-
-      Presentation.BarGlyph {
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: root.playing ? "pause" : "play_arrow"
-        color: root.widgetInk
-        font.pixelSize: root.tokens ? root.tokens.iconSize : Commons.Style.font.body
-        fill: 1
-      }
-
-      MediaPulse {
-        id: verticalPulse
-        admitted: root.visible && !root.opened
-        anchors.horizontalCenter: parent.horizontalCenter
-        playing: root.playing
-        tint: root.widgetInk
-        scale: 0.75
-      }
     }
   }
 

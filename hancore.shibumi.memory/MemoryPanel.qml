@@ -88,7 +88,7 @@ ShibumiPanel {
           anchors.left: parent.left
           anchors.verticalCenter: parent.verticalCenter
           text: "MEMORY / SWEEP"
-          color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
+          color: panel.controlForeground
           font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
           font.pixelSize: 13
           font.letterSpacing: 2
@@ -147,8 +147,8 @@ ShibumiPanel {
           width: Commons.Style.space(80)
           height: width
           percent: panel.telemetry ? panel.telemetry.memPercent : 0
-          foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-          accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
+          foreground: panel.controlForeground
+          accent: panel.controlAccent
           water: true
           panelOpen: panel.open && !panel.sweepVisible
         }
@@ -290,7 +290,7 @@ ShibumiPanel {
       radius: Math.min(height / 2, panel.controlRadius)
       color: choice.checked ? panel.controlAccent : panel.controlFillColor
       border.width: 1; border.color: choice.checked ? panel.controlAccent : panel.controlBorderColor
-      SweepLabel { anchors.centerIn: parent; text: choice.checked ? "✓" : ""; font.pixelSize: 10; color: panel.bar ? panel.bar.background : Commons.Color.background }
+      SweepLabel { anchors.centerIn: parent; text: choice.checked ? "✓" : ""; font.pixelSize: 10; color: panel.controlBackground }
     }
     SweepLabel { x: 20; width: parent.width - 88; text: choice.label; elide: Text.ElideRight }
     SweepLabel { anchors.right: parent.right; text: choice.value }
@@ -303,12 +303,12 @@ ShibumiPanel {
     required property string label
     signal triggered()
     width: (parent.width - 8) / 2; height: 28
-    radius: panel.renderedSurfaceRadius
-    opacity: enabled ? 1 : 0.45
-    color: actionMouse.containsMouse ? panel.controlPrimaryHoverColor
-      : panel.bar ? panel.bar.urgent : Commons.Color.accent
+    radius: panel.lightHost ? Commons.Style.space(6) : panel.renderedSurfaceRadius
+    opacity: enabled || panel.paperLift ? 1 : 0.45
+    color: !enabled && panel.paperLift ? panel.controlMuted : actionMouse.containsMouse ? panel.controlPrimaryHoverColor
+      : panel.controlAccent
     Behavior on color { ColorAnimation { duration: 120 } }
-    SweepLabel { anchors.centerIn: parent; text: action.label; color: panel.bar ? panel.bar.background : Commons.Color.background }
+    SweepLabel { anchors.centerIn: parent; text: action.label; color: panel.controlBackground }
     MouseArea { id: actionMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: action.triggered() }
   }
 

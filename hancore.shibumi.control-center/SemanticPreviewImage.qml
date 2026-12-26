@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import "LightPreview.js" as LightPreview
 import qs.Commons as Commons
 import "../hancore.shibumi.state/lib/presentation" as Presentation
 
@@ -75,6 +76,8 @@ Item {
   readonly property int healthPreviewWarningCount: healthGroups.warning.length
   readonly property string semanticRoute: {
     const route = String(routeId || "").split(":")[0]
+    if (controller.activeFamily === "v3" && ["bars", "appearance", "functions", "workspaces", "logo"].includes(route))
+      return "bar-v3"
     if (route === "quick" || route === "layout") return "bars"
     if (route === "functions") return "appearance"
     if (route === "preferences") return "health"
@@ -97,6 +100,11 @@ Item {
 
   Canvas {
     id: preview
+    readonly property bool sideRight: root.semanticRoute === "bar-v3" &&
+      (root.controller.barPresentation.edges?.side || root.controller.barPosition) === "right"
+    readonly property bool sidePaper: root.semanticRoute === "bar-v3" && root.controller.barPresentation.v3ShellStyle === "paper"
+    onSidePaperChanged: requestPaint()
+    onSideRightChanged: requestPaint()
     anchors.fill: parent
     visible: ["logo", "pickers", "workspaces", "appearance", "plugins",
       "health"].indexOf(root.semanticRoute) < 0
@@ -266,6 +274,9 @@ Item {
           mid - 4, contentWidth * 0.10, 8, false)
         moduleDot(context, contentInset + contentWidth * 0.915,
           mid, 3, false)
+      } else if (route === "bar-v3") {
+        LightPreview.draw(context, w, h, root.foreground, root.accent, sideRight, root.routeId === "bar-v3",
+            sidePaper)
       } else if (route === "bar-omarchy") {
         const y = mid - 13
         edgeLine(context, y - 7, w * 0.04, w * 0.96)

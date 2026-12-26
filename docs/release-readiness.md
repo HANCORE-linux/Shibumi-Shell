@@ -1,24 +1,24 @@
-# Shibumi 0.2.13 release readiness
+# Shibumi 0.3.0 release readiness
 
 > **Document status: Revision-bound validation record.** This page separates
 > recorded product evidence from release, package, and physical acceptance.
 > It cannot override [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 
-## 0.2.13 release boundary
+## 0.3.0 release boundary
 
-The maintainer authorized the local 0.2.13 cut on 2026-12-24. The host contracts
+The maintainer authorized the local 0.3.0 cut on 2026-12-26. The host contracts
 pin Omarchy 4.6.2. Round diagnostics and previous release results do not replace
 acceptance on the final commit. Runner and Actions variable changes require
 separate approval.
 
 ## Stable-release scope and acceptance boundary
 
-0.2.13 follows Omarchy's new Background submenu and filters key repeats
-for panel activation and deletion. The `0.x` series is release-stable but API-unstable:
+0.3.0 adds V3 Light and Paper side bars, marks V1 split and join points,
+and follows Omarchy's new Theme submenu. The `0.x` series is release-stable but API-unstable:
 release status does not promise frozen plugin or configuration APIs. Approval
 of the release text and local cut is not publication approval.
 
-Supported presentation is horizontal Top and Bottom on Omarchy Quattro. The
+V1 and V2 use the top or bottom edge; V3 uses the left or right edge. The
 pinned source stack is Omarchy 4.6.2, Quickshell 0.3.2 and Qt 6.12, with exact
 identities below. Historical physical acceptance is single-output, not a live 4.6.2 pass; physical
 multi-output, mixed-scale, hotplug and DPMS/suspend/resume remain distinct gates.
@@ -29,12 +29,12 @@ The forward reference is fixed at
 `ce72105dcd52e2708d291c824a55683700d11928` (v4.6.2, 2026-12-22), recorded in
 `contracts/baselines/omarchy-forward-compat-ce72105d.json`. Source parity and Agents
 pin the same v4.6.2; the installed-package gate pins 4.6.2-1.
-Neither pin transfers historical results to 0.2.13 or claims support
+Neither pin transfers historical results to 0.3.0 or claims support
 for arbitrary newer hosts. Complete candidate aggregates, clean-commit release
 evidence and live acceptance must each identify their actual inputs.
 
-The rolling predecessor for 0.2.13 is published 0.2.12 (release 495101079,
-2026-12-23T19:14:25Z). Tag `8e266278` and main integration merge `7f19f4ea`
+The rolling predecessor for 0.3.0 is published 0.2.13 (release 495586229,
+2026-12-24T03:46:16Z). Tag `f71dc6af` and main integration merge `9712a90b`
 share its release tree and unchanged payload. Older supported identities remain
 admitted. Use the [update and recovery guide](install.md#update); unknown or
 modified installations need diagnosis, not manually rewritten lifecycle state.
@@ -256,7 +256,7 @@ Beta.16.3 was published on 2026-10-10 as a GitHub prerelease from
 `1a13d6be7d5b4bc9aa03590b77b6531aefcad497`. It was the frozen rolling
 predecessor for Beta.16.4; [`release-predecessor.json`](../tests/fixtures/release-predecessor.json)
 recorded Beta.16.4 during Beta.16.5 preparation and Beta.16.5 for the hotfix.
-The current 0.2.13 selection is recorded above.
+The current 0.3.0 selection is recorded above.
 That exact tag checkout and the source-installation integration merge
 `494fa69b9e348fa595eb4d55d2e11b4aa2fd4470` (PR #77) are admitted by
 [`lifecycle-predecessors-v1.json`](../contracts/lifecycle-predecessors-v1.json),
@@ -292,7 +292,7 @@ permit another run. Real Polkit/root and owner-loss acceptance remain separate.
 
 ## Pinned host contracts
 
-The 0.2.13 release targets Omarchy 4.6.2-1 with source parity and Agents at v4.6.2;
+The 0.3.0 release targets Omarchy 4.6.2-1 with source parity and Agents at v4.6.2;
 the installed-package gate pins 4.6.2-1.
 Pinned configuration is not a physical-acceptance claim.
 
@@ -343,7 +343,8 @@ was performed. Each operation needs its own maintainer Go.
 
 ## Known limits and downgrade warning
 
-- Horizontal Top and Bottom bars are supported. Vertical bars are outside the 0.2.13 scope.
+- Multi-output testing of V3 used virtual monitors only. Before returning to 0.2.13,
+  switch to V1 or V2 and [back up `shell.json`](install.md#backup-before-downgrade).
 - Notifications: the host hands plugins only the Do-Not-Disturb switch, so Live rows are
   unavailable in the Shibumi panel. Recent comes from the host's persisted history. On
   Omarchy 4.0.6 the list, per-row removal and "Clear all" work as before; on the new
@@ -403,4 +404,4 @@ release checklist. Beta.16's published changes and limits remain in its
 revision `30746f5` passed the complete contract and 32-generation runtime;
 those fixtures retained known teardown warnings and did not establish blanket
 hardware acceptance. Earlier readiness snapshots remain in Git history; none
-confers acceptance on 0.2.13.
+confers acceptance on 0.3.0.

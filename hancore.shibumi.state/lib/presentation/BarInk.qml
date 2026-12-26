@@ -23,7 +23,11 @@ QtObject {
   function measure(family, size, weight, italic, text, hint) {
     return InkMetrics.measure(probe, family, size, weight, italic, text, hint)
   }
+  // Paper has a single local grid across all rows. Avoid subscribing each
+  // digit to every ancestor's geometry when only the value can move its ink.
+  property bool localGrid: false
   property Item axisItem: {
+    if (localGrid) return target
     // Embedded native widgets can retain a taller line box than their host.
     // Prefer the owning module slot's axis over that nested line box.
     let owner = target
@@ -37,6 +41,7 @@ QtObject {
   readonly property real dpr: target.Window.window
     ? target.Window.window.devicePixelRatio : 1
   readonly property point origin: {
+    if (localGrid) return Qt.point(0,0)
     const localAxis = axisItem === target
     for (let item = target.parent; item; item = item.parent) {
       void(item.x); void(item.y)
@@ -100,6 +105,9 @@ QtObject {
   }
 
   function snapX(value) {
+    // Keep the shared sheet centre fractional: native text rounds again
+    // at rasterization, which otherwise shifts narrow glyphs at 1.6x.
+    if (localGrid) return value
     return Math.round((origin.x + value) * dpr) / dpr - origin.x
   }
 

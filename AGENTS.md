@@ -8,7 +8,7 @@ These instructions apply to the entire Shibumi Shell repository.
 
 - Shibumi is a native Omarchy Quattro plugin suite running inside the existing Quickshell process.
 - Preserve the authoritative 24-plugin contract and one-production-process ownership model.
-- Preserve both supported presentations: V1 (`shibumi`) and V2 (`full`, `fit`, `dock`, and `notch`).
+- Preserve the horizontal V1 (`shibumi`) and V2 (`full`, `fit`, `dock`, `notch`) presentations and the IPC-only V3 side presentation (`light`) of the same host.
 - Do not change established colors, geometry, typography, icons, or animations unless the task explicitly requests a visual redesign.
 - Keep Audio and Network IPC ownership unique. Hidden official backend components must never expose a duplicate visible bar or panel surface.
 - Keep panel, popout, and connected-surface ownership output-local; do not replace physical multi-output evidence with fixture claims.

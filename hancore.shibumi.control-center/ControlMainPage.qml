@@ -261,7 +261,7 @@ Column {
         anchors.verticalCenter: parent.verticalCenter
         text: root.installChannelLabel
         color: root.foreground
-        opacity: 0.46
+        opacity: root.controller.labelOpacity(.46)
         font.family: root.controller.marketFont
         font.pixelSize: Commons.Style.font.caption * root.uiScale
         font.weight: Font.DemiBold
@@ -327,7 +327,7 @@ Column {
           width: parent.width
           text: root.summaryLabel() + " · " + root.generatedLabel()
           color: root.foreground
-          opacity: 0.56
+          opacity: root.controller.labelOpacity(.56)
           elide: Text.ElideRight
           font.family: root.controller.marketFont
           font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -425,7 +425,7 @@ Column {
     width: parent.width
     text: "Read-only · details appear only when action is needed"
     color: root.foreground
-    opacity: 0.38
+    opacity: root.controller.labelOpacity(.38)
     horizontalAlignment: Text.AlignHCenter
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -433,7 +433,7 @@ Column {
 
   component SectionLabel: Text {
     color: root.foreground
-    opacity: 0.58
+    opacity: root.controller.labelOpacity(.58)
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.caption * root.uiScale
     font.weight: Font.Medium
@@ -514,9 +514,12 @@ Column {
 
           Text {
             width: parent.width
-            text: String(checkRow.check.value || "")
+            text: checkRow.check.id === "bar-runtime" && checkRow.check.status === "ok"
+              && root.controller.activeFamily === "v3"
+              ? "Shibumi V3 · " + root.controller.sideName + " · " + (root.controller.barPosition === "right" ? "Right" : "Left")
+              : String(checkRow.check.value || "")
             color: root.foreground
-            opacity: 0.52
+            opacity: root.controller.labelOpacity(.52)
             elide: Text.ElideRight
             font.family: root.controller.marketFont
             font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -531,7 +534,7 @@ Column {
             + (checkRow.interactive && checkRow.extra !== ""
               ? (checkRow.expanded ? "  ▾" : "  ▸") : "")
           color: root.statusColor(String(checkRow.check.status || "info"))
-          opacity: checkRow.check.status === "info" ? 0.58 : 0.9
+          opacity: root.controller.paperLift ? 1 : checkRow.check.status === "info" ? .58 : .9
           horizontalAlignment: Text.AlignLeft
           font.family: root.controller.marketFont
           font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -545,7 +548,7 @@ Column {
         visible: checkRow.expanded && checkRow.extra !== ""
         text: checkRow.extra
         color: root.foreground
-        opacity: 0.62
+        opacity: root.controller.labelOpacity(.62)
         wrapMode: Text.WordWrap
         font.family: root.controller.marketFont
         font.pixelSize: Commons.Style.font.caption * root.uiScale
@@ -563,7 +566,7 @@ Column {
           anchors.verticalCenter: parent.verticalCenter
           text: root.diagnosticCode(checkRow.check)
           color: root.statusColor("error")
-          opacity: 0.72
+          opacity: root.controller.labelOpacity(.72)
           elide: Text.ElideRight
           font.family: root.controller.marketFont
           font.pixelSize: Commons.Style.font.caption * root.uiScale

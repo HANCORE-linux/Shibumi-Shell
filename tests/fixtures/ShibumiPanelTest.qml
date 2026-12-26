@@ -21,6 +21,11 @@ Item {
   readonly property string popoutScreenName: ""
   readonly property color renderedSurfaceColor: "#181818"
   readonly property real renderedSurfaceRadius: shibumiTokens.panelRadius
+  readonly property bool paperLift: false
+  readonly property color controlBackground: bar?.background ?? renderedSurfaceColor
+  function labelOpacity(alpha) { return alpha }
+  function labelInk(alpha) { return Qt.rgba(controlForeground.r, controlForeground.g, controlForeground.b, alpha) }
+  function paletteInk(state, id, fallback) { return state?.paletteColor?.(id) ?? fallback }
   readonly property color controlForeground: "#eeeeee"
   readonly property color controlFillColor: "transparent"
   readonly property color controlAccent: "#d75f5f"

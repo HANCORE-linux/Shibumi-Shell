@@ -746,8 +746,8 @@ ShibumiPanel {
               hasCursor: panel.cursorIndex === index
               current: modelData.connected === true
               bordered: passwordOpen || current
-              foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-              accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
+              foreground: panel.controlForeground
+              accent: panel.controlAccent
 
               Column {
                 id: rowColumn
@@ -767,8 +767,7 @@ ShibumiPanel {
                     anchors.verticalCenter: parent.verticalCenter
                     text: networkRow.modelData.visible === false ? "bookmark"
                       : panel.signalIcon(networkRow.modelData.signal)
-                    color: panel.bar ? (networkRow.modelData.connected
-                      ? panel.bar.urgent : panel.bar.foreground) : Commons.Color.accent
+                    color: networkRow.modelData.connected ? panel.controlAccent : panel.controlForeground
                     opacity: networkRow.modelData.visible === false ? 0.58 : 1
                   }
 
@@ -777,7 +776,7 @@ ShibumiPanel {
                     textFormat: Text.PlainText; maximumLineCount: 1
                     anchors.verticalCenter: parent.verticalCenter
                     text: String(networkRow.modelData.ssid || "Hidden network")
-                    color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
+                    color: panel.controlForeground
                     font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
                     font.pixelSize: Commons.Style.font.body
                     font.weight: networkRow.modelData.connected ? Font.Medium : Font.Normal
@@ -824,7 +823,7 @@ ShibumiPanel {
                   visible: panel.networkService.failureReason !== ""
                     && panel.networkService.failureSsid === networkRow.modelData.ssid
                   text: panel.networkService.failureReason
-                  color: panel.bar ? panel.bar.urgent : Commons.Color.accent
+                  color: panel.controlAccent
                   font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
                   font.pixelSize: Commons.Style.font.caption
                   wrapMode: Text.Wrap
@@ -844,10 +843,8 @@ ShibumiPanel {
                       && networkRow.enterpriseCredentials
                     text: panel.identityText
                     placeholderText: "Identity (user@domain)"
-                    color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-                    placeholderTextColor: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-                      panel.bar.foreground.g, panel.bar.foreground.b, 0.42)
-                      : Commons.Color.foreground
+                    color: panel.controlForeground
+                    placeholderTextColor: panel.labelInk(.42)
                     font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
                     font.pixelSize: Commons.Style.font.body
                     selectByMouse: true
@@ -885,11 +882,8 @@ ShibumiPanel {
                       && networkRow.enterpriseCredentials
                     text: panel.serverDomainText
                     placeholderText: "Authentication server domain"
-                    color: panel.bar
-                      ? panel.bar.foreground : Commons.Color.foreground
-                    placeholderTextColor: panel.bar ? Qt.rgba(
-                      panel.bar.foreground.r, panel.bar.foreground.g,
-                      panel.bar.foreground.b, 0.42) : Commons.Color.foreground
+                    color: panel.controlForeground
+                    placeholderTextColor: panel.labelInk(.42)
                     font.family: panel.bar
                       ? panel.bar.fontFamily : Commons.Style.font.family
                     font.pixelSize: Commons.Style.font.body
@@ -918,7 +912,7 @@ ShibumiPanel {
                     width: parent.width
                     visible: panel.credentialError !== ""
                     textFormat: Text.PlainText; text: panel.credentialError
-                    color: panel.bar ? panel.bar.urgent : Commons.Color.accent
+                    color: panel.controlAccent
                     font.family: panel.bar
                       ? panel.bar.fontFamily : Commons.Style.font.family
                     font.pixelSize: Commons.Style.font.caption
@@ -939,10 +933,8 @@ ShibumiPanel {
                       placeholderText: networkRow.enterpriseCredentials
                         ? "Enterprise password" : "Wi-Fi password"
                       echoMode: eye.current ? TextInput.Normal : TextInput.Password
-                      color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-                      placeholderTextColor: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-                        panel.bar.foreground.g, panel.bar.foreground.b, 0.42)
-                        : Commons.Color.foreground
+                      color: panel.controlForeground
+                      placeholderTextColor: panel.labelInk(.42)
                       font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
                       font.pixelSize: Commons.Style.font.body
                       selectByMouse: true
@@ -1048,9 +1040,7 @@ ShibumiPanel {
                 ? "No saved networks" : "Loading saved networks...")
               : panel.networkService.wifiEnabled
                 ? "No networks found" : "Wi-Fi is disabled"
-            color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-              panel.bar.foreground.g, panel.bar.foreground.b, 0.58)
-              : Commons.Color.foreground
+            color: panel.labelInk(.58)
             font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
             font.pixelSize: Commons.Style.font.body
             horizontalAlignment: Text.AlignHCenter
@@ -1094,9 +1084,7 @@ ShibumiPanel {
   }
 
   component SectionLabel: Text {
-    color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-      panel.bar.foreground.g, panel.bar.foreground.b, 0.52)
-      : Commons.Color.foreground
+    color: panel.labelInk(.52)
     font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
     font.pixelSize: Commons.Style.font.caption
     font.letterSpacing: 1
@@ -1116,9 +1104,7 @@ ShibumiPanel {
       width: parent.captionWidth
       anchors.verticalCenter: parent.verticalCenter
       text: parent.label
-      color: panel.bar ? Qt.rgba(panel.bar.foreground.r,
-        panel.bar.foreground.g, panel.bar.foreground.b, 0.45)
-        : Commons.Color.foreground
+      color: panel.labelInk(.45)
       font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
       font.pixelSize: Commons.Style.font.caption
       font.letterSpacing: 0.6
@@ -1130,7 +1116,7 @@ ShibumiPanel {
       width: parent.width - x
       textFormat: Text.PlainText
       text: parent.value
-      color: panel.bar ? panel.bar.foreground : Commons.Color.foreground
+      color: panel.controlForeground
       font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
       font.pixelSize: Commons.Style.font.body
       elide: Text.ElideRight
@@ -1162,16 +1148,16 @@ ShibumiPanel {
     implicitWidth: Commons.Style.space(28)
     implicitHeight: Commons.Style.space(28)
     radius: panel.controlRadius
-    foreground: panel.bar ? panel.bar.foreground : Commons.Color.foreground
-    accent: panel.bar ? panel.bar.urgent : Commons.Color.accent
+    foreground: panel.controlForeground
+    accent: panel.controlAccent
 
     Presentation.PanelGlyph {
       inkAlignment: 0
       anchors.fill: parent
       text: action.icon
       color: !action.enabled
-        ? Qt.rgba(action.foreground.r, action.foreground.g, action.foreground.b, 0.3)
-        : action.accentAction && panel.bar ? panel.bar.urgent : action.foreground
+        ? panel.labelInk(.3)
+        : action.accentAction && panel.bar ? panel.controlAccent : action.foreground
     }
 
     MouseArea {

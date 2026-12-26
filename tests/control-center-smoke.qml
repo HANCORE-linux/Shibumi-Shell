@@ -74,9 +74,9 @@ ShellRoot {
   }
 
   function quickBarStateError(panel, delegates, activeId, v2Detail) {
-    const ids = ["v1", "v2", "omarchy"]
-    const labels = ["V1", "V2", "Omarchy Bar"]
-    const details = ["Shibumi split bar", v2Detail, "Stock Omarchy bar"]
+    const ids = ["v1", "v2", "v3", "omarchy"]
+    const labels = ["V1", "V2", "V3", "Omarchy Bar"]
+    const details = ["Shibumi split bar", v2Detail, "Shibumi light side bar", "Stock Omarchy bar"]
     for (let index = 0; index < ids.length; index++) {
       const option = delegates[index]
       const active = ids[index] === activeId
@@ -494,7 +494,7 @@ ShellRoot {
             || fakeBar.restoreWrites !== layoutRestoreWrites + 1
             || fakeBar.restoredPage !== "quick"
             || fakeBar.restoreNeedsReplacement
-            || panel.setLayoutProtection("v3", true)
+            || panel.setLayoutProtection("bad", true)
             || fakeBar.restoreCancelWrites !== 0)
           return root.fail("layout protection restore contract failed")
 
@@ -1503,11 +1503,31 @@ ShellRoot {
               + " page-v2=" + (panel && panel.settingsPageItem
                 ? panel.settingsPageItem.v2Active : "missing")
               + " shell=" + (panel ? panel.activeShell : "missing"))
-          const effects = {}
+          const effects = {}, forms = []
           function collect(item) {
+            if (item.lightForm) forms.push(item)
             if (item.effectKey) effects[item.effectKey] = item
             for (const child of item.children) collect(child)
           }
+          const priorLayout = fakeBar.layoutController, priorStyle = panel.barPresentation.shellStyle
+          fakeBar.layoutController = {family:'v3', v2Mode:true}
+          stateService.setPresentationSetting('shellStyle', 'light')
+          collect(panel.settingsPageItem)
+          if (forms.map(t => t.label).join('|') !== 'Merge all|Floating|Split all'
+              || !forms.every(t => t.enabled && t.width === forms[0].width))
+            return root.fail('Light layout actions')
+          forms[1].clicked()
+          if (stateService.config.v3LightForm !== 'floating' || Object.keys(stateService.config.v3LightGaps).length !== 18)
+            return root.fail('Floating tile did not join all')
+          forms[2].clicked()
+          if (stateService.config.v3LightGaps || stateService.config.v3LightForm !== 'floating')
+            return root.fail('Split all tile lost floating choice')
+          forms[0].clicked()
+          if (stateService.config.v3LightForm || Object.keys(stateService.config.v3LightGaps).length !== 18)
+            return root.fail('Merge all tile did not restore flush')
+          forms[2].clicked()
+          stateService.setPresentationSetting('shellStyle', priorStyle)
+          fakeBar.layoutController = priorLayout
           collect(panel.settingsPageItem)
           if (!effects.opaque.selected || effects.glass.selected || !effects.shadow.enabled)
             return root.fail("none did not show as Opaque")
@@ -2201,15 +2221,16 @@ ShellRoot {
           return
         }
         if (panel.settingsPage !== "quick" || !quick || !quick.ready
-            || quick.barOptionCount !== 3 || quick.actionCount !== 8
-            || quick.barOptions[2].label !== "Omarchy Bar")
+            || quick.barOptionCount !== 4 || quick.actionCount !== 8
+            || quick.barOptions[2].detail !== "Shibumi light side bar"
+            || quick.barOptions[3].label !== "Omarchy Bar")
           return root.fail("compact Quick switch/action deck did not instantiate")
         const barDelegates = panel.quickBarOptionDelegates()
         const barPointers = panel.quickBarOptionPointerAreas()
-        if (barDelegates.length !== 3 || barPointers.length !== 3
+        if (barDelegates.length !== 4 || barPointers.length !== 4
             || barDelegates.some(function(item) { return item === null })
             || barPointers.some(function(item) { return item === null }))
-          return root.fail("Quick bar delegate identity fixture did not find three options")
+          return root.fail("Quick bar delegate identity fixture did not find four options")
         if (root.quickBarIdentityStep === 0) {
           panel.v2LayoutActive = true
           root.quickBarIdentityStep = 1
@@ -2242,7 +2263,7 @@ ShellRoot {
           return
         }
         if (root.quickBarIdentityStep === 3) {
-          for (let index = 0; index < 3; index++) {
+          for (let index = 0; index < 4; index++) {
             if (barDelegates[index] !== root.quickBarDelegatesBefore[index])
               return root.fail(
                 "Quick bar delegate identity changed across V2 to V1")

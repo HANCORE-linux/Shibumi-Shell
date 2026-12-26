@@ -34,7 +34,7 @@ Rectangle {
       anchors.verticalCenter: parent.verticalCenter
       text: root.expanded ? "expand_more" : "chevron_right"
       color: root.expanded ? root.accent : root.foreground
-      opacity: root.expanded ? 1 : 0.52
+      opacity: root.expanded ? 1 : root.controller.labelOpacity(.52)
       font.pixelSize: Commons.Style.space(16) * root.uiScale
       fill: 0
     }
@@ -44,7 +44,7 @@ Rectangle {
       text: root.title
       color: root.title === "PROVIDER SWITCHES"
         ? root.accent : root.foreground
-      opacity: root.title === "PROVIDER SWITCHES" ? 1 : 0.54
+      opacity: root.title === "PROVIDER SWITCHES" ? 1 : root.controller.labelOpacity(.54)
       font.family: root.controller.marketFont
       font.pixelSize: Commons.Style.font.caption * root.uiScale
       font.weight: Font.DemiBold

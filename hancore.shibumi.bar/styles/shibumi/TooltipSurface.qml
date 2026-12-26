@@ -11,45 +11,45 @@ Item {
       ? String(target.tooltipText) : String(bar ? bar.tooltipText || "" : "")
   }
 
+  readonly property int cutSign: bar?.tooltipTarget?.cutSign ?? 0
   implicitWidth: tooltipBubble.implicitWidth
   implicitHeight: tooltipBubble.implicitHeight
 
-  RectangularShadow {
+  Loader {
     anchors.fill: tooltipBubble
-    visible: root.bar.visualTokens.shellStyle === "shibumi"
+    active: !root.cutSign && root.bar.visualTokens.shellStyle === "shibumi"
       && root.bar.visualTokens.shadowEnabled === true
-    radius: tooltipBubble.radius
-    blur: 8
-    spread: 0
-    offset: Qt.vector2d(0,
-      root.bar.position === "bottom" ? -1 : 1)
-    color: root.bar.visualTokens.pillShadow !== undefined
-      ? root.bar.visualTokens.pillShadow : Qt.rgba(0, 0, 0, 0.55)
     z: -1
+    sourceComponent: RectangularShadow {
+      radius: tooltipBubble.radius
+      blur: 8
+      offset: Qt.vector2d(0, root.bar.position === "bottom" ? -1 : 1)
+      color: root.bar.visualTokens.pillShadow ?? Qt.rgba(0, 0, 0, 0.55)
+    }
   }
 
   Rectangle {
     id: tooltipBubble
 
     anchors.fill: parent
-    implicitWidth: tooltipLabel.implicitWidth
+    implicitWidth: root.cutSign ? 20 : tooltipLabel.implicitWidth
       + 2 * root.bar.visualTokens.tooltipPaddingX
-    implicitHeight: tooltipLabel.implicitHeight
+    implicitHeight: root.cutSign ? 20 : tooltipLabel.implicitHeight
       + 2 * root.bar.visualTokens.tooltipPaddingY
-    color: root.bar.background
+    color: root.cutSign ? root.bar.visualTokens.stateService?.selectedColor ?? root.bar.urgent : root.bar.background
     border.color: root.bar.visualTokens.pillBorder
-    border.width: root.bar.visualTokens.panelBorderWidth
-    radius: root.bar.visualTokens.tooltipRadius
+    border.width: root.cutSign ? 0 : root.bar.visualTokens.panelBorderWidth
+    radius: root.cutSign ? 10 : root.bar.visualTokens.tooltipRadius
 
     Text {
       id: tooltipLabel
 
       anchors.centerIn: parent
-      text: root.resolvedText
-      color: root.bar.foreground
+      text: root.cutSign ? String.fromCodePoint(root.cutSign) : root.resolvedText
+      color: root.cutSign ? root.bar.background : root.bar.foreground
       font.family: root.bar.fontFamily
       font.pixelSize: 12
-      font.letterSpacing: 1
+      font.letterSpacing: root.cutSign ? 0 : 1
       renderType: Text.NativeRendering
     }
   }

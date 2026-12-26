@@ -54,14 +54,15 @@ Rectangle {
       GradientStop { position: 1; color: Commons.Util.alpha(root.foreground, 0.4) }
     }
 
-    RectangularShadow {
+    Loader {
       anchors.fill: sample
-      visible: root.effectKey === "shadow"
-      radius: sample.radius
-      blur: 6
-      spread: 0
-      offset: Qt.vector2d(0, 2)
-      color: Qt.rgba(0, 0, 0, 0.72)
+      active: root.effectKey === "shadow"
+      sourceComponent: RectangularShadow {
+        radius: sample.radius
+        blur: 6
+        offset: Qt.vector2d(0, 2)
+        color: Qt.rgba(0, 0, 0, 0.72)
+      }
     }
 
     Rectangle {

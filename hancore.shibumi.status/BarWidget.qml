@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell.Services.SystemTray
 import qs.Commons as Commons
 import "../hancore.shibumi.state/lib/presentation" as Presentation
 
@@ -25,7 +26,7 @@ Item {
   property bool trayAppMenuOpen: false
   property var trayAppMenuItem: null
   property var trayAppMenuAnchor: null
-  property real trayAppMenuAnchorX: 0
+  property real trayAppMenuOffset: 0
   property bool notificationPanelOpen: false
   property var lifecycleBar: null
 
@@ -65,7 +66,9 @@ Item {
   readonly property var trayCenter: bar && "moduleSlots" in bar
     ? bar.moduleSlots.map(slot => slot.activeItem).find(item => item && "shownTrayWidgets" in item
       && bar.targetWindow(item) === bar.targetWindow(root)) || null : null
-  readonly property var trayBarWidgets: trayCenter ? trayCenter.shownTrayWidgets : []
+  readonly property var trayBarWidgets: light ? light.plugins : trayCenter ? trayCenter.shownTrayWidgets : []
+  readonly property string traySummary: [[sideTray.length,'app'], [trayBarWidgets.length,'plugin']]
+    .filter(pair => pair[0]).map(([n,name]) => n + ' ' + name + (n === 1 ? '' : 's')).join(' · ')
   readonly property var statusService: bar && bar.shell
     && typeof bar.shell.serviceFor === "function"
     ? bar.shell.serviceFor("hancore.shibumi.status") : null
@@ -78,7 +81,7 @@ Item {
   readonly property bool notificationPanelLoaded: notificationPanelItem !== null
   readonly property bool panelLoaded: notificationPanelLoaded
   readonly property bool updatePresented: updateWidget !== null
-  readonly property bool trayPresented: trayView.presented
+  readonly property bool trayPresented: light ? !!traySummary : trayView.presented
   readonly property bool notificationPresented: notificationView.presented
   readonly property int pendingCount: notificationView.pendingCount
   readonly property int recentCount: notificationView.recentCount
@@ -196,9 +199,18 @@ Item {
   readonly property real notificationSlotLayer: notificationView.z
   readonly property real notificationBadgeLayer: notificationView.badgeLayer
 
-  visible: ready && hasVisibleChild
-  implicitWidth: visible ? contentWidth + 2 * horizontalInset - startSlack - endSlack : 0
-  implicitHeight: visible ? (bar ? bar.barSize : Commons.Style.space(35)) : 0
+  readonly property var light: tokens.lightFor?.(root) ?? null
+  readonly property var sideTray: light ? trayView.pinnedItems.concat(trayWidget?.drawerItems ?? []) : []
+  function needsAttention(item) { return !!item && item.status === Status.NeedsAttention }
+  readonly property var activities: !light ? [] : [statusService?.stayAwake && 'cup',
+    statusService?.recording && 'rec', statusService?.voxtypeActive && 'mic'].filter(Boolean)
+  readonly property var sideSigns: !light ? [] : [updatePresented && 'G3', notificationPresented && 'G3.bell',
+    trayPresented && 'G3.tray', ...activities.map(kind => 'G3.' + kind)].filter(Boolean)
+  visible: light ? sideSigns.length > 0 : ready && hasVisibleChild
+  implicitWidth: light ? bar.barSize : visible ? contentWidth + 2 * horizontalInset - startSlack - endSlack : 0
+  // Measure the same seams as Paper before Column's next polish.
+  implicitHeight: light?.paper ? sideSigns.reduce((h,key,i) => h + light.trayGap + (i ? light.seam(key) : 0), 0)
+    : light ? signs.implicitHeight : visible ? (bar ? bar.barSize : Commons.Style.space(35)) : 0
 
   function childSettings(id) {
     return bar && typeof bar.widgetSettings === "function"
@@ -267,7 +279,7 @@ Item {
     trayDrawerLoader.setSource(trayDrawerSource, {
       ownerWidget: root,
       trayBackend: trayWidget,
-      anchorItem: trayView,
+      anchorItem: signs.item?.tray ?? trayView,
       bar: root.bar
     })
   }
@@ -291,7 +303,7 @@ Item {
     notificationPanelLoader.setSource(notificationPanelSource, {
       ownerWidget: root,
       notificationService: root.notificationService,
-      anchorItem: notificationView,
+      anchorItem: signs.item?.bell ?? notificationView,
       bar: root.bar
     })
   }
@@ -340,15 +352,16 @@ Item {
     return String(item.id || "Tray App")
   }
 
-  function appMenuAnchorX(anchor) {
-    const fallback = trayView.x + trayView.width / 2
+  function appMenuOffset(anchor) {
+    const fallback = bar?.vertical ? trayView.y + trayView.height / 2 : trayView.x + trayView.width / 2
     if (!anchor || typeof anchor.mapToItem !== "function"
         || typeof root.mapFromItem !== "function") return fallback
     try {
       const globalPoint = anchor.mapToItem(null,
         Number(anchor.width || 0) / 2, Number(anchor.height || 0) / 2)
       const localPoint = root.mapFromItem(null, globalPoint.x, globalPoint.y)
-      return Number.isFinite(localPoint.x) ? localPoint.x : fallback
+      const offset = bar?.vertical ? localPoint.y : localPoint.x
+      return Number.isFinite(offset) ? offset : fallback
     } catch (error) {
       return fallback
     }
@@ -359,15 +372,13 @@ Item {
       return false
     closeChild(trayWidget)
     trayAppMenuItem = item
-    trayAppMenuAnchorX = appMenuAnchorX(anchor)
-    // The clicked button lives in the full-screen drawer window. Preserve its
-    // X position, but anchor the child panel to the real bar window so panel
-    // height and top/bottom placement are computed from the bar, as in V1.
+    trayAppMenuOffset = appMenuOffset(anchor)
+    // Preserve the clicked icon's along-bar coordinate before closing the drawer.
     trayAppMenuAnchor = trayAppMenuBarAnchor
     // V1 popupOpened() makes the drawer and the DBus menu mutually exclusive.
-    // Closing only after preserving the X coordinate avoids leaving the
+    // Closing only after preserving the coordinate avoids leaving the
     // full-screen drawer layer above the newly opened menu.
-    trayDrawerOpen = false
+    if (!light) trayDrawerOpen = false
     trayAppMenuOpen = true
     return true
   }
@@ -384,7 +395,7 @@ Item {
   }
 
   function toggleTrayDrawer() {
-    if (trayView.drawerCount <= 0 && trayBarWidgets.length === 0) return false
+    if (light ? !trayPresented : !trayView.hasDrawer) return false
     if (trayDrawerOpen) {
       closeTrayDrawer()
       return true
@@ -393,7 +404,7 @@ Item {
   }
 
   function openTrayDrawer() {
-    if (trayView.drawerCount <= 0 && trayBarWidgets.length === 0) return false
+    if (light ? !trayPresented : !trayView.hasDrawer) return false
     closeChild(updateWidget)
     closeNotificationPanel()
     closeTrayAppMenu()
@@ -592,7 +603,162 @@ Item {
     }
   }
 
+  Loader {
+    id: signs
+    active: !!root.light
+    width: root.width
+    sourceComponent: Column {
+      id: status
+      readonly property var m: root.light
+      Binding { target: root.updateWidget; property: 'lightAnchor'; value: updates; when: !!root.updateWidget }
+      readonly property alias bell: bellCell
+      readonly property alias tray: trayCell
+      component Button: Presentation.LightCell {
+        id: button
+        m: status.m
+        width: status.width
+        property real seam: 0
+        property string kind: ''
+        height: m.trayGap + seam
+        signal press(int which)
+        function lightY() { return (height + seam) / 2 }
+        function tip() {
+          return this === updates ? root.updateWidget.tooltipText()
+            : this === bellCell ? notificationView.tooltipText : trayView.drawerTooltipText
+        }
+        property Item tagIcon: !m.paper ? this === updates ? box : this === bellCell ? bell : apps : null
+        property int symbolCode: this === updates ? 0xF03D7 : this === trayCell ? 0xF11D9 : bell.hollow ? 0xF0A91 : 0xF009C
+        function lightTag() {
+          const label = this === updates ? 'Updates' : this === bellCell ? 'Notifications' : 'Tray'
+          return [symbolCode, label].concat(this === trayCell ? root.traySummary : tip().split(' · '))
+        }
+        Loader {
+          active: button.m.paper; anchors.fill: parent
+          sourceComponent: Item {
+            readonly property int count: button === updates ? root.updateWidget?.actualUpdateCount ?? 0
+              : button === bellCell ? root.notificationCount : 0
+            readonly property bool hot: button.hovered || button.open
+              || (button === trayCell && root.sideTray.some(root.needsAttention))
+            Presentation.LightText {
+              printed: true
+              text: String.fromCodePoint(button.symbolCode)
+              font.family: root.bar.fontFamily; font.weight: Font.Normal; pixels: 17 * button.m.zoom; limit: 20
+              x: button.kind ? .25 : 0
+              color: button.kind === 'rec' ? root.tokens.warning : parent.hot ? root.tokens.accent : root.tokens.ink
+              centerY: button.lightY()
+            }
+            Rectangle {
+              visible: parent.count > 0
+              x: parent.width/2 + 8.5 - radius; y: button.lightY() - 7 - radius
+              width: 8; height: 8; radius: 4; color: root.tokens.plate
+              Rectangle { x: 1.5; y: 1.5; width: 5; height: 5; radius: 2.5; color: root.tokens.accent }
+            }
+          }
+        }
+        Presentation.BarMouseArea {
+          bar: root.bar
+          anchors.fill: parent
+          anchors.topMargin: button.seam
+          acceptedButtons: button.kind === 'rec' ? Qt.LeftButton : Qt.LeftButton | Qt.RightButton
+          cursorShape: Qt.PointingHandCursor
+          hoverEnabled: true
+          onEntered: root.bar.showTooltip(button, button.tip())
+          onExited: root.bar.hideTooltip(button)
+          onActivated: event => button.press(event.button)
+        }
+      }
+      Button {
+        id: updates
+        visible: root.updatePresented
+        open: !!root.updateWidget?.opened
+        onPress: which => root.updateWidget.triggerPress(which)
+        Presentation.LightIcon {
+          id: box
+          cell: updates; kind: 'box'; zoom: .86
+          dy: updates.lightY() - parent.height / 2
+          level: root.updateWidget?.actualUpdateCount > 0 ? 1 : .5
+        }
+      }
+      Button {
+        id: bellCell
+        visible: root.notificationPresented
+        open: root.notificationPanelOpen
+        seam: updates.visible ? m.seam('G3.bell') : 0
+        onPress: which => which === Qt.RightButton ? notificationView.dndRequested() : notificationView.toggleRequested()
+        Presentation.LightIcon {
+          id: bell
+          cell: bellCell; kind: 'bell'; zoom: .92
+          detail: hollow ? 'dnd' : ''
+          readonly property bool hollow: !!root.notificationService?.doNotDisturb
+          property real flash: 0
+          // The adapter clears and repopulates both models, including at the
+          // history limit. Compare arrivals once after the whole rebuild.
+          property double newest: -1
+          readonly property int count: root.notificationCount
+          function arrivals() {
+            let stamp = 0
+            for (const model of [root.notificationService?.pendingModel, root.notificationService?.pastModel])
+              for (let i = 0; i < (model?.count ?? 0); ++i)
+                stamp = Math.max(stamp, model.get?.(i)?.timestamp || count)
+            if (!cell.m.paper && newest >= 0 && stamp > newest && !hollow && !Commons.Style.reduceMotion) flare.restart()
+            newest = Math.max(newest, stamp)
+          }
+          onCountChanged: Qt.callLater(arrivals)
+          Component.onCompleted: arrivals()
+          NumberAnimation on flash { id: flare; running: false; from: 1; to: 0; duration: 240; easing.type: Easing.OutCubic }
+          scale: .5 + .08 * flash
+          level: count ? 1 : .5
+        }
+      }
+      Button {
+        id: trayCell
+        visible: root.trayPresented
+        seam: updates.visible || bellCell.visible ? m.seam('G3.tray') : 0
+        Binding { target: trayCell.m; property: 'traySign'; value: trayCell }
+        open: root.trayDrawerOpen || root.trayAppMenuOpen || root.trayBarWidgets.some(p => p.opened)
+        onPress: trayView.drawerRequested()
+        Presentation.LightIcon {
+          id: apps
+          cell: trayCell; kind: 'apps'; zoom: .81
+        }
+      }
+      Repeater {
+        model: root.activities
+        delegate: Button {
+          id: activity
+          required property string modelData
+          readonly property var service: root.statusService
+          kind: modelData
+          symbolCode: kind === 'cup' ? 0xF0176 : kind === 'rec' ? 0xF0EC2 : 0xF036C
+          seam: root.sideSigns.indexOf('G3.' + kind) > 0 ? m.seam('G3.' + kind) : 0
+          tagIcon: m.paper ? null : icon
+          Presentation.LightIcon { id: icon; cell: activity; kind: activity.kind; zoom: kind === 'cup' ? .92 : 1 }
+          Binding {
+            target: activity.service; property: 'recordingTagOpen'; value: true
+            when: activity.kind === 'rec' && root.bar?.tooltipTarget === activity
+              && root.bar.targetWindow(activity)?.lightSurface?.visible && root.bar.tooltipShown
+          }
+          function tip() { return kind === 'cup' ? 'Stay awake' : kind === 'rec' ? 'Recording' : 'Voxtype' }
+          function lightTag() {
+            if (kind === 'cup') return [symbolCode, tip(), '', 'Click to enable idle lock']
+            if (kind === 'mic') return [symbolCode, tip(), service.voxtypeState, service.voxtypeHint]
+            const t = service.recordingElapsed, h = Math.floor(t/3600), pad = n => String(n).padStart(2,'0')
+            return [symbolCode, tip(), (h ? h+':' : '') + pad(Math.floor(t/60)%60) + ':' + pad(t%60), 'Click to stop']
+          }
+          onPress: which => {
+            root.bar.hideTooltip(activity)
+            if (kind === 'cup') service.toggleStayAwake()
+            else if (kind === 'rec') service.stopRecording()
+            else if (which === Qt.RightButton) service.openVoxtypeConfig()
+            else service.openVoxtypeModel()
+          }
+          Component.onDestruction: root.bar?.hideTooltip(activity)
+        }
+      }
+    }
+  }
   Presentation.PillSurface {
+    visible: !root.light
     tokenSource: root.tokens
     settings: root.settings
     v1AppearanceEnabled: true
@@ -606,6 +772,7 @@ Item {
 
   Row {
     id: statusRow
+    visible: !root.light
     anchors.verticalCenter: parent.verticalCenter
     x: root.horizontalInset - root.startSlack
     transform: Translate { x: -root.updateShift }
@@ -726,6 +893,8 @@ Item {
 
   Loader {
     id: trayLoader
+    visible: !root.light
+    enabled: !root.light
     x: statusRow.x + trayView.x
     width: trayView.width
     height: root.height
@@ -741,10 +910,10 @@ Item {
 
   Item {
     id: trayAppMenuBarAnchor
-    x: root.trayAppMenuAnchorX
-    y: 0
-    width: 0
-    height: root.height
+    x: root.bar?.vertical ? 0 : root.trayAppMenuOffset
+    y: root.bar?.vertical ? root.trayAppMenuOffset : 0
+    width: root.bar?.vertical ? root.width : 0
+    height: root.bar?.vertical ? 0 : root.height
     visible: false
   }
   Loader { id: notificationPanelLoader }

@@ -13,11 +13,12 @@ Column {
   property bool v2Active: false
   property bool showSurface: true
   property bool showAccent: true
+  readonly property bool paper: controller.barPresentation.shellStyle === "paper"
   readonly property bool glassRequested: controller.bar?.barConfig?.background === "glassy"
   readonly property var effectOptions: {
     const options = [{ key: "border", label: "Border", detail: "Outline the bar" }]
-    if (v2Active)
-      options.push({ key: "panelBorder", label: "Panels", detail: "Outline connected panels and tooltips" })
+    if (v2Active && !paper)
+      options.push({ key: "panelBorder", label: "Panels", detail: controller.activeFamily === "v3" ? "Outline panels and tags" : "Outline connected panels and tooltips" })
     if (!v2Active || controller.barPresentation.shellStyle !== "notch")
       options.push({ key: "shadow", label: "Shadow", detail: "Soft depth behind the bar" })
     options.push({ key: "opaque", label: "Opaque", detail: "Solid bar and panels" },
@@ -69,7 +70,8 @@ Column {
 
       delegate: SurfaceEffectChoice {
         required property var modelData
-        readonly property string setting: root.v2Active && effectKey === "shadow" ? "v2Shadow" : effectKey
+        readonly property string setting: root.v2Active && root.controller.activeFamily !== "v3"
+          && effectKey === "shadow" ? "v2Shadow" : effectKey
         width: (effectRow.width - effectRow.spacing * (root.effectOptions.length - 1))
           / root.effectOptions.length
         controller: root.controller
@@ -80,14 +82,14 @@ Column {
         accent: root.accent
         uiScale: root.uiScale
         enabled: effectKey !== "shadow" || !root.glassRequested
-        opacity: enabled ? 1 : 0.4
+        opacity: enabled ? 1 : root.controller.labelOpacity(.4)
         selected: effectKey === "glass" ? root.glassRequested
           : effectKey === "opaque" ? !root.glassRequested
           : root.controller.barPresentation[setting] ?? (setting !== "shadow")
         onClicked: {
-          if (effectKey === "opaque" || effectKey === "glass")
-            root.controller.bar.setBarBackground(effectKey === "glass")
-          else root.controller.setBarPresentation(setting, !selected)
+          if (effectKey === "opaque" || effectKey === "glass") {
+            if (!selected) root.controller.bar.setBarBackground(effectKey === "glass")
+          } else root.controller.setBarPresentation(setting, !selected)
         }
       }
     }
@@ -126,33 +128,80 @@ Column {
     text: "BAR ACCENT"
   }
 
-  Grid {
-    width: parent.width
-    columns: 9
-    columnSpacing: Commons.Style.space(6)
+  Swatches {
+    id: colorRepeater
     visible: root.showAccent
+    title: 'Bar accent'
+    current: root.controller.requestedStateConfig.presentation?.accent || 'color01'
+    onChosen: key => root.controller.setBarPresentation('accent', key)
+  }
 
+  Loader {
+    width: parent.width
+    active: root.showAccent && (root.paper || root.controller.barPresentation.shellStyle === 'light')
+    visible: active
+    sourceComponent: Column {
+      spacing: root.spacing
+      SectionLabel { text: root.paper ? 'THREAD COLOR' : 'FRAME COLOR' }
+      Swatches {
+        title: root.paper ? 'Thread color' : 'Frame color'
+        allowOff: !root.paper
+        current: root.paper ? root.controller.requestedStateConfig.v3Thread || colorRepeater.current
+          : root.controller.requestedStateConfig.v3FrameColor || ''
+        onChosen: key => {
+          if (root.paper) root.controller.stateService.setThreadColor(key)
+          else root.controller.stateService.setFrameColor(key)
+        }
+      }
+    }
+  }
+
+  component Swatches: Grid {
+    id: strip
+    required property string title
+    required property string current
+    signal chosen(string key)
+    property bool allowOff: false
+    readonly property alias count: choices.count
+    readonly property real tileWidth: (width - columnSpacing * (columns - 1)) / columns
+    readonly property int tileHeight: Commons.Style.space(26)
+    readonly property real labelSize: Commons.Style.font.caption * root.uiScale
+    width: parent.width
+    columns: root.colorOptions.length + (allowOff ? 1 : 0)
+    columnSpacing: Commons.Style.space(6)
+    Loader {
+      active: strip.allowOff
+      visible: active
+      sourceComponent: CompactSettingChoice {
+        label: 'Off'; width: strip.tileWidth
+        controller: root.controller; foreground: root.foreground; accent: root.accent
+        horizontalPadding: 0; controlHeight: strip.tileHeight; fontSize: strip.labelSize
+        selected: !strip.current
+        border.width: activeFocus ? 2 : 1
+        onClicked: strip.chosen('')
+      }
+    }
     Repeater {
-      id: colorRepeater
+      id: choices
       model: root.showAccent ? root.colorOptions : []
 
       delegate: Rectangle {
         id: swatch
         required property var modelData
-        readonly property bool selected:
-          String(root.controller.barPresentation.accent || "color01")
-          === modelData.value
+        readonly property bool selected: strip.current === modelData.value
+        readonly property color ink: root.controller.contrastColor(swatch.modelData.value)
+        function choose() { strip.chosen(modelData.value) }
         readonly property bool hovered: swatchMouse.containsMouse
-        width: (parent.width - parent.columnSpacing * 8) / 9
-        height: Commons.Style.space(26)
+        width: strip.tileWidth
+        height: strip.tileHeight
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
-        Accessible.name: "Bar accent " + swatch.modelData.label
+        Accessible.name: strip.title + ' ' + swatch.modelData.label
         radius: root.controller.controlRadius
-        color: root.controller.accentColor(modelData.value)
-        border.width: 1
-        border.color: swatch.activeFocus
-          ? root.accent : root.controller.controlBorderColor
+        color: root.controller.paperLift ? root.controller.stateService.paletteColor(modelData.value)
+          : root.controller.accentColor(modelData.value)
+        border.width: activeFocus ? 2 : 1
+        border.color: activeFocus ? ink : root.controller.controlBorderColor
         scale: hovered ? 1.04 : 1
         z: hovered ? 1 : 0
 
@@ -163,9 +212,9 @@ Column {
         Text {
           anchors.centerIn: parent
           text: swatch.modelData.label
-          color: root.controller.contrastColor(swatch.modelData.value)
+          color: swatch.ink
           font.family: root.controller.marketFont
-          font.pixelSize: Commons.Style.font.caption * root.uiScale
+          font.pixelSize: strip.labelSize
           font.weight: Font.Medium
         }
 
@@ -173,11 +222,11 @@ Column {
           anchors.horizontalCenter: parent.horizontalCenter
           anchors.bottom: parent.bottom
           anchors.bottomMargin: Commons.Style.space(3)
-          width: Commons.Style.space(18)
+          width: Math.min(swatch.width - 6, Commons.Style.space(18))
           height: 2
           radius: 1
           visible: swatch.selected
-          color: root.controller.contrastColor(swatch.modelData.value)
+          color: swatch.ink
         }
 
         MouseArea {
@@ -185,23 +234,19 @@ Column {
           anchors.fill: parent
           hoverEnabled: true
           cursorShape: Qt.PointingHandCursor
-          onClicked: root.controller.setBarPresentation(
-            "accent", swatch.modelData.value)
+          onClicked: swatch.choose()
         }
 
-        Keys.onReturnPressed: root.controller.setBarPresentation(
-          "accent", swatch.modelData.value)
-        Keys.onEnterPressed: root.controller.setBarPresentation(
-          "accent", swatch.modelData.value)
-        Keys.onSpacePressed: root.controller.setBarPresentation(
-          "accent", swatch.modelData.value)
+        Keys.onReturnPressed: choose()
+        Keys.onEnterPressed: choose()
+        Keys.onSpacePressed: choose()
       }
     }
   }
 
   component SectionLabel: Text {
     color: root.foreground
-    opacity: 0.54
+    opacity: root.controller.labelOpacity(0.54)
     font.family: root.controller.marketFont
     font.pixelSize: Commons.Style.font.caption * root.uiScale
     font.weight: Font.DemiBold
