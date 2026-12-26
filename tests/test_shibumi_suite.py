@@ -3638,7 +3638,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         state_entry(active)["shibumi"].update(presentation={"shellStyle": "dock"},
             widgets={"G2": {"enabledV2": True, "enabled": False}, "G8": {"enabledV2": False}})
         atomic_write(self.paths.config_file, encode_config(active))
-        self.suite.version = "0.3.1"
+        self.suite.version = "999.0.0"
         with redirect_stdout(io.StringIO()) as out:
             command_update(self.args(), self.suite, self.paths, self.runtime)
         self.assertIn("Hidden because Shibumi has its own: me.workspaces, me.player.", out.getvalue())
@@ -3647,7 +3647,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertNotIn("cloneSourceRestores", result)
         self.assertEqual(result["bar"]["layout"]["centerEnd"], inherited[2:] + ["me.media"])
         atomic_write(self.paths.config_file, encode_config(active))  # user switches it back on
-        self.suite.version = "0.3.2"
+        self.suite.version = "999.0.1"
         for command in (command_update, command_deactivate, command_activate):
             with redirect_stdout(io.StringIO()) as out:
                 command(self.args(), self.suite, self.paths, self.runtime)

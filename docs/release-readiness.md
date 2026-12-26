@@ -1,12 +1,12 @@
-# Shibumi 0.3.0 release readiness
+# Shibumi 0.3.1 release readiness
 
 > **Document status: Revision-bound validation record.** This page separates
 > recorded product evidence from release, package, and physical acceptance.
 > It cannot override [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 
-## 0.3.0 release boundary
+## 0.3.1 release boundary
 
-The maintainer authorized the local 0.3.0 cut on 2026-12-26. The host contracts
+The maintainer authorized the local 0.3.1 cut on 2026-12-26. The host contracts
 pin Omarchy 4.6.2. Round diagnostics and previous release results do not replace
 acceptance on the final commit. Runner and Actions variable changes require
 separate approval.
@@ -29,12 +29,12 @@ The forward reference is fixed at
 `ce72105dcd52e2708d291c824a55683700d11928` (v4.6.2, 2026-12-22), recorded in
 `contracts/baselines/omarchy-forward-compat-ce72105d.json`. Source parity and Agents
 pin the same v4.6.2; the installed-package gate pins 4.6.2-1.
-Neither pin transfers historical results to 0.3.0 or claims support
+Neither pin transfers historical results to 0.3.1 or claims support
 for arbitrary newer hosts. Complete candidate aggregates, clean-commit release
 evidence and live acceptance must each identify their actual inputs.
 
-The rolling predecessor for 0.3.0 is published 0.2.13 (release 495586229,
-2026-12-24T03:46:16Z). Tag `f71dc6af` and main integration merge `9712a90b`
+The rolling predecessor for 0.3.1 is published 0.3.0 (release 498043673,
+2026-12-26T04:36:19Z). Tag `dbf30d2c` and main integration merge `0f2f25b9`
 share its release tree and unchanged payload. Older supported identities remain
 admitted. Use the [update and recovery guide](install.md#update); unknown or
 modified installations need diagnosis, not manually rewritten lifecycle state.
@@ -256,7 +256,7 @@ Beta.16.3 was published on 2026-10-10 as a GitHub prerelease from
 `1a13d6be7d5b4bc9aa03590b77b6531aefcad497`. It was the frozen rolling
 predecessor for Beta.16.4; [`release-predecessor.json`](../tests/fixtures/release-predecessor.json)
 recorded Beta.16.4 during Beta.16.5 preparation and Beta.16.5 for the hotfix.
-The current 0.3.0 selection is recorded above.
+The current 0.3.1 selection is recorded above.
 That exact tag checkout and the source-installation integration merge
 `494fa69b9e348fa595eb4d55d2e11b4aa2fd4470` (PR #77) are admitted by
 [`lifecycle-predecessors-v1.json`](../contracts/lifecycle-predecessors-v1.json),
@@ -292,7 +292,7 @@ permit another run. Real Polkit/root and owner-loss acceptance remain separate.
 
 ## Pinned host contracts
 
-The 0.3.0 release targets Omarchy 4.6.2-1 with source parity and Agents at v4.6.2;
+The 0.3.1 release targets Omarchy 4.6.2-1 with source parity and Agents at v4.6.2;
 the installed-package gate pins 4.6.2-1.
 Pinned configuration is not a physical-acceptance claim.
 
@@ -404,4 +404,4 @@ release checklist. Beta.16's published changes and limits remain in its
 revision `30746f5` passed the complete contract and 32-generation runtime;
 those fixtures retained known teardown warnings and did not establish blanket
 hardware acceptance. Earlier readiness snapshots remain in Git history; none
-confers acceptance on 0.3.0.
+confers acceptance on 0.3.1.

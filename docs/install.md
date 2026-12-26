@@ -6,8 +6,8 @@ Shibumi installs 24 independent plugin roots into Omarchy's normal plugin
 directory. The repository root is a suite source, not a single installable
 Omarchy plugin.
 
-`0.3.0` is the current stable release target. See the
-[release notes](../.github/release-notes/v0.3.0.md) for changes.
+`0.3.1` is the current stable release target. See the
+[release notes](../.github/release-notes/v0.3.1.md) for changes.
 Install from the release tag using the source workflow below.
 Do not install or update from `main`.
 
@@ -50,7 +50,7 @@ For an intentional non-interactive installation:
 
 ```bash
 sudo pacman -S --needed ttf-material-symbols-variable
-git clone -b v0.3.0 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
+git clone -b v0.3.1 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
 ~/Shibumi-Shell/scripts/shibumi-suite install --yes
 ```
 
@@ -65,7 +65,7 @@ To inspect the transaction before installing:
 
 ```bash
 sudo pacman -S --needed ttf-material-symbols-variable
-git clone -b v0.3.0 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
+git clone -b v0.3.1 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
 ~/Shibumi-Shell/scripts/shibumi-suite install --dry-run
 ~/Shibumi-Shell/scripts/shibumi-suite install
 ```
@@ -173,20 +173,20 @@ or removed.
 ### GitHub update
 
 Use these commands to update an existing package or supported source installation
-to 0.3.0. If `~/Shibumi-Shell` already exists, make sure it is a trusted checkout.
+to 0.3.1. If `~/Shibumi-Shell` already exists, make sure it is a trusted checkout.
 
 ```sh
 [ -d ~/Shibumi-Shell ] || git clone https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
-git -C ~/Shibumi-Shell fetch origin tag v0.3.0
-git -C ~/Shibumi-Shell checkout v0.3.0
+git -C ~/Shibumi-Shell fetch origin tag v0.3.1
+git -C ~/Shibumi-Shell checkout v0.3.1
 ~/Shibumi-Shell/scripts/shibumi-suite update --yes
 ```
 
 To preview the update, replace `--yes` with `--dry-run` in the last line; after
 updating, run `~/Shibumi-Shell/scripts/shibumi-suite status` to verify it.
 
-The most recent published predecessor is 0.2.13: tag `f71dc6af` and the main
-integration merge `9712a90b` (#129) carry the same released payload; its
+The most recent published predecessor is 0.3.0: tag `dbf30d2c` and the main
+integration merge `0f2f25b9` (#132) carry the same released payload; its
 package identity is admitted too. Older
 supported identities, including Beta.16.4 and Beta.16.5, remain in the
 [lifecycle predecessor contract](../contracts/lifecycle-predecessors-v1.json).
@@ -448,7 +448,7 @@ then install the published tag. For example, only if the recorded revision is
 ```bash
 git checkout e92d8ee1ce9821d0b203a9d4d5dd9932d2e460fb
 ./scripts/shibumi-suite uninstall --keep-settings --yes
-git checkout v0.3.0
+git checkout v0.3.1
 ./scripts/shibumi-suite install --yes
 ```
 
