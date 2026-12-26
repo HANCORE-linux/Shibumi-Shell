@@ -90,10 +90,13 @@ Item {
   }
 
   function warningFor(plate, ink) {
-    if (contrastRatio(color01, plate) >= 3) return color01
+    // Grey themes can carry a grey red; their bright red is the real one.
+    const hued = c => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) >= 0.12
+    const red = hued(color01) || !hued(brightRed) ? color01 : brightRed
+    if (contrastRatio(red, plate) >= 3) return red
     if (contrastRatio(brightRed, plate) >= 3) return brightRed
     for (let i = 1; i < 50; ++i) {
-      const tint = Qt.tint(color01, Commons.Util.alpha(ink, i / 50))
+      const tint = Qt.tint(red, Commons.Util.alpha(ink, i / 50))
       if (contrastRatio(tint, plate) >= 3.04) return tint // allow for 8-bit rounding
     }
     return ink

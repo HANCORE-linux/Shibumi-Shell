@@ -97,6 +97,12 @@ ShellRoot {
         if (root.colorText(themeAccent.selectedColor) !== "#789abc"
             || root.colorText(state.paletteColor("accent")) !== "#789abc")
           return root.fail("theme accent binding did not follow native palette")
+        const warning = () => root.colorText(themeAccent.warningFor(Qt.rgba(1,1,1,1), Qt.rgba(0,0,0,1)))
+        themeAccent.color01 = "#565d60"; themeAccent.brightRed = "#de6145"
+        const colored = warning()
+        themeAccent.brightRed = "#777777"
+        if (colored !== "#de6145" || warning() !== "#565d60")
+          return root.fail("only a colored bright red should replace a grey red")
         console.log("theme palette runtime smoke passed")
         Qt.quit()
         return
