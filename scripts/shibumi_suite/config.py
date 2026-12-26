@@ -4,6 +4,7 @@ import copy
 import json
 import math
 import os
+import stat
 import tempfile
 from pathlib import Path
 from typing import Any, Callable
@@ -277,12 +278,28 @@ def _normalize(config: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _installed_plugin_id(directory: Path) -> str:
+    # Foreign manifests are hints, not suite payloads. Never wait on a FIFO or
+    # read an unbounded file while the shell is stopped.
+    try:
+        fd = os.open(directory / "manifest.json", os.O_RDONLY | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as handle:
+            if stat.S_ISREG(os.fstat(fd).st_mode):
+                manifest = json.loads(handle.read(1024 * 1024))
+                plugin_id = manifest.get("id") if isinstance(manifest, dict) else None
+                if isinstance(plugin_id, str) and plugin_id:
+                    return plugin_id
+    except (OSError, ValueError, RecursionError):
+        pass
+    return directory.name
+
+
 def _prune_missing_layout_plugins(layout: dict[str, list[Any]], managed_ids: set[str],
                                   plugin_dir: Path) -> None:
     try:
         with os.scandir(plugin_dir) as rows:
-            installed = {row.name for row in rows if row.is_symlink()
-                         or row.is_dir(follow_symlinks=True)}
+            installed = {_installed_plugin_id(Path(row.path)) for row in rows
+                         if row.is_symlink() or row.is_dir(follow_symlinks=False)}
     except OSError:
         return
     for region in native_sections(layout):

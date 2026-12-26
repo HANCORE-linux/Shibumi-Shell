@@ -3437,7 +3437,7 @@ class SuiteLifecycleTests(unittest.TestCase):
     ) -> None:
         config = json.loads(self.defaults.read_text(encoding="utf-8"))
         config["bar"]["layout"]["right"].extend([
-            {"id": "foreign.orphan"}, {"id": "foreign.installed"},
+            {"id": "foreign.orphan"}, {"id": "foreign.installed"}, "demo.panel", "demo-panel",
             {"id": "foreign.file"}, {"id": "foreign.link"},
             {"id": "foreign.dangling"},
             {"id": "hancore.shibumi.bluetooth", "custom": "managed"},
@@ -3445,6 +3445,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         atomic_write(self.paths.config_file, encode_config(config))
         self.paths.plugin_dir.mkdir(parents=True)
         (self.paths.plugin_dir / "foreign.installed").mkdir()
+        atomic_write(self.paths.plugin_dir / "demo-panel/manifest.json", b'{"id":"demo.panel"}')
         (self.paths.plugin_dir / "foreign.file").write_text("not a plugin\n")
         (self.paths.plugin_dir / "foreign.link").symlink_to("foreign.installed")
         (self.paths.plugin_dir / "foreign.dangling").symlink_to("missing")
@@ -3461,6 +3462,8 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertNotIn("foreign.orphan", entries)
         self.assertNotIn("foreign.file", entries)
         self.assertIn("foreign.installed", entries)
+        self.assertIn("demo.panel", entries)
+        self.assertNotIn("demo-panel", entries)
         self.assertIn("foreign.link", entries)
         self.assertIn("foreign.dangling", entries)
         self.assertEqual(entries["hancore.shibumi.bluetooth"]["custom"], "managed")
