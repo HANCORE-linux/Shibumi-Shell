@@ -20,6 +20,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from importlib import import_module
 from pathlib import Path
+from threading import Event
 from types import SimpleNamespace
 from typing import Callable
 from unittest.mock import Mock, patch
@@ -306,7 +307,7 @@ class FakeOmarchyRuntime(OmarchyRuntime):
         self.session_lock_preflights = 0
         self.events: list[str] = []
 
-    def validate_plugin(self, directory: Path) -> None:
+    def validate_plugin(self, directory: Path, cancelled: Event | None = None) -> None:
         manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
         if manifest.get("id") == self.fail_validation_plugin:
             raise RuntimeFailure("injected plugin validation failure")
@@ -6755,6 +6756,47 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual((collision / "user.txt").read_text(), "mine\n")
         self.assertFalse(self.paths.state_dir.exists())
         self.assertFalse(self.hidden_transaction_paths())
+
+    def test_parallel_stage_reports_first_failure_and_restores_install(self) -> None:
+        self.install()
+        before = self.managed_state_snapshot()
+        activity = self.runtime_activity_snapshot()
+        ids = self.suite.profile("default").install
+        (self.source / ids[10] / "new.qml").write_text("// next version\n")
+        later = Event()
+        validate = self.runtime.validate_plugin
+
+        def fail_two(directory: Path, cancelled: Event) -> None:
+            validate(directory, cancelled)
+            if directory.parent != self.paths.plugin_dir:
+                return
+            if directory.name.endswith("." + ids[10]):
+                self.assertTrue(later.wait(3))
+                raise RuntimeFailure("first in profile")
+            if directory.name.endswith("." + ids[11]):
+                later.set()
+                raise RuntimeFailure("finished earlier")
+
+        with patch.object(self.runtime, "validate_plugin", fail_two):
+            with self.assertRaisesRegex(RuntimeFailure, "^first in profile$"):
+                command_update(self.args(), self.suite, self.paths, self.runtime)
+        self.assertEqual(self.managed_state_snapshot(), before)
+        self.assertEqual(self.runtime_activity_snapshot(), activity)
+        self.assertFalse(self.hidden_transaction_paths())
+
+    def test_staged_validator_cannot_change_another_plugins_payload(self) -> None:
+        first, *_, last = self.suite.profile("default").install
+
+        def modify(directory: Path, cancelled: Event) -> None:
+            if directory.parent == self.paths.plugin_dir and directory.name.endswith(last):
+                other = directory.with_name(directory.name.removesuffix(last) + first)
+                (other / "manifest.json").write_text("{}")
+
+        with patch.object(self.runtime, "validate_plugin", modify):
+            with self.assertRaisesRegex(TransactionError, f"validator changed staged plugin payload: {first}"):
+                command_install(self.args(), self.suite, self.paths, self.runtime)
+        self.assertFalse(self.hidden_transaction_paths())
+        self.assertFalse(self.runtime.events)
 
     def test_validation_failure_removes_every_staged_plugin(self) -> None:
         self.runtime.fail_validation_plugin = "hancore.shibumi.ai"

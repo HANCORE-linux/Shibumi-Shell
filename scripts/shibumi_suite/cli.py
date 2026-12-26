@@ -442,8 +442,7 @@ def confirm(action: str, assume_yes: bool) -> None:
 
 
 def validate_sources(runtime: OmarchyRuntime, specs: list[PluginSpec]) -> None:
-    for spec in specs:
-        runtime.validate_plugin(spec.source)
+    runtime.validate_plugins([spec.source for spec in specs])
 
 
 def default_center_anchor(defaults: dict[str, Any]) -> str:

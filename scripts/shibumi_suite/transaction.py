@@ -1070,7 +1070,7 @@ class PluginTransaction:
         _durable_mkdir(self.paths.plugin_dir)
         selected = list(specs)
         plugin_digests: dict[str, str] = {}
-        records_by_id: dict[str, dict[str, Any]] = {}
+        stages: list[Path] = []
         for spec in selected:
             stage = self.paths.plugin_dir / f".shibumi-stage.{self.token}.{spec.id}"
             backup = self.paths.plugin_dir / f".shibumi-backup.{self.token}.{spec.id}"
@@ -1089,7 +1089,7 @@ class PluginTransaction:
             if had_target:
                 record["beforePayloadDigest"] = plugin_payload_digest(target)
             self.records.append(record)
-            records_by_id[spec.id] = record
+            stages.append(stage)
             self._write_journal("staging")
             try:
                 source_digest = spec.payload_digest()
@@ -1111,9 +1111,7 @@ class PluginTransaction:
             plugin_digests[spec.id] = stage_digest
 
         payload_digest = suite_payload_digest(plugin_digests)
-        for spec in selected:
-            record = records_by_id[spec.id]
-            stage = Path(record["stage"])
+        for spec, stage in zip(selected, stages):
             marker = {
                 "schemaVersion": STATE_SCHEMA_VERSION,
                 "suiteId": SUITE_ID,
@@ -1128,7 +1126,9 @@ class PluginTransaction:
                 stage / MANAGED_MARKER,
                 (json.dumps(marker, indent=2, sort_keys=True) + "\n").encode("utf-8"),
             )
-            self.runtime.validate_plugin(stage)
+
+        self.runtime.validate_plugins(stages)
+        for spec, stage in zip(selected, stages):
             try:
                 verified_digest = spec.payload_digest(stage)
             except ContractError as error:
