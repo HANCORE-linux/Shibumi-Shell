@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.3.0] - 2026-12-26
+
+Validated on Omarchy 4.6.2 (package 4.6.2-1, source v4.6.2 at ce72105dc; source contracts and isolated fixtures); forward reference ce72105d (v4.6.2 itself).
+
+### Added
+
+- V3 Light: islands of light at the screen edge whose frames show a reading, such as the active workspace, the time or the volume.
+- Choose a reading where available and set how each Light frame lights up: Off, On change, Dimmed or Bright.
+- A joined Light bar sits flush with the edge or floats, and its frames can take a color of your theme.
+- V3 Paper: paper strips on a thread; the thread takes a color of your theme, the paper follows the theme or stays light or dark.
+- Click a gap to split or join Light islands or change how Paper strips hang together; in Bars, use Merge all, Split all or Lock layout.
+- Workspaces as strokes or numbers in Light, as numbers or kanji in Paper.
+- Both styles follow Omarchy's glassy background when blur is available.
+- Battery signs distinguish charging, mains power without charging, low and critical charge; indicators show when stay awake, Do Not Disturb, screen recording or Voxtype dictation is active.
+- One hardware sign groups the available readings for memory, processor, temperature, graphics and storage in a card.
+- Enabled bar plugins from other authors gather in the tray of the side bar.
+- A quick panel for the most used switches opens from the side bar.
+- V1: hover a gap between two islands to see scissors or a link, click to split or join.
+
+### Fixed
+
+- Install, update and repair work with Omarchy's new Theme submenu.
+- The bar position set in Omarchy wins after a restart if it fits the active bar's orientation.
+- The marked entry follows the round corners of the search list.
+
+### Going back to 0.2.13
+
+0.2.13 does not know V3. Switch to V1 or V2 first and keep a copy of `~/.config/omarchy/shell.json`, otherwise the V3 layout can be lost.
+
 ## [0.2.13] - 2026-12-24
 
 Validated on Omarchy 4.6.2 (package 4.6.2-1, source v4.6.2 at ce72105dc; source contracts and isolated fixtures); forward reference ce72105d (v4.6.2 itself).

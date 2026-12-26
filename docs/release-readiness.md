@@ -13,12 +13,12 @@ separate approval.
 
 ## Stable-release scope and acceptance boundary
 
-0.3.0 follows Omarchy's new Background submenu and filters key repeats
-for panel activation and deletion. The `0.x` series is release-stable but API-unstable:
+0.3.0 adds V3 Light and Paper side bars, marks V1 split and join points,
+and follows Omarchy's new Theme submenu. The `0.x` series is release-stable but API-unstable:
 release status does not promise frozen plugin or configuration APIs. Approval
 of the release text and local cut is not publication approval.
 
-Supported presentation is horizontal Top and Bottom on Omarchy Quattro. The
+V1 and V2 use the top or bottom edge; V3 uses the left or right edge. The
 pinned source stack is Omarchy 4.6.2, Quickshell 0.3.2 and Qt 6.12, with exact
 identities below. Historical physical acceptance is single-output, not a live 4.6.2 pass; physical
 multi-output, mixed-scale, hotplug and DPMS/suspend/resume remain distinct gates.
@@ -343,7 +343,8 @@ was performed. Each operation needs its own maintainer Go.
 
 ## Known limits and downgrade warning
 
-- Horizontal Top and Bottom bars are supported. Vertical bars are outside the 0.3.0 scope.
+- Multi-output testing of V3 used virtual monitors only. Before returning to 0.2.13,
+  switch to V1 or V2 and [back up `shell.json`](install.md#backup-before-downgrade).
 - Notifications: the host hands plugins only the Do-Not-Disturb switch, so Live rows are
   unavailable in the Shibumi panel. Recent comes from the host's persisted history. On
   Omarchy 4.0.6 the list, per-row removal and "Clear all" work as before; on the new

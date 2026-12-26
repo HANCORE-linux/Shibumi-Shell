@@ -3,7 +3,7 @@
 Status: user reference
 
 Shibumi is a native bar and plugin suite for Omarchy Quattro. It provides the
-approved QS Rise V1 and V2 layouts, controls, widgets, panels, and interaction
+approved QS Rise V1 and V2 layouts, a V3 side bar, controls, widgets, panels, and interaction
 model without replacing Omarchy's plugin system or starting a second
 Quickshell process.
 
@@ -34,12 +34,22 @@ recovery or terminal use. See [install and update](install.md#switch-bar-hosts)
 for those commands and the difference between an Omarchy bar reset and a full
 defaults reset.
 
+## The V3 side bar
+
+In Control Center → **Quick**, select **V3**. Open **Bars** to choose **Light**
+or **Paper** and place the bar on the **Left** or **Right** edge.
+Hover over a gap until the control appears, then click to split or join.
+On Paper, you can also cut the thread. In **Bars**, use **Merge all** or
+**Split all** to change the whole layout, then **Lock layout** to prevent edits.
+Plugins from other authors sit in the side bar's tray.
+Switch back to **V1** or **V2** in **Quick** at any time. Their settings stay saved.
+
 ## Customize Shibumi
 
 The Control Center exposes the supported product settings:
 
-- switch between the V1 and V2-derived shell styles;
-- place the bar at the top or bottom and select its shell shape;
+- switch between V1, V2 and V3;
+- place V1 or V2 at the top or bottom and select its shell shape;
 - choose a semantic accent from the active Omarchy theme;
 - choose monitors, borders, V1 Radius 12/6 and V2 panel outlines;
 - switch between Opaque and Glass and adjust shadows except in Notch;
@@ -64,7 +74,7 @@ before editing JSON or suite state by hand.
 ## Know the release boundary
 
 Shibumi 0.3.0 is the current stable release target. It supports Omarchy
-Quattro with horizontal Top and Bottom bars. "0.x" means APIs may still change between
+Quattro with horizontal V1 and V2 bars and a V3 side bar. "0.x" means APIs may still change between
 releases, not that a release is a prerelease. Use tagged releases and the documented update
 and recovery route. The 0.3.0 release pins Omarchy 4.6.2, Quickshell 0.3.2, Qt 6.12; forward
 reference ce72105d. Historical physical acceptance is single-output, not a live 4.6.2 pass.

@@ -8,8 +8,8 @@
 
 <h3>A native bar and plugin suite for Omarchy Quattro</h3>
 
-<p><sub>Shibumi brings the approved QS Rise V1 and V2 layouts, controls,
-widgets, panels, and interaction model into Omarchy's existing shell
+<p><sub>Shibumi brings the approved QS Rise V1 and V2 layouts, a V3 side bar,
+controls, widgets, panels, and interaction model into Omarchy's existing shell
 process.</sub></p>
 
 [Get started](docs/getting-started.md) ·
@@ -22,7 +22,7 @@ process.</sub></p>
 The current pinned host contracts target Omarchy and Omarchy Settings `4.6.2-1`
 (source tag `v4.6.2`, revision `ce72105d`) with Quickshell `0.3.2.r7.g2b4501a-15`; the
 4.0.3 and 4.0.2 manifests remain optional compatibility baselines.
-Multi-output acceptance was not run. See the
+Multi-output testing used virtual monitors only. See the
 [Shibumi host compatibility record](docs/architecture/quattro-compatibility.md)
 for the latest validated host versions.
 
@@ -31,29 +31,32 @@ for the latest validated host versions.
 <table>
   <tr>
     <td align="center" width="50%">
-      <strong>Quick</strong><br>
-      <img src="docs/screenshots/shibumi-quick.png"
-           alt="Shibumi Quick controls with V2 active"
+      <strong>V3 Light</strong><br>
+      <img src="docs/screenshots/shibumi-v3-light.png"
+           alt="Shibumi V3 Light side bar"
            width="100%">
     </td>
     <td align="center" width="50%">
-      <strong>Configure</strong><br>
-      <img src="docs/screenshots/shibumi-configure.png"
-           alt="Shibumi Configure landing page"
+      <strong>V3 Paper</strong><br>
+      <img src="docs/screenshots/shibumi-v3-paper.png"
+           alt="Shibumi V3 Paper side bar"
            width="100%">
     </td>
   </tr>
+</table>
+
+<table>
   <tr>
     <td align="center" width="50%">
-      <strong>Bars</strong><br>
-      <img src="docs/screenshots/shibumi-bars.png"
-           alt="Shibumi V2 bar form controls"
+      <strong>Quick</strong><br>
+      <img src="docs/screenshots/shibumi-quick.png"
+           alt="Shibumi Quick controls with V3 Light active"
            width="100%">
     </td>
     <td align="center" width="50%">
-      <strong>Plugins</strong><br>
-      <img src="docs/screenshots/shibumi-plugins.png"
-           alt="Shibumi plugin catalog"
+      <strong>Bars</strong><br>
+      <img src="docs/screenshots/shibumi-bars.png"
+           alt="Shibumi V3 Light options in the Bars page"
            width="100%">
     </td>
   </tr>

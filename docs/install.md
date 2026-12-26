@@ -241,6 +241,9 @@ authoritative origin. The old checkout is not deleted or modified.
 
 > [!WARNING]
 > **Downgrade warning (also applies to 0.2.0).**
+> Before going back to 0.2.13, switch to V1 or V2 and keep a copy of
+> `~/.config/omarchy/shell.json`. Otherwise you can lose the V3 layout.
+>
 > Beta.15.4 and older cannot read V1 layouts containing
 > `order.parked`. They reset V1 order, roles, and splits to defaults; other
 > settings and V2 remain. `uninstall --keep-settings` does not prevent this.
@@ -270,6 +273,9 @@ failure recovery, but only between identities that release explicitly admits.
 It is not a Step-6 rollback mechanism.
 
 ### Backup before downgrade
+
+0.2.13 does not recognize V3. Switch to V1 or V2 and save a copy of
+`~/.config/omarchy/shell.json` before going back, or you may lose the V3 layout.
 
 Save a complete, consistent copy outside the live configuration directories,
 with no settings or lifecycle transaction being written. Include:
