@@ -708,46 +708,47 @@ def remove_suite(
                                       if region != "tray" for entry in result["bar"]["layout"][region])):
         restored = _object(restore_bar)
         restored_layout = _object(restored.get("layout"))
+        previous = _visible_ids(restored_layout)
+        old_tray = {entry_id(entry) for entry in restored_layout.get("tray", [])}
         filtered_layout = result["bar"]["layout"]
         installed = _installed_plugins(plugin_dir)
         copies = _copy_groups(restored_layout, installed, plugin_ids)
-        # Do not tidy existing stock duplicates. Only additions are globally
-        # unique, including repeated IDs within the additions themselves.
-        sections = native_sections({**restored_layout, **filtered_layout})
-        native_sections(restored_layout)
-        known = {entry_id(entry) for region in sections
-                 for entry in _array(restored_layout.get(region))}
-        for region in sections:
-            entries = _array(restored_layout.get(region))
-            for entry in filtered_layout.get(region, []):
+        hidden = copies.keys() | {pid for pid in previous if pid.startswith(OMARCHY_PLUGIN_PREFIX)}
+        # Merge split edits first so a widget moved out is free to reappear elsewhere.
+        moved_in = {entry_id(e) for e in _without_stock(filtered_layout.get("tray", []))} - old_tray
+        for section in ("centerBegin", "centerEnd"):
+            original = restored_layout.get(section, [])
+            old_ids = {entry_id(entry) for entry in original}
+            current = [entry for entry in filtered_layout.get(section, []) if entry_id(entry) not in hidden]
+            moved_in.update(entry_id(entry) for entry in _without_stock(current) if entry_id(entry) not in old_ids)
+            for index, entry in enumerate(original):
+                if entry_id(entry) in hidden and entry_id(entry) not in moved_in:
+                    current.insert(index, entry)
+            if current or section in restored_layout or filtered_layout.get(section) == []:
+                restored_layout[section] = current
+        if "tray" in filtered_layout:
+            restored_layout["tray"] = filtered_layout["tray"]
+        # Preserve existing duplicates; only additions must be globally unique.
+        known = {entry_id(entry) for section in native_sections(restored_layout)
+                 for entry in restored_layout.get(section, [])}
+        for region in REGIONS:
+            entries = [entry for entry in restored_layout.get(region, []) if entry_id(entry) not in moved_in]
+            for entry in filtered_layout[region]:
                 plugin_id = entry_id(entry)
                 if plugin_id and plugin_id not in known:
-                    entries.append(copy.deepcopy(entry))
+                    entries.append(entry)
                     known.add(plugin_id)
             restored_layout[region] = entries
-        for section in NATIVE_SECTIONS:
-            if section not in REGIONS and section in filtered_layout:
-                # Undo fresh activation's stock filtering only for an unchanged
-                # split center. Keep explicit native edits and tray authoritative.
-                if section == "tray":
-                    restored_layout[section] = copy.deepcopy(filtered_layout[section])
-                    continue
-                current = [entry for entry in filtered_layout[section] if entry_id(entry) not in copies]
-                original = restored_layout[section]
-                imported = [entry for entry in _without_stock(original) if entry_id(entry) not in copies]
-                if current == imported:
-                    if not original and section not in restore_bar["layout"] and filtered_layout[section]:
-                        restored_layout.pop(section)
-                    continue
-                for index, entry in enumerate(original):
-                    if entry_id(entry) in copies:
-                        current.insert(index, entry)
-                restored_layout[section] = current
         restored["layout"] = restored_layout
         result["bar"] = restored
         _prune_missing_layout_plugins(restored_layout, plugin_ids, installed)
         returning = _visible_ids(restored_layout) - _visible_ids(filtered_layout)
+        # Disabling a clone can leave its source in any section. Keep pre-existing pairs.
+        displaced = {clone.source for pid, clone in (installed or {}).items()
+                     if pid in returning and clone.source} - previous - old_tray
         for section in native_sections(restored_layout):
+            if displaced:
+                restored_layout[section] = [e for e in restored_layout[section] if entry_id(e) not in displaced]
             for entry in restored_layout[section]:
                 if section != "tray" and (pid := entry_id(entry)) in returning:
                     _set_clone_visible(result, installed, pid, visible=True)

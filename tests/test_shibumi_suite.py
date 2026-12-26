@@ -3474,6 +3474,37 @@ class SuiteLifecycleTests(unittest.TestCase):
             key: [{"id": pid} for pid in profile.layout.get(key, ())] for key in sections
         })
 
+    def test_split_center_restores_hidden_entries_around_plugin_edits(self):
+        base = json.loads(self.defaults.read_text())
+        for pid in ("alice.pomodoro", "alice.removed", "alice.added"):
+            self.widget_manifest(pid)
+        for name in ("weather", "clock", "network"):
+            self.widget_manifest("alice." + name, "omarchy." + name)
+        stock = ["omarchy.elsewhen", {"id": "alice.weather", "unit": "C"}, "omarchy.system-update", "alice.clock"]
+        base["bar"]["layout"]["right"].append("omarchy.camera")
+        base["bar"]["layout"].update(centerBegin=["omarchy.indicators", "alice.removed"],
+                                     centerEnd=stock + ["alice.pomodoro", "alice.network"],
+                                     tray=["omarchy.keyboard-layout"])
+        atomic_write(self.paths.config_file, encode_config(base))
+        self.install()
+        active = json.loads(self.paths.config_file.read_text())
+        layout = active["bar"]["layout"]
+        layout["centerBegin"] = [layout["right"].pop(), "alice.added"]
+        layout["right"].append(layout["centerEnd"].pop())
+        layout["centerEnd"].extend(["omarchy.camera", "omarchy.keyboard-layout", "omarchy.weather"])
+        layout["right"].append("omarchy.weather")
+        layout["tray"] = ["alice.network"]
+        atomic_write(self.paths.config_file, encode_config(active))
+        for command in (command_deactivate, command_activate, command_uninstall):
+            command(self.args(), self.suite, self.paths, self.runtime)
+            restored = json.loads(self.paths.config_file.read_text())["bar"]["layout"]
+            if command != command_activate:
+                self.assertEqual(restored["centerBegin"], ["omarchy.indicators", {"id": "local.extra", "custom": 7}, "alice.added"])
+                self.assertEqual(restored["centerEnd"], stock + ["omarchy.keyboard-layout"])
+                self.assertEqual(restored["right"], ["omarchy.camera", "alice.pomodoro"])
+                self.assertEqual(restored["tray"], ["alice.network"])
+                self.assertEqual(restored["center"], [{"id": "omarchy.clock"}])
+
     def test_profile_excludes_stock_widgets_and_keeps_unrelated_extras(self) -> None:
         base = json.loads(self.defaults.read_text(encoding="utf-8"))
         extra = {"id": "local.extra", "data": [1, False]}
@@ -4046,8 +4077,11 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual(state_entry(kept), {**retained, "shibumiRetainedLayout": {
             "schemaVersion": 1, "layout": config["bar"]["layout"]}})
         self.assertFalse((self.paths.plugin_dir / "hancore.shibumi.state").exists())
-        for section in ("centerBegin", "centerEnd", "tray"):
-            self.assertEqual(kept["bar"]["layout"][section], config["bar"]["layout"][section])
+        layout = kept["bar"]["layout"]
+        self.assertEqual(layout["tray"], config["bar"]["layout"]["tray"])
+        self.assertEqual(layout["center"], [{"id": "omarchy.clock"}])
+        for section in ("centerBegin", "centerEnd"):
+            self.assertFalse(layout.get(section))
         self.assertEqual(command_install(self.args(), self.suite, self.paths, self.runtime), 0)
         self.assertEqual(state_entry(json.loads(self.paths.config_file.read_text())), retained)
         self.assertEqual(json.loads(self.paths.config_file.read_text())["bar"]["layout"], config["bar"]["layout"])
