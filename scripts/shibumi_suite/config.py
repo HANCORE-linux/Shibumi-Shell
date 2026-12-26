@@ -321,6 +321,8 @@ def _installed_plugins(plugin_dir: Path) -> dict[str, _Clone] | None:
     try:
         with os.scandir(plugin_dir) as rows:
             for row in rows:
+                if row.name.startswith("."):
+                    continue
                 if row.is_symlink() or row.is_dir(follow_symlinks=False):
                     plugin_id, clone = _plugin_identity(Path(row.path))
                     installed[plugin_id] = _Clone() if plugin_id in installed else clone
@@ -380,6 +382,7 @@ def _copy_groups(layout: dict[str, Any], installed: dict[str, _Clone] | None,
     if not installed:
         return {}
     earlier = _visible_ids(layout)
+    present = earlier | {entry_id(entry) for entry in layout.get("tray", [])}
     copies = {}
     for plugin_id in earlier - managed_ids:
         if plugin_id.startswith(OMARCHY_PLUGIN_PREFIX):
@@ -388,7 +391,7 @@ def _copy_groups(layout: dict[str, Any], installed: dict[str, _Clone] | None,
         if source == "":
             prefix, _, suffix = plugin_id.rpartition(".")
             original = OMARCHY_PLUGIN_PREFIX + suffix
-            if prefix and suffix in UNAMBIGUOUS_SUFFIXES and original not in earlier:
+            if prefix and suffix in UNAMBIGUOUS_SUFFIXES and original not in present:
                 copies[plugin_id] = REPLACEMENT_GROUPS[original]
             continue
         seen = {plugin_id}

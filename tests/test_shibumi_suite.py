@@ -3528,9 +3528,12 @@ class SuiteLifecycleTests(unittest.TestCase):
     def test_profile_excludes_stock_widgets_and_keeps_unrelated_extras(self) -> None:
         base = json.loads(self.defaults.read_text(encoding="utf-8"))
         extra = {"id": "local.extra", "data": [1, False]}
+        self.widget_manifest("local.extra")
+        self.widget_manifest("alice.weather")
+        base["bar"]["layout"]["left"].append("alice.weather")
         base["bar"]["layout"].update(centerBegin=["omarchy.indicators", extra],
                                      centerEnd=[extra, {"id": "omarchy.elsewhen"}],
-                                     tray=["omarchy.clock"])
+                                     tray=["omarchy.weather"])
         profile = self.suite.profile("default")
         result = apply_profile(
             base, profile, self.suite.plugins, self.paths.plugin_dir
@@ -3544,7 +3547,8 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertIn("local.extra", layout_ids)
         for section in ("centerBegin", "centerEnd"):
             self.assertEqual(result["bar"]["layout"][section], [extra])
-        self.assertEqual(result["bar"]["layout"]["tray"], ["omarchy.clock"])
+        self.assertEqual(result["bar"]["layout"]["tray"], ["omarchy.weather"])
+        self.assertIn("alice.weather", layout_ids)
         self.assertFalse(any(pid.startswith("omarchy.") for pid in layout_ids))
 
     def widget_manifest(self, pid, source="", *kinds):
@@ -3559,6 +3563,7 @@ class SuiteLifecycleTests(unittest.TestCase):
                 "me.power": "", "me.clock": "", "me.weather": "", "me.menu": "omarchy.menu",
                 "me.network": "me.loop", "me.loop": "me.network", "me.media": "omarchy.spacer"}.items():
             self.widget_manifest(pid, source)
+        shutil.copytree(self.paths.plugin_dir / "me-second", self.paths.plugin_dir / ".clone.123456")
         config["bar"]["layout"].update(left=["me.power", "me.menu", "omarchy.keyboard-layout"],
             centerBegin=[{"id": "me.second", "volume": 9}, "omarchy.indicators", "me.network"],
             centerEnd=["me.weather", "me.clock", "me.media"], tray=["me.weather"])
