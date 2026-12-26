@@ -54,8 +54,7 @@ git clone -b v0.3.0 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi
 ~/Shibumi-Shell/scripts/shibumi-suite install --yes
 ```
 
-If you already installed Shibumi from the Omarchy package, use the four
-[GitHub update commands](#github-update) instead to keep your settings.
+`install` also updates an existing package or source installation, keeps your settings, and reactivates a deactivated Shibumi bar.
 
 Do not install or update from `main`. If you previously installed from `main`, run `./scripts/shibumi-suite uninstall --keep-settings --yes` from that exact checkout before switching to a tag.
 

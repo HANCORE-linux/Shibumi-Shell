@@ -44,6 +44,7 @@ from .config import (
 from .model import (
     ContractError,
     PluginSpec,
+    ProfileSpec,
     Suite,
     plugin_payload_digest,
     suite_payload_digest,
@@ -677,12 +678,12 @@ def command_install(
             "--no-activate and --keep-layout must be used together"
         )
     if install_state_file(paths).exists():
-        raise CliError("Shibumi is already suite-managed; use update")
+        return command_update(args, suite, paths, runtime, via_install=True)
     if legacy_install_state_file(paths).exists():
         raise CliError(
             "legacy QS Rise is installed; use 'shibumi-suite migrate'"
         )
-    profile = suite.profile(args.profile)
+    profile = suite.profile(args.profile if args.profile is not None else "default")
     specs = suite.selected(profile.install)
     validate_sources(runtime, specs)
     current, _ = read_config(paths.config_file, paths.defaults_file)
@@ -913,6 +914,7 @@ def command_update(
     suite: Suite,
     paths: RuntimePaths,
     runtime: OmarchyRuntime,
+    *, via_install: bool = False,
 ) -> int:
     hook = bool(getattr(args, "hook", False))
     if hook and skip_hook_update(suite, paths):
@@ -922,6 +924,8 @@ def command_update(
         state, suite, allow=bool(getattr(args, "allow_downgrade", False))
     )
     profile_id = str(state.get("profile") or "default")
+    if via_install and args.profile is not None and args.profile != profile_id:
+        raise CliError(f"--profile {args.profile} conflicts with the installed profile {profile_id}.")
     profile = suite.profile(profile_id)
     plugin_ids = list(profile.install)
     specs = suite.selected(profile.install)
@@ -930,6 +934,9 @@ def command_update(
     defaults, _ = read_config(paths.defaults_file, paths.defaults_file)
     original_config = current
     external = external_activation(state, current)
+    if via_install and args.no_activate and not external:
+        raise CliError("--no-activate conflicts with this managed installation; omit --no-activate and --keep-layout.")
+    reactivate = via_install and not external and configured_bar_id(current) != profile.active_bar
     retired_installed = set(state["plugins"]) & set(suite.retired_plugins)
     current_installed = set(state["plugins"]) - retired_installed
 
@@ -942,27 +949,19 @@ def command_update(
 
     def desired_for(config: dict[str, Any], hidden: list[str] | None = None) -> dict[str, Any]:
         config = storage_config(config)
-        desired = remove_plugin_ids((
-            preserve_external_bar(
-                config,
-                profile,
-                migrate_storage=suite.settings_storage_version == 1,
-            )
-            if external
-            else reconcile_profile_services(
-                reconcile_profile_additions(
-                    apply_identity_contract(
-                        config,
-                        migrate_storage=suite.settings_storage_version == 1,
-                    ),
-                    profile,
-                    current_installed,
-                    suite.plugins,
-                ),
-                profile,
-            )
-        ), suite.retired_plugins)
-        if (not external and isinstance(state.get("previousBar"), dict)
+        migrate_storage = suite.settings_storage_version == 1
+        if external:
+            desired = preserve_external_bar(config, profile, migrate_storage=migrate_storage)
+            return remove_plugin_ids(desired, suite.retired_plugins)
+        if reactivate:
+            # Restore the retained layout inside the update transaction: one
+            # drain, one verification and one rollback boundary for both steps.
+            config = activation_config(config, profile, suite, paths, hidden, migrate_storage=migrate_storage)
+        else:
+            config = apply_identity_contract(config, migrate_storage=migrate_storage)
+        desired = reconcile_profile_additions(config, profile, current_installed, suite.plugins)
+        desired = remove_plugin_ids(reconcile_profile_services(desired, profile), suite.retired_plugins)
+        if (isinstance(state.get("previousBar"), dict)
                 and version_key(state["suiteVersion"]) < version_key("0.3.1") <= version_key(suite.version)):
             hide_previous_copies(desired, state["previousBar"], profile, suite.plugins, paths.plugin_dir, hidden)
         return desired
@@ -980,7 +979,7 @@ def command_update(
             state.get("activation"),
         )
     )
-    if drift and not external:
+    if drift and not external and not reactivate:
         if hook:
             print(
                 "Shibumi is deactivated; run shibumi-shell activate followed by "
@@ -1024,13 +1023,13 @@ def command_update(
     preflight_removal_ids(paths.plugin_dir, retired_installed)
     if hook and defer_hook_update(runtime):
         return 0
-    print_plan("Update installed Shibumi plugins", specs, paths)
+    print_plan("Activate and update Shibumi" if reactivate else "Update installed Shibumi plugins", specs, paths)
     if retired_installed:
         print("  retire:           " + ", ".join(sorted(retired_installed)))
     if args.dry_run:
         print("Dry run complete; no files changed.")
         return 0
-    confirm("Update Shibumi", args.yes)
+    confirm("Activate and update Shibumi" if reactivate else "Update Shibumi", args.yes)
 
     with PluginTransaction(
         paths, runtime, restart_on_reconcile=True
@@ -1063,6 +1062,8 @@ def command_update(
             configured_bar=configured_bar_id(desired),
             previous_bar=previous_bar_for_state(state, defaults, suite),
         )
+        if reactivate:
+            remember_activation_bar(desired_state, current, suite, profile.active_bar)
         transaction.expose()
         transaction.stage_removal_ids(retired_installed)
         transaction.write_config(encode_config(desired))
@@ -1072,17 +1073,24 @@ def command_update(
             desired_state["menuExtension"] = install_picker_menu_extension(
                 transaction, runtime, state
             )
-        runtime.verify_update(
-            set(plugin_ids),
-            payload_digest,
-            enabled_plugin_ids=(
-                external_runtime_enabled_plugin_ids(suite, desired)
-                if external
-                else runtime_enabled_plugin_ids(suite, profile_id)
-            ),
-        )
+        if reactivate:
+            runtime.verify_install(
+                set(plugin_ids), profile.active_bar, payload_digest,
+                enabled_plugin_ids=external_runtime_enabled_plugin_ids(suite, desired) | {profile.active_bar},
+            )
+        else:
+            runtime.verify_update(
+                set(plugin_ids),
+                payload_digest,
+                enabled_plugin_ids=(
+                    external_runtime_enabled_plugin_ids(suite, desired)
+                    if external
+                    else runtime_enabled_plugin_ids(suite, profile_id)
+                ),
+            )
         transaction.finish(desired_state, archive_previous=True)
-    print(f"Updated Shibumi ({len(specs)} plugins).")
+    action = "Activated and updated" if reactivate else "Updated"
+    print(f"{action} Shibumi ({len(specs)} plugins).")
     report_hidden(hidden)
     return 0
 
@@ -1211,6 +1219,45 @@ def command_repair(
     return 0
 
 
+def activation_config(
+    config: dict[str, Any], profile: ProfileSpec, suite: Suite, paths: RuntimePaths,
+    hidden: list[str] | None, *, migrate_storage: bool,
+) -> dict[str, Any]:
+    desired = apply_identity_contract(
+        apply_profile(config, profile, suite.plugins, paths.plugin_dir, hidden=hidden),
+        migrate_storage=migrate_storage,
+    )
+    entry = state_entry(desired)
+    if entry is not None:
+        position = entry.pop("shibumiRetainedPosition", None)
+        if configured_bar_id(config) != profile.active_bar and position is not None:
+            desired["bar"]["position"] = profile_position(entry, position, active=False)
+        provider = entry.pop("shibumiRetainedImageStyle", None)
+        picker = entry.get("shibumi", {}).get("picker")
+        if (provider in ("tanzaku", "hearthstone") and isinstance(picker, dict)
+                and picker.get("imageStyle") == "omarchy"):
+            picker["imageStyle"] = provider
+        retained = entry.pop("shibumiRetainedPickerStyles", {})
+        if isinstance(picker, dict) and isinstance(retained, dict):
+            for key in ("themeStyle", "wallpaperStyle"):
+                if key in retained and picker.get(key) == "omarchy":
+                    if retained[key] is None:
+                        picker.pop(key, None)
+                    elif retained[key] in ("omarchy", "tanzaku", "hearthstone"):
+                        picker[key] = retained[key]
+    return desired
+
+
+def remember_activation_bar(state: dict[str, Any], current: dict[str, Any], suite: Suite, active_bar: str) -> None:
+    # Never snapshot Shibumi as its own predecessor. A preserved external
+    # layout may still contain Shibumi's widgets.
+    current_bar = current.get("bar")
+    if (configured_bar_id(current) != active_bar and isinstance(current_bar, dict)
+            and has_stock_widgets(current_bar, set(suite.plugins))
+            and (not external_activation(state, current) or "previousBar" not in state)):
+        state["previousBar"] = strip_suite_bar(current_bar, set(suite.plugins))
+
+
 def command_activate(
     args: argparse.Namespace,
     suite: Suite,
@@ -1231,29 +1278,8 @@ def command_activate(
     def desired_for(config: dict[str, Any], hidden: list[str] | None = None) -> dict[str, Any]:
         if state.get("settingsStorageVersion") == 1:
             config = migrate_state_settings(config, import_legacy=False)
-        desired = apply_identity_contract(
-            apply_profile(config, profile, suite.plugins, paths.plugin_dir, hidden=hidden),
-            migrate_storage=state.get("settingsStorageVersion") == 1,
-        )
-        entry = state_entry(desired)
-        if entry is not None:
-            position = entry.pop("shibumiRetainedPosition", None)
-            if configured_bar_id(config) != profile.active_bar and position is not None:
-                desired["bar"]["position"] = profile_position(entry, position, active=False)
-            provider = entry.pop("shibumiRetainedImageStyle", None)
-            picker = entry.get("shibumi", {}).get("picker")
-            if (provider in ("tanzaku", "hearthstone") and isinstance(picker, dict)
-                    and picker.get("imageStyle") == "omarchy"):
-                picker["imageStyle"] = provider
-            retained = entry.pop("shibumiRetainedPickerStyles", {})
-            if isinstance(picker, dict) and isinstance(retained, dict):
-                for key in ("themeStyle", "wallpaperStyle"):
-                    if key in retained and picker.get(key) == "omarchy":
-                        if retained[key] is None:
-                            picker.pop(key, None)
-                        elif retained[key] in ("omarchy", "tanzaku", "hearthstone"):
-                            picker[key] = retained[key]
-        return desired
+        return activation_config(config, profile, suite, paths, hidden,
+                                 migrate_storage=state.get("settingsStorageVersion") == 1)
 
     desired = desired_for(current)
     specs = suite.selected(profile.install)
@@ -1281,18 +1307,7 @@ def command_activate(
             enabled_plugin_ids=external_runtime_enabled_plugin_ids(suite, desired) | {profile.active_bar},
         )
         activated_state = copy.deepcopy(state)
-        current_bar = current.get("bar")
-        if (
-            configured_bar_id(current) != profile.active_bar
-            and isinstance(current_bar, dict)
-            and has_stock_widgets(current_bar, set(suite.plugins))
-            and (not external_activation(state, current) or "previousBar" not in state)
-        ):
-            # Only an actual external-owner -> managed-owner transition updates
-            # the complete restoration snapshot. Re-activating an already
-            # managed bar must never snapshot Shibumi as its own predecessor.
-            # A preserved external layout may still contain Shibumi's widgets.
-            activated_state["previousBar"] = strip_suite_bar(current_bar, set(suite.plugins))
+        remember_activation_bar(activated_state, current, suite, profile.active_bar)
         activation = activated_state.setdefault("activation", {})
         activation["mode"] = "managed"
         activation["layoutPolicy"] = "managed"
@@ -1754,8 +1769,8 @@ def parser() -> argparse.ArgumentParser:
     )
     subparsers = result.add_subparsers(dest="command", required=True)
 
-    install = subparsers.add_parser("install", help="install and activate Shibumi")
-    install.add_argument("--profile", default="default")
+    install = subparsers.add_parser("install", help="install or update Shibumi")
+    install.add_argument("--profile")
     install.add_argument(
         "--no-activate",
         action="store_true",

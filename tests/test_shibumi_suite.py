@@ -2540,6 +2540,57 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertNotIn("sourceRoot", state)
         self.assertEqual(state["payloadRoot"], str(self.source.resolve()))
 
+    def test_install_updates_both_origins_and_skips_identical_payload(self):
+        self.install()
+        config = json.loads(self.paths.config_file.read_text())
+        state_entry(config)["shibumi"]["custom"] = {"keep": 7}
+        atomic_write(self.paths.config_file, encode_config(config))
+        for origin in ("package", "checkout"):
+            if origin == "package":
+                suite = self.packaged_suite()
+            else:
+                (self.source / "PACKAGE-METADATA.json").unlink()
+                suite = self.suite
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(command_install(self.args(), suite, self.paths, self.runtime), 0)
+            self.assertIn("Updated Shibumi", out.getvalue())
+            self.assertEqual(load_install_state(self.paths, suite)["installOrigin"], origin)
+            self.assertEqual(json.loads(self.paths.config_file.read_text()), config)
+            before = self.runtime_activity_snapshot()
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(command_install(self.args(), suite, self.paths, self.runtime), 0)
+            self.assertEqual(out.getvalue(), "Shibumi is already up to date.\n")
+            self.assertEqual(self.runtime_activity_snapshot(), before)
+
+    def test_install_reactivates_and_updates_atomically(self):
+        self.install()
+        args = self.args(), self.suite, self.paths, self.runtime
+        config = json.loads(self.paths.config_file.read_text())
+        config["bar"]["layout"]["left"].reverse()
+        config["bar"]["position"] = "bottom"
+        state_entry(config)["shibumi"]["picker"] = {"themeStyle": "tanzaku"}
+        atomic_write(self.paths.config_file, encode_config(config))
+        command_deactivate(*args)
+        self.suite.revision = Mock(return_value="c" * 40)
+        before = self.managed_state_snapshot()
+        for flags, message in (({"profile": "other"}, "--profile"),
+                               ({"no_activate": True, "keep_layout": True}, "--no-activate")):
+            with self.assertRaisesRegex(CliError, message):
+                command_install(self.args(**flags), *args[1:])
+        command_install(self.args(dry_run=True), *args[1:])
+        self.assertEqual(self.managed_state_snapshot(), before)
+        self.runtime.fail_restart_count = 1
+        with self.assertRaisesRegex(RuntimeFailure, "restart failure"):
+            command_install(*args)
+        self.assertEqual(self.managed_state_snapshot(), before)
+        restarts = self.runtime.restarts
+        with redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(command_install(*args), 0)
+        self.assertIn("Activated and updated", out.getvalue())
+        self.assertEqual(self.runtime.restarts, restarts + 1)
+        self.assertEqual(load_install_state(self.paths, self.suite)["sourceRevision"], "c" * 40)
+        self.assertEqual(json.loads(self.paths.config_file.read_text()), config)
+
     def test_identical_update_is_read_only_even_when_locked(self) -> None:
         self.install()
         command_update(self.args(), self.suite, self.paths, self.runtime)
@@ -2928,8 +2979,9 @@ class SuiteLifecycleTests(unittest.TestCase):
         state_before = state_path.read_bytes()
         config_before = self.paths.config_file.read_bytes()
 
-        with self.assertRaisesRegex(CliError, "refusing downgrade"):
-            command_update(self.args(), suite, self.paths, self.runtime)
+        for command in (command_update, command_install):
+            with self.assertRaisesRegex(CliError, "refusing downgrade"):
+                command(self.args(), suite, self.paths, self.runtime)
 
         self.assertEqual(state_path.read_bytes(), state_before)
         self.assertEqual(self.paths.config_file.read_bytes(), config_before)
@@ -4349,6 +4401,8 @@ class SuiteLifecycleTests(unittest.TestCase):
             self.paths.config_file.read_text(encoding="utf-8")
         )
         self.assertEqual(installed["bar"], expected_bar)
+        self.assertEqual(command_install(self.args(), self.suite, self.paths, self.runtime), 0)
+        self.assertEqual(json.loads(self.paths.config_file.read_text())["bar"], expected_bar)
         profile = self.suite.profile("default")
         self.assertTrue(
             set(profile.enable_services)
