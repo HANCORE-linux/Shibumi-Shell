@@ -3496,8 +3496,8 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual(result["bar"]["layout"]["tray"], ["omarchy.clock"])
         self.assertFalse(any(pid.startswith("omarchy.") for pid in layout_ids))
 
-    def widget_manifest(self, pid, source=""):
-        manifest = {"id": pid, "kinds": ["bar-widget"]}
+    def widget_manifest(self, pid, source="", *kinds):
+        manifest = {"id": pid, "kinds": ["bar-widget", *kinds]}
         if source:
             manifest["omarchy"] = {"clonedFrom": source}
         atomic_write(self.paths.plugin_dir / pid.replace('.', '-') / "manifest.json", encode_config(manifest))
@@ -3540,26 +3540,56 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual(json.loads(self.paths.config_file.read_text())["bar"], config["bar"])
         self.assertTrue((self.paths.plugin_dir / "me-second/manifest.json").exists())
 
+    def test_hidden_service_clone_hands_ownership_back_and_forth(self):
+        config = json.loads(self.defaults.read_text())
+        self.widget_manifest("me.updates", "omarchy.system-update", "service")
+        self.widget_manifest("me.player", "omarchy.media", "service")
+        config["bar"]["layout"]["centerEnd"] = ["me.updates", "me.player"]
+        config.update(disabledPlugins=["omarchy.media", "omarchy.system-update"], cloneSourceRestores=["me.updates"])
+        atomic_write(self.paths.config_file, encode_config(config))
+        self.install()
+        for command in (command_deactivate, command_uninstall):
+            active = json.loads(self.paths.config_file.read_text())
+            self.assertEqual(active["disabledPlugins"], ["omarchy.media"])  # disabled by hand
+            self.assertNotIn("cloneSourceRestores", active)
+            command(self.args(), self.suite, self.paths, self.runtime)
+            restored = json.loads(self.paths.config_file.read_text())
+            self.assertEqual(restored["disabledPlugins"], config["disabledPlugins"])
+            self.assertEqual(restored["cloneSourceRestores"], config["cloneSourceRestores"])
+            if command == command_deactivate:
+                self.widget_manifest("me.menu", "omarchy.menu", "menu")
+                for stock in (restored, config):
+                    stock["bar"]["layout"]["left"] = ["me.menu"]
+                    stock["disabledPlugins"].insert(1, "omarchy.menu")
+                    stock["cloneSourceRestores"].insert(0, "me.menu")
+                atomic_write(self.paths.config_file, encode_config(restored))
+                command_activate(self.args(), self.suite, self.paths, self.runtime)
+        self.assertEqual(restored, config)
+
     def test_update_only_hides_inherited_enabled_copies_once(self):
         for pid in ("me.workspaces", "me.weather", "me.media", "me.bluetooth"):
             self.widget_manifest(pid)
         self.suite.version = "0.3.0"
         self.install()
         state = load_install_state(self.paths, self.suite)
-        inherited = ["me.workspaces", "me.weather", "me.bluetooth"]
+        self.widget_manifest("me.player", "omarchy.media", "service")
+        inherited = ["me.workspaces", "me.player", "me.weather", "me.bluetooth"]
         state["previousBar"]["layout"]["centerEnd"] = inherited
         atomic_write(self.paths.state_dir / "install.json", encode_config(state))
         active = json.loads(self.paths.config_file.read_text())
         active["bar"]["layout"]["centerEnd"] = inherited + ["me.media"]
+        active.update(disabledPlugins=["omarchy.media"], cloneSourceRestores=["me.player"])
         state_entry(active)["shibumi"].update(presentation={"shellStyle": "dock"},
             widgets={"G2": {"enabledV2": True, "enabled": False}, "G8": {"enabledV2": False}})
         atomic_write(self.paths.config_file, encode_config(active))
         self.suite.version = "0.3.1"
         with redirect_stdout(io.StringIO()) as out:
             command_update(self.args(), self.suite, self.paths, self.runtime)
-        self.assertIn("Hidden because Shibumi has its own: me.workspaces.", out.getvalue())
+        self.assertIn("Hidden because Shibumi has its own: me.workspaces, me.player.", out.getvalue())
         result = json.loads(self.paths.config_file.read_text())
-        self.assertEqual(result["bar"]["layout"]["centerEnd"], inherited[1:] + ["me.media"])
+        self.assertNotIn("disabledPlugins", result)
+        self.assertNotIn("cloneSourceRestores", result)
+        self.assertEqual(result["bar"]["layout"]["centerEnd"], inherited[2:] + ["me.media"])
         atomic_write(self.paths.config_file, encode_config(active))  # user switches it back on
         self.suite.version = "0.3.2"
         for command in (command_update, command_deactivate, command_activate):
