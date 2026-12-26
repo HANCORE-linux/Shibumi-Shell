@@ -936,6 +936,9 @@ def command_update(
     external = external_activation(state, current)
     if via_install and args.no_activate and not external:
         raise CliError("--no-activate conflicts with this managed installation; omit --no-activate and --keep-layout.")
+    # Only deactivate --keep-layout leaves a managed layout on an external bar.
+    kept = via_install and not args.no_activate and external and retained_layout(current) is not None
+    external = external and not kept
     reactivate = via_install and not external and configured_bar_id(current) != profile.active_bar
     retired_installed = set(state["plugins"]) & set(suite.retired_plugins)
     current_installed = set(state["plugins"]) - retired_installed
@@ -996,7 +999,14 @@ def command_update(
         entry.pop(RETAINED_LAYOUT, None)
     revision = suite.revision()
     plugin_digests = {spec.id: spec.payload_digest() for spec in specs}
-    if (state.get("installOrigin", "checkout") == ("package" if suite.package_metadata() else "checkout")
+    package = suite.package_metadata()
+
+    def report_external_bar(config: dict[str, Any]) -> None:
+        if via_install and external and not args.no_activate and configured_bar_id(config) == "omarchy.bar":
+            command = "shibumi-shell" if package else "shibumi-suite"
+            print(f"The Omarchy bar stays active. Run '{command} activate' to switch to Shibumi.")
+
+    if (state.get("installOrigin", "checkout") == ("package" if package else "checkout")
             and state["suiteVersion"] == suite.version and state["sourceRevision"] == revision
             and state["payloadDigest"] == suite_payload_digest(plugin_digests)
             and state["pluginDigests"] == plugin_digests
@@ -1015,6 +1025,7 @@ def command_update(
             for warning in warnings:
                 print(f"shibumi-suite: warning: {warning}", file=sys.stderr)
             print("Shibumi is already up to date.")
+            report_external_bar(desired)
             return 0
     adoptable_plugin_ids = current_installed
     preflight_replacements(
@@ -1062,7 +1073,7 @@ def command_update(
             configured_bar=configured_bar_id(desired),
             previous_bar=previous_bar_for_state(state, defaults, suite),
         )
-        if reactivate:
+        if reactivate and not kept:
             remember_activation_bar(desired_state, current, suite, profile.active_bar)
         transaction.expose()
         transaction.stage_removal_ids(retired_installed)
@@ -1092,6 +1103,7 @@ def command_update(
     action = "Activated and updated" if reactivate else "Updated"
     print(f"{action} Shibumi ({len(specs)} plugins).")
     report_hidden(hidden)
+    report_external_bar(desired)
     return 0
 
 

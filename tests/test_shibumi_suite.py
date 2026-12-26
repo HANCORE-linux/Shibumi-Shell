@@ -2561,6 +2561,14 @@ class SuiteLifecycleTests(unittest.TestCase):
                 self.assertEqual(command_install(self.args(), suite, self.paths, self.runtime), 0)
             self.assertEqual(out.getvalue(), "Shibumi is already up to date.\n")
             self.assertEqual(self.runtime_activity_snapshot(), before)
+        command_uninstall(self.args(), self.suite, self.paths, self.runtime)
+        command_install(self.args(no_activate=True, keep_layout=True), self.suite, self.paths, self.runtime)
+        for command in ("shibumi-suite", "shibumi-shell"):
+            suite = self.suite if command == "shibumi-suite" else self.packaged_suite()
+            with redirect_stdout(io.StringIO()) as out:
+                command_install(self.args(), suite, self.paths, self.runtime)
+            self.assertEqual(out.getvalue().splitlines()[-1],
+                f"The Omarchy bar stays active. Run '{command} activate' to switch to Shibumi.")
 
     def test_install_reactivates_and_updates_atomically(self):
         self.install()
@@ -2590,6 +2598,18 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual(self.runtime.restarts, restarts + 1)
         self.assertEqual(load_install_state(self.paths, self.suite)["sourceRevision"], "c" * 40)
         self.assertEqual(json.loads(self.paths.config_file.read_text()), config)
+        previous = load_install_state(self.paths, self.suite)["previousBar"]
+        for revision in ("c" * 40, "d" * 40):
+            command_deactivate(self.args(keep_layout=True), *args[1:])
+            kept = self.managed_state_snapshot()
+            command_install(self.args(no_activate=True, keep_layout=True), *args[1:])
+            self.assertEqual(self.managed_state_snapshot(), kept)
+            self.suite.revision.return_value = revision
+            command_install(*args)
+            self.assertEqual(json.loads(self.paths.config_file.read_text()), config)
+            state = load_install_state(self.paths, self.suite)
+            self.assertEqual((state["sourceRevision"], state["previousBar"]), (revision, previous))
+            self.assertEqual(state["activation"]["mode"], "managed")
 
     def test_identical_update_is_read_only_even_when_locked(self) -> None:
         self.install()
