@@ -714,7 +714,25 @@ ShibumiPanel {
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         interactive: contentHeight > height
-        ScrollIndicator.vertical: ScrollIndicator { active: true }
+        ScrollIndicator.vertical: ScrollIndicator {
+          id: thumb
+          // In the panel margin, never on a row's selection; same look as the Control Center's ThinScrollBar.
+          parent: scroller.parent; active: true; verticalPadding: 0
+          visible: networks.visible && scroller.interactive
+          anchors { top: scroller.top; bottom: scroller.bottom; left: scroller.right; leftMargin: 1 }
+          contentItem: Rectangle {
+            implicitWidth: 2; radius: 1; visible: thumb.size < 1
+            color: Commons.Util.alpha(panel.controlForeground, 0.38)
+          }
+          background: Item {
+            visible: thumb.size < 1
+            Rectangle {
+              anchors.horizontalCenter: parent.horizontalCenter
+              width: 1; height: parent.height
+              color: Commons.Util.alpha(panel.controlForeground, 0.10)
+            }
+          }
+        }
         Column {
           id: networks
           width: parent.width
