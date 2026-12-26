@@ -1,7 +1,7 @@
 # Maintainer: HANCORE Linux <hancore@users.noreply.github.com>
 pkgname=shibumi-shell
 _upstream_version=0.3.1
-_source_sha256=SKIP
+_source_sha256=328f802968017dcbc678cb443d32112f03526dab3edf87ea1340c384ac2aeca6
 pkgver=${_upstream_version//-/}
 pkgrel=1
 pkgdesc="Transactional Shibumi desktop shell plugins for Omarchy Quattro"
