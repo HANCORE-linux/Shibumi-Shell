@@ -541,6 +541,21 @@ ShellRoot {
           fakeShell.spectrumBackend = fakeSpectrum
         }
         if (root.rebindPhase++ < 7) return
+        const labels = []
+        function collect(item) {
+          if (item.lineCount !== undefined) labels.push(item)
+          for (const child of item.children || []) collect(child)
+        }
+        collect(panel.focusTarget)
+        const title = labels.find(item => item.text === playerA.trackTitle)
+        const artist = labels.find(item => item.text === playerA.trackArtist)
+        const height = panel.contentHeight
+        if (title?.lineCount !== 2 || !title.truncated || artist?.lineCount !== 1)
+          return root.fail("long title and short artist line counts")
+        playerA.trackArtist = "A".repeat(80)
+        if (artist.lineCount !== 2 || !artist.truncated || panel.contentHeight !== height)
+          return root.fail("artist should wrap within the record height")
+        playerA.trackArtist = "Artist A"
         if (typeof panel.directAction !== "function") return root.fail("direct MPRIS controls missing")
         const actionCount = mediaState.actionCount, direct = { supported: panel.shuffleControl.enabled && panel.repeatControl.enabled && panel.seekControl.enabled }
         panel.shuffleControl.clicked(); direct.shuffle = playerA.shuffle && panel.shuffleControl.checked

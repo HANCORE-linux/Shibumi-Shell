@@ -185,14 +185,14 @@ ShibumiPanel {
         id: back
         visible: panel.menuStack.length > 1
         x: -head.gutter; width: parent.width + 2 * head.gutter
-        y: head.height + 12; height: visible ? Commons.Style.space(28) : 0
+        y: head.height + 12; height: visible ? Commons.Style.space(28) + backLabel.extraHeight : 0
         radius: panel.controlRadius
         color: backMouse.containsMouse ? panel.controlHoverFillColor : "transparent"
         Presentation.PanelGlyph {
           x: head.gutter; width: head.slot; height: parent.height; text: "chevron_left"
           font.pixelSize: Commons.Style.font.iconLarge; color: panel.controlMutedHigh
         }
-        MenuLabel { text: panel.stripMnemonic(panel.currentMenu?.text); color: panel.controlMutedHigh }
+        MenuLabel { id: backLabel; text: panel.stripMnemonic(panel.currentMenu?.text); color: panel.controlMutedHigh }
         Rectangle { x: head.gutter; y: parent.height - 1; width: menuColumn.width; height: 1; color: panel.dividerColor }
         MouseArea {
           id: backMouse
@@ -219,7 +219,7 @@ ShibumiPanel {
               readonly property bool separator: modelData.isSeparator
               readonly property bool checked: !separator && modelData.checkState === Qt.Checked
               width: list.width
-              height: Commons.Style.space(separator ? 7 : 26)
+              height: separator ? Commons.Style.space(7) : Commons.Style.space(26) + entryLabel.extraHeight
               radius: panel.controlRadius
               enabled: !!panel.selectable(modelData)
               onEnabledChanged: if (panel.open) panel.selection.restart()
@@ -242,6 +242,7 @@ ShibumiPanel {
                 sourceComponent: Presentation.PanelGlyph { text: "check"; color: panel.controlAccent }
               }
               MenuLabel {
+                id: entryLabel
                 visible: !menuEntry.separator; text: panel.stripMnemonic(menuEntry.modelData.text)
                 color: menuEntry.enabled ? panel.controlForeground : Commons.Util.alpha(panel.controlForeground, 0.35)
               }
@@ -270,6 +271,7 @@ ShibumiPanel {
     x: head.gutter + head.textX; width: Math.max(0, menuColumn.width - head.textX - head.slot)
     anchors.verticalCenter: parent.verticalCenter
     font.family: panel.family; font.pixelSize: Commons.Style.font.bodySmall
-    textFormat: Text.PlainText; maximumLineCount: 1; elide: Text.ElideRight
+    readonly property real extraHeight: lineCount > 1 ? Commons.Style.space(15) : 0
+    textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
   }
 }
