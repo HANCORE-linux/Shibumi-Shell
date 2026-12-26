@@ -14,9 +14,9 @@ Do not install or update from `main`.
 ## Requirements
 
 - Omarchy Quattro; other Omarchy generations are not supported
-- Run the Pacman line below first; it installs the required commands and fonts
-  (Material Symbols icons come from `ttf-material-symbols-variable`) and skips
-  what is already installed. The suite itself never calls Pacman.
+- For a source installation, the Pacman line below installs the Material Symbols
+  icon font (`ttf-material-symbols-variable`). Omarchy supplies the other runtime
+  dependencies. The suite itself never calls Pacman.
 - The source workflow also needs Git, HTTPS access to the repository,
   and a trusted local checkout
 
@@ -49,28 +49,26 @@ Package installations update with `omarchy update` followed by
 For an intentional non-interactive installation:
 
 ```bash
-sudo pacman -S --needed python jq curl networkmanager power-profiles-daemon upower xdg-utils libnotify wl-clipboard ttf-material-symbols-variable ttf-jetbrains-mono-nerd-basic noto-fonts-cjk adwaita-fonts
-git clone https://github.com/HANCORE-linux/Shibumi-Shell.git
-cd Shibumi-Shell
-git checkout v0.3.0
-./scripts/shibumi-suite install --yes
+sudo pacman -S --needed ttf-material-symbols-variable
+git clone -b v0.3.0 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
+~/Shibumi-Shell/scripts/shibumi-suite install --yes
 ```
+
+If you already installed Shibumi from the Omarchy package, run `update` instead
+of `install` from the new checkout to keep your settings.
 
 Do not install or update from `main`. If you previously installed from `main`, run `./scripts/shibumi-suite uninstall --keep-settings --yes` from that exact checkout before switching to a tag.
 
-The Pacman line installs the package-managed runtime dependencies first and
-is the only step that needs `sudo`; the suite transaction runs as the desktop
-user and never lets a package hook modify the home directory.
+Only the icon font installation needs `sudo`. Run the remaining commands as
+your desktop user. The suite never lets a package hook modify the home directory.
 
 To inspect the transaction before installing:
 
 ```bash
-sudo pacman -S --needed python jq curl networkmanager power-profiles-daemon upower xdg-utils libnotify wl-clipboard ttf-material-symbols-variable ttf-jetbrains-mono-nerd-basic noto-fonts-cjk adwaita-fonts
-git clone https://github.com/HANCORE-linux/Shibumi-Shell.git
-cd Shibumi-Shell
-git checkout v0.3.0
-./scripts/shibumi-suite install --dry-run
-./scripts/shibumi-suite install
+sudo pacman -S --needed ttf-material-symbols-variable
+git clone -b v0.3.0 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
+~/Shibumi-Shell/scripts/shibumi-suite install --dry-run
+~/Shibumi-Shell/scripts/shibumi-suite install
 ```
 
 The dry run validates the suite and prints every target without changing the

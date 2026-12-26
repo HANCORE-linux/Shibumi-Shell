@@ -102,7 +102,8 @@ def verify_source_install_block(block: str) -> None:
         git_stub.write_text(
             "#!/usr/bin/env bash\n"
             'printf "git:%s\\n" "$*" >> "$SHIBUMI_DOC_LOG"\n'
-            '[[ $1 == clone ]] || exit 2\n'
+            '[[ $1 == clone && $5 == "$HOME/Shibumi-Shell" ]] || exit 2\n'
+            'cd "$HOME" || exit 2\n'
             'mkdir -p Shibumi-Shell/scripts\n'
             'printf \'#!/usr/bin/env bash\\n\' > Shibumi-Shell/scripts/shibumi-suite\n'
             'printf \'printf "suite:%%s\\\\n" "$*" >> "$SHIBUMI_DOC_LOG"\\n\' '
@@ -112,12 +113,13 @@ def verify_source_install_block(block: str) -> None:
         )
         git_stub.chmod(0o755)
         environment = {
+            "HOME": str(root),
             "PATH": f"{bin_dir}:/usr/bin:/bin",
             "SHIBUMI_DOC_LOG": str(log_path),
         }
         execution = subprocess.run(
             ["bash"],
-            cwd=root,
+            cwd=bin_dir,
             env=environment,
             input=script,
             text=True,
@@ -130,7 +132,8 @@ def verify_source_install_block(block: str) -> None:
                 f"{execution.stderr.strip()}"
             )
         calls = log_path.read_text(encoding="utf-8")
-        clone_call = "git:clone https://github.com/HANCORE-linux/Shibumi-Shell.git"
+        version = (REPO_ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        clone_call = f"git:clone -b v{version} https://github.com/HANCORE-linux/Shibumi-Shell.git {root}/Shibumi-Shell\n"
         if clone_call not in calls:
             fail("README source install did not invoke the documented clone")
         if "suite:install --yes" not in calls:
@@ -350,9 +353,9 @@ def main() -> None:
             "package/source uninstall Bash blocks"
         )
     source_install_markers = (
-        "git clone https://github.com/HANCORE-linux/Shibumi-Shell.git",
-        "cd Shibumi-Shell",
-        "./scripts/shibumi-suite install --yes",
+        "sudo pacman -S --needed ttf-material-symbols-variable\n",
+        "git clone -b v",
+        "~/Shibumi-Shell/scripts/shibumi-suite install --yes",
     )
     source_install_blocks = [
         block
