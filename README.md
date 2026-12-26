@@ -68,22 +68,27 @@ for the latest validated host versions.
 > Shibumi supports Omarchy Quattro only. Install the package or the release
 > tag, never `main`.
 
+### From Omarchy
+
+Install:
+
 ```sh
 omarchy pkg add shibumi-shell
 shibumi-shell install --yes
 ```
 
-That's it. To update later:
+Update:
 
 ```sh
 omarchy update
 shibumi-shell update --yes
 ```
 
-New releases take a while to reach Omarchy's stable channel.
+### Newest release from GitHub
 
-<details>
-<summary>Can't wait? Install the newest release from GitHub</summary>
+New releases take a while to reach Omarchy's stable channel. If you can't wait, get them here.
+
+Install:
 
 ```bash
 sudo pacman -S --needed ttf-material-symbols-variable
@@ -91,13 +96,16 @@ git clone -b v0.3.0 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi
 ~/Shibumi-Shell/scripts/shibumi-suite install --yes
 ```
 
-Already have Shibumi from the Omarchy package? Write `update` instead of `install`
-in the last line; your settings are kept.
-Already have a checkout? Follow the [update guide](docs/install.md#update).
+Update, also from the Omarchy package. Your settings are kept:
 
-</details>
+```sh
+[ -d ~/Shibumi-Shell ] || git clone https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
+git -C ~/Shibumi-Shell fetch origin tag v0.3.0
+git -C ~/Shibumi-Shell checkout v0.3.0
+~/Shibumi-Shell/scripts/shibumi-suite update --yes
+```
 
-[Installation, updates, recovery, and removal](docs/install.md)
+More: [installation, updates, recovery, and removal](docs/install.md)
 
 ### Uninstall
 

@@ -366,6 +366,19 @@ def main() -> None:
         fail("README landing page is missing the source install command")
     verify_source_install_block(source_install_blocks[0])
     install_guide = (REPO_ROOT / "docs/install.md").read_text(encoding="utf-8")
+    tag = "v" + (REPO_ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    update = (
+        "[ -d ~/Shibumi-Shell ] || git clone https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell\n"
+        f"git -C ~/Shibumi-Shell fetch origin tag {tag}\n"
+        f"git -C ~/Shibumi-Shell checkout {tag}\n"
+        "~/Shibumi-Shell/scripts/shibumi-suite update --yes\n"
+    )
+    for document in (readme, install_guide):
+        if document.count(f"```sh\n{update}```") != 1:
+            fail(f"README and install guide must show the same {tag} update block")
+    for shell in ("bash", "fish"):
+        if shell == "bash" or shutil.which(shell):
+            subprocess.run([shell, "-n"], input=update, text=True, check=True)
     suite_contract = json.loads(
         (REPO_ROOT / "contracts/plugin-suite-v1.json").read_text(encoding="utf-8")
     )
