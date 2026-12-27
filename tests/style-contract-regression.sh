@@ -517,7 +517,6 @@ for negative_space_contract in \
   'x: root.connectedCenterX + root.connectedCurveHalfWidth' \
   'x: root.connectedCenterX - root.connectedCurveHalfWidth' \
   'readonly property real centerX: root.connectedCenterX - x' \
-  'PathLine { x: connectedInset.width; y: connectedInset.baselineY }' \
   '&& root.shellStyle !== "notch" && !root.connectedPanelActive' \
   'the fill itself owns the negative-space'; do
   rg -Fq "$negative_space_contract" "$run_chrome" \

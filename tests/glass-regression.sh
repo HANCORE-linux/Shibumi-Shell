@@ -28,6 +28,9 @@ ShellRoot {
     property var visualTokens: tokens
     property var shell: ({ serviceFor: () => state })
     property string position: "top"
+    property real connectedPanelReveal: 0
+    property string connectedPanelScreenName: 'test'
+    property real connectedPanelX: 200
     property color background: tokens.plate
     property color urgent: tokens.accent
     QtObject {
@@ -54,7 +57,7 @@ ShellRoot {
     }
     S.RunChrome {
       id: chrome
-      bar: win; width: 400; height: 32
+      bar: win; width: 400; height: 32; screenName: 'test'
       runs: [{x: 0, width: 150}, {x: 180, width: 220}]
     }
     Timer {
@@ -124,6 +127,13 @@ ShellRoot {
         }
         state.config = {presentation:{shellStyle:'paper'}}
         if (tokens.paperLift || !Qt.colorEqual(tokens.ink, theme)) return Qt.exit(10)
+        state.config = {presentation:{shellStyle:'full',v2Border:true}}
+        for (const pos of ['top','bottom']) for (const reveal of [0,.5,1]) {
+          win.position = pos; win.connectedPanelReveal = reveal
+          const rows = Array.from(chrome.children).filter(r => r.visible && r.width > 100 && r.height <= 1)
+          if (rows.length !== (reveal ? 2 : 1) || rows.some(r => r.opacity !== .5 || Math.abs(r.height*chrome.Window.window.devicePixelRatio-1) > .001
+              || (pos === 'top' ? r.y+r.height !== chrome.height : r.y !== 0))) return Qt.exit(20)
+        }
         state.config = {v3LightForm:'floating'}
         floating.start()
       }
@@ -132,5 +142,5 @@ ShellRoot {
 }
 QML
 env -i LANG=C.UTF-8 HOME="$d/home" XDG_RUNTIME_DIR="$d/run" PATH="$d/bin:/usr/bin" \
-  QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 8 qs -n -p "$d" --no-color 2>&1 | tee "$d/log"
+  QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=1.6 QT_QUICK_BACKEND=software timeout 8 qs -n -p "$d" --no-color 2>&1 | tee "$d/log"
 grep -q 'Glass regression passed' "$d/log"

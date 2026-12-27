@@ -64,6 +64,9 @@ Item {
           connectedCenterX))
     : width / 2
   readonly property real connectedEdgeY: atTop ? height : 0
+  readonly property bool full: shellStyle === 'full'
+  readonly property real edgeWidth: full ? 1 / (Window.window?.devicePixelRatio ?? 1) : 1
+  function edgeX(x) { return full ? Math.round(x / edgeWidth) * edgeWidth : x }
   readonly property real connectedInnerY: atTop
     ? height - connectedDepth : connectedDepth
   readonly property real borderEdgeY: atTop ? height - 0.5 : 0.5
@@ -656,7 +659,7 @@ Item {
   }
 
   EdgeStroke {
-    visible: root.connected
+    visible: root.connected && !root.full
       && root.shellStyle !== "notch" && !root.connectedPanelActive
       && root.bar.visualTokens.pillBorderWidth > 0
     x: root.desktopEdgeInset
@@ -664,11 +667,28 @@ Item {
     width: Math.max(0, root.width - 2 * root.desktopEdgeInset)
   }
 
+  // Keep the straight parts on the same device row through the reveal.
+  // Only the inset itself needs a coverage-antialiased stroke on Full.
+  component Hairline: Rectangle {
+    visible: root.full && root.bar.visualTokens.pillBorderWidth > 0
+    height: root.edgeWidth
+    y: root.atTop ? root.height - height : 0
+    color: root.shellBorder
+    opacity: .5
+    z: 21
+  }
+  Hairline { width: root.connectedPanelActive ? root.edgeX(root.connectedCenterX - root.connectedCurveHalfWidth) : root.width }
+  Hairline {
+    x: root.edgeX(root.connectedCenterX + root.connectedCurveHalfWidth)
+    width: root.connectedPanelActive ? root.width - x : 0
+  }
+
   // V2's connected popover contract: the fill itself owns the negative-space
   // cutout. One unlayered edge joins the pointer to the corner endpoints,
   // without overlapping strokes or resampling a separate pointer texture.
   Shape {
     id: connectedInset
+    opacity: root.full ? .5 : 1
     visible: root.connectedPanelActive && root.shellStyle !== "notch"
     x: root.desktopEdgeInset
     y: root.atTop ? root.height - 6 : 0
@@ -679,10 +699,9 @@ Item {
     preferredRendererType: Shape.CurveRenderer
 
     readonly property real centerX: root.connectedCenterX - x
-    readonly property real curveHalfWidth: 7 * root.connectedReveal
-    readonly property real tangentControl: 4.25 * root.connectedReveal
-    readonly property real tipControl: 2 * root.connectedReveal
-    readonly property real baselineY: root.atTop ? 5.5 : 0.5
+    readonly property real curveHalfWidth: root.connectedCurveHalfWidth
+    readonly property real tangentControl: root.connectedTangentControl
+    readonly property real baselineY: root.atTop ? height - root.edgeWidth/2 : root.edgeWidth/2
     readonly property real innerY: root.atTop
       ? baselineY - 5 * root.connectedReveal
       : baselineY + 5 * root.connectedReveal
@@ -690,14 +709,14 @@ Item {
     ShapePath {
       strokeColor: root.bar.visualTokens.pillBorderWidth > 0
         ? root.shellBorder : "transparent"
-      strokeWidth: root.bar.visualTokens.pillBorderWidth
+      strokeWidth: root.edgeWidth
       fillColor: "transparent"
       capStyle: ShapePath.FlatCap
       joinStyle: ShapePath.RoundJoin
-      startX: 0
+      startX: root.full ? root.edgeX(connectedInset.centerX - connectedInset.curveHalfWidth) : 0
       startY: connectedInset.baselineY
       PathLine {
-        x: connectedInset.centerX - connectedInset.curveHalfWidth
+        x: root.edgeX(connectedInset.centerX - connectedInset.curveHalfWidth)
         y: connectedInset.baselineY
       }
       PathCubic {
@@ -705,18 +724,21 @@ Item {
         y: connectedInset.innerY
         control1X: connectedInset.centerX - connectedInset.tangentControl
         control1Y: connectedInset.baselineY
-        control2X: connectedInset.centerX - connectedInset.tipControl
+        control2X: connectedInset.centerX - root.connectedTipControl
         control2Y: connectedInset.innerY
       }
       PathCubic {
-        x: connectedInset.centerX + connectedInset.curveHalfWidth
+        x: root.edgeX(connectedInset.centerX + connectedInset.curveHalfWidth)
         y: connectedInset.baselineY
-        control1X: connectedInset.centerX + connectedInset.tipControl
+        control1X: connectedInset.centerX + root.connectedTipControl
         control1Y: connectedInset.innerY
         control2X: connectedInset.centerX + connectedInset.tangentControl
         control2Y: connectedInset.baselineY
       }
-      PathLine { x: connectedInset.width; y: connectedInset.baselineY }
+      PathLine {
+        x: root.full ? root.edgeX(connectedInset.centerX + connectedInset.curveHalfWidth) : connectedInset.width
+        y: connectedInset.baselineY
+      }
     }
   }
 }
