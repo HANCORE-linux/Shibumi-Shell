@@ -219,14 +219,21 @@ Item {
         ? observation : null
     } catch (error) { return null }
   }
+  // Family lookups depend only on validated content. Never use this view
+  // as an action receipt: catalogObservation renews on every successful read.
+  property var familyCatalog: null
+  onCatalogObservationChanged: {
+    const snapshot = WidgetFamilies.scopedSnapshot(catalogObservation)
+    if (!snapshot) familyCatalog = null
+    else if (snapshot !== familyCatalog?.snapshot) familyCatalog = catalogObservation
+  }
   readonly property var v1FamilySlotBindings: {
     void(layoutConfig)
     void(layoutStateController.v1Slots)
     void(providerRegistryRevision)
     void(pluginRegistry ? pluginRegistry.installedPlugins : null)
-    void(catalogObservation)
     return WidgetFamilies.v1SlotBindings(v1PluginSpecs(),
-      layoutStateController.v1Slots, pluginRegistry, catalogObservation,
+      layoutStateController.v1Slots, pluginRegistry, familyCatalog,
       suiteHostShell.scoped)
   }
   readonly property alias styleId: styleRegistry.resolvedId
@@ -1046,7 +1053,7 @@ Item {
 
   function widgetFamilyGroups(widgetId) {
     return WidgetFamilies.familiesForPlugin(
-      String(widgetId || ""), pluginRegistry, catalogObservation,
+      String(widgetId || ""), pluginRegistry, familyCatalog,
       suiteHostShell.scoped).map(function(family) {
         return String(family.group || "")
       }).filter(function(groupId, index, values) {
@@ -1057,7 +1064,7 @@ Item {
 
   function widgetCapabilities(widgetId) {
     return WidgetFamilies.capabilitiesForPlugin(
-      String(widgetId || ""), pluginRegistry, catalogObservation,
+      String(widgetId || ""), pluginRegistry, familyCatalog,
       suiteHostShell.scoped)
   }
 
@@ -2028,7 +2035,7 @@ Item {
     const result = []
     for (let index = 0; index < groups.length; index++) {
       const family = WidgetFamilies.familyForGroup(
-        groups[index], pluginRegistry, catalogObservation,
+        groups[index], pluginRegistry, familyCatalog,
         suiteHostShell.scoped)
       if (!family) continue
       for (let alternativeIndex = 0;
@@ -2190,7 +2197,7 @@ Item {
 
   function widgetReplacementLabel(widgetId) {
     return WidgetFamilies.replacementLabel(
-      widgetId, pluginRegistry, catalogObservation, suiteHostShell.scoped)
+      widgetId, pluginRegistry, familyCatalog, suiteHostShell.scoped)
   }
 
   function widgetReplacementGroups(widgetId) {
@@ -2205,7 +2212,7 @@ Item {
   function widgetReplacementTarget(widgetId) {
     return WidgetFamilies.joinedLabels(
       WidgetFamilies.replacementTargets(
-        String(widgetId || ""), pluginRegistry, catalogObservation,
+        String(widgetId || ""), pluginRegistry, familyCatalog,
         suiteHostShell.scoped))
   }
 

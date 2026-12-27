@@ -235,6 +235,11 @@ ShellRoot {
               !== root.writesBeforePublication)
           root.fail("catalog publication started a mutation/reconcile write")
 
+        const original = root.bar.catalogObservation, bindings = root.bar.v1FamilySlotBindings
+        const fresh = Object.freeze({serial:2, generation:2, snapshot:original.snapshot})
+        root.firstService.publish(fresh)
+        if (root.bar.catalogObservation !== fresh || root.bar.v1FamilySlotBindings !== bindings)
+          root.fail('equal read lost fresh authority or rebuilt family bindings')
         root.stateLayoutCallsBeforeMetadata = stateService.setLayoutCalls
         root.providerRevisionBeforeMetadata = root.bar.providerRegistryRevision
         root.layoutBeforeMetadata = JSON.stringify(root.bar.layoutConfig)
@@ -267,7 +272,7 @@ ShellRoot {
         root.firstService.publish(root.observation([
           { id: "omarchy.clock", enabled: false },
           { id: "local.clock", clonedFrom: "omarchy.clock", enabled: false }
-        ], 2))
+        ], 3))
         root.stage = 21; root.waits = 0
       } else if (root.stage === 21) {
         if (root.waits < 3) return
@@ -289,7 +294,7 @@ ShellRoot {
         root.firstService.publish(root.observation([
           { id: "omarchy.clock", enabled: false },
           { id: "local.clock", clonedFrom: "omarchy.clock", enabled: true }
-        ], 3))
+        ], 4))
         root.stage = 22; root.waits = 0
       } else if (root.stage === 22) {
         if (root.waits < 3) return
@@ -308,7 +313,7 @@ ShellRoot {
         root.firstService.publish(root.observation([
           { id: "omarchy.audio", enabled: false },
           { id: "local.clock", clonedFrom: "omarchy.audio", enabled: true }
-        ], 4))
+        ], 5))
         root.stage = 23; root.waits = 0
       } else if (root.stage === 23) {
         if (root.waits < 3) return
