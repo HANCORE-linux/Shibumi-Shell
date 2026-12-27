@@ -15,6 +15,9 @@ command -v rg >/dev/null 2>&1 || fail "rg is required"
 rg -Fq 'panel.focusPrimed === false ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand' hancore.shibumi.bar/core/SideOverlay.qml \
   || fail "popup cards must not take exclusive keyboard focus"
 rg -q '^import QtTest' hancore.shibumi.bar/styles/light/BarSurface.qml && fail "side bars load QtTest at rest"
+rg -Fq "unit === 'menu' && root.m.arcs.menu?.light !== 'off'" hancore.shibumi.bar/styles/light/Islands.qml \
+  && rg -Fq 'c.strokeStyle = rail' hancore.shibumi.control-center/FrameSettings.qml \
+  || fail 'Light Off must keep the track in the bar and its previews'
 
 rg -Fq 'root.bar.layoutController.v2Mode !== true' \
   hancore.shibumi.bar/styles/shibumi/BarSurface.qml \

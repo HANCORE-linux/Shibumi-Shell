@@ -122,7 +122,9 @@ Item {
       function compare() { if (typeof root?.m?.observe === 'function') last = root.m.observe(last, sample, flash) }
       Timer { id: flash; interval: 1100 }
       readonly property var frame: alarm ? null : root.p.frame
-      readonly property color rail: mode === 'off' && !alarm ? 'transparent' : frame?.rail ?? root.p.track
+      // The menu paints its own lit circle; only supply its track when the light is off.
+      readonly property color rail: unit === 'menu' && root.m.arcs.menu?.light !== 'off'
+        ? 'transparent' : frame?.rail ?? root.p.track
       readonly property color ink: alarm ? root.p.warning : frame?.lit ?? (position ? root.p.hot : root.p.core)
       readonly property real strength: alarm || mode === 'bright' ? 1
         : mode === 'dim' ? Math.max(position ? .5 : .66, frame?.strength ?? 0)

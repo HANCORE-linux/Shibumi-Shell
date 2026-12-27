@@ -87,8 +87,9 @@ function hasFrameEdge(unit) {
   return ['clock','media','ai','hardware','system'].includes(unit)
 }
 function frameMode(unit, value) {
-  if (value === 'off' || (value === 'bright' && unit !== 'quick')) return value
-  return value === 'change' && unit !== 'menu' && unit !== 'quick' ? value : 'dim'
+  if (unit === 'quick') return 'dim'
+  if (value === 'off' || value === 'bright') return value
+  return value === 'change' && unit !== 'menu' ? value : 'dim'
 }
 function arcOverrides(value) {
   const result = {}

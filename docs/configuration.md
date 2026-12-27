@@ -50,6 +50,9 @@ The `shibumi.v3LightForm` setting stores `"floating"` for the capsule. A
 missing or unrecognized value means flush. **Restore layout** in Light clears
 this choice along with the saved joins.
 
+In **Light Frames**, **Off** turns off the light but keeps the dim ring. Quick
+has no light to switch, so its ring is always dim.
+
 ### Light frame and Paper thread colours
 
 In **Bars → Frame Color**, choose a theme swatch to tint the frames and

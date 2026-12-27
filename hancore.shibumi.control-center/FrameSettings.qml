@@ -59,8 +59,8 @@ Column {
       const c = getContext('2d'), r = small ? 11 : 16, turn = 2*Math.PI
       c.reset(); c.translate(width/2,height/2); c.scale(2,2); c.lineWidth = small ? 2 : 1.6
       function stroke(a,b,k) { c.globalAlpha = k; c.beginPath(); c.arc(0,0,r,a,b); c.stroke() }
-      c.strokeStyle = light === 'off' ? root.page.foreground : rail
-      stroke(0,turn,light === 'off' ? .08 : 1)
+      c.strokeStyle = rail
+      stroke(0,turn,1)
       if (light === 'off' || unit === 'quick') return
       c.strokeStyle = ink
       const strength = light === 'bright' ? 1 : Math.max(light === 'change' ? .9 : position ? .5 : .66, frame?.strength ?? 0)

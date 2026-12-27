@@ -234,7 +234,7 @@ ShellRoot {
         check(state.setArc('all','light',light), 'set all ' + light)
         const arcs = state.requestedConfig.v3Arcs
         check(arcs.hardware.source === 'gpu' && Object.keys(state.arcSources).every(id =>
-          (arcs[id]?.light ?? 'dim') === ((id === 'quick' && light !== 'off') || (id === 'menu' && light === 'change') ? 'dim' : light)), 'all preserves readings')
+          (arcs[id]?.light ?? 'dim') === (id === 'quick' || (id === 'menu' && light === 'change') ? 'dim' : light)), 'all preserves readings')
       }
       check(state.same(state.requestedConfig.v3Arcs, {hardware:{source:'gpu'}}), 'dim is implicit')
       check(!state.setArc('menu','edge','soft') && !state.setArc('clock','edge','other')
