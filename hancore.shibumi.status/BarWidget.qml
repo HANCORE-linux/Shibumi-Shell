@@ -637,14 +637,14 @@ Item {
           sourceComponent: Item {
             readonly property int count: button === updates ? root.updateWidget?.actualUpdateCount ?? 0
               : button === bellCell ? root.notificationCount : 0
-            readonly property bool hot: button.hovered || button.open
-              || (button === trayCell && root.sideTray.some(root.needsAttention))
+            readonly property bool attention: button === trayCell && root.sideTray.some(root.needsAttention)
             Presentation.LightText {
               printed: true
               text: String.fromCodePoint(button.symbolCode)
               font.family: root.bar.fontFamily; font.weight: Font.Normal; pixels: 17 * button.m.zoom; limit: 20
               x: button.kind ? .25 : 0
-              color: button.kind === 'rec' ? root.tokens.warning : parent.hot ? root.tokens.accent : root.tokens.ink
+              color: button.kind === 'rec' ? root.tokens.warning : parent.attention ? root.tokens.accent
+                : button.hovered || button.open ? button.dye?.hot ?? root.tokens.accent : button.dye?.sign ?? root.tokens.ink
               centerY: button.lightY()
             }
             Rectangle {

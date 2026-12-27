@@ -188,7 +188,7 @@ Ui.Panel {
         id: ring
         m: root.sign.m
         open: root.opened
-        readonly property color ink: hovered || open ? m.palette.hot : m.palette.core
+        readonly property color ink: hovered || open ? dye?.hot ?? m.palette.hot : dye?.sign ?? m.palette.core
         Loader {
           anchors.fill: parent
           readonly property color ink: ring.ink

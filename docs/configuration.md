@@ -61,7 +61,14 @@ this choice along with the saved joins.
 In **Light Frames**, **Off** turns off the light but keeps the dim ring. Quick
 has no light to switch, so its ring is always dim.
 
-### Light frame and Paper thread colours
+### Sign, frame and thread colours
+
+**Bars → Sign Color** is shared by Light and Paper. **Theme** restores the original
+signs and clears `shibumi.v3SignColor`. **A** follows the theme accent independently
+of **Bar Accent**. Empty workspaces and the date stay quiet. The active workspace,
+Paper stamp and notification dot keep **Bar Accent**. Warnings keep their colours.
+On glass, colours adjust against the plate and near-greys against the backdrop;
+changing the signs never changes the plate’s opacity.
 
 In **Bars → Frame Color**, choose a theme swatch to tint the frames and
 menu ring independently of **Bar Accent**. The bright arc and dim track
@@ -71,11 +78,12 @@ their own colours. Choose **Off** to restore the original frames.
 In Paper, **Thread Color** follows **Bar Accent** by default. The underline
 shows the current choice. Choose a different swatch to set the thread
 independently, or choose the current bar accent swatch to follow it again.
-**A** is the theme accent in both rows.
+**A** is the theme accent in all three rows.
 
 State stores the palette key (`accent`, `color01` through `color07`, or
-`foreground`) in `shibumi.v3FrameColor` or `shibumi.v3Thread`. Missing or
-unknown keys mean **Off** for frames and follow the bar accent for threads.
+`foreground`) in `shibumi.v3SignColor`, `shibumi.v3FrameColor` or `shibumi.v3Thread`.
+Missing or unknown keys restore **Theme** for signs, **Off** for frames and
+**Bar Accent** for threads.
 
 On Paper, **Thread end** chooses what hangs from the upper strip after a cut:
 **Loop** (default), **Coil**, **Bow** or **Loose**. The lower loop stays in

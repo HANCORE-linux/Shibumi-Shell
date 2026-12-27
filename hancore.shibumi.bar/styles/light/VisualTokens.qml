@@ -84,6 +84,20 @@ Shared.VisualTokens {
     // Preserve hues against the plate itself. Near-greys still need the
     // full glass lift to stay legible on a bright/dark desktop.
     const neutral = color => Math.max(color.r, color.g, color.b) - Math.min(color.r, color.g, color.b) < .12
+    const signs = (color, dim, track) => {
+      const stock = strips ? plate : paper, backed = mix(backdrop, stock, strips ? alpha : shellFill.a)
+      const surface = glass && !neutral(color) ? stock : backed
+      const depth = ref => contrast(Qt.tint(surface, ref), surface)
+      const solve = floor => lift(color, floor, surface, !glass && contrast(ink, surface) >= floor + .04 ? ink : backdrop, dark, true)
+      const empty = strips ? track : dim
+      const sign = solve(3.03), text = solve(4.55)
+      // Aim just below Theme to allow for lift's upward steps and 8-bit rounding.
+      const quiet = (ref, tone) => lift(surface, Math.min(depth(ref) * .91, depth(tone) * .75), surface, tone, dark, true)
+      const hover = strips ? accent : hot
+      const close = c => Math.hypot(c.r-hover.r, c.g-hover.g, c.b-hover.b) < .18
+      return { sign, text, dim: quiet(dim, sign), track: quiet(track, sign), empty: quiet(empty, text), date: quiet(dim, text),
+        hot: close(sign) ? ink : hover, textHot: close(sign) || close(text) ? ink : hover }
+    }
     if (paperLift) {
       // Text must also pass on the most strongly tinted control. Swatches
       // show the actual palette, so lift their labels, not their fills.
@@ -96,11 +110,11 @@ Shared.VisualTokens {
         const white = light(fill) < Math.sqrt(.05 * 1.05)
         return lift(white === dark ? ink : paper, 4.5, fill, white ? Qt.rgba(1,1,1,1) : Qt.rgba(0,0,0,1), white)
       }
-      return { alpha, tag, lift, text: palette, label, highlight, paperAccent, signInk: lift(ink, 3), dim: lift(text(sumi), 3),
+      return { alpha, signs, tag, lift, text: palette, label, highlight, paperAccent, signInk: lift(ink, 3), dim: lift(text(sumi), 3),
         track: lift(mix(plate, ink, .29), 3), accent: glass ? highlight(selected) : paperAccent }
     }
     const dim = lift(mix(sumi, ink, dark ? 0.4 : 0.35), 3)
-    if (strips) return { alpha, dim, track: lift(mix(plate, ink, .29), 1.6), accent: lift(selected, 3) }
+    if (strips) return { alpha, signs, dim, track: lift(mix(plate, ink, .29), 1.6), accent: lift(selected, 3) }
     // Islands composite the rail first, then the arc.
     const frame = tone => {
       const surface = neutral(tone) ? mix(backdrop, paper, shellFill.a) : paper
@@ -114,8 +128,10 @@ Shared.VisualTokens {
         strength = Math.min(1, strength + .02)
       return {rail, lit, strength}
     }
-    return { alpha, tag, track: lift(rail, 1.6), dim, frame }
+    return { alpha, signs, tag, track: lift(rail, 1.6), dim, frame }
   }
+  readonly property string signKey: stateService?.config?.v3SignColor ?? ''
+  readonly property var signs: signKey ? steps.signs(stateService.paletteColor(signKey), dim, track) : null
   readonly property var tag: glass && steps.tag ? steps.tag(accent) : null
   readonly property color mark: tag?.mark ?? track
   readonly property string frameKey: strips ? '' : stateService?.config?.v3FrameColor ?? ''

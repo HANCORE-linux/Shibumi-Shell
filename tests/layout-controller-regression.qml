@@ -571,7 +571,7 @@ Window {
             || !!points.length !== (room > threshold) || Math.max(...points)+3 >= lower[1]) fail('cut clearance ' + end)
       }
     }
-    for (const key of ['v3Thread','v3FrameColor']) {
+    for (const key of ['v3Thread','v3FrameColor','v3SignColor']) {
       for (const color of ['accent','foreground','color01','color02','color03','color04','color05','color06','color07']) {
         if (ShibumiConfig.normalize({version:1,[key]:color})[key] !== color) fail(key + ' choice')
       }

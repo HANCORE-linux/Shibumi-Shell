@@ -1291,9 +1291,9 @@ for color_contract in \
   rg -Fq "$color_contract" "$control_dir/BarSurfaceSettings.qml" \
     || fail "missing V1 palette choice: $color_contract"
 done
-rg -Fq 'columns: root.colorOptions.length + (allowOff ? 1 : 0)' "$control_dir/BarSurfaceSettings.qml" \
+rg -Fq 'columns: root.colorOptions.length + (resetLabel ? 1 : 0)' "$control_dir/BarSurfaceSettings.qml" \
   || fail "Bars palette does not allocate one column per choice"
-rg -Fq 'allowOff: !root.paper' "$control_dir/BarSurfaceSettings.qml" \
+rg -Fq "resetLabel: root.paper ? '' : 'Off'" "$control_dir/BarSurfaceSettings.qml" \
   || fail "Only the Light frame strip should add an Off tile"
 rg -Fq 'activeFocusOnTab: true' "$control_dir/BarSurfaceSettings.qml" \
   || fail "Bars palette choices are not keyboard-focusable"

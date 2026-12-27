@@ -14,7 +14,7 @@ Canvas {
   property bool inverse: false
   readonly property var p: cell.m?.palette ?? cell.p
   readonly property var colors: [p.core, p.dim, p.track, p.hot, p.warning, p.accent, p.plate, p.signInk, p.strips]
-  readonly property var drawing: [kind, level, detail, hot, zoom, pen, colors, inverse]
+  readonly property var drawing: [kind, level, detail, hot, zoom, pen, colors, inverse, cell.dye]
   onDrawingChanged: if (visible) requestPaint()
   onVisibleChanged: if (visible) requestPaint()
   visible: !cell.m.paper || kind === 'quick' || kind === 'G6' || kind === 'G12'
@@ -58,11 +58,13 @@ Canvas {
     const tag = !!tagColor, pi = Math.PI
     c.reset(); c.translate(c.canvas.width / 2, c.canvas.height / 2); c.scale(2, 2)
     c.lineJoin = c.lineCap = 'round'
+    const dye = tag || inverse || kind === 'rec' || ['low','charging','mains'].includes(detail) ? null : cell.dye
     const ink = kind === 'rec' || (!tag && detail === 'low') ? p.warning : tag ? tagColor : inverse ? p.plate
-      : hot ? (p.strips ? p.accent : p.hot) : p.strips && (kind === 'G6' || kind === 'G12') ? p.signInk : p.core
+      : dye ? (hot ? dye.hot : dye.sign) : hot ? (p.strips ? p.accent : p.hot)
+      : p.strips && (kind === 'G6' || kind === 'G12') ? p.signInk : p.core
     const strength = ['G6','G12','G13','quick'].includes(kind) ? 1 : level
     function stroke(weight, value = strength) {
-      const color = value <= 0 ? p.track : value === .5 && !hot && !tag ? p.dim : ink
+      const color = value <= 0 ? dye?.track ?? p.track : value === .5 && !hot && !tag ? dye?.dim ?? p.dim : ink
       c.globalAlpha = !hot && value === .7 ? .7 : 1
       c.lineWidth = weight; c.strokeStyle = color; c.stroke(); c.globalAlpha = 1
     }
@@ -74,7 +76,7 @@ Canvas {
     }
     switch (kind) {
     case 'quick':
-      if (p.strips) return fan(c, tag || hot ? p.accent : p.signInk)
+      if (p.strips) return fan(c, dye ? ink : tag || hot ? p.accent : p.signInk)
       c.translate(0,4.7)
       for (const i of [-1,0,1]) {
         c.save(); c.rotate(i * .8)

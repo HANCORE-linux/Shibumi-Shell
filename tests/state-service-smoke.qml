@@ -235,6 +235,7 @@ ShellRoot {
       check(state.setPaperAnimation('breeze') && state.setPaperAnimation('lantern')
         && !state.setPaperAnimation('unknown'), 'queue paper animation')
       check(state.setThreadColor('color05') && state.setArc('hardware','source','gpu'), 'thread and source')
+      check(state.setSignColor('accent') && state.requestedConfig.v3SignColor === 'accent', 'queue sign colour')
       check(state.setFrameColor('accent') && state.requestedConfig.v3FrameColor === 'accent'
         && state.setFrameColor('color04'), 'queue frame colour')
       for (const light of ['off','bright','change','dim']) {
@@ -268,11 +269,13 @@ ShellRoot {
         && state.setPresentationSetting('accent','color02'), 'choose queued accent to follow it')
       check(state.config.v3FrameColor === 'color04' && state.requestedConfig.v3FrameColor === 'color04'
         && state.setFrameColor('') && !('v3FrameColor' in state.requestedConfig), 'independent frame reset')
+      check(state.config.v3SignColor === 'accent' && state.requestedConfig.v3SignColor === 'accent'
+        && state.setSignColor('') && !('v3SignColor' in state.requestedConfig), 'independent sign reset')
       check(state.setArc('hardware','source','cpu') && !state.requestedConfig.v3Arcs, 'default readings')
       check(state.setImagePickerStyle("tanzaku") && state.setMediaPickerStyle("hearthstone"), "separate picker queue")
     }, function() {
       check(!('v3Thread' in state.config) && state.config.presentation.accent === 'color02', 'persist thread reset')
-      check(!('v3FrameColor' in state.config), 'persist frame reset')
+      check(!('v3FrameColor' in state.config) && !('v3SignColor' in state.config), 'persist frame and sign resets')
       check(state.config.picker.imageStyle === "tanzaku" && state.config.picker.mediaStyle === "hearthstone", "picker isolation")
       check(state.setImagePickerStyleFor("theme", "hearthstone")
         && !state.setImagePickerStyleFor("theme", "carousel")

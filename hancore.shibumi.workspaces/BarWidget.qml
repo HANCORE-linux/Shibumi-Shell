@@ -1013,11 +1013,12 @@ Ui.Panel {
               pixels: spaces.numbers ? spaces.m.digits : 15.5 * spaces.m.zoom; limit: 19
               font.family: kanji ? 'Noto Sans CJK JP' : root.bar.fontFamily
               font.weight: selected || target.slot.info.occupied ? Font.Bold : Font.Normal
-              color: spaces.numbers ? (selected ? Qt.tint(ink.accent, ink.hot) : target.slot.info.urgent ? ink.warning
-                : target.slot.info.occupied ? ink.ink : ink.dim)
-                : parent !== label ? (root.tokens.dark ? root.tokens.paper : root.tokens.plate)
-                : selected ? root.tokens.accent : target.slot.info.urgent ? root.tokens.warning
-                : target.slot.info.occupied ? root.tokens.signInk : root.tokens.track
+              color: parent !== label ? (ink.dark ? ink.paper : ink.plate)
+                : selected && !target.slot.info.focused && spaces.dye ? spaces.dye.textHot
+                : selected ? (spaces.numbers ? Qt.tint(ink.accent, ink.hot) : ink.accent)
+                : target.slot.info.urgent ? ink.warning
+                : target.slot.info.occupied ? spaces.dye?.text ?? (spaces.numbers ? ink.ink : ink.signInk)
+                : spaces.dye?.empty ?? (spaces.numbers ? ink.dim : ink.track)
             }
           }
           readonly property Component stroke: Presentation.LightStroke {
@@ -1027,8 +1028,10 @@ Ui.Panel {
             pen: m.dot + m.grow * target.over
             warning: !!target.slot.info.urgent
             glow: 'transparent'; halo: 'transparent'; body: 'transparent'
+            core: warning ? palette.warningCore : dye && !target.slot.info.focused ? dye.text : palette.core
+            hot: dye?.textHot ?? palette.hot
             track: !target.slot.len
-            rail: track ? palette.dim : 'transparent'
+            rail: track ? dye?.empty ?? palette.dim : 'transparent'
             lit: target.slot.len || warning ? 1 : target.over * 0.8
             heat: target.over * (track ? 0.7 : 0.55)
           }
@@ -1076,7 +1079,7 @@ Ui.Panel {
       }
       Presentation.LightStroke {
         id: slider
-        cell: spaces
+        cell: spaces; dye: null
         visible: !spaces.m.paper && !!spaces.focusSlot
         property real first: firstTarget
         property real last: firstTarget + m.active

@@ -142,10 +142,16 @@ Column {
     visible: active
     sourceComponent: Column {
       spacing: root.spacing
+      SectionLabel { text: 'SIGN COLOR' }
+      Swatches {
+        title: 'Sign color'; resetLabel: 'Theme'
+        current: root.controller.requestedStateConfig.v3SignColor || ''
+        onChosen: key => root.controller.stateService.setSignColor(key)
+      }
       SectionLabel { text: root.paper ? 'THREAD COLOR' : 'FRAME COLOR' }
       Swatches {
         title: root.paper ? 'Thread color' : 'Frame color'
-        allowOff: !root.paper
+        resetLabel: root.paper ? '' : 'Off'
         current: root.paper ? root.controller.requestedStateConfig.v3Thread || colorRepeater.current
           : root.controller.requestedStateConfig.v3FrameColor || ''
         onChosen: key => {
@@ -197,19 +203,20 @@ Column {
     required property string title
     required property string current
     signal chosen(string key)
-    property bool allowOff: false
+    property string resetLabel: ''
     readonly property alias count: choices.count
     readonly property real tileWidth: (width - columnSpacing * (columns - 1)) / columns
     readonly property int tileHeight: Commons.Style.space(26)
     readonly property real labelSize: Commons.Style.font.caption * root.uiScale
     width: parent.width
-    columns: root.colorOptions.length + (allowOff ? 1 : 0)
+    columns: root.colorOptions.length + (resetLabel ? 1 : 0)
     columnSpacing: Commons.Style.space(6)
     Loader {
-      active: strip.allowOff
+      active: !!strip.resetLabel
       visible: active
       sourceComponent: CompactSettingChoice {
-        label: 'Off'; width: strip.tileWidth
+        label: strip.resetLabel; width: strip.tileWidth
+        Accessible.name: strip.title + ' ' + label
         controller: root.controller; foreground: root.foreground; accent: root.accent
         horizontalPadding: 0; controlHeight: strip.tileHeight; fontSize: strip.labelSize
         selected: !strip.current

@@ -1529,6 +1529,7 @@ ShellRoot {
           function collect(item) {
             if (item.lightForm) forms.push(item)
             if (item.label === 'Lantern') effects.lantern = item
+            if (item.title === 'Sign color') effects.signs = item
             if (item.effectKey) effects[item.effectKey] = item
             for (const child of item.children) collect(child)
           }
@@ -1542,6 +1543,8 @@ ShellRoot {
           if (forms.map(t => t.label).join('|') !== 'Merge all|Floating|Split all'
               || !forms.every(t => t.enabled && t.width === forms[0].width))
             return root.fail('Light layout actions')
+          if (effects.signs.current || effects.signs.resetLabel !== 'Theme') return root.fail('Light default signs')
+          effects.signs.chosen('color03')
           forms[1].clicked()
           if (stateService.config.v3LightForm !== 'floating' || Object.keys(stateService.config.v3LightGaps).length !== 18)
             return root.fail('Floating tile did not join all')
@@ -1556,6 +1559,9 @@ ShellRoot {
           if (panel.settingsPageItem.childRouteAvailable || !root.layoutWordsFit(panel, false))
             return root.fail('Paper layout actions or gap animations')
           collect(panel.settingsPageItem)
+          if (effects.signs.current !== 'color03') return root.fail('Paper did not inherit Light sign colour')
+          effects.signs.chosen('')
+          if ('v3SignColor' in stateService.config) return root.fail('Paper Theme did not clear sign colour')
           effects.lantern.clicked()
           if (!effects.lantern.selected || stateService.config.v3PaperAnimation !== 'lantern') return root.fail('Paper Lantern choice')
           stateService.setPresentationSetting('shellStyle','light') // restore the remembered side choice for Quick
