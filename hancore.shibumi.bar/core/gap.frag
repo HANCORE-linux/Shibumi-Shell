@@ -59,7 +59,9 @@ void main() {
     float side = max(0.,(vertical ? 15. : across*.5)-r);
     if (beat.x == 9.) {
         vec2 light = pulse(p,L,r,side);
-        fragColor = paint(light.x,light.y,1.);
+        // Leave the ring intact and feather the halo into the side margin.
+        float room = across*.5-abs(p.y);
+        fragColor = paint(light.x,light.y,vertical ? smoothstep(.5,2.,room) : 1.);
         return;
     }
     p.x -= r;

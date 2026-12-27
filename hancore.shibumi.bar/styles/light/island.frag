@@ -3,7 +3,7 @@ layout(location=0) in vec2 qt_TexCoord0;
 layout(location=0) out vec4 fragColor;
 layout(std140,binding=0) uniform buf {
     mat4 qt_Matrix;
-    float qt_Opacity;
+    float qt_Opacity, halfWidth;
     vec4 bounds, neck, edge, light, nearSign, plate, border, shadow, rail, ink;
 };
 // Each island owns half the free space on either side. Union the necks
@@ -16,7 +16,7 @@ void main() {
     float w = p.y < 0. ? neck.x : neck.y;
     float plateD = (w > 0. ? min(d,x-w) : d) - neck.w;
     if (neck.z > 0.) {
-        vec2 q = vec2(x-15.-3.*neck.z, max(edge.x-p.y,p.y-edge.y)) - neck.w;
+        vec2 q = vec2(x-halfWidth, max(edge.x-p.y,p.y-edge.y)-neck.w);
         float box = max(q.x,q.y);
         if (neck.z < 1.) {
             float r = 15.*(1.-neck.z) + neck.w;

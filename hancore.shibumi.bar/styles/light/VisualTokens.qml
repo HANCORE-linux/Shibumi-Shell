@@ -6,7 +6,7 @@ import "Paper.js" as Paper
 Shared.VisualTokens {
   readonly property bool strips: shellStyle === 'paper'
   readonly property int sheetHalf: 18
-  readonly property int bw: strips ? 45 : 36
+  readonly property int bw: strips ? 45 : 32
   readonly property int cardInset: strips ? Math.round(bw / 2 + sheetHalf + 11) : bw + 10
   readonly property int bindingSpace: strips ? 7 : 0
   readonly property real blur: 5

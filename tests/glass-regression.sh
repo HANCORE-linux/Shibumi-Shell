@@ -48,7 +48,7 @@ ShellRoot {
     Timer {
       id: floating; interval: 500
       onTriggered: {
-        if (!side.children[0].edge.z) return Qt.exit(17)
+        if (!side.children[0].edge.z || side.halfPlate !== 16) return Qt.exit(17)
         console.log("Glass regression passed"); Qt.quit()
       }
     }
@@ -72,6 +72,11 @@ ShellRoot {
         state.config = {presentation:{shellStyle:'light'}}
         const tile = side.children[0]
         if (!side.joined || tile.edge.z || tile.rail.a === 0) return Qt.exit(16)
+        if (tokens.bw < 32 || tokens.cardInset - tokens.bw !== 10) return Qt.exit(18)
+        for (const width of [32,34,36]) {
+          side.width = width
+          if (2*tile.halfWidth !== width || side.blurRows[0].width !== width) return Qt.exit(19)
+        }
         state.selectedColor = tokens.plate
         if (Qt.colorEqual(tokens.tag.sign, tokens.plate) || !near(tokens.mark, tokens.dark ? .16 : .13)) return Qt.exit(13)
         state.selectedColor = tokens.dark ? 'white' : 'black'
