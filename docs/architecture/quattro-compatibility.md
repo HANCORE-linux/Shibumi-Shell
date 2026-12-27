@@ -8,7 +8,7 @@ by this evidence.
 
 ## Current pinned host
 
-The 0.3.2 release pins official Omarchy 4.6.3 source and Agents contracts,
+The 0.3.3 release pins official Omarchy 4.6.3 source and Agents contracts,
 the installed 4.6.3-1 package gate, and
 the forward reference to the same release, 470ba00c. These pins are not
 physical release acceptance. The historical Beta.13 physical host acceptance
