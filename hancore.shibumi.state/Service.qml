@@ -17,7 +17,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "hancore.shibumi.state"
-    implementationVersion: "0.3.1"
+    implementationVersion: "0.3.2"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -464,7 +464,7 @@ Item {
   }
 
   function setAllV2Separators(enabled) {
-    if (typeof enabled !== "boolean") return false
+    if (typeof enabled !== "boolean" || requestedConfig.layoutProtection.v2) return false
     return commit(function(next) {
       if (!ShibumiConfig.isPlainObject(next.widgets)) next.widgets = {}
       for (let index = 0; index < ShibumiConfig.GroupIds.length; index++) {
@@ -674,7 +674,7 @@ Item {
 
   function setReactorMode(value) {
     const mode = Number(value)
-    if (!Number.isInteger(mode) || mode < 0 || mode > 8) return false
+    if (!Number.isInteger(mode) || mode < 0 || mode > 9) return false
     return commit(function(next) { next.reactor = { mode: mode } })
   }
 
@@ -853,7 +853,7 @@ Item {
     })
   }
   function setAllPaperGaps(gap) {
-    if (![0, 1, 2].includes(gap)) return false
+    if (![0, 1, 2].includes(gap) || requestedConfig.layoutProtection.v3) return false
     return commit(next => {
       next.v3Gaps = {}
       for (const key of ShibumiConfig.PaperKeys) next.v3Gaps[key] = gap
@@ -863,6 +863,10 @@ Item {
     return commit(next => { next.v3PaperColor = key })
   }
 
+  function setThreadEnd(end) {
+    if (!['loop','coil','bow','loose'].includes(end)) return false
+    return commit(next => { next.v3ThreadEnd = end })
+  }
   function setThreadColor(key) {
     return commit(next => { next.v3Thread = key === next.presentation.accent ? '' : key })
   }
@@ -871,10 +875,12 @@ Item {
   }
   readonly property var arcSources: ShibumiConfig.ArcSources
   function frameMode(unit, value) { return ShibumiConfig.frameMode(unit, value) }
+  function hasFrameEdge(unit) { return ShibumiConfig.hasFrameEdge(unit) }
   function setArc(unit, field, value) {
     const units = Object.keys(arcSources)
     if (unit !== 'all' && !units.includes(unit)) return false
-    if (field === 'source' ? !arcSources[unit]?.includes(value)
+    if (field === 'edge' ? !['clear','soft'].includes(value) || (unit !== 'all' && !hasFrameEdge(unit))
+        : field === 'source' ? !arcSources[unit]?.includes(value)
         : field !== 'light' || !['off','change','dim','bright'].includes(value)) return false
     return commit(next => {
       const arcs = next.v3Arcs || (next.v3Arcs = {})
@@ -884,8 +890,12 @@ Item {
       }
     })
   }
+  function setLightEffect(mode) {
+    if (![0,1,2,3,4,5,6,9].includes(mode)) return false
+    return commit(next => { next.v3LightEffect = mode })
+  }
   function setLightGap(key, join, form = 'flush') {
-    if (key !== '' && !ShibumiConfig.GroupIds.includes(key)) return false
+    if (key === '' ? requestedConfig.layoutProtection.v3 : !ShibumiConfig.GroupIds.includes(key)) return false
     return commit(next => {
       const gaps = next.v3LightGaps || (next.v3LightGaps = {})
       // Only a bulk join chooses a form. Splitting and hand edits remember it.
@@ -895,6 +905,7 @@ Item {
     })
   }
   function resetV3Layout() {
+    if (requestedConfig.layoutProtection.v3) return false
     return commit(next => {
       next.v3Layout = ShibumiConfig.defaultV3Layout()
       if (next.presentation.shellStyle === 'light') {
@@ -905,6 +916,7 @@ Item {
   }
 
   function resetV2Layout() {
+    if (requestedConfig.layoutProtection.v2) return false
     const separators = {}
     for (const group of ShibumiConfig.GroupIds) separators[group] = null
     return setLayoutFamilyTransition({v2Layout: ShibumiConfig.defaultV2Layout(),
@@ -912,6 +924,7 @@ Item {
   }
 
   function resetLayout() {
+    if (requestedConfig.layoutProtection.v1) return false
     return setLayout(ShibumiConfig.defaultOrder(), ShibumiConfig.defaultSplits())
   }
 

@@ -29,19 +29,27 @@ unavailable rather than silently falling back. The settings include:
 - G1 launcher identity;
 - image and media picker styles;
 - the selected thermal sensor and its persisted Celsius or Fahrenheit display;
-- V1 Reactor mode, selected through **Bars → Gap Animations** from nine direct
-  preview tiles;
-- independent V1 and V2 layout-protection preferences.
+- separate V1 and Light choices in **Bars → Gap Animations** (both default to Off);
+- independent V1, V2 and V3 layout-protection preferences.
 
 Use the Control Center for normal changes. Manual JSON edits can be rejected or
 normalized when they violate the schema. Setters accept queued changes; only
 matching file readback confirms persistence. Unknown fields in the State entry,
 including nested settings, survive ordinary settings writes.
 
+### Gap animations
+
+Choose **Pulse** to travel around the islands and across the gaps, or **Bolt**,
+**Bolt 2**, **Bond**, **String**, **Stitch** or **Aurora** to animate the gaps.
+V1 also offers **Reactor** and **Quotes**. V1 keeps `reactor.mode`; the former
+Stream, Surge, Stream 2 and Surge 2 choices now show String, Stitch, Bond and
+Aurora respectively. Light stores its own `v3LightEffect` only when enabled.
+
 ### Light bar layout
 
 In **Bars → Position & Layout**, **Merge all** joins the islands into a
-square-ended, full-height bar. **Floating** joins them in a rounded capsule
+square-ended, full-height bar. Its border runs only along the desktop side.
+**Floating** joins them in a rounded capsule
 from the first sign to the last. Both reserve the same desktop space.
 **Split all** separates the islands without changing which form returns when
 you join the last gap by hand.
@@ -49,6 +57,9 @@ you join the last gap by hand.
 The `shibumi.v3LightForm` setting stores `"floating"` for the capsule. A
 missing or unrecognized value means flush. **Restore layout** in Light clears
 this choice along with the saved joins.
+
+In **Light Frames**, **Off** turns off the light but keeps the dim ring. Quick
+has no light to switch, so its ring is always dim.
 
 ### Light frame and Paper thread colours
 
@@ -65,6 +76,11 @@ independently, or choose the current bar accent swatch to follow it again.
 State stores the palette key (`accent`, `color01` through `color07`, or
 `foreground`) in `shibumi.v3FrameColor` or `shibumi.v3Thread`. Missing or
 unknown keys mean **Off** for frames and follow the bar accent for threads.
+
+On Paper, **Thread end** chooses what hangs from the upper strip after a cut:
+**Loop** (default), **Coil**, **Bow** or **Loose**. The lower loop stays in
+place. Narrow gaps hide the upper end so the two ends cannot touch. Only
+non-default choices are stored in `shibumi.v3ThreadEnd`.
 
 ### Paper colour
 
@@ -161,7 +177,7 @@ the settings schema remains version 1.
 
 ### Layout protection
 
-The Bars page places the **Lock V1 layout** or **Lock V2 layout** toggle
+The Bars page places the active layout's lock toggle
 between the active profile's Edit and Restore buttons. The three controls stay
 side by side, while the toggle track makes the lock state directly visible.
 The preferences are independent and default to off, preserving direct live
@@ -170,8 +186,8 @@ editing for existing users.
 When protection is on, direct split, divider, and section-boundary clicks on
 the bar are ignored outside **Edit slots** or **Edit layout**. Entering the
 matching edit mode temporarily permits those changes; leaving it with Escape
-or an outside click protects the layout again. Deliberate Control Center
-actions such as Split all, Merge all, and Restore layout remain available.
+or an outside click protects the layout again. Bulk changes and Restore layout
+require unlocking first. Choose **Unlock** beside the position heading.
 
 Existing fixed-layout configurations migrate without changing group order or
 split values. Order, slot roles, and split arrays are accepted as one unit; an

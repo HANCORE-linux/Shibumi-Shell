@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.3.2] - 2026-12-27
+
+Validated on Omarchy 4.6.3 (package 4.6.3-1, source v4.6.3 at 470ba00c2; source contracts and isolated fixtures); forward reference 470ba00c (v4.6.3 itself).
+
+### Added
+
+- Gap animations for V3 Light, with their own setting; off by default.
+- Pulse: a light runs along the rim of an island, jumps the gap and lights up the next one.
+- V3 Paper: choose Loop, Coil, Bow or Loose for the upper thread end, visible when the gap is wide enough.
+- V3 Light frames with an edge setting can end softly, and the settings show the frame options as small rings.
+
+### Changed
+
+- On the Intel test machine at 1.6× scale, V1 gap animations used 38–60 million instructions per second above idle, down from 87–142 million. Shell graphics memory fell from 413–819 MB to 201–204 MB, in the same range as Off.
+- Bolt and Bolt 2 are redrawn. Saved V1 choices for Stream, Stream 2, Surge and Surge 2 now select String, Bond, Stitch and Aurora, respectively.
+
+### Fixed
+
+- V1 gives newly added single-instance third-party bar widgets their own islands.
+- The full V2 bar is 28 logical px high at the default size and reserves no extra strip above or below.
+- V2 centers signs between the screen edge and the rim in Full, Dock and Notch.
+- V3 Light keeps the dim ring when a frame is set to Off.
+- A locked layout shows Locked and Unlock beside its heading. Merge all, Split all and Restore layout respect the lock wherever they appear.
+- When all V3 Light islands are joined in a full-height bar, only the desktop side has a rim.
+
 ## [0.3.1] - 2026-12-27
 
 Validated on Omarchy 4.6.2 (package 4.6.2-1, source v4.6.2 at ce72105dc; source contracts and isolated fixtures); forward reference ce72105d (v4.6.2 itself).

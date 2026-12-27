@@ -1,43 +1,43 @@
-# Shibumi 0.3.1 release readiness
+# Shibumi 0.3.2 release readiness
 
 > **Document status: Revision-bound validation record.** This page separates
 > recorded product evidence from release, package, and physical acceptance.
 > It cannot override [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 
-## 0.3.1 release boundary
+## 0.3.2 release boundary
 
-The maintainer authorized the local 0.3.1 cut on 2026-12-26. The host contracts
-pin Omarchy 4.6.2. Round diagnostics and previous release results do not replace
+The maintainer authorized the local 0.3.2 cut on 2026-12-27. The host contracts
+pin Omarchy 4.6.3. Round diagnostics and previous release results do not replace
 acceptance on the final commit. Runner and Actions variable changes require
 separate approval.
 
 ## Stable-release scope and acceptance boundary
 
-0.3.1 lets `install` update Shibumi and reactivate its bar, hides recognized
-widget copies, restores split layouts, and gives long panel labels more room.
-It also caches fixed GPU details and validates plugins in parallel. The `0.x` series is release-stable but API-unstable:
+0.3.2 adds gap animations to V3 Light, redraws them in V1 and lets you
+choose the thread end in Paper. It also lowers the full V2 bar, gives new
+single-instance widgets their own V1 islands and protects locked layouts.
+The `0.x` series is release-stable but API-unstable:
 release status does not promise frozen plugin or configuration APIs. Approval
 of the release text and local cut is not publication approval.
 
 V1 and V2 use the top or bottom edge; V3 uses the left or right edge. The
-pinned source stack is Omarchy 4.6.2, Quickshell 0.3.2 and Qt 6.12, with exact
-identities below. Historical physical acceptance is single-output, not a live 4.6.2 pass; physical
+pinned source stack is Omarchy 4.6.3, Quickshell 0.3.2 and Qt 6.12, with exact
+identities below. Historical physical acceptance is single-output, not a live 4.6.3 pass; physical
 multi-output, mixed-scale, hotplug and DPMS/suspend/resume remain distinct gates.
 Enterprise Wi-Fi and Bluetooth device workflows also need their own hardware
 or credentials. Private fixtures do not replace those checks.
 
 The forward reference is fixed at
-`ce72105dcd52e2708d291c824a55683700d11928` (v4.6.2, 2026-12-22), recorded in
-`contracts/baselines/omarchy-forward-compat-ce72105d.json`. Source parity and Agents
-pin the same v4.6.2; the installed-package gate pins 4.6.2-1.
-Neither pin transfers historical results to 0.3.1 or claims support
+`470ba00c2fc246eaa5903863d9a81c48225687e1` (v4.6.3, 2026-12-24), recorded in
+`contracts/baselines/omarchy-forward-compat-470ba00c.json`. Source parity and Agents
+pin the same v4.6.3; the installed-package gate pins 4.6.3-1.
+Neither pin transfers historical results to 0.3.2 or claims support
 for arbitrary newer hosts. Complete candidate aggregates, clean-commit release
 evidence and live acceptance must each identify their actual inputs.
 
-The rolling predecessor for 0.3.1 is published 0.3.0 (release 498043673,
-2026-12-26T04:36:19Z). Tag `dbf30d2c` and main integration merge `0f2f25b9`
-share its release tree and unchanged payload. The later main merges `7dbca04e`
-and `fffdafb3` also carry that payload. Older supported identities remain
+The rolling predecessor for 0.3.2 is published 0.3.1 (release 499047288,
+2026-12-27T01:15:58Z). Tag `a9debebc` and main integration merge `6176e14a`
+share its release tree and unchanged payload. Older supported identities remain
 admitted. Use the [update and recovery guide](install.md#update); unknown or
 modified installations need diagnosis, not manually rewritten lifecycle state.
 
@@ -258,7 +258,7 @@ Beta.16.3 was published on 2026-10-10 as a GitHub prerelease from
 `1a13d6be7d5b4bc9aa03590b77b6531aefcad497`. It was the frozen rolling
 predecessor for Beta.16.4; [`release-predecessor.json`](../tests/fixtures/release-predecessor.json)
 recorded Beta.16.4 during Beta.16.5 preparation and Beta.16.5 for the hotfix.
-The current 0.3.1 selection is recorded above.
+The current 0.3.2 selection is recorded above.
 That exact tag checkout and the source-installation integration merge
 `494fa69b9e348fa595eb4d55d2e11b4aa2fd4470` (PR #77) are admitted by
 [`lifecycle-predecessors-v1.json`](../contracts/lifecycle-predecessors-v1.json),
@@ -294,20 +294,20 @@ permit another run. Real Polkit/root and owner-loss acceptance remain separate.
 
 ## Pinned host contracts
 
-The 0.3.1 release targets Omarchy 4.6.2-1 with source parity and Agents at v4.6.2;
-the installed-package gate pins 4.6.2-1.
+The 0.3.2 release targets Omarchy 4.6.3-1 with source parity and Agents at v4.6.3;
+the installed-package gate pins 4.6.3-1.
 Pinned configuration is not a physical-acceptance claim.
 
 | Component | Required identity |
 | --- | --- |
-| Omarchy | `omarchy 4.6.2-1` |
-| Omarchy Settings | `omarchy-settings 4.6.2-1` |
+| Omarchy | `omarchy 4.6.3-1` |
+| Omarchy Settings | `omarchy-settings 4.6.3-1` |
 | Quickshell | `quickshell 0.3.2.r7.g2b4501a-15` |
-| Installed package profile | `installed-package-v4.6.2` |
-| Source parity | `installed-source-parity-v4.6.2`, `ce72105dcd52e2708d291c824a55683700d11928` |
+| Installed package profile | `installed-package-v4.6.3` |
+| Source parity | `installed-source-parity-v4.6.3`, `470ba00c2fc246eaa5903863d9a81c48225687e1` |
 | Native catalog source-only reference | `v4.0.4`, `c668141e9c42b13c80c9ca4ea108e11708c5e8a5` |
-| Agents reference | `v4.6.2`, `ce72105dcd52e2708d291c824a55683700d11928` |
-| Forward reference | `ce72105dcd52e2708d291c824a55683700d11928` |
+| Agents reference | `v4.6.3`, `470ba00c2fc246eaa5903863d9a81c48225687e1` |
+| Forward reference | `470ba00c2fc246eaa5903863d9a81c48225687e1` |
 
 The manifests in [`contracts/baselines/`](../contracts/baselines/) bind consumed
 files and subtrees. Historical 4.0.4/4.0.3/4.0.2 package/source and 4.0.5 source
@@ -354,8 +354,8 @@ was performed. Each operation needs its own maintainer Go.
   and those two controls are hidden because the host offers no history mutation. Clicking a
   Recent row only focuses the application. Notification focus remains limited when the
   sender provides no supported application identity.
-- Omarchy 4.6.2 compatibility is pinned to source tree ce72105d, not
-  a live 4.6.2 acceptance. Support for arbitrary builds is not implied.
+- Omarchy 4.6.3 compatibility is pinned to source tree 470ba00c, not
+  a live 4.6.3 acceptance. Support for arbitrary builds is not implied.
 - Content-sized shells (Fit, Dock, Notch): after a layout change that crosses a responsive
   threshold (for example the centre group hiding or showing its date), the shell can settle
   through a few one-device-pixel steps for well under a second. The self-induced relayout
@@ -406,4 +406,4 @@ release checklist. Beta.16's published changes and limits remain in its
 revision `30746f5` passed the complete contract and 32-generation runtime;
 those fixtures retained known teardown warnings and did not establish blanket
 hardware acceptance. Earlier readiness snapshots remain in Git history; none
-confers acceptance on 0.3.1.
+confers acceptance on 0.3.2.

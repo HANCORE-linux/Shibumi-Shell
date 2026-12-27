@@ -29,7 +29,7 @@ Item {
   SuiteRuntime.Provider {
     id: barRuntimeProvider
     pluginId: "hancore.shibumi.bar"
-    implementationVersion: "0.3.1"
+    implementationVersion: "0.3.2"
     owner: root
     host: suiteHostShell.host
     manifest: root.manifest
@@ -298,6 +298,7 @@ Item {
   property var lastCatalogTransitionSnapshot: null
   readonly property alias layoutTransitionBusy: layoutTransition.busy
   property bool pluginReconcileDeferred: false
+  property var previousV1NativeSpecs: []
   readonly property alias layoutTransitionSerial: layoutTransition.requestSerial
   readonly property alias layoutTransitionResult: layoutTransition.lastResult
   readonly property alias providerSnapshotTransitionBusy:
@@ -900,18 +901,15 @@ Item {
       for (let index = 0; index < entries.length; index++) {
         const entry = entries[index].entry
         const id = entryId(entry)
-        const hasBarWidget = hasBarWidgetEntryPoint(id)
-        const shibumiModule = hasBarWidget && ((Util.isPlainObject(entry)
-          && entry.shibumiModule === true)
-          || (v2Value !== true && v1AdditionalWidgetPlaced(id)))
-        const dynamicV2Provider = v2Value === true && hasBarWidget
-        if (id === "" || excluded.indexOf(id) >= 0 || seen[id]
-            || !Util.isPlainObject(entry)
-            || (!shibumiModule && !dynamicV2Provider)
-            || (v2Value === true && GroupRegistry.isAssignedModule(id))
-            || widgetAllowsMultiple(id)) continue
+        if (!id || excluded.indexOf(id) >= 0 || seen[id]
+            || (v2Value && !Util.isPlainObject(entry))) continue
+        const native = !v2Value && entry.shibumiModule !== true && !v1AdditionalWidgetPlaced(id)
+        if ((native || v2Value) && GroupRegistry.isAssignedModule(id)) continue
+        const selection = hostWidgetResolverService.selectionFor(id)
+        if (!hasBarWidgetEntryPoint(id, selection) || widgetAllowsMultiple(id, selection)) continue
         seen[id] = true
-        specs.push({ pluginId: id, region: region })
+        // Placement policy belongs to this projection, never to the host entry.
+        specs.push(native ? { pluginId: id, region, native: true } : { pluginId: id, region })
       }
     }
     if (includeSpec && Util.isPlainObject(includeSpec)) {
@@ -962,10 +960,13 @@ Item {
       layoutStateController.currentV1Order(), pluginRegistry,
       catalogObservation, suiteHostShell.scoped)
     const familyProviders = Object.values(bindings)
-    return layoutStateController.reconcileV1PluginGroups(
-      specs.filter(function(spec) {
-        return !spec || familyProviders.indexOf(spec.pluginId) < 0
-      }), allowPartialValue)
+    const groups = specs.filter(spec => !spec || familyProviders.indexOf(spec.pluginId) < 0)
+    // Only observe real host snapshots, never a speculative catalog edit or rollback.
+    const background = syncValue === true
+    const accepted = layoutStateController.reconcileV1PluginGroups(
+      groups, allowPartialValue, background ? previousV1NativeSpecs : null)
+    if (background && accepted) previousV1NativeSpecs = groups.filter(spec => spec.native)
+    return accepted
   }
 
   function reconcileV1PluginGroups() {

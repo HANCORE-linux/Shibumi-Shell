@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.Commons as Commons
+import "../../core" as Core
 
 Item {
   id: root
@@ -122,14 +123,44 @@ Item {
       function compare() { if (typeof root?.m?.observe === 'function') last = root.m.observe(last, sample, flash) }
       Timer { id: flash; interval: 1100 }
       readonly property var frame: alarm ? null : root.p.frame
-      readonly property color rail: mode === 'off' && !alarm ? 'transparent' : frame?.rail ?? root.p.track
+      // The menu paints its own lit circle; only supply its track when the light is off.
+      readonly property color rail: unit === 'menu' && root.m.arcs.menu?.light !== 'off'
+        ? 'transparent' : frame?.rail ?? root.p.track
       readonly property color ink: alarm ? root.p.warning : frame?.lit ?? (position ? root.p.hot : root.p.core)
       readonly property real strength: alarm || mode === 'bright' ? 1
         : mode === 'dim' ? Math.max(position ? .5 : .66, frame?.strength ?? 0)
         : mode === 'change' && flash.running ? Math.max(.9, frame?.strength ?? 0) : 0
       readonly property vector4d light: Qt.vector4d(!strength ? 0 : alarm ? Math.max(.01,value)
-        : source === 'track' && mode === 'change' ? 1 : value,strength,position ? 1 : 0,0)
+        : source === 'track' && mode === 'change' ? 1 : value, strength, position ? 1 : 0,
+        !alarm && root.m.arcs[unit]?.edge === 'soft' ? 1 : 0)
       fragmentShader: Qt.resolvedUrl('island.frag.qsb')
+    }
+  }
+  required property bool hidden
+  Loader {
+    id: effects
+    anchors.fill: parent
+    readonly property int mode: root.p.stateService?.config?.v3LightEffect ?? 0
+    active: mode && !root.hidden && !root.m.editing && root.shown.length > 1 && !root.joined
+    sourceComponent: Core.GapLight {
+      cutting: root.m.cutting
+      tokens: root.p
+      mode: effects.mode
+      vertical: true
+      islands: {
+        // Match the neck test above: don't bridge over a scrolled-out tile.
+        const result = []
+        let last
+        for (const run of root.runs) {
+          if (run.slot < 0) { last = null; continue }
+          if (last && root.m.joins[run.key] === 0) last.end = run.bottom
+          else {
+            last = {start:run.top, end:run.bottom}
+            result.push(last)
+          }
+        }
+        return result
+      }
     }
   }
   // Inscribe columns in the round ends, and extend only through the live neck.

@@ -470,6 +470,19 @@ class PackageReleaseTests(unittest.TestCase):
             "settingsStorageVersion": 1,
             "payloadDigest": "2a404496756087d380d9dfd1a0fc1257fec1dd66b926bda44dd94e3930a1cd08",
         }
+        expected["source-0.3.1"] = {
+            **expected["public-0.3.1"],
+            "sourceRevisions": [
+                "a9debebc990287ba19f13ef646f18263cc32980b",
+                "6176e14a61a0058954ab3e94ddaf2c50e6a7de41",
+            ],
+        }
+        expected["public-0.3.2"] = {
+            "suiteVersion": "0.3.2",
+            "sourceRevisions": ["package:0.3.2"],
+            "settingsStorageVersion": 1,
+            "payloadDigest": "663a01fe2c62b3d797ab24373012b7f6cccd192e46f5735edef4fee174c79b20",
+        }
         self.assertEqual(set(states), set(expected))
         for identity_id, pinned in expected.items():
             with self.subTest(identity=identity_id):
@@ -492,7 +505,7 @@ class PackageReleaseTests(unittest.TestCase):
 
         suite = Suite.load(ROOT)
         current_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        current_id = "public-0.3.1"
+        current_id = "public-0.3.2"
         self.assertEqual(states[current_id]["suiteVersion"], current_version)
         current_plugin_digests = {
             plugin_id: spec.payload_digest()

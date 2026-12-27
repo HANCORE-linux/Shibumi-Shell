@@ -153,6 +153,35 @@ Column {
           else root.controller.stateService.setFrameColor(key)
         }
       }
+      SectionLabel { visible: root.paper; text: 'THREAD END' }
+      Row {
+        id: ends
+        visible: root.paper
+        width: parent.width; spacing: Commons.Style.space(6)
+        Repeater {
+          model: root.paper ? ['Loop','Coil','Bow','Loose'] : []
+          delegate: CompactSettingChoice {
+            id: choice
+            required property string modelData
+            readonly property string key: modelData.toLowerCase()
+            width: (ends.width - 3*ends.spacing)/4
+            controlHeight: Commons.Style.space(30)
+            controller: root.controller; foreground: root.foreground; accent: root.accent
+            label: modelData; uiScale: root.uiScale
+            selected: (controller.requestedStateConfig.v3ThreadEnd ?? 'loop') === key
+            Accessible.name: 'Thread end: ' + label
+            Accessible.description: selected ? 'Selected' : 'Not selected'
+            onClicked: controller.stateService.setThreadEnd(key)
+            Canvas {
+              x: 5; y: 1; width: 26; height: 20
+              readonly property var tokens: choice.controller.shibumiTokens
+              readonly property color cord: tokens?.cord ?? choice.foreground
+              onCordChanged: requestPaint()
+              onPaint: tokens?.drawThreadSample?.(getContext('2d'), width, choice.key)
+            }
+          }
+        }
+      }
     }
   }
 

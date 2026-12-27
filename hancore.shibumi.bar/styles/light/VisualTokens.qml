@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Commons as Commons
 import "../shibumi" as Shared
+import "Paper.js" as Paper
 
 Shared.VisualTokens {
   readonly property bool strips: shellStyle === 'paper'
@@ -30,6 +31,7 @@ Shared.VisualTokens {
   readonly property color core: paperLift ? signInk : !dark ? body : mono ? mix(paper, ink, 0.62)
     : mix(ink, Qt.rgba(1, 1, 1, 1), 0.45)
   readonly property color accent: strips && steps.accent ? steps.accent : selected
+  function drawThreadSample(c, width, end) { Paper.drawThread(c, width, cord, end, 7) }
   readonly property color cord: {
     const key = strips && stateService?.config?.v3Thread
     // Even the default thread follows the opaque accent, not the glass text lift.

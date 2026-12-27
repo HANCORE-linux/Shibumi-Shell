@@ -83,9 +83,13 @@ var ArcSources = {
   media: ['track','volume'], quick: ['none'], ai: ['session','week'],
   hardware: ['cpu','memory','gpu','temperature','storage'], system: ['battery','volume','brightness']
 }
+function hasFrameEdge(unit) {
+  return ['clock','media','ai','hardware','system'].includes(unit)
+}
 function frameMode(unit, value) {
-  if (value === 'off' || (value === 'bright' && unit !== 'quick')) return value
-  return value === 'change' && unit !== 'menu' && unit !== 'quick' ? value : 'dim'
+  if (unit === 'quick') return 'dim'
+  if (value === 'off' || value === 'bright') return value
+  return value === 'change' && unit !== 'menu' ? value : 'dim'
 }
 function arcOverrides(value) {
   const result = {}
@@ -95,7 +99,8 @@ function arcOverrides(value) {
     if (sources.indexOf(entry.source) > 0) arc.source = entry.source
     const mode = frameMode(unit, entry.light)
     if (mode !== 'dim') arc.light = mode
-    if (arc.source || arc.light) result[unit] = arc
+    if (entry.edge === 'soft' && hasFrameEdge(unit)) arc.edge = 'soft'
+    if (arc.source || arc.light || arc.edge) result[unit] = arc
   }
   return result
 }
@@ -583,7 +588,7 @@ function normalizeReactor(value) {
   var result = defaultReactorConfig()
   if (!isPlainObject(value)) return result
   var mode = Number(value.mode)
-  if (Number.isInteger(mode) && mode >= 0 && mode <= 8)
+  if (Number.isInteger(mode) && mode >= 0 && mode <= 9)
     result.mode = mode
   return result
 }
@@ -620,6 +625,7 @@ function normalize(value) {
   result.presentation = normalizePresentation(value.presentation)
   // Seed only on first use; never alias the V2 order.
   if (value.v3PaperColor === 'light' || value.v3PaperColor === 'dark') result.v3PaperColor = value.v3PaperColor
+  if (['coil','bow','loose'].includes(value.v3ThreadEnd)) result.v3ThreadEnd = value.v3ThreadEnd
   for (const key of ['v3Thread', 'v3FrameColor']) {
     const color = value[key]
     if (color !== 'color08' && PaletteIds.includes(color)) result[key] = color
@@ -631,6 +637,7 @@ function normalize(value) {
     if (value.v3LightGaps[key] === 0) joins[key] = 0
   if (Object.keys(joins).length) result.v3LightGaps = joins
   if (value.v3LightForm === 'floating') result.v3LightForm = 'floating'
+  if ([1,2,3,4,5,6,9].includes(value.v3LightEffect)) result.v3LightEffect = value.v3LightEffect
   if (Object.keys(arcs).length) result.v3Arcs = arcs
   var sideLayout = normalizedV3Layout(value.v3Layout, true)
   if (sideLayout || Styles.lookup(result.presentation.shellStyle).family === "v3")

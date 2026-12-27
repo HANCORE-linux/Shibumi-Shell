@@ -17,6 +17,9 @@ void main() {
     float plateD = (w > 0. ? min(d,x-w) : d) - neck.w;
     if (neck.z > 0.) {
         vec2 q = vec2(x-15.-3.*neck.z, max(edge.x-p.y,p.y-edge.y)) - neck.w;
+        // Carry the three outside strokes past the screen during the morph.
+        // The desktop-facing distance and the 36 px allocation stay fixed.
+        q -= 2.*neck.z*vec2(step(0.,p.x*edge.w),1.);
         float box = max(q.x,q.y);
         if (neck.z < 1.) {
             float r = 15.*(1.-neck.z) + neck.w;
@@ -40,7 +43,11 @@ void main() {
             float len = 81.68141+4.*rise;
             float s = 13.*atan(abs(v.x)+.00001,-v.y)+clamp(p.y+rise,0.,2.*rise);
             if (p.x < 0.) s = len-s;
-            float cap = max(0.,min(s-len*light.x,len-s));
+            float endAt = len*light.x;
+            // Preserve the round start cap across the seam and close full rings.
+            if (light.w > 0. && light.x < 1. && s < len-1.)
+                k *= clamp((endAt-s)/min(20.,endAt),0.,1.);
+            float cap = max(0.,min(s-endAt,len-s));
             cover = clamp(.5+(1.-length(vec2(d+2.,cap)))/aa,0.,1.);
         } else k = 0.;
         vec4 mark = ink*(cover*k);

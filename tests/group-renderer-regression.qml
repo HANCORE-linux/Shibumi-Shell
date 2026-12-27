@@ -1560,7 +1560,8 @@ ShellRoot {
           : alignmentTestBar.visualTokens.islandOffsetY
         : expectedPosition === "bottom"
           ? surface.height - chromeHeight : 0
-      const expectedCenter = chromeY + chromeHeight / 2
+      // Offscreen DPR 1: a single bottom rim rounds the midpoint up the screen.
+      const expectedCenter = chromeY + chromeHeight / 2 - (expectedV2 && expectedPosition === 'top' ? 1 : 0)
       if (!closeEnough(groupCenter, extraCenter)
           || !closeEnough(groupCenter, expectedCenter))
         return region + " centers differ: groups=" + groupCenter
@@ -2267,6 +2268,16 @@ ShellRoot {
           return
         }
 
+        if (shapePhase === 0) {
+          const original = shapeStateService.config
+          for (const style of ['full','fit','dock','notch','shibumi']) {
+            shapeStateService.config = {presentation: {shellStyle: style}}
+            if (shapeTokens.barHeight !== (style === 'full' ? 28 : style === 'shibumi' ? 35 : 33)
+                || shapeTokens.exclusiveHeight !== (style === 'full' ? 28 : style === 'shibumi' ? 38 : 36))
+              return test.fail('bar or reservation height: ' + style)
+          }
+          shapeStateService.config = original
+        }
         const shapeMatrix = [
           { value: "auto", radius: 10 },
           { value: "square", radius: 0 },

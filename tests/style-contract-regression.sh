@@ -15,6 +15,14 @@ command -v rg >/dev/null 2>&1 || fail "rg is required"
 rg -Fq 'panel.focusPrimed === false ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand' hancore.shibumi.bar/core/SideOverlay.qml \
   || fail "popup cards must not take exclusive keyboard focus"
 rg -q '^import QtTest' hancore.shibumi.bar/styles/light/BarSurface.qml && fail "side bars load QtTest at rest"
+rg -Fq "unit === 'menu' && root.m.arcs.menu?.light !== 'off'" hancore.shibumi.bar/styles/light/Islands.qml \
+  && rg -Fq 'c.strokeStyle = rail' hancore.shibumi.control-center/FrameSettings.qml \
+  || fail 'Light Off must keep the track in the bar and its previews'
+light=hancore.shibumi.bar/styles/light
+rg -Fq 'root.onRight ? 1 : -1' "$light/Islands.qml" \
+  && rg -Fq 'q -= 2.*neck.z*vec2(step(0.,p.x*edge.w),1.);' "$light/island.frag" \
+  && rg -Fq 'int bw: strips ? 45 : 36' "$light/VisualTokens.qml" \
+  || fail 'Light flush must move only the three screen-side strokes, not the desktop edge'
 
 rg -Fq 'root.bar.layoutController.v2Mode !== true' \
   hancore.shibumi.bar/styles/shibumi/BarSurface.qml \
@@ -198,8 +206,8 @@ rg -Fq 'readonly property int groupGap: Commons.Style.space(6)' \
   hancore.shibumi.bar/styles/shibumi/VisualTokens.qml \
   || fail "unsplit group gaps drifted from the V1 6px contract"
 for v2_geometry_contract in \
-  'readonly property int barHeight: Commons.Style.space(v2Shell ? 33 : 35)' \
-  'readonly property int exclusiveHeight: Commons.Style.space(v2Shell ? 36 : 38)' \
+  'readonly property int barHeight: Commons.Style.space(shellStyle === "full" ? 28 : v2Shell ? 33 : 35)' \
+  'readonly property int exclusiveHeight: shellStyle === "full" ? barHeight : Commons.Style.space(v2Shell ? 36 : 38)' \
   'readonly property int shellFitRadius: Commons.Style.space(6)' \
   'readonly property int shellDockRadius: Commons.Style.space(8)' \
   'readonly property int panelRadius: v2Shell' \

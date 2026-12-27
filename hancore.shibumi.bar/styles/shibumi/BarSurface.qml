@@ -106,6 +106,14 @@ Item {
         + centerGroups.spacingRecovery + rightGroups.spacingRecovery
       readonly property real pixelRatio: root.Window.window
         ? root.Window.window.devicePixelRatio : 1
+      // Fit has two rims. For one rim, move the ink (not the chrome) by
+      // half its device width. Break half-pixel ties against glyph snapping.
+      readonly property real inkOffset: {
+        if (shibumiShell || shellStyle === "fit" || !root.bar.visualTokens.pillBorderWidth) return 0
+        const half = Math.round(pixelRatio) / 2
+        const shift = root.bar.position === "bottom" ? half : -half
+        return (Number.isInteger(pixelRatio) ? -Math.round(-shift) : Math.round(shift)) / pixelRatio
+      }
       readonly property real expandedShellWidth: compactShell
         ? Math.min(width - 2 * frameInset, shellWidth + spacingRecovery) : shellWidth
       readonly property real expandedShellX: shibumiShell ? frameInset
@@ -353,7 +361,8 @@ Item {
 
         active: !root.bar.barHidden
           && root.bar.layoutController.v2Mode !== true
-          && root.reactorMode >= 1 && root.reactorMode <= 8
+          && !root.layoutSession?.editing
+          && root.reactorMode >= 1 && root.reactorMode <= 9
           && horizontalSurface.runs.length > 1
         x: runChrome.x
         y: runChrome.y
@@ -361,16 +370,17 @@ Item {
         height: runChrome.height
         z: 5
         sourceComponent: !active ? null
-          : root.reactorMode >= 7 ? reactorEventComponent
+          : root.reactorMode === 7 || root.reactorMode === 8 ? reactorEventComponent
           : gapEffectsComponent
 
         Component {
           id: gapEffectsComponent
 
-          Shibumi.GapEffectsLayer {
-            bar: root.bar
+          Core.GapLight {
+            tokens: root.bar.visualTokens
             mode: root.reactorMode
-            runs: horizontalSurface.runs
+            islands: horizontalSurface.runs.map(r => ({start:r.x, end:r.x+r.width}))
+            cutting: !!root.bar.tooltipTarget?.cutting
           }
         }
 
@@ -393,6 +403,7 @@ Item {
         anchors.leftMargin: horizontalSurface.shellX
           + horizontalSurface.shellContentInset
         anchors.verticalCenter: runChrome.verticalCenter
+        anchors.verticalCenterOffset: horizontalSurface.inkOffset
         z: 10
 
         Shibumi.GroupSection {
@@ -422,6 +433,7 @@ Item {
         id: centerRegion
 
         anchors.verticalCenter: runChrome.verticalCenter
+        anchors.verticalCenterOffset: horizontalSurface.inkOffset
         x: horizontalSurface.centerTargetX
         z: 10
 
@@ -461,6 +473,7 @@ Item {
         anchors.rightMargin: horizontalSurface.shellX
           + horizontalSurface.shellContentInset
         anchors.verticalCenter: runChrome.verticalCenter
+        anchors.verticalCenterOffset: horizontalSurface.inkOffset
         z: 10
 
         Core.BarSection {

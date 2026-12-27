@@ -1007,7 +1007,9 @@ Current Phase 2 foundation:
   controller remains the sole persistence owner;
 - pure run geometry converts within-region and boundary splits into section
   chrome without coupling presentation to persistence.
-- Reactor Modes 1-6 are style-owned, backend-free gap renderers. Mode 7 uses
+- V1 Reactor modes 1–6 and 9 share a backend-free shader with Light and the
+  settings previews. Light stores its own `shibumi.v3LightEffect` and never
+  displays the V1-only event or quote layer. Paper has neither. Mode 7 uses
   one process-wide lazy event service over existing Shibumi and Quattro owners;
   Mode 8 uses one process-wide lazy quote reader. Theme/event/quote file
   contents are acquired through bounded no-follow regular-file reads, not

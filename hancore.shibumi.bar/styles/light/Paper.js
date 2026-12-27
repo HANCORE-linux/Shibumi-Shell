@@ -55,6 +55,44 @@ function blurSheet(rows, cx, top, bottom, half, pivot, angle) {
 
 function archHeight(room) { return Math.min(8, room * .55) }
 
+// A cut and the settings samples share the path, stroke and shadow. The
+// existing cut canvas clips the return strand at the upper strip's edge.
+function drawThread(c, width, cord, end, hole, room) {
+  const sample = room === undefined
+  c.reset(); c.translate(width/2, 0); c.lineCap = 'round'; c.beginPath()
+  function loop(y, h) {
+    const sign = h < 0 ? -1 : 1, start = y - sign*hole
+    c.moveTo(0,start)
+    c.bezierCurveTo(-5.4,y-sign,-4.4,y+h,0,y+h)
+    c.bezierCurveTo(4.4,y+h,5.4,y-sign,0,start)
+  }
+  if (sample || room > (end === 'loop' ? 24 : 40)) {
+    if (end === 'loop') loop(0,8)
+    else if (end === 'coil') {
+      c.moveTo(0,-2)
+      for (let i=0; i<=60; ++i) {
+        const a = Math.PI*(4.3*i/60-.5), r = 7-5.9*i/60
+        c.lineTo(Math.cos(a)*r,9.5+Math.sin(a)*r)
+      }
+    } else if (end === 'bow') {
+      c.moveTo(0,-2); c.lineTo(0,6)
+      for (const s of [-1,1]) {
+        c.bezierCurveTo(4*s,1,10.5*s,0,10*s,5.2)
+        c.bezierCurveTo(9.6*s,9.6,4*s,8.4,0,6)
+      }
+      c.bezierCurveTo(-1,10,-3.4,12,-4.6,16)
+      c.moveTo(0,6); c.bezierCurveTo(1,10,3,11.4,4,15)
+    } else {
+      const l = sample ? 13 : Math.min(30,room*.3)
+      c.moveTo(0,0); c.bezierCurveTo(0,l*.4,-5.6,l*.6,-2.6,l)
+      c.lineTo(-1,l+3); c.moveTo(-2.6,l); c.lineTo(-4,l+3.2)
+    }
+  }
+  if (!sample) loop(room,-archHeight(room))
+  c.translate(.9,.6); c.strokeStyle = 'rgba(0,0,0,.33)'; c.lineWidth = 2.2; c.stroke()
+  c.translate(-.9,-.6); c.strokeStyle = cord; c.lineWidth = 1.5; c.stroke()
+}
+
 function sheets(lanes, k) {
   const runs = [], gaps = [], limit = lanes[4].y + lanes[4].height
   let run, previous

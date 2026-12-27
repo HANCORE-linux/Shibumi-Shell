@@ -1264,7 +1264,33 @@ ShellRoot {
       if (hostBar.unassignedLayoutEntries("left").length !== 1
           || hostBar.unassignedLayoutEntries("right").length !== 2)
         return root.fail("V1 allowMultiple ownership deduplication")
-      hostBar.layoutConfig = { left: [], center: [], right: [] }
+      const native = { left: [], center: [], centerEnd: [{id: 'example.plain', extra: 7}],
+        right: [{id: 'omarchy.spacer'}], tray: [{id: 'example.inline-state'}] }
+      const original = JSON.stringify(native)
+      hostBar.layoutConfig = native
+      if (!hostBar.reconcileActivePluginGroups(hostBar.v1PluginSpecs())
+          || hostBar.layoutController.groupLocation('G:example.plain')?.region !== 'center'
+          || hostBar.unassignedLayoutEntries('center').length || hostBar.v1PluginSpecs().length !== 1
+          || !hostBar.reconcileActivePluginGroups(hostBar.v1PluginSpecs()) || JSON.stringify(native) !== original)
+        return root.fail('unmarked V1 provider must get a stable local pill without a host write')
+      const plain = native.centerEnd[0], inline = native.tray[0]
+      const controller = hostBar.layoutController
+      const observe = layout => {
+        hostBar.layoutConfig = layout
+        return hostBar.reconcileActivePluginGroupsAndProviders()
+      }
+      if (!observe(native) || !observe({left: [], center: [], right: [inline, plain]})
+          || controller.groupLocation('G:example.plain')?.region !== 'right')
+        return root.fail('V1 island did not follow host move')
+      if (!observe({left: [], center: [], right: [plain, inline]})
+          || controller.groupLocation('G:example.plain').index >= controller.groupLocation('G:example.inline-state').index)
+        return root.fail('V1 native order did not follow host swap')
+      if (!controller.swapGroups('G:example.plain', 'G1')
+          || !observe({left: [{id: 'omarchy.spacer'}], center: [], right: [plain, inline]})
+          || controller.groupLocation('G:example.plain')?.region !== 'left'
+          || !controller.swapGroups('G:example.plain', 'G1'))
+        return root.fail('unrelated host change undid V1 drag')
+      if (!observe({left: [], center: [], right: []})) return root.fail('native cleanup')
       if (!stateService.setGroupVariantStates({
             G8: { v1: false, v2: true }
           }))

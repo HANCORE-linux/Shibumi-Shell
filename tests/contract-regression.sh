@@ -502,17 +502,15 @@ rg -q 'radius: root\.cutSign \? 10 : root\.bar\.visualTokens\.tooltipRadius' han
   || fail "Shibumi tooltip does not use the V1 radius token"
 rg -q 'active: !root\.bar\.barHidden' hancore.shibumi.bar/styles/shibumi/BarSurface.qml \
   || fail "Reactor renderer remains active while the bar is hidden"
-rg -q 'root\.reactorMode >= 1 && root\.reactorMode <= 8' \
+rg -q 'root\.reactorMode >= 1 && root\.reactorMode <= 9' \
   hancore.shibumi.bar/styles/shibumi/BarSurface.qml \
   || fail "Mode 0 does not prevent Reactor renderer construction"
-rg -q 'root\.reactorMode >= 7 \? reactorEventComponent' \
+rg -q 'root\.reactorMode === 7 \|\| root\.reactorMode === 8 \? reactorEventComponent' \
   hancore.shibumi.bar/styles/shibumi/BarSurface.qml \
   || fail "Modes 7-8 do not select the shared swarm renderer"
-if rg -q '\b(Process|FileView)\b' hancore.shibumi.bar/styles/shibumi/GapEffectsLayer.qml; then
-  fail "style-owned Reactor modes 1-6 must not own backend workers"
+if rg -q '\b(Process|FileView|Canvas)\b' hancore.shibumi.bar/core/GapLight.qml; then
+  fail "shared gap shader must not own backend workers or a Canvas"
 fi
-[[ $(rg -c 'Timer \{' hancore.shibumi.bar/styles/shibumi/GapEffectsLayer.qml) -eq 1 ]] \
-  || fail "Reactor visual layer must own exactly one frame timer"
 if rg -q '\b(Process|FileView)\b' hancore.shibumi.bar/styles/shibumi/ReactorEventLayer.qml; then
   fail "style-owned Reactor mode 7 must not own backend workers"
 fi
@@ -1674,10 +1672,10 @@ OMARCHY_PATH="$OMARCHY_PATH" "$repo_root/tests/state-service-regression.sh"
     hancore.shibumi.bar/core/PanelRouting.js \
     hancore.shibumi.bar/core/ResponsiveLayout.js hancore.shibumi.bar/core/RunGeometry.js \
     hancore.shibumi.bar/core/WidgetSlot.qml "$smoke_root/core/"
-  cp hancore.shibumi.bar/core/{DragSession.qml,ShellStyles.js} "$smoke_root/core/"
+  cp hancore.shibumi.bar/core/{DragSession.qml,ShellStyles.js,GapLight.qml,gap.frag.qsb} "$smoke_root/core/"
   cp hancore.shibumi.bar/styles/shibumi/BarSurface.qml hancore.shibumi.bar/styles/shibumi/DragGhost.qml \
     hancore.shibumi.bar/styles/shibumi/GroupSection.qml hancore.shibumi.bar/styles/shibumi/RunChrome.qml \
-    hancore.shibumi.bar/styles/shibumi/VisualTokens.qml hancore.shibumi.bar/styles/shibumi/GapEffectsLayer.qml \
+    hancore.shibumi.bar/styles/shibumi/VisualTokens.qml \
     hancore.shibumi.bar/styles/shibumi/ReactorEventLayer.qml hancore.shibumi.bar/styles/shibumi/CutTarget.qml \
     "$smoke_root/styles/shibumi/"
   python3 - "$repo_root" "$smoke_root/shell.qml" <<'PY'

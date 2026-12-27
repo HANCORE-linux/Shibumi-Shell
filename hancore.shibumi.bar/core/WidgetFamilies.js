@@ -339,9 +339,9 @@ function v1SlotBindings(specs, order, registry, observation, scoped) {
   if (!Array.isArray(specs) || !order) return result
   var placed = Object.create(null)
   for (var r = 0; r < 3; r++) {
-    var entries = order[["left", "center", "right"][r]]
+    var region = ["left", "center", "right"][r], entries = order[region]
     if (!Array.isArray(entries)) return Object.create(null)
-    for (var i = 0; i < entries.length; i++) placed[entries[i]] = true
+    for (var i = 0; i < entries.length; i++) placed[entries[i]] = region
   }
   var seen = Object.create(null)
   for (var s = 0; s < specs.length; s++) {
@@ -354,7 +354,7 @@ function v1SlotBindings(specs, order, registry, observation, scoped) {
     var families = familiesForPlugin(id, registry, observation, scoped)
     for (var f = 0; f < families.length; f++) {
       var group = families[f].group
-      if (!placed[group] || result[group]) continue
+      if (!placed[group] || result[group] || (spec.native && placed[group] !== spec.region)) continue
       result[group] = id
       break
     }

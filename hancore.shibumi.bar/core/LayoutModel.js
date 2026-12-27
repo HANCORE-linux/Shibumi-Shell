@@ -327,7 +327,7 @@ function addDynamicGroup(orderValue, splitsValue, pluginValue, regionValue) {
   return addGroup(orderValue, splitsValue, dynamicGroupId(pluginValue), regionValue)
 }
 
-function addGroup(orderValue, splitsValue, groupId, regionValue) {
+function addGroup(orderValue, splitsValue, groupId, regionValue, native) {
   var order = copyOrder(orderValue)
   var splits = copySplits(splitsValue, orderValue)
   if (!order || !splits || (GroupIds.indexOf(groupId) < 0
@@ -339,15 +339,14 @@ function addGroup(orderValue, splitsValue, groupId, regionValue) {
     return { order: order, splits: splits }
   }
 
-  // Center capacity is explicitly added by the user, never grown by plugin
-  // reconciliation. Preserve legacy outer allocation unless a center-bound
-  // provider can use that already existing empty destination.
+  // Only an existing native entry can grow center automatically. Explicit
+  // Shibumi placements retain the editor's original allocation policy.
   if (String(regionValue || "") === "center" && order.center.length === 2
       && order.center[1] === "") {
     assignGroup(order, "center", 1, groupId)
     return { order: order, splits: splits }
   }
-  var candidates = preferredOuterRegions(regionValue, order)
+  var candidates = native ? [regionValue] : preferredOuterRegions(regionValue, order)
   for (var c = 0; c < candidates.length; c++) {
     var region = candidates[c]
     for (var index = baseCount(region); index < order[region].length; index++) {
@@ -377,7 +376,7 @@ function normalizedPluginSpecs(value) {
     seen[pluginId] = true
     var region = String(spec.region || "")
     result.push({
-      pluginId: pluginId,
+      pluginId: pluginId, native: spec.native === true,
       region: Regions.indexOf(region) >= 0 ? region : "right"
     })
   }
@@ -388,7 +387,7 @@ function normalizedPluginSpecs(value) {
 }
 
 function reconcilePluginGroups(orderValue, splitsValue, specsValue,
-    inactiveValue) {
+    inactiveValue, previousNative) {
   var order = copyOrder(orderValue)
   var splits = copySplits(splitsValue, orderValue)
   var specs = normalizedPluginSpecs(specsValue)
@@ -397,12 +396,20 @@ function reconcilePluginGroups(orderValue, splitsValue, specsValue,
   for (var i = 0; i < specs.length; i++)
     desired[dynamicGroupId(specs[i].pluginId)] = specs[i]
 
+  // A V1 drag changes only the saved order. A different host region is
+  // authoritative only when it changed between two observations.
+  var oldRegion = {}
+  for (var previous of previousNative || [])
+    oldRegion[dynamicGroupId(previous.pluginId)] = previous.region
   var stale = []
   for (var r = 0; r < Regions.length; r++) {
     var region = Regions[r]
     for (var index = 0; index < order[region].length; index++) {
       var groupId = String(order[region][index] || "")
-      if (isDynamicGroupId(groupId) && !desired[groupId]) stale.push(groupId)
+      var target = desired[groupId]
+      if (isDynamicGroupId(groupId) && (!target || (target.native && oldRegion[groupId]
+          && oldRegion[groupId] !== target.region && region !== target.region)))
+        stale.push(groupId)
     }
   }
   for (var s = 0; s < stale.length; s++) {
@@ -425,12 +432,12 @@ function reconcilePluginGroups(orderValue, splitsValue, specsValue,
     var dynamicId = specs[p].groupId || dynamicGroupId(specs[p].pluginId)
     if (locationFor(order, dynamicId)) continue
     if (inactive.indexOf(dynamicId) >= 0) continue
-    var added = addGroup(order, splits, dynamicId, specs[p].region)
+    var added = addGroup(order, splits, dynamicId, specs[p].region, specs[p].native)
     // After ordinary allocation: vacated base slots, then inactive extras.
     // Each pass prefers the requested region, then left/center/right, with
     // the lowest index first. Keep slot roles, split positions and settings.
     var candidates = [specs[p].region].concat(Regions.filter(function(region) {
-      return region !== specs[p].region
+      return !specs[p].native && region !== specs[p].region
     }))
     var owners = defaultOrder()
     for (var b = 0; !added && b < candidates.length; b++) {
@@ -458,11 +465,24 @@ function reconcilePluginGroups(orderValue, splitsValue, specsValue,
       }
     }
     if (!added) {
-      unplaced.push(specs[p].pluginId)
+      // Native overflow stays in the same region's extras, outside the editor.
+      if (!specs[p].native) unplaced.push(specs[p].pluginId)
       continue
     }
     order = added.order
     splits = added.splits
+  }
+  // Compare surviving native IDs in host order, not the allocator's sorted
+  // specs. Additions/removals alone must not undo an editor swap.
+  if (previousNative && previousNative.length) for (var region of Regions) {
+    var ordered = specsValue.filter(spec => spec.native && spec.region === region)
+      .map(spec => dynamicGroupId(spec.pluginId))
+      .filter(id => oldRegion[id] && order[region].includes(id))
+    var before = previousNative.filter(spec => spec.region === region)
+      .map(spec => dynamicGroupId(spec.pluginId)).filter(id => ordered.includes(id))
+    if (ordered.length < 2 || ordered.join() === before.join()) continue
+    var next = 0
+    order[region] = order[region].map(id => ordered.includes(id) ? ordered[next++] : id)
   }
   return { order: order, splits: splits, unplaced: unplaced }
 }
