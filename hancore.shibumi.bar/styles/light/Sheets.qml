@@ -90,20 +90,11 @@ Item {
         sourceComponent: Canvas {
           readonly property color cord: root.cord
           readonly property real room: sheet.room
+          readonly property string end: root.palette.stateService?.config?.v3ThreadEnd ?? 'loop'
+          onEndChanged: requestPaint()
           onRoomChanged: requestPaint()
           onCordChanged: requestPaint()
-          onPaint: {
-            const c = getContext('2d'), r = sheet.room, t = r - Paper.archHeight(r), l = Math.min(30,r*.3)
-            c.reset(); c.translate(width/2,0); c.lineCap = 'round'; c.beginPath()
-            if (r > 40) {
-              c.moveTo(0,0); c.bezierCurveTo(0,l*.4,-5.6,l*.6,-2.6,l)
-              c.lineTo(-1,l+3); c.moveTo(-2.6,l); c.lineTo(-4,l+3.2)
-            }
-            c.moveTo(0,r+root.hole); c.bezierCurveTo(-5.4,r+1,-4.4,t,0,t)
-            c.bezierCurveTo(4.4,t,5.4,r+1,0,r+root.hole)
-            c.translate(.9,.6); c.strokeStyle = 'rgba(0,0,0,.33)'; c.lineWidth = 2.2; c.stroke()
-            c.translate(-.9,-.6); c.strokeStyle = cord; c.lineWidth = 1.5; c.stroke()
-          }
+          onPaint: Paper.drawThread(getContext('2d'), width, cord, end, root.hole, room)
         }
       }
     }

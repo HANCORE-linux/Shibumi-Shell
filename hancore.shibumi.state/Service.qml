@@ -863,6 +863,10 @@ Item {
     return commit(next => { next.v3PaperColor = key })
   }
 
+  function setThreadEnd(end) {
+    if (!['loop','coil','bow','loose'].includes(end)) return false
+    return commit(next => { next.v3ThreadEnd = end })
+  }
   function setThreadColor(key) {
     return commit(next => { next.v3Thread = key === next.presentation.accent ? '' : key })
   }

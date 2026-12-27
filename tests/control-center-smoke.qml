@@ -1529,6 +1529,9 @@ ShellRoot {
           if (stateService.config.v3LightForm || Object.keys(stateService.config.v3LightGaps).length !== 18)
             return root.fail('Merge all tile did not restore flush')
           forms[2].clicked()
+          stateService.setPresentationSetting('shellStyle','paper')
+          if (panel.settingsPageItem.childRouteAvailable) return root.fail('Paper exposed gap animations')
+          stateService.setPresentationSetting('shellStyle','light') // restore the remembered side choice for Quick
           stateService.setPresentationSetting('shellStyle', priorStyle)
           fakeBar.layoutController = priorLayout
           collect(panel.settingsPageItem)

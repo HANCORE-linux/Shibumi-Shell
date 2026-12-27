@@ -231,6 +231,7 @@ ShellRoot {
       check(!state.config.v3LightForm && !state.config.v3LightGaps && state.setShellVariant('v2'), 'reset Light form and joins')
       check(state.setPaperColor('light') && state.requestedConfig.v3PaperColor === 'light'
         && state.setPaperColor('dark'), 'queue paper colour')
+      check(state.setThreadEnd('coil') && state.setThreadEnd('bow') && !state.setThreadEnd('unknown'), 'queue thread end')
       check(state.setThreadColor('color05') && state.setArc('hardware','source','gpu'), 'thread and source')
       check(state.setFrameColor('accent') && state.requestedConfig.v3FrameColor === 'accent'
         && state.setFrameColor('color04'), 'queue frame colour')
@@ -255,6 +256,8 @@ ShellRoot {
       check(state.setArc('menu','light','dim'), 'menu reset')
       check(state.config.v3PaperColor === 'dark' && state.setPaperColor('theme')
         && !('v3PaperColor' in state.requestedConfig), 'paper colour reset')
+      check(state.config.v3ThreadEnd === 'bow' && state.setThreadEnd('loop')
+        && !('v3ThreadEnd' in state.requestedConfig), 'thread end default')
       check(state.config.v3Thread === 'color05' && state.setPresentationSetting('accent','color05')
         && state.requestedConfig.v3Thread === 'color05', 'moving the accent preserves an explicit thread')
       check(state.setThreadColor('color05') && !('v3Thread' in state.requestedConfig)

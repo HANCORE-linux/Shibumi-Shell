@@ -77,6 +77,11 @@ State stores the palette key (`accent`, `color01` through `color07`, or
 `foreground`) in `shibumi.v3FrameColor` or `shibumi.v3Thread`. Missing or
 unknown keys mean **Off** for frames and follow the bar accent for threads.
 
+On Paper, **Thread end** chooses what hangs from the upper strip after a cut:
+**Loop** (default), **Coil**, **Bow** or **Loose**. The lower loop stays in
+place. Narrow gaps hide the upper end so the two ends cannot touch. Only
+non-default choices are stored in `shibumi.v3ThreadEnd`.
+
 ### Paper colour
 
 In **Bars → Position & Layout**, choose **Theme**, **Light** or **Dark** next

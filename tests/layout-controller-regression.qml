@@ -553,6 +553,22 @@ Window {
       const color = ShibumiConfig.normalize({version:1, v3PaperColor}).v3PaperColor
       if (color !== (['light', 'dark'].includes(v3PaperColor) ? v3PaperColor : undefined)) fail('paper colour')
     }
+    for (const end of ['loop','coil','bow','loose','bad',null,2,['bow']]) {
+      const config = ShibumiConfig.normalize({version:1,v3ThreadEnd:end,v3Thread:'color05'})
+      const expected = ['coil','bow','loose'].includes(end) ? end : undefined
+      if (config.v3ThreadEnd !== expected || config.v3Thread !== 'color05') fail('thread end normalization')
+      if (typeof end !== 'string' || end === 'bad') continue
+      const threshold = end === 'loop' ? 24 : 40
+      for (const room of [8,threshold,threshold+.1,120]) {
+        const points = [], add = (x,y) => points.push(y)
+        const noop = () => {}
+        Paper.drawThread({reset:noop,translate:noop,beginPath:noop,stroke:noop,moveTo:add,lineTo:add,
+          bezierCurveTo:(a,b,c,d,x,y) => add(x,y)},36,'red',end,7,room)
+        const lower = points.splice(-3)
+        if (lower.join() !== [room+7,room-Paper.archHeight(room),room+7].join()
+            || !!points.length !== (room > threshold) || Math.max(...points)+3 >= lower[1]) fail('cut clearance ' + end)
+      }
+    }
     for (const key of ['v3Thread','v3FrameColor']) {
       for (const color of ['accent','foreground','color01','color02','color03','color04','color05','color06','color07']) {
         if (ShibumiConfig.normalize({version:1,[key]:color})[key] !== color) fail(key + ' choice')
