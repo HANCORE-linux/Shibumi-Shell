@@ -41,7 +41,8 @@ including nested settings, survive ordinary settings writes.
 ### Light bar layout
 
 In **Bars → Position & Layout**, **Merge all** joins the islands into a
-square-ended, full-height bar. **Floating** joins them in a rounded capsule
+square-ended, full-height bar. Its border runs only along the desktop side.
+**Floating** joins them in a rounded capsule
 from the first sign to the last. Both reserve the same desktop space.
 **Split all** separates the islands without changing which form returns when
 you join the last gap by hand.

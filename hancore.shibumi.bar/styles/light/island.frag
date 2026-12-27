@@ -17,6 +17,9 @@ void main() {
     float plateD = (w > 0. ? min(d,x-w) : d) - neck.w;
     if (neck.z > 0.) {
         vec2 q = vec2(x-15.-3.*neck.z, max(edge.x-p.y,p.y-edge.y)) - neck.w;
+        // Carry the three outside strokes past the screen during the morph.
+        // The desktop-facing distance and the 36 px allocation stay fixed.
+        q -= 2.*neck.z*vec2(step(0.,p.x*edge.w),1.);
         float box = max(q.x,q.y);
         if (neck.z < 1.) {
             float r = 15.*(1.-neck.z) + neck.w;
