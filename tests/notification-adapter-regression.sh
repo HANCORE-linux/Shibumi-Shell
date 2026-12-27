@@ -63,7 +63,7 @@ EOF
   if [[ $history_mode != missing ]]; then
     mkdir -p "$root/home/.local/state/omarchy/notifications/history"
   fi
-  if [[ $history_mode == populated ]]; then
+  if [[ $history_mode == populated || $history_mode == mixed ]]; then
     local base="$root/home/.local/state/omarchy/notifications"
     local history="$base/history" images="$base/images"
     mkdir -p "$images"
@@ -77,6 +77,12 @@ EOF
         "$index" "$index" "$index" "$index" >"$history/$index.json"
       : >"$images/$index-copy.png"
     done
+    if [[ $history_mode == mixed ]]; then
+      mkdir -p "$root/home/.local/state/shibumi/notifications"
+      printf '["old"]' >"$root/home/.local/state/shibumi/notifications/hidden.json"
+      printf '[{"key":"old","ts":1,"closed_ts":2}]' >"$base/history.json"
+      touch -d yesterday "$base/history.json"; cp "$base/history.json" "$root/original.json"
+    fi
     printf 'keep\n' >"$history/keep.txt"
     : >"$images/unrelated.png"
     printf 'sentinel\n' >"$base/escape.json"
@@ -169,6 +175,7 @@ PY
     cmp -s "$root/expected.argv" "$root/focus.argv" || fail 'proxy focus helper argv differs'
     printf '259_PROXY_HELPER_ARGV exact [helper, app]\n'
   fi
+  if [[ $history_mode == mixed ]]; then cmp "$root/original.json" "$base/history.json"; fi
   if [[ $mutation == dismiss ]]; then
     [[ ! -e $history/12.json && -e $history/11.json && -e $history/1.json \
       && -e "$history/"$'bad\tname.json' ]] \
@@ -192,6 +199,8 @@ run_case json-malformed 0 json-bad 'notification JSON history passed'
 run_case json-unreadable 0 json-unreadable 'notification JSON history passed'
 run_case proxy 0 proxy 'notification proxy badge/focus passed'
 run_case populated 10 populated
+run_case mixed-dismiss 10 mixed 'notification history dismiss passed' '' dismiss
+run_case mixed-clear 10 mixed 'notification history clear passed' '' clear
 run_case external-clear 10 populated 'notification history clear passed' '' external-clear
 run_case empty 0 empty
 run_case read-failure 0 missing

@@ -44,6 +44,11 @@ Item {
   readonly property bool liveAvailable: sourceModel() !== null
   readonly property bool historyAvailable: available
   property string historyLayout: "unknown"
+  readonly property bool jsonService: state.hostService?.historyEntries !== undefined
+  // DND-only proxies hide the service version. Compare stores again at mutation
+  // time; ties and symlinks never authorize removing directory entries.
+  readonly property string directoryWins: "[ ! -L \"$1.json\" ] && [ ! -L \"$1\" ] && "
+    + "{ [ ! -e \"$1.json\" ] || [ \"$1\" -nt \"$1.json\" ]; }"
   readonly property bool pastDismissAvailable: available &&
     (historyLayout === "json" || typeof state.hostService.dismissPast === "function"
       || (!historySourceModel() && historyLayout === "directory"))
@@ -333,7 +338,7 @@ Item {
     const fileName = String(pastRows.get(index).fileName || "")
     if (historyLayout !== "directory" || historySourceModel() || !validHistoryFileName(fileName)) return false
     return startHistoryMutation(["bash", "-c",
-      "[ ! -e \"$1.json\" ] && [ ! -L \"$1.json\" ] && rm -f \"$1/$3\" \"$2/$4\"-*", "--", historyDir, imagesDir,
+      directoryWins + " && rm -f \"$1/$3\" \"$2/$4\"-*", "--", historyDir, imagesDir,
       fileName, fileName.slice(0, -5)])
   }
 
@@ -369,14 +374,14 @@ Item {
     }
     if (historyLayout !== "directory" || historySourceModel()) return false
     return startHistoryMutation(["bash", "-c",
-      "[ ! -e \"$1.json\" ] && [ ! -L \"$1.json\" ] || exit 1; "
+      directoryWins + " || exit 1; "
       + "for f in \"$1\"/*.json; do\n  [[ -e $f ]] || continue\n"
       + "  stale=\"${f##*/}\"\n  rm -f \"$f\" \"$2/${stale%.json}\"-*\n"
       + "done", "--", historyDir, imagesDir])
   }
 
   function startHistoryMutation(command) {
-    if (!state.hostService || historyLayout !== "directory"
+    if (!state.hostService || jsonService || historyLayout !== "directory"
         || historySourceModel() || mutationProcess.running) return false
     state.mutationHost = state.hostService
     state.mutationGeneration = state.hostGeneration
@@ -460,13 +465,16 @@ Item {
   Process {
     id: historyReader
     command: ["timeout", "--foreground", "--kill-after=1", "2", "sh", "-c",
-      // JSON wins over migration leftovers, even on read/parse failure. Once
-      // observed, keep it for this attachment if the file temporarily vanishes.
-      "dir=$1; if [ \"$2\" = json ] || [ -e \"$dir.json\" ] || [ -L \"$dir.json\" ]; then "
-      + "printf 'json\\n'; exec cat -- \"$dir.json\"; fi; "
+      // A replacement gap isn't a migration. Keep the missing store selected
+      // until it reappears or attachShell resets the previous layout.
+      "dir=$1; store=$2; if [ \"$store\" = service ]; then store=json; "
+      + "elif [ \"$store\" = json ] && [ ! -e \"$dir.json\" ]; then :; "
+      + "elif [ \"$store\" = directory ] && [ ! -d \"$dir\" ]; then :; "
+      + "elif " + root.directoryWins + "; then store=directory; else store=json; fi; "
+      + "if [ \"$store\" = json ]; then printf 'json\\n'; exec cat -- \"$dir.json\"; fi; "
       + "printf 'directory\\n'; set -- \"$dir\"/*.json; "
       + "if [ -d \"$dir\" ] && [ -r \"$dir\" ] && [ -x \"$dir\" ] && [ ! -e \"$1\" ]; then exit 0; fi; "
-      + "exec awk '{ print FILENAME \"\\t\" $0 }' \"$@\"", "--", historyDir, root.historyLayout]
+      + "exec awk '{ print FILENAME \"\\t\" $0 }' \"$@\"", "--", historyDir, root.jsonService ? "service" : root.historyLayout]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: state.historyOutput = text
@@ -481,7 +489,7 @@ Item {
       state.historyReadGeneration = -1
       if (current && !root.historySourceModel()) {
         const separator = state.historyOutput.indexOf("\n")
-        root.historyLayout = state.historyOutput.slice(0, separator)
+        if (separator > 0) root.historyLayout = state.historyOutput.slice(0, separator)
         const body = state.historyOutput.slice(separator + 1)
         let ready = exitCode === 0
         if (root.historyLayout === "json") ready = ready && root.applyJsonHistory(body)
