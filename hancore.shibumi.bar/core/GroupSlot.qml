@@ -12,6 +12,7 @@ Item {
   property string screenName: ""
   property real availableWidth: 0
   property bool layoutBusy: false
+  property bool editIcon: false
   readonly property var stateService: bar && bar.shell
     && typeof bar.shell.serviceFor === "function"
     ? bar.shell.serviceFor("hancore.shibumi.state") : null
@@ -300,6 +301,7 @@ Item {
             settingsOverrides: GroupRegistry.settingsOverridesFor(
               root.effectiveGroupId, modelData, root.groupSettings,
               root.bar.layoutConfig)
+            editIcon: root.editIcon && modelData.startsWith('hancore.shibumi.')
             region: root.groupId
             screenName: root.screenName
             // Zero means unconstrained to the center widget. Keep a depleted

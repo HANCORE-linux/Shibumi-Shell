@@ -13,6 +13,7 @@ Item {
   readonly property bool side: layoutController?.family === "v3"
   onSideChanged: { setEditing(false); cancel() }
   property bool editing: false
+  signal editingStarted()
   property bool active: false
   property bool returning: false
   property string sourceGroupId: ""
@@ -81,7 +82,8 @@ Item {
     const next = value === true
     if (editing === next) return false
     editing = next
-    if (!editing) cancel()
+    if (editing) editingStarted()
+    else cancel()
     return true
   }
 
@@ -159,10 +161,14 @@ Item {
     return { x: x + offsetX, y: y + offsetY }
   }
 
-  function itemOutputOrigin(item) {
+  function itemOutputBounds(item) {
     if (!item || typeof item.mapToItem !== "function") return null
-    const local = item.mapToItem(null, 0, 0)
-    return local ? toOutputPoint(local.x, local.y) : null
+    const rect = item.mapToItem(null, Qt.rect(0, 0, item.width, item.height))
+    const origin = toOutputPoint(rect.x, rect.y)
+    if (!origin) return null
+    // Side meters keep their own hit extents and ghost scaling.
+    return Qt.rect(origin.x, origin.y, side ? item.width : rect.width,
+      side ? item.height : rect.height)
   }
 
   function targetAtOutput(outputX, outputY) {
@@ -174,9 +180,9 @@ Item {
       const item = target ? target.item : null
       if (!item || !item.visible || item.width <= 0.5 || item.height <= 0.5)
         continue
-      const origin = itemOutputOrigin(item)
-      if (origin && px >= origin.x && px <= origin.x + item.width
-          && py >= origin.y && py <= origin.y + item.height)
+      const bounds = itemOutputBounds(item)
+      if (bounds && px >= bounds.x && px <= bounds.x + bounds.width
+          && py >= bounds.y && py <= bounds.y + bounds.height)
         return target
     }
     return null
@@ -200,17 +206,17 @@ Item {
         || typeof item.grabToImage !== "function") return false
     const window = item.Window.window
     if (!window || !window.visible || !positiveSize(window)) return false
-    const origin = itemOutputOrigin(item)
-    if (!origin) return false
+    const bounds = itemOutputBounds(item)
+    if (!positiveSize(bounds)) return false
     const pointer = toOutputPoint(windowX, windowY)
 
     sourceGroupId = source
     sourceItem = item
     sourceWindow = window
-    ghostHomeX = origin.x
-    ghostHomeY = origin.y
-    ghostWidth = item.width * (side ? item.scale : 1)
-    ghostHeight = item.height * (side ? item.scale : 1)
+    ghostHomeX = bounds.x
+    ghostHomeY = bounds.y
+    ghostWidth = bounds.width * (side ? item.scale : 1)
+    ghostHeight = bounds.height * (side ? item.scale : 1)
     ghostX = pointer ? pointer.x - ghostWidth / 2 : ghostHomeX
     ghostY = pointer ? pointer.y - ghostHeight / 2 : ghostHomeY
     if (ghostComponent) { active = true; return true }

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import Qt.labs.folderlistmodel
 import qs.Commons as Commons
 import qs.Ui as Ui
@@ -42,6 +43,7 @@ Ui.Panel {
   // hysteresis trap. A genuinely roomy center expands to stage 0 on the first
   // measured update.
   property int stage: 1
+  readonly property bool editingBar: !side && !!QsWindow.window?.layoutSession?.editing
   readonly property var tokens: bar && "visualTokens" in bar
     && bar.visualTokens ? bar.visualTokens : hostTokens
   readonly property color widgetInk: tokens
@@ -152,6 +154,7 @@ Ui.Panel {
   }
 
   function updateStage() {
+    if (editingBar) return
     // Defer while reservations or pending savings make layout provisional;
     // never replace the legacy decision value or its animation history.
     if ((typeof responsiveWidthProvider === "function"
@@ -230,20 +233,26 @@ Ui.Panel {
     anchors.bottom: root.light ? parent.bottom : undefined
     spacing: root.centerSpacing
 
-    Item {
-      id: weatherHolder
+    // Expand only the edit presentation. The live stage and its animated
+    // dimensions stay intact, ready for the very first frame after exit.
+    component Detail: Item {
+      required property real natural
+      required property bool shown
+      readonly property bool expanded: root.editingBar && root.displayMode === 'full'
       visible: width > 0.5
-      width: !root.side && root.showWeather ? root.weatherNaturalWidth : 0
+      implicitWidth: shown ? natural : 0
+      width: expanded ? natural : implicitWidth
       height: root.implicitHeight
-      clip: !root.inkSpacing || width < root.weatherNaturalWidth
-      opacity: root.showWeather ? 1 : 0
-
-      Behavior on width {
-        NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
-      }
-      Behavior on opacity {
-        NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-      }
+      clip: !root.inkSpacing || width < natural
+      property real fade: shown ? 1 : 0
+      opacity: expanded ? 1 : fade
+      Behavior on implicitWidth { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+      Behavior on fade { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+    }
+    Detail {
+      id: weatherHolder
+      shown: !root.side && root.showWeather
+      natural: root.weatherNaturalWidth
 
       WeatherWidget {
         id: weatherView
@@ -283,20 +292,10 @@ Ui.Panel {
       font.weight: Font.Medium
     }
 
-    Item {
+    Detail {
       id: dateHolder
-      visible: width > 0.5
-      width: root.showDate ? dateButton.implicitWidth : 0
-      height: root.implicitHeight
-      clip: !root.inkSpacing || width < dateButton.implicitWidth
-      opacity: root.showDate ? 1 : 0
-
-      Behavior on width {
-        NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
-      }
-      Behavior on opacity {
-        NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-      }
+      shown: root.showDate
+      natural: dateButton.implicitWidth
 
       Ui.WidgetButton {
         id: dateButton

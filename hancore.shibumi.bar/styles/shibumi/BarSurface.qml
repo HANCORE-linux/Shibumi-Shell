@@ -110,6 +110,7 @@ Item {
       // half its device width. Break half-pixel ties against glyph snapping.
       readonly property real inkOffset: {
         if (shibumiShell || shellStyle === "fit" || !root.bar.visualTokens.pillBorderWidth) return 0
+        if (editing && shellStyle === "full" && plane.scale * (height + 2 / pixelRatio) > height) return 0
         const half = Math.round(pixelRatio) / 2
         const shift = root.bar.position === "bottom" ? half : -half
         return (Number.isInteger(pixelRatio) ? -Math.round(-shift) : Math.round(shift)) / pixelRatio
@@ -129,21 +130,33 @@ Item {
       readonly property real shellContentInset: contentInset
         + (shellStyle === "notch"
           ? root.bar.visualTokens.shellWingWidth : 0)
+      readonly property real contentWidth: Math.max(0, shellWidth - 2 * shellContentInset)
       readonly property real measuredCenterSpan: Math.max(0,
         rightRegion.x - (leftRegion.x + leftRegion.width) - 2 * centerGap)
-      readonly property real centerAvailableWidth:
-        ResponsiveLayout.centerAvailableWidth(compactShell, width,
+      // Let the clock expand in edit mode without feeding back its virtual width.
+      readonly property real centerAvailableWidth: editing ? responsiveCapacity
+        : ResponsiveLayout.centerAvailableWidth(compactShell, width,
           frameInset, shellContentInset, leftRegion.width, rightRegion.width,
           centerGap, measuredCenterSpan, centerExtras.width)
       // Read by responsive decisions without advancing positioned geometry
       // or the legacy budget's notification/animation path.
-      readonly property real currentCenterAvailableWidth: compactShell
+      readonly property real currentCenterAvailableWidth: editing || compactShell
         ? centerAvailableWidth : Math.max(0,
           responsiveCapacity - 2 * shellContentInset
           - leftGroups.width - leftExtras.width
           - rightExtras.width - rightGroups.width - 2 * centerGap
           - centerExtras.width)
-      property int narrowStage: 0
+      readonly property bool editing: !!root.layoutSession?.editing
+      readonly property int narrowStage: editing ? 0 : restStage
+      property int restStage: 0
+      property bool switching: false
+      property bool icons: false
+      onEditingChanged: {
+        switching = true
+        if (!editing && restStage) leftGroups.measuring = centerGroups.measuring = rightGroups.measuring = true
+        if (!editing) icons = false
+        scheduleNarrowUpdate()
+      }
       readonly property real responsiveSideInset: shellContentInset
       readonly property var centerFloors: centerGroups.stageMinimumWidths.map(w => Math.max(80, w))
       readonly property var narrowCandidateWidths: {
@@ -189,7 +202,9 @@ Item {
       }
       // Fractional ink widths need not add up to whole logical pixels. At
       // natural size share the rounding remainder between the two gaps.
-      readonly property real centerTargetX: compactShell && root.bar.visualTokens.inkSpacing
+      readonly property real centerTargetX: plane.overflow > 0
+        ? leftRegion.x + leftRegion.width + centerGap
+        : compactShell && root.bar.visualTokens.inkSpacing
           && shellWidth === naturalShellWidth
         ? (leftRegion.x + leftRegion.width + rightRegion.x - centerRegion.width) / 2
         : (shibumiShell || compactShell) && spacingRecovery > 0
@@ -208,8 +223,8 @@ Item {
         void(rightRegion.width)
         void(runChrome.width)
         void(root.bar.layoutController.splits)
-        return RunGeometry.compute({
-          width: runChrome.width,
+        const virtualRuns = RunGeometry.compute({
+          width: runChrome.width + plane.overflow,
           padding: cutPadding,
           sections: [
             {
@@ -242,6 +257,14 @@ Item {
           } : null,
           boundaries: root.bar.layoutController.splits.boundaries
         })
+        if (!plane.overflow) return virtualRuns
+        // Project cuts back onto full-height chrome, retaining both outer rims.
+        const inset = shellContentInset * (1 - plane.scale)
+        return virtualRuns.map((run, i) => ({
+          x: i ? inset + run.x * plane.scale : 0,
+          width: run.width * plane.scale + (i ? 0 : inset)
+            + (i === virtualRuns.length - 1 ? inset : 0)
+        }))
       }
 
       function toggleBoundary(index) {
@@ -252,7 +275,8 @@ Item {
       }
 
       function updateNarrowStage() {
-        narrowStage = ResponsiveLayout.nextNarrowStage(leftGroups.measuring ? 0 : narrowStage,
+        if (editing) return
+        restStage = ResponsiveLayout.nextNarrowStage(leftGroups.measuring ? 0 : restStage,
           responsiveCapacity, narrowCandidateWidths)
         leftGroups.measuring = centerGroups.measuring = rightGroups.measuring = false
       }
@@ -263,7 +287,8 @@ Item {
         // Discard hysteresis after transient provider swaps. Give hidden
         // providers a polish cycle to refresh their natural widths, without
         // ever admitting them to the positioned layout for measurement.
-        if (!narrowStage) return updateNarrowStage()
+        if (editing) return
+        if (!restStage) return updateNarrowStage()
         leftGroups.measuring = centerGroups.measuring = rightGroups.measuring = true
         scheduleNarrowUpdate()
       }
@@ -275,7 +300,10 @@ Item {
       Timer {
         id: narrowTimer
         interval: 80
-        onTriggered: horizontalSurface.updateNarrowStage()
+        onTriggered: {
+          horizontalSurface.updateNarrowStage()
+          horizontalSurface.switching = false
+        }
       }
 
       Timer {
@@ -340,13 +368,13 @@ Item {
         SequentialAnimation on opacity {
           running: root.layoutSession && root.layoutSession.editing
           loops: Animation.Infinite
-          NumberAnimation {
+          OpacityAnimator {
             from: 1
             to: 0.45
             duration: 900
             easing.type: Easing.InOutSine
           }
-          NumberAnimation {
+          OpacityAnimator {
             from: 0.45
             to: 1
             duration: 900
@@ -395,18 +423,60 @@ Item {
         }
       }
 
-      Row {
+      // One transform for all three rows and their divider hit areas. Include
+      // actual placeholders, add buttons and extras, not just widget budgets.
+      Item {
+        id: plane
+        readonly property real needed: horizontalSurface.editing ? leftGroups.width + leftExtras.width
+          + centerGroups.width + centerExtras.width + rightGroups.width + rightExtras.width + 2 * horizontalSurface.centerGap : 0
+        readonly property real overflow: Math.max(0, needed - horizontalSurface.contentWidth)
+        // Decide outside the width binding, against the output (not Fit's
+        // current chrome). Latch until exit even if a drag frees space.
+        readonly property bool crowded: horizontalSurface.editing && !horizontalSurface.icons
+          && needed + 2 * horizontalSurface.shellContentInset > horizontalSurface.responsiveCapacity + .01
+        Connections {
+          target: root.layoutSession
+          ignoreUnknownSignals: true
+          function onEditingStarted() { plane.compact() }
+        }
+        onCrowdedChanged: if (crowded) Qt.callLater(compact)
+        function compact() { if (crowded) horizontalSurface.icons = true }
+        width: parent.width + overflow
+        height: runChrome.height
+        y: runChrome.y
+        z: 10
+        transformOrigin: Item.Left
+        scale: overflow ? horizontalSurface.contentWidth / (horizontalSurface.contentWidth + overflow) : 1
+        x: leftRegion.x * (1 - scale)
+      }
+
+      // Keep the positioned batch root outside the temporary row layer:
+      // otherwise Qt merges the rows on exit and reuploads unrelated glyphs.
+      component RegionRow: Item {
+        parent: plane
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: horizontalSurface.inkOffset
+        default property alias entries: row.data
+        implicitWidth: row.width
+        implicitHeight: row.height
+        data: Row {
+          id: row
+          layer.enabled: horizontalSurface.icons || plane.overflow > 0
+          layer.smooth: true
+          layer.sourceRect: Qt.rect(-2, -2, width + 4, height + 4)
+        }
+      }
+
+      RegionRow {
         id: leftRegion
 
         anchors.left: parent.left
         anchors.leftMargin: horizontalSurface.shellX
           + horizontalSurface.shellContentInset
-        anchors.verticalCenter: runChrome.verticalCenter
-        anchors.verticalCenterOffset: horizontalSurface.inkOffset
-        z: 10
 
         Shibumi.GroupSection {
           id: leftGroups
+          editIcons: horizontalSurface.icons
           // Provider-owned extras may follow the full bar height while the
           // grouped V1 row remains 32px. Center both siblings independently
           // so either height cannot displace the other from the island axis.
@@ -428,20 +498,18 @@ Item {
         }
       }
 
-      Row {
+      RegionRow {
         id: centerRegion
-
-        anchors.verticalCenter: runChrome.verticalCenter
-        anchors.verticalCenterOffset: horizontalSurface.inkOffset
         x: horizontalSurface.centerTargetX
-        z: 10
 
         Behavior on x {
+          enabled: !horizontalSurface.editing && !horizontalSurface.switching
           NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
         }
 
         Shibumi.GroupSection {
           id: centerGroups
+          editIcons: horizontalSurface.icons
           anchors.verticalCenter: parent.verticalCenter
           bar: root.bar
           region: "center"
@@ -465,15 +533,12 @@ Item {
         }
       }
 
-      Row {
+      RegionRow {
         id: rightRegion
 
         anchors.right: parent.right
         anchors.rightMargin: horizontalSurface.shellX
           + horizontalSurface.shellContentInset
-        anchors.verticalCenter: runChrome.verticalCenter
-        anchors.verticalCenterOffset: horizontalSurface.inkOffset
-        z: 10
 
         Core.BarSection {
           id: rightExtras
@@ -486,6 +551,7 @@ Item {
 
         Shibumi.GroupSection {
           id: rightGroups
+          editIcons: horizontalSurface.icons
           anchors.verticalCenter: parent.verticalCenter
           bar: root.bar
           region: "right"
@@ -497,6 +563,7 @@ Item {
 
       component BoundaryMarker: Item {
         id: boundaryMarker
+        parent: plane
 
         property real boundaryX: 0
         property int boundaryIndex: -1
@@ -506,7 +573,8 @@ Item {
         visible: boundaryX > 0 && boundaryIndex >= 0
         x: boundaryX - width / 2
         width: 14
-        height: parent.height
+        height: horizontalSurface.height
+        y: -plane.y
         z: 40
 
         Rectangle {
