@@ -2076,6 +2076,12 @@ ShellRoot {
             }
           }
           if (!alignmentCase.v2) {
+            const probe = narrowExtraSurface.children.find(c => c.item?.resetResponsiveProbe)?.item
+            if (probe && probe.narrowStage > 0) {
+              const stage = probe.narrowStage
+              probe.resetResponsiveProbe()
+              if (probe.narrowStage !== stage) return test.fail('probe exposed hidden groups')
+            }
             const plain = fullSurface.responsiveProbe
             const extra = tallAlignmentSurface.responsiveProbe
             const slots = test.widgetSlots(tallAlignmentSurface, [])
@@ -2086,7 +2092,7 @@ ShellRoot {
             if (!complete || !center
                 || !test.closeEnough(extra.centerAvailable, plain.centerAvailable - 108)
                 || !test.closeEnough(center.activeItem.availableWidth, extra.centerAvailable)
-                || narrowPlainSurface.responsiveStage !== 0
+                || !probe || narrowPlainSurface.responsiveStage !== 0
                 || narrowExtraSurface.responsiveStage === 0) {
               if (attempts < 50) return
               return test.fail("unassigned extras omitted from output-local width/staging: "

@@ -17,6 +17,7 @@ Item {
   property bool layoutBusy: false
   property real restageAvailableWidth: availableWidth
   property int visibilityStage: 0
+  property bool measuring: false
   readonly property bool editing: layoutSession && layoutSession.editing
   readonly property bool v2Mode: bar.layoutController
     && (bar.layoutController.usesSlots ?? bar.layoutController.v2Mode) === true
@@ -568,12 +569,14 @@ Item {
             if (horizontalRow) horizontalRow.scheduleLayout()
           }
           onVisibleChanged: {
+            if (visible && !autoShown) measuredHasContent = groupHasContent
             if (horizontalRow) horizontalRow.scheduleLayout()
           }
           // Keep the cell visible while its widget determines its initial
           // size. Basing ancestor visibility on groupHasContent would make
           // the child's effective visible state false and deadlock discovery.
-          visible: autoShown && (placeholderSlot || groupSlot.groupEnabled)
+          visible: (autoShown || root?.measuring === true) && (placeholderSlot || groupSlot.groupEnabled)
+          enabled: autoShown
           opacity: autoShown ? 1 : 0
           // The V1 split handle is 14px wide while an unsplit gap is only 6px.
           // Let the handle overlap the adjacent cells instead of clipping its
@@ -581,6 +584,7 @@ Item {
           clip: false
 
           Behavior on opacity {
+            enabled: horizontalCell.autoShown
             NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
           }
 

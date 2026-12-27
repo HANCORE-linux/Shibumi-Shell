@@ -252,20 +252,19 @@ Item {
       }
 
       function updateNarrowStage() {
-        narrowStage = ResponsiveLayout.nextNarrowStage(narrowStage,
+        narrowStage = ResponsiveLayout.nextNarrowStage(leftGroups.measuring ? 0 : narrowStage,
           responsiveCapacity, narrowCandidateWidths)
+        leftGroups.measuring = centerGroups.measuring = rightGroups.measuring = false
       }
 
       function scheduleNarrowUpdate() { narrowTimer.restart() }
 
       function resetResponsiveProbe() {
-        // Provider swaps and widget enable/disable operations are transient
-        // width changes. If the bar entered the hysteresis band while one
-        // side was rebuilding, it could otherwise keep G9/G10 hidden after
-        // the original layout had returned. Probe the complete stage once
-        // the configuration settles; updateNarrowStage immediately narrows
-        // it again when the full composition genuinely does not fit.
-        narrowStage = 0
+        // Discard hysteresis after transient provider swaps. Give hidden
+        // providers a polish cycle to refresh their natural widths, without
+        // ever admitting them to the positioned layout for measurement.
+        if (!narrowStage) return updateNarrowStage()
+        leftGroups.measuring = centerGroups.measuring = rightGroups.measuring = true
         scheduleNarrowUpdate()
       }
 
