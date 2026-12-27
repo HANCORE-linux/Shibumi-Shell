@@ -626,6 +626,7 @@ function normalize(value) {
   // Seed only on first use; never alias the V2 order.
   if (value.v3PaperColor === 'light' || value.v3PaperColor === 'dark') result.v3PaperColor = value.v3PaperColor
   if (['coil','bow','loose'].includes(value.v3ThreadEnd)) result.v3ThreadEnd = value.v3ThreadEnd
+  if (['breeze','lantern'].includes(value.v3PaperAnimation)) result.v3PaperAnimation = value.v3PaperAnimation
   for (const key of ['v3Thread', 'v3FrameColor']) {
     const color = value[key]
     if (color !== 'color08' && PaletteIds.includes(color)) result[key] = color

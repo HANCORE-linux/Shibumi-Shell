@@ -200,6 +200,10 @@ Item {
       center: root.parent.x + root.x + root.width / 2
       runs: marks.sheets.cells ? [] : marks.sheets.runs
       ink: lanes
+      available: !!root.QsWindow.window?.visible && !root.QsWindow.window.underFullscreen
+        && !root.bar.barHidden && !root.bar.sessionLocked && !marks.editing && !marks.cutting
+        && !root.layoutSession?.active && !root.layoutSession?.returning && !marks.reflow.running
+      occupied: tools.occupied || !!root.bar.shell?.isPluginOpen?.('omarchy.menu')
     }
   }
   Item {
@@ -256,9 +260,10 @@ Item {
   Loader {
     id: tools
     anchors.fill: parent
+    readonly property bool occupied: !!root.bar.activePopoutForScreen(root.screenName)
+      || !!marks.opened || !!surface.item?.panel || !!surface.item?.popup || marks.plugins.some(p => p.opened)
     active: marks.editing || (observer.hovered && observer.enabled && root.QsWindow.window?.visible
-      && !root.bar.barHidden && !root.bar.sessionLocked && !root.bar.activePopoutForScreen(root.screenName)
-      && !marks.opened && !surface.item?.panel && !surface.item?.popup && !marks.plugins.some(p => p.opened))
+      && !root.bar.barHidden && !root.bar.sessionLocked && !occupied)
     sourceComponent: Light.Editor {
       plate: root
       pointer: observer.point.position

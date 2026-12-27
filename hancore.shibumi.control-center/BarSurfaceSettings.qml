@@ -154,25 +154,32 @@ Column {
         }
       }
       SectionLabel { visible: root.paper; text: 'THREAD END' }
-      Row {
-        id: ends
+      PaperChoices {}
+      SectionLabel { visible: root.paper; text: 'ANIMATION' }
+      PaperChoices { animation: true }
+      component PaperChoices: Row {
+        id: choicesRow
+        property bool animation: false
         visible: root.paper
         width: parent.width; spacing: Commons.Style.space(6)
         Repeater {
-          model: root.paper ? ['Loop','Coil','Bow','Loose'] : []
+          id: options
+          model: !root.paper ? [] : choicesRow.animation ? ['Off','Breeze','Lantern'] : ['Loop','Coil','Bow','Loose']
           delegate: CompactSettingChoice {
             id: choice
             required property string modelData
             readonly property string key: modelData.toLowerCase()
-            width: (ends.width - 3*ends.spacing)/4
+            width: (choicesRow.width - (options.count-1)*choicesRow.spacing)/options.count
             controlHeight: Commons.Style.space(30)
             controller: root.controller; foreground: root.foreground; accent: root.accent
             label: modelData; uiScale: root.uiScale
-            selected: (controller.requestedStateConfig.v3ThreadEnd ?? 'loop') === key
-            Accessible.name: 'Thread end: ' + label
+            selected: (choicesRow.animation ? controller.requestedStateConfig.v3PaperAnimation ?? 'off'
+              : controller.requestedStateConfig.v3ThreadEnd ?? 'loop') === key
+            Accessible.name: (choicesRow.animation ? 'Animation: ' : 'Thread end: ') + label
             Accessible.description: selected ? 'Selected' : 'Not selected'
-            onClicked: controller.stateService.setThreadEnd(key)
+            onClicked: choicesRow.animation ? controller.stateService.setPaperAnimation(key) : controller.stateService.setThreadEnd(key)
             Canvas {
+              visible: !choicesRow.animation
               x: 5; y: 1; width: 26; height: 20
               readonly property var tokens: choice.controller.shibumiTokens
               readonly property color cord: tokens?.cord ?? choice.foreground

@@ -47,8 +47,10 @@ function blurSheet(rows, cx, top, bottom, half, pivot, angle) {
   const c = Math.cos(angle), slope = Math.tan(angle), pad = Math.abs(Math.sin(angle))*half
   const end = Math.floor(pivot + (bottom-2-pivot)*c - pad)
   const x = y => cx - (y-pivot)*slope
-  for (let y = Math.ceil(pivot + (top+2-pivot)*c + pad); y < end; y += 8) {
-    const next = Math.min(end, y+8), a = x(y), b = x(next)
+  // Split only where the edge moves by about one pixel.
+  const step = Math.max(8, Math.floor(1/Math.abs(slope)))
+  for (let y = Math.ceil(pivot + (top+2-pivot)*c + pad); y < end; y += step) {
+    const next = Math.min(end, y+step), a = x(y), b = x(next)
     add(Math.max(a,b)-half/c, Math.min(a,b)+half/c, y, next)
   }
 }
@@ -128,6 +130,14 @@ function sheets(lanes, k) {
     if (lane === lanes[0]) run = null
   }
   return { runs, gaps }
+}
+
+// Glass follows the render-thread pendulum with the same chain parameters.
+function breeze(t, chain) {
+  const s = t - chain.z
+  if (s <= 0 || t >= 6.5) return 0
+  const u = Math.min(1, s/.5, (6.5-t)/1.1)
+  return chain.x*u*u*(3-2*u)*Math.exp(-.62*s)*Math.sin(chain.y*s)
 }
 
 // Only a change of order or seam, never a new reading or a newly visible sign.

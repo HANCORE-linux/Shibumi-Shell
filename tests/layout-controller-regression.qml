@@ -519,6 +519,8 @@ Window {
     if (centered.offset || centered.k !== 1 || centered.f !== 1) fail('paper default centre')
     if (Paper.fit(1125, block(500), block(0), block(112), block(0), block(50)).offset !== 69.5)
       fail('paper upper block clearance')
+    const gust = t => Paper.breeze(t, Qt.vector4d(.085, 4.7, .5, 0))
+    if (gust(.4) || gust(6.6) || gust(.85) <= 0 || gust(1.4) >= 0) fail('gust arrival, reversal or settling')
     const side = ShibumiConfig.defaultV3Layout()
     const paper = {version: 1, v3Layout: side, presentation: {shellStyle: 'paper'}}
     const clean = ShibumiConfig.normalize(paper)

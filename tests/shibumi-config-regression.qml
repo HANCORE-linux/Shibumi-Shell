@@ -474,6 +474,11 @@ TestCase {
       if (modes.reactor.mode !== mode || modes.v3LightEffect !== ([0,7,8].includes(mode) ? undefined : mode)
           || Config.normalize({version:1, reactor:{mode}}).v3LightEffect) fail('independent gap modes')
     }
+    for (const v3PaperAnimation of ['off','breeze','lantern','unknown',null,1,['breeze']]) {
+      const c = Config.normalize({version:1, v3LightEffect:9, v3PaperAnimation})
+      if (c.v3LightEffect !== 9 || (c.v3PaperAnimation ?? 'off') !==
+          (['breeze','lantern'].includes(v3PaperAnimation) ? v3PaperAnimation : 'off')) fail('Paper animation affected Light')
+    }
     const malformedReactor = Config.normalize({
       version: Config.SchemaVersion,
       reactor: { mode: 10 }

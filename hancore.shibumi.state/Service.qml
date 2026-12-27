@@ -867,6 +867,10 @@ Item {
     if (!['loop','coil','bow','loose'].includes(end)) return false
     return commit(next => { next.v3ThreadEnd = end })
   }
+  function setPaperAnimation(mode) {
+    if (!['off','breeze','lantern'].includes(mode)) return false
+    return commit(next => { next.v3PaperAnimation = mode })
+  }
   function setThreadColor(key) {
     return commit(next => { next.v3Thread = key === next.presentation.accent ? '' : key })
   }

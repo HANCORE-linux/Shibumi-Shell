@@ -1003,7 +1003,7 @@ Ui.Panel {
             sourceComponent: spaces.m.paper || spaces.numbers ? numeral : target.stroke
             readonly property Component numeral: Presentation.LightText {
               width: target.width; height: target.height
-              readonly property int n: root.workspaceLabel(target.slot.id)
+              readonly property int n: target.slot.id === undefined ? 0 : root.workspaceLabel(target.slot.id)
               readonly property bool selected: target.slot.info.focused || mouse.containsMouse || signs.invoked === target.index
               readonly property bool kanji: spaces.m.paper && root.workspaceService?.config?.v3Style === 'kanji'
               readonly property var ink: spaces.m.palette

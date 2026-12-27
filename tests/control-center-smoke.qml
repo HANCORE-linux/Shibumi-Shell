@@ -1528,6 +1528,7 @@ ShellRoot {
           const effects = {}, forms = []
           function collect(item) {
             if (item.lightForm) forms.push(item)
+            if (item.label === 'Lantern') effects.lantern = item
             if (item.effectKey) effects[item.effectKey] = item
             for (const child of item.children) collect(child)
           }
@@ -1554,6 +1555,9 @@ ShellRoot {
           stateService.setPresentationSetting('shellStyle','paper')
           if (panel.settingsPageItem.childRouteAvailable || !root.layoutWordsFit(panel, false))
             return root.fail('Paper layout actions or gap animations')
+          collect(panel.settingsPageItem)
+          effects.lantern.clicked()
+          if (!effects.lantern.selected || stateService.config.v3PaperAnimation !== 'lantern') return root.fail('Paper Lantern choice')
           stateService.setPresentationSetting('shellStyle','light') // restore the remembered side choice for Quick
           stateService.setPresentationSetting('shellStyle', priorStyle)
           fakeBar.layoutController = priorLayout
