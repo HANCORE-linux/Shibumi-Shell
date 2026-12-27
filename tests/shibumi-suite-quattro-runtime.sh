@@ -594,7 +594,7 @@ run_keep_settings_cycle() {
   local arm=$1 version=$2 origin=$3 revision=$4 digest=$5
   local snapshot retained_snapshot live_snapshot reply settled=false settle_attempt layout_snapshot style
   case $arm in
-    fresh) style=shibumi ;; # V1: foreign widget remains in the Extra-Deck, without a V1 slot.
+    fresh) style=shibumi ;; # V1: the single-instance widget's island follows the native move.
     source-beta15) style=full ;;
     source-beta152) style=notch ;;
     source-rolling) style=shibumi ;;
@@ -624,8 +624,8 @@ run_keep_settings_cycle() {
       .shibumi.presentation.accent == "color06" and
       (.shibumi.presentation.shellStyle // "shibumi") == $style and
       (if $style == "shibumi" then
-        ([.shibumi.order.left[]?, .shibumi.order.center[]?, .shibumi.order.right[]?] |
-         index("G:fixture.kept-widget")) == null
+        (.shibumi.order.right | map(select(. == "G:fixture.kept-widget")) | length) == 1 and
+        ([.shibumi.order.left[]?, .shibumi.order.center[]?] | index("G:fixture.kept-widget")) == null
        else ((.shibumi.v2Layout.right // []) | index("G:fixture.kept-widget")) != null end)
     ' <<<"$snapshot" >/dev/null; then
       live_snapshot=$(shell_ipc shell listShellConfig | state_settings_snapshot) \

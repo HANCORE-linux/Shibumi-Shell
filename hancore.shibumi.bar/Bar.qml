@@ -298,6 +298,7 @@ Item {
   property var lastCatalogTransitionSnapshot: null
   readonly property alias layoutTransitionBusy: layoutTransition.busy
   property bool pluginReconcileDeferred: false
+  property var previousV1NativeSpecs: []
   readonly property alias layoutTransitionSerial: layoutTransition.requestSerial
   readonly property alias layoutTransitionResult: layoutTransition.lastResult
   readonly property alias providerSnapshotTransitionBusy:
@@ -959,10 +960,13 @@ Item {
       layoutStateController.currentV1Order(), pluginRegistry,
       catalogObservation, suiteHostShell.scoped)
     const familyProviders = Object.values(bindings)
-    return layoutStateController.reconcileV1PluginGroups(
-      specs.filter(function(spec) {
-        return !spec || familyProviders.indexOf(spec.pluginId) < 0
-      }), allowPartialValue)
+    const groups = specs.filter(spec => !spec || familyProviders.indexOf(spec.pluginId) < 0)
+    // Only observe real host snapshots, never a speculative catalog edit or rollback.
+    const background = syncValue === true
+    const accepted = layoutStateController.reconcileV1PluginGroups(
+      groups, allowPartialValue, background ? previousV1NativeSpecs : null)
+    if (background && accepted) previousV1NativeSpecs = groups.filter(spec => spec.native)
+    return accepted
   }
 
   function reconcileV1PluginGroups() {

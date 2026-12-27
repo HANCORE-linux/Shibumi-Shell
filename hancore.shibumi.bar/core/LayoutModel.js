@@ -387,7 +387,7 @@ function normalizedPluginSpecs(value) {
 }
 
 function reconcilePluginGroups(orderValue, splitsValue, specsValue,
-    inactiveValue) {
+    inactiveValue, previousNative) {
   var order = copyOrder(orderValue)
   var splits = copySplits(splitsValue, orderValue)
   var specs = normalizedPluginSpecs(specsValue)
@@ -396,12 +396,20 @@ function reconcilePluginGroups(orderValue, splitsValue, specsValue,
   for (var i = 0; i < specs.length; i++)
     desired[dynamicGroupId(specs[i].pluginId)] = specs[i]
 
+  // A V1 drag changes only the saved order. A different host region is
+  // authoritative only when it changed between two observations.
+  var oldRegion = {}
+  for (var previous of previousNative || [])
+    oldRegion[dynamicGroupId(previous.pluginId)] = previous.region
   var stale = []
   for (var r = 0; r < Regions.length; r++) {
     var region = Regions[r]
     for (var index = 0; index < order[region].length; index++) {
       var groupId = String(order[region][index] || "")
-      if (isDynamicGroupId(groupId) && !desired[groupId]) stale.push(groupId)
+      var target = desired[groupId]
+      if (isDynamicGroupId(groupId) && (!target || (target.native && oldRegion[groupId]
+          && oldRegion[groupId] !== target.region && region !== target.region)))
+        stale.push(groupId)
     }
   }
   for (var s = 0; s < stale.length; s++) {
@@ -463,6 +471,18 @@ function reconcilePluginGroups(orderValue, splitsValue, specsValue,
     }
     order = added.order
     splits = added.splits
+  }
+  // Compare surviving native IDs in host order, not the allocator's sorted
+  // specs. Additions/removals alone must not undo an editor swap.
+  if (previousNative && previousNative.length) for (var region of Regions) {
+    var ordered = specsValue.filter(spec => spec.native && spec.region === region)
+      .map(spec => dynamicGroupId(spec.pluginId))
+      .filter(id => oldRegion[id] && order[region].includes(id))
+    var before = previousNative.filter(spec => spec.region === region)
+      .map(spec => dynamicGroupId(spec.pluginId)).filter(id => ordered.includes(id))
+    if (ordered.length < 2 || ordered.join() === before.join()) continue
+    var next = 0
+    order[region] = order[region].map(id => ordered.includes(id) ? ordered[next++] : id)
   }
   return { order: order, splits: splits, unplaced: unplaced }
 }

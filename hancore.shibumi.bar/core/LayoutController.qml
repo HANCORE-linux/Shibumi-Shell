@@ -249,7 +249,7 @@ Item {
       && stateService.groupEnabledForVariant(groupId, "v1") === false
   }
 
-  function planV1PluginGroups(specs, stateValues) {
+  function planV1PluginGroups(specs, stateValues, previousNative) {
     const order = currentV1Order()
     const inactive = Array.isArray(specs) ? LayoutModel.GroupIds.concat(
       specs.map(function(spec) {
@@ -260,14 +260,14 @@ Item {
         ? requested.v1 === false : v1GroupDisabled(group))
     }) : []
     return LayoutModel.reconcilePluginGroups(
-      order, currentV1Splits(order), specs, inactive)
+      order, currentV1Splits(order), specs, inactive, previousNative)
   }
 
-  function reconcileV1PluginGroups(specs, allowPartialValue) {
+  function reconcileV1PluginGroups(specs, allowPartialValue, previousNative) {
     if (mutationBusy) return false
     const currentOrder = currentV1Order()
     const currentSplits = currentV1Splits(currentOrder)
-    const next = planV1PluginGroups(specs)
+    const next = planV1PluginGroups(specs, null, previousNative)
     if (!next || (next.unplaced.length > 0 && allowPartialValue !== true)) return false
     if (LayoutModel.sameOrder(currentOrder, next.order)
         && LayoutModel.sameSplits(currentSplits, next.splits, next.order))
