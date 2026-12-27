@@ -20,7 +20,7 @@ Do not install or update from `main`.
 - The source workflow also needs Git, HTTPS access to the repository,
   and a trusted local checkout
 
-The pinned host is Omarchy 4.6.2. The exact Omarchy and Quickshell packages are recorded in the
+The pinned host is Omarchy 4.6.3. The exact Omarchy and Quickshell packages are recorded in the
 [Shibumi host compatibility record](architecture/quattro-compatibility.md).
 
 Notification history follows the host's on-disk layout. On Omarchy 4.0.6 the Recent list

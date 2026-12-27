@@ -47,20 +47,20 @@ For host-facing changes, run all four pinned compatibility gates:
 
 ```bash
 ./tests/omarchy-installed-package-contract-regression.sh
-SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH=/tmp/omarchy-v4.6.2 \
+SHIBUMI_INSTALLED_SOURCE_OMARCHY_PATH=/tmp/omarchy-v4.6.3 \
   ./tests/omarchy-installed-source-parity-contract-regression.sh
-SHIBUMI_AGENTS_OMARCHY_PATH=/tmp/omarchy-v4.6.2 \
+SHIBUMI_AGENTS_OMARCHY_PATH=/tmp/omarchy-v4.6.3 \
   ./tests/omarchy-agents-contract-regression.sh
-SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH=/tmp/omarchy-forward-compat-ce72105d \
+SHIBUMI_FORWARD_COMPAT_OMARCHY_PATH=/tmp/omarchy-forward-compat-470ba00c \
   ./tests/omarchy-forward-compat-contract-regression.sh
 ```
 
-The forward reference is exactly `ce72105dcd52e2708d291c824a55683700d11928`;
+The forward reference is exactly `470ba00c2fc246eaa5903863d9a81c48225687e1`;
 its admission does not transfer fixture evidence to a live or differently packaged host.
 Native catalog resource validation separately retains v4.0.4 (`c668141e`), supplied
-through `SHIBUMI_NATIVE_CATALOG_OMARCHY_PATH`; do not substitute the stable 4.6.2 checkout.
-Source parity and Agents pin `ce72105dcd52e2708d291c824a55683700d11928`;
-the installed-package gate pins Omarchy and Omarchy Settings 4.6.2-1.
+through `SHIBUMI_NATIVE_CATALOG_OMARCHY_PATH`; do not substitute the stable 4.6.3 checkout.
+Source parity and Agents pin `470ba00c2fc246eaa5903863d9a81c48225687e1`;
+the installed-package gate pins Omarchy and Omarchy Settings 4.6.3-1.
 
 Live acceptance must record what was actually exercised and must not claim unavailable hardware, credentials, multi-monitor, nested-compositor, or clean-chroot evidence as passed. Physical hardware gates require raw setup details, relevant command output, screenshots or video, and sanitized logs; fixtures cannot replace them.
 
