@@ -55,7 +55,7 @@ from the first sign to the last. Both reserve the same desktop space.
 you join the last gap by hand.
 
 The `shibumi.v3LightForm` setting stores `"floating"` for the capsule. A
-missing or unrecognized value means flush. **Restore layout** in Light clears
+missing or unrecognized value means flush. **Restore** in Light clears
 this choice along with the saved joins.
 
 In **Light Frames**, **Off** turns off the light but keeps the dim ring. Quick
@@ -152,7 +152,7 @@ appearance keys instead of writing an ignored top-level fallback.
 ### V1 layout slots
 
 V1 keeps seven base slots on the left, one in the center, and seven on the
-right. **Bars → Edit slots** exposes those positions as drop targets and allows
+right. **Edit** beside **Position & Layout** in **Bars** exposes those positions as drop targets and allows
 up to two additional slots on each outer side and one in the center (two
 center positions total; default: G8 alone). The existing `+` appears in
 edit mode; adding the second position does not move G8. A saved one-position
@@ -172,22 +172,21 @@ the settings schema remains version 1.
 - Splits remain positional in all three regions. Adding or removing a slot
   resizes that region's split array in the same validated transaction while
   preserving the other regions and both section boundaries.
-- **Restore layout** returns V1 to its fixed `7 / 1 / 7` default and removes
+- **Restore** returns V1 to its fixed `7 / 1 / 7` default and removes
   every extra position.
 
 ### Layout protection
 
-The Bars page places the active layout's lock toggle
-between the active profile's Edit and Restore buttons. The three controls stay
-side by side, while the toggle track makes the lock state directly visible.
-The preferences are independent and default to off, preserving direct live
-editing for existing users.
+In **Bars**, look beside **Position & Layout** for **Edit**, **Restore** and
+**Lock**. To reset the active layout, choose **Restore** and then **Restore?**
+within three seconds. This resets V1 slots and splits, V2 slots and dividers,
+or V3 sign order and the current style's gaps. There is no undo. Moving focus,
+using another control or leaving the page cancels confirmation.
 
-When protection is on, direct split, divider, and section-boundary clicks on
-the bar are ignored outside **Edit slots** or **Edit layout**. Entering the
-matching edit mode temporarily permits those changes; leaving it with Escape
-or an outside click protects the layout again. Bulk changes and Restore layout
-require unlocking first. Choose **Unlock** beside the position heading.
+V1, V2 and V3 each start unlocked. **Lock** hides **Restore** and disables
+bulk changes. Choose **Edit** to temporarily allow direct split, divider and
+section-boundary changes. Escape or an outside click ends editing and protects
+the layout again. Choose **Unlock** beside **Locked** to remove protection.
 
 Existing fixed-layout configurations migrate without changing group order or
 split values. Order, slot roles, and split arrays are accepted as one unit; an

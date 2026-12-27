@@ -40,7 +40,8 @@ In Control Center → **Quick**, select **V3**. Open **Bars** to choose **Light*
 or **Paper** and place the bar on the **Left** or **Right** edge.
 Hover over a gap until the control appears, then click to split or join.
 On Paper, you can also cut the thread. In **Bars**, use **Merge all** or
-**Split all** to change the whole layout, then **Lock layout** to prevent edits.
+**Split all** to change the whole layout, then **Lock** beside **Position & Layout**
+to prevent accidental edits.
 Plugins from other authors sit in the side bar's tray.
 Switch back to **V1** or **V2** in **Quick** at any time. Their settings stay saved.
 

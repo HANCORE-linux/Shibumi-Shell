@@ -73,6 +73,20 @@ ShellRoot {
     }
   }
 
+  function layoutWordsFit(panel, locked, pending = false) {
+    const page = panel.settingsPageItem, title = panel.findTextItem(page, "POSITION & LAYOUT")
+    const edit = panel.findTextItem(page, "Edit"), row = edit?.parent
+    if (!title || row?.parent !== title.parent || title.truncated
+        || edit.Accessible.name !== (page.v2Active ? "Edit layout" : "Edit slots")) return false
+    row.forceLayout()
+    const buttons = Array.from(row.visibleChildren)
+    return row.x >= title.implicitWidth && row.x + row.width <= row.parent.width + .5
+      && buttons.map(b => b.text).join() === (locked ? "Edit,Unlock" : pending ? "Edit,Restore?,Lock" : "Edit,Restore,Lock")
+      && buttons.every((b, i) => b.activeFocusOnTab && b.Accessible.role === Accessible.Button
+        && b.height >= title.height && b.width >= b.wordWidth - .5
+        && (!i || b.x >= buttons[i-1].x + buttons[i-1].width))
+  }
+
   function quickBarStateError(panel, delegates, activeId, v2Detail) {
     const ids = ["v1", "v2", "v3", "omarchy"]
     const labels = ["V1", "V2", "V3", "Omarchy Bar"]
@@ -1484,9 +1498,7 @@ ShellRoot {
               || panel.settingsPageItem.surfaceEffectPreviewCount !== 5
               || panel.settingsPageItem.splitActionPreviewCount !== 0
               || panel.settingsPageItem.surfaceRadiusOptionCount !== 0
-              || panel.settingsPageItem.layoutActionCount !== 3
-              || panel.settingsPageItem.layoutActionControlWidth < 88
-              || !panel.settingsPageItem.layoutActionLabelsFit
+              || !root.layoutWordsFit(panel, false)
               || !panel.compactBarsPage
               || panel.compactBarsPanelHeight > 656
               || Math.abs(panel.compactBarsPanelHeight
@@ -1503,6 +1515,16 @@ ShellRoot {
               + " page-v2=" + (panel && panel.settingsPageItem
                 ? panel.settingsPageItem.v2Active : "missing")
               + " shell=" + (panel ? panel.activeShell : "missing"))
+          const restore = panel.findTextItem(panel.settingsPageItem, "Restore")
+          const lock = panel.findTextItem(panel.settingsPageItem, "Lock")
+          const before = fakeBar.resetWrites, width = restore.width
+          restore.activate()
+          if (restore.text !== "Restore?" || restore.width !== width || fakeBar.resetWrites !== before
+              || lock.Accessible.name !== "Lock V2 layout" || !root.layoutWordsFit(panel, false, true))
+            return root.fail("Restore did not reserve a confirmation without resetting")
+          restore.activate()
+          if (restore.text !== "Restore" || fakeBar.resetWrites !== before + 1)
+            return root.fail("Restore confirmation did not reset exactly once")
           const effects = {}, forms = []
           function collect(item) {
             if (item.lightForm) forms.push(item)
@@ -1512,7 +1534,7 @@ ShellRoot {
           const priorLayout = fakeBar.layoutController, priorStyle = panel.barPresentation.shellStyle
           fakeBar.layoutController = {family:'v3', v2Mode:true}
           stateService.setPresentationSetting('shellStyle', 'light')
-          if (!panel.settingsPageItem.childRouteAvailable
+          if (!panel.settingsPageItem.childRouteAvailable || !root.layoutWordsFit(panel, false)
               || panel.settingsPageItem.reactorOptions.map(o => o.value).join() !== '0,9,3,4,5,1,2,6')
             return root.fail('Light gap choices')
           collect(panel.settingsPageItem)
@@ -1530,7 +1552,8 @@ ShellRoot {
             return root.fail('Merge all tile did not restore flush')
           forms[2].clicked()
           stateService.setPresentationSetting('shellStyle','paper')
-          if (panel.settingsPageItem.childRouteAvailable) return root.fail('Paper exposed gap animations')
+          if (panel.settingsPageItem.childRouteAvailable || !root.layoutWordsFit(panel, false))
+            return root.fail('Paper layout actions or gap animations')
           stateService.setPresentationSetting('shellStyle','light') // restore the remembered side choice for Quick
           stateService.setPresentationSetting('shellStyle', priorStyle)
           fakeBar.layoutController = priorLayout
@@ -1558,8 +1581,12 @@ ShellRoot {
           fakeBar.pendingWidgetRestoreScreenName = ""
           fakeBar.restoreNeedsReplacement = true
           const v2LayoutRestoreWrites = fakeBar.restoreWrites
-          if (!panel.settingsPageItem.toggleActiveLayoutProtection()
-              || stateService.config.layoutProtection.v2 !== true
+          restore.activate()
+          lock.activate()
+          restore.activate()
+          restore.activate()
+          if (restore.visible || restore.text !== 'Restore' || fakeBar.resetWrites !== before + 1
+              || !root.layoutWordsFit(panel, true) || stateService.config.layoutProtection.v2 !== true
               || !panel.settingsPageItem.activeLayoutProtected
               || fakeBar.restoreWrites !== v2LayoutRestoreWrites
               || !fakeBar.restoreNeedsReplacement)
@@ -1572,9 +1599,7 @@ ShellRoot {
               || panel.settingsPageItem.surfaceEffectPreviewCount !== 4
               || panel.settingsPageItem.splitActionPreviewCount !== 2
               || panel.settingsPageItem.surfaceRadiusOptionCount !== 2
-              || panel.settingsPageItem.layoutActionCount !== 3
-              || panel.settingsPageItem.layoutActionControlWidth < 88
-              || !panel.settingsPageItem.layoutActionLabelsFit
+              || !root.layoutWordsFit(panel, true)
               || !panel.compactBarsPage
               || panel.compactBarsPanelHeight > 656
               || Math.abs(panel.compactBarsPanelHeight
@@ -1608,9 +1633,7 @@ ShellRoot {
             || panel.settingsPageItem.surfaceEffectPreviewCount !== 4
             || panel.settingsPageItem.splitActionPreviewCount !== 2
             || panel.settingsPageItem.surfaceRadiusOptionCount !== 2
-            || panel.settingsPageItem.layoutActionCount !== 3
-            || panel.settingsPageItem.layoutActionControlWidth < 88
-            || !panel.settingsPageItem.layoutActionLabelsFit
+            || !root.layoutWordsFit(panel, true)
             || !panel.compactBarsPage
             || panel.compactBarsPanelHeight > 656
             || Math.abs(panel.compactBarsPanelHeight
