@@ -7,7 +7,7 @@ grep -Fq 'Qt.createComponent("Quickshell", "Region")' "$tokens"
 d=$(mktemp -d); trap 'rm -rf -- "$d"' EXIT
 mkdir -p "$d"/{bin,styles/shibumi,core,home,run}; chmod 700 "$d/run"
 mkdir "$d/styles/light"
-cp hancore.shibumi.bar/styles/light/{VisualTokens.qml,Paper.js} "$d/styles/light/"
+cp hancore.shibumi.bar/styles/light/{VisualTokens.qml,Paper.js,Islands.qml,island.frag.qsb} "$d/styles/light/"
 cp -r "${OMARCHY_PATH:-/usr/share/omarchy}"/shell/{Commons,Ui} "$d/"
 cp "$tokens" "${tokens%/*}/RunChrome.qml" "$d/styles/shibumi/"
 cp hancore.shibumi.bar/core/{BlurProbe.qml,ShellStyles.js,GapLight.qml,gap.frag.qsb} "$d/core/"
@@ -37,6 +37,21 @@ ShellRoot {
       function paletteColor(key) { return selectedColor }
     }
     Light.VisualTokens { id: tokens; bar: win }
+    Light.Islands {
+      id: side
+      width: tokens.bw; height: 100; offset: 0; onRight: false; hidden: false
+      readonly property var runsForTest: [{slot:0,top:10,bottom:40,key:'a'}, {slot:1,top:60,bottom:90,key:'b'}]
+      m: ({sheets:{runs:runsForTest,shown:runsForTest,cells:{}}, joins:{b:0}, arcs:{}, source:()=>'',
+        palette:{stateService:state,glass:true,updateBlur:()=>{},pillBorderWidth:1,shellFill:'white',
+          islandBorder:'black',track:'black',core:'black'}})
+    }
+    Timer {
+      id: floating; interval: 500
+      onTriggered: {
+        if (!side.children[0].edge.z) return Qt.exit(17)
+        console.log("Glass regression passed"); Qt.quit()
+      }
+    }
     S.RunChrome {
       id: chrome
       bar: win; width: 400; height: 32
@@ -55,6 +70,8 @@ ShellRoot {
         if (parts?.length !== 60 || parts[0].x + parts[0].width >= parts[30].x || !near(chrome.shellFill, 0.55)
             || !near(tokens.panelFill, 0.75) || tokens.glassLabelAlpha !== 0.92) return Qt.exit(1)
         state.config = {presentation:{shellStyle:'light'}}
+        const tile = side.children[0]
+        if (!side.joined || tile.edge.z || tile.rail.a === 0) return Qt.exit(16)
         state.selectedColor = tokens.plate
         if (Qt.colorEqual(tokens.tag.sign, tokens.plate) || !near(tokens.mark, tokens.dark ? .16 : .13)) return Qt.exit(13)
         state.selectedColor = tokens.dark ? 'white' : 'black'
@@ -102,8 +119,8 @@ ShellRoot {
         }
         state.config = {presentation:{shellStyle:'paper'}}
         if (tokens.paperLift || !Qt.colorEqual(tokens.ink, theme)) return Qt.exit(10)
-        console.log("Glass regression passed")
-        Qt.quit()
+        state.config = {v3LightForm:'floating'}
+        floating.start()
       }
     }
   }

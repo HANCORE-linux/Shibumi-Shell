@@ -18,11 +18,6 @@ rg -q '^import QtTest' hancore.shibumi.bar/styles/light/BarSurface.qml && fail "
 rg -Fq "unit === 'menu' && root.m.arcs.menu?.light !== 'off'" hancore.shibumi.bar/styles/light/Islands.qml \
   && rg -Fq 'c.strokeStyle = rail' hancore.shibumi.control-center/FrameSettings.qml \
   || fail 'Light Off must keep the track in the bar and its previews'
-light=hancore.shibumi.bar/styles/light
-rg -Fq 'root.onRight ? 1 : -1' "$light/Islands.qml" \
-  && rg -Fq 'q -= 2.*neck.z*vec2(step(0.,p.x*edge.w),1.);' "$light/island.frag" \
-  && rg -Fq 'int bw: strips ? 45 : 36' "$light/VisualTokens.qml" \
-  || fail 'Light flush must move only the three screen-side strokes, not the desktop edge'
 
 rg -Fq 'root.bar.layoutController.v2Mode !== true' \
   hancore.shibumi.bar/styles/shibumi/BarSurface.qml \

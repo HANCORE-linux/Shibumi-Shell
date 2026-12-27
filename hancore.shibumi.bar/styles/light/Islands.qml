@@ -65,7 +65,8 @@ Item {
       // When fully joined, bridge even neighbours separated by a scrolled-out run.
       readonly property vector4d neck: Qt.vector4d(prev && (root.joined || prev === root.runs[index-1]) ? above : 0,
         next && (root.joined || next === root.runs[index+1]) ? below : 0,root.full,root.grow)
-      readonly property vector4d edge: Qt.vector4d(root.topEdge-mid,root.bottomEdge-mid,root.p.pillBorderWidth,root.onRight ? 1 : -1)
+      readonly property vector4d edge: Qt.vector4d(root.topEdge-mid,root.bottomEdge-mid,
+        root.p.pillBorderWidth*(1-root.full),root.onRight ? 1 : -1)
       readonly property color plate: root.p.shellFill
       readonly property color border: root.p.islandBorder
       readonly property color shadow: root.p.castShadow ? root.p.pillShadow : 'transparent'

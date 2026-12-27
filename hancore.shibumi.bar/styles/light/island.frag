@@ -17,9 +17,6 @@ void main() {
     float plateD = (w > 0. ? min(d,x-w) : d) - neck.w;
     if (neck.z > 0.) {
         vec2 q = vec2(x-15.-3.*neck.z, max(edge.x-p.y,p.y-edge.y)) - neck.w;
-        // Carry the three outside strokes past the screen during the morph.
-        // The desktop-facing distance and the 36 px allocation stay fixed.
-        q -= 2.*neck.z*vec2(step(0.,p.x*edge.w),1.);
         float box = max(q.x,q.y);
         if (neck.z < 1.) {
             float r = 15.*(1.-neck.z) + neck.w;
@@ -27,7 +24,9 @@ void main() {
         }
         plateD = min(plateD,box);
     }
-    float a = clamp(.5-plateD/aa,0.,1.);
+    // A square, flush edge needs whole pixels: fractional coverage over
+    // bright wallpaper can otherwise leave a dark seam even without ink.
+    float a = clamp(.5-plateD/(aa*clamp(10.*(1.-neck.z),.001,1.)),0.,1.);
     vec4 c = mix(plate,border,edge.z*clamp(.5+(plateD+1.)/aa,0.,1.))*a;
     float sd = max(0.,plateD+clamp(p.x/max(length(v),1.),-1.,1.)*edge.w);
     c += shadow*((1.-c.a)*.55*exp(-sd*sd/32.));
