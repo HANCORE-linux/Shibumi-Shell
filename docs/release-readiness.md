@@ -13,9 +13,10 @@ separate approval.
 
 ## Stable-release scope and acceptance boundary
 
-0.3.2 adds gap animations to V3 Light, redraws them in V1 and lets you
-choose the thread end in Paper. It also lowers the full V2 bar, gives new
-single-instance widgets their own V1 islands and protects locked layouts.
+0.3.3 adds Breeze and Lantern to V3 Paper and Sign Color to both V3 styles.
+V3 Light is now 32 logical px wide. V1 and V2 fit widgets around the clock in
+edit mode, and notification history follows the running service's capabilities
+or, when those are hidden, the newer store.
 The `0.x` series is release-stable but API-unstable:
 release status does not promise frozen plugin or configuration APIs. Approval
 of the release text and local cut is not publication approval.
