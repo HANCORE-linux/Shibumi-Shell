@@ -29,14 +29,21 @@ unavailable rather than silently falling back. The settings include:
 - G1 launcher identity;
 - image and media picker styles;
 - the selected thermal sensor and its persisted Celsius or Fahrenheit display;
-- V1 Reactor mode, selected through **Bars → Gap Animations** from nine direct
-  preview tiles;
+- separate V1 and Light choices in **Bars → Gap Animations** (both default to Off);
 - independent V1, V2 and V3 layout-protection preferences.
 
 Use the Control Center for normal changes. Manual JSON edits can be rejected or
 normalized when they violate the schema. Setters accept queued changes; only
 matching file readback confirms persistence. Unknown fields in the State entry,
 including nested settings, survive ordinary settings writes.
+
+### Gap animations
+
+Choose **Pulse** to travel around the islands and across the gaps, or **Bolt**,
+**Bolt 2**, **Bond**, **String**, **Stitch** or **Aurora** to animate the gaps.
+V1 also offers **Reactor** and **Quotes**. V1 keeps `reactor.mode`; the former
+Stream, Surge, Stream 2 and Surge 2 choices now show String, Stitch, Bond and
+Aurora respectively. Light stores its own `v3LightEffect` only when enabled.
 
 ### Light bar layout
 

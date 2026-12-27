@@ -588,7 +588,7 @@ function normalizeReactor(value) {
   var result = defaultReactorConfig()
   if (!isPlainObject(value)) return result
   var mode = Number(value.mode)
-  if (Number.isInteger(mode) && mode >= 0 && mode <= 8)
+  if (Number.isInteger(mode) && mode >= 0 && mode <= 9)
     result.mode = mode
   return result
 }
@@ -636,6 +636,7 @@ function normalize(value) {
     if (value.v3LightGaps[key] === 0) joins[key] = 0
   if (Object.keys(joins).length) result.v3LightGaps = joins
   if (value.v3LightForm === 'floating') result.v3LightForm = 'floating'
+  if ([1,2,3,4,5,6,9].includes(value.v3LightEffect)) result.v3LightEffect = value.v3LightEffect
   if (Object.keys(arcs).length) result.v3Arcs = arcs
   var sideLayout = normalizedV3Layout(value.v3Layout, true)
   if (sideLayout || Styles.lookup(result.presentation.shellStyle).family === "v3")

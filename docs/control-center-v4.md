@@ -131,11 +131,10 @@ inside its actual pointer hit-test bounds. Entering Configure by pointer starts
 with a neutral route overview; the first route receives focus styling only
 after keyboard navigation enters the route list.
 
-Bars adds one contextual child node, `Gap Animations`, only while the V1 Bars
-editor is active. It is a real detail route containing the nine direct Reactor
-previews; selecting Bars returns to the compact V1 editor without changing the
+Bars adds one contextual child node, `Gap Animations`, in V1 and Light.
+It opens the animation previews; selecting Bars returns without changing the
 selected mode. Position/Layout and the compact surface controls share one
-two-column row above Bar Form. The child node disappears for V2, the stock
+two-column row above Bar Form. The child node disappears for V2, Paper, the stock
 Omarchy bar, and every other Configure route. When the child is active, the
 complete branch from the Bars node to `Gap Animations` uses the accent rather
 than highlighting only the final connector.
@@ -183,7 +182,7 @@ Fit, Dock, and Notch; with V1 live it shows only Islands. Switching between
 V1 and V2 remains a Quick-level action, while Bars configures the active type.
 
 The remaining controls are capability-gated in place. V1 exposes **Edit slots**,
-split, merge, restore, and all nine gap-animation modes. Slot editing retains
+split, merge, restore, and all ten gap-animation choices. Slot editing retains
 the locked `7 / 1 / 7` base, adds at most two positions per outer side, and
 renders empty or temporarily unavailable positions as compact drop targets.
 Only an empty extra position exposes removal; restoring V1 removes every extra.
@@ -212,10 +211,9 @@ second editor. V2 never exposes V1 gap-animation or split-island controls. The f
 Layout deep links remain compatible by resolving directly to Bars; there is no
 second Layout editor in Configure, search, Icons, or Bars navigation.
 
-V1 keeps the Islands form preview on the compact Bars page. Its nine Reactor
-modes live in the Bars child route **Gap Animations** as direct `3 × 3` preview
-tiles: Off/Stream/Stream 2, Reactor/Surge/Surge 2, and
-Quotes/Bolt/Bolt 2. A tile never hides another mode behind repeated clicks.
+V1 keeps the Islands form preview on the compact Bars page. **Gap Animations**
+offers Off, Pulse, Bolt, Bolt 2, Bond, String, Stitch and Aurora independently
+in V1 and Light. V1 also offers Reactor and Quotes.
 Only the selected or hovered preview animates, while the actual selection is
 persisted through the shared state service. Returning through the Bars node
 restores the compact page; the child route is absent when V2 is active.
@@ -262,7 +260,7 @@ The Bars page selects its layout section from the active Shibumi presentation:
 
 V1 controls are not merely described as incompatible on V2: they are removed
 from the V2 interaction surface. V2 slot and divider controls are likewise
-absent from V1. The only Bars child route is V1-only Gap Animations; all layout,
+absent from V1. The only Bars child route is Gap Animations (V1 and Light); all layout,
 surface, accent, form, slot, and divider controls remain on their owning
 profile's compact Bars page.
 

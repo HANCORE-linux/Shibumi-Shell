@@ -5,11 +5,20 @@ import Quickshell
 import Quickshell.Wayland
 import qs.Commons as Commons
 import "../../core/ShellStyles.js" as Styles
+import "../../core" as Core
 
 Item {
   id: root
 
   required property var bar
+  // Settings can instantiate the bar's shader without importing a sibling plugin.
+  readonly property Component gapPreview: Core.GapLight {
+    tokens: root
+    preview: true
+    mode: parent?.effect ?? 0
+    playing: !!parent?.moving
+    islands: [{start:0,end:width*.33},{start:width*.67,end:width}]
+  }
   readonly property var stateService: bar && bar.shell
     && typeof bar.shell.serviceFor === "function"
     ? bar.shell.serviceFor("hancore.shibumi.state") : null

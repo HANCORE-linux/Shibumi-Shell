@@ -185,7 +185,10 @@ Item {
     id: frameLayer
     active: !marks.paper
     anchors.fill: parent
-    sourceComponent: Light.Islands { m: marks; offset: root.parent.x; onRight: root.bar.position === 'right' }
+    sourceComponent: Light.Islands {
+      m: marks; offset: root.parent.x; onRight: root.bar.position === 'right'
+      hidden: root.bar.barHidden
+    }
   }
   Loader {
     active: marks.paper

@@ -1512,6 +1512,9 @@ ShellRoot {
           const priorLayout = fakeBar.layoutController, priorStyle = panel.barPresentation.shellStyle
           fakeBar.layoutController = {family:'v3', v2Mode:true}
           stateService.setPresentationSetting('shellStyle', 'light')
+          if (!panel.settingsPageItem.childRouteAvailable
+              || panel.settingsPageItem.reactorOptions.map(o => o.value).join() !== '0,9,3,4,5,1,2,6')
+            return root.fail('Light gap choices')
           collect(panel.settingsPageItem)
           if (forms.map(t => t.label).join('|') !== 'Merge all|Floating|Split all'
               || !forms.every(t => t.enabled && t.width === forms[0].width))
@@ -1587,7 +1590,7 @@ ShellRoot {
           if (panel.settingsPage !== "bars-motion"
               || !panel.settingsPageItem
               || !panel.settingsPageItem.motionDetailOpen
-              || panel.settingsPageItem.reactorOptions.length !== 9
+              || panel.settingsPageItem.reactorOptions.map(o => o.value).join() !== '0,9,3,4,5,1,2,6,7,8'
               || !panel.setReactorMode(5)
               || stateService.config.reactor.mode !== 5
               || !panel.showSettingsPage("bars"))

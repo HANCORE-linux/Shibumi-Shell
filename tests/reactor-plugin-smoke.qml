@@ -27,7 +27,7 @@ ShellRoot {
     property var config: ({ reactor: { mode: 0 } })
     function setReactorMode(value) {
       const mode = Number(value)
-      if (!Number.isInteger(mode) || mode < 0 || mode > 8) return false
+      if (!Number.isInteger(mode) || mode < 0 || mode > 9) return false
       config = ({ reactor: { mode: mode } })
       revision++
       return true
@@ -152,6 +152,8 @@ ShellRoot {
         if (!fakeAudio.backendAdmitted || fakeAudio.report(root, true, false) !== true
             || !fakeAudio.ready)
           return root.fail("Audio runtime admission or report rejected")
+        if (!reactorService.setMode(9) || reactorService.mode !== 9 || reactorService.desiredBackendMode)
+          return root.fail('Pulse admitted a backend')
         reactorService.setMode(7)
         root.phase++
         root.ticks = 0
@@ -192,7 +194,7 @@ ShellRoot {
         root.ticks = 0
       } else {
         if (reactorService.mode !== 0 || reactorService.backendLoaded
-            || reactorService.backendKind !== "none" || fakeState.revision !== 3)
+            || reactorService.backendKind !== "none" || fakeState.revision !== 4)
           return root.fail("backend teardown")
         if (fakeAudio.release(root) !== true || fakeAudio.ready)
           return root.fail("audio snapshot cleanup")

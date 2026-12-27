@@ -1,4 +1,5 @@
 import QtQuick
+import "../hancore.shibumi.bar/core" as Core
 import "../hancore.shibumi.bar/styles/shibumi" as ShibumiStyle
 
 Item {
@@ -17,6 +18,12 @@ Item {
     signal cleared()
   }
 
+  Core.GapLight {
+    id: pulse
+    mode: 9; vertical: true; playing: false
+    tokens: ({family:'v3', ink:fakeBar.urgent, paper:fakeBar.urgent, hot:fakeBar.urgent, accent:fakeBar.urgent})
+    islands: Array.from({length:20}, (_,i) => ({start:i*60, end:i*60+40}))
+  }
   ShibumiStyle.ReactorEventLayer {
     id: renderer
     anchors.fill: parent
@@ -36,6 +43,14 @@ Item {
   }
 
   Component.onCompleted: {
+    const half = Math.PI*13+10
+    if (pulse.path.tiles.length !== 20 || Math.abs(pulse.path.tiles[19].offset-19*(half+20)) > .001
+        || Math.abs(pulse.travel*760-20*half-380) > .001 || pulse.cycle !== pulse.travel+1.5)
+      return fail('Pulse lost a ring or a gap beyond the twelfth island')
+    pulse.islands = pulse.islands.slice(0,2)
+    if (pulse.travel !== 1.1) return fail('short pulse')
+    pulse.islands = pulse.islands.slice(0,1)
+    if (pulse.visible || pulse.path.tiles.length) return fail('single island pulse')
     if (!renderer.active || !renderer.accepts({ screen: "DP-1" })
         || renderer.accepts({ screen: "DP-2" }))
       return fail("screen filtering changed")

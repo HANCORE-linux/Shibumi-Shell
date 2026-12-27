@@ -361,7 +361,8 @@ Item {
 
         active: !root.bar.barHidden
           && root.bar.layoutController.v2Mode !== true
-          && root.reactorMode >= 1 && root.reactorMode <= 8
+          && !root.layoutSession?.editing
+          && root.reactorMode >= 1 && root.reactorMode <= 9
           && horizontalSurface.runs.length > 1
         x: runChrome.x
         y: runChrome.y
@@ -369,16 +370,17 @@ Item {
         height: runChrome.height
         z: 5
         sourceComponent: !active ? null
-          : root.reactorMode >= 7 ? reactorEventComponent
+          : root.reactorMode === 7 || root.reactorMode === 8 ? reactorEventComponent
           : gapEffectsComponent
 
         Component {
           id: gapEffectsComponent
 
-          Shibumi.GapEffectsLayer {
-            bar: root.bar
+          Core.GapLight {
+            tokens: root.bar.visualTokens
             mode: root.reactorMode
-            runs: horizontalSurface.runs
+            islands: horizontalSurface.runs.map(r => ({start:r.x, end:r.x+r.width}))
+            cutting: !!root.bar.tooltipTarget?.cutting
           }
         }
 

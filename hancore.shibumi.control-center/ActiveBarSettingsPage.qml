@@ -36,10 +36,9 @@ Column {
     controller.barPresentation.shellStyle || "shibumi")
   readonly property string activeDetail: !shibumiActive
     ? "Stock Omarchy bar"
+    : !mainSettingsVisible ? (side ? "Light" : "V1") + " · gap animations"
     : paper ? "Paper · strips, thread and layout"
     : side ? controller.sideName + " · side and layout"
-    : motionDetailOpen && !v2Active
-      ? "Nine direct previews for V1 animated gaps"
     : v2Active
       ? activeStyle.charAt(0).toUpperCase() + activeStyle.slice(1)
         + " · slots and dividers"
@@ -90,24 +89,22 @@ Column {
     : v1EditAction.labelFits && v1LockToggle.labelFits
       && v1RestoreAction.labelFits
   readonly property bool childRouteAvailable:
-    shibumiActive && !v2Active
+    shibumiActive && (side ? activeStyle === 'light' : !v2Active)
   readonly property string childRouteLabel: "Gap Animations"
-  readonly property bool mainSettingsVisible:
-    !motionDetailOpen || v2Active
+  readonly property bool mainSettingsVisible: !motionDetailOpen || !childRouteAvailable
   readonly property var reactorOptions: [
     { value: 0, label: "Off" },
-    { value: 1, label: "Stream" },
-    { value: 5, label: "Stream 2" },
-    { value: 7, label: "Reactor" },
-    { value: 2, label: "Surge" },
-    { value: 6, label: "Surge 2" },
-    { value: 8, label: "Quotes" },
+    { value: 9, label: "Pulse" },
     { value: 3, label: "Bolt" },
-    { value: 4, label: "Bolt 2" }
-  ]
+    { value: 4, label: "Bolt 2" },
+    { value: 5, label: "Bond" },
+    { value: 1, label: "String" },
+    { value: 2, label: "Stitch" },
+    { value: 6, label: "Aurora" }
+  ].concat(side ? [] : [{ value: 7, label: "Reactor" }, { value: 8, label: "Quotes" }])
   readonly property bool ready:
     shellStyleRepeater.count === visibleShellStyleOptions.length
-    && reactorRepeater.count === reactorOptions.length
+    && reactorRepeater.count === (mainSettingsVisible ? 0 : reactorOptions.length)
     && barSurfaceSettings.ready && barAccentSettings.ready
 
   width: parent ? parent.width : 1
@@ -553,14 +550,14 @@ Column {
   Column {
     width: parent.width
     spacing: Commons.Style.space(8)
-    visible: root.motionDetailOpen && root.shibumiActive && !root.v2Active
+    visible: !root.mainSettingsVisible
 
     SectionLabel { text: "GAP ANIMATIONS" }
 
     Text {
       width: parent.width
-      text: "Choose one V1 gap renderer directly. Only the selected or "
-        + "hovered preview moves; Reactor and Quotes respond to live events."
+      text: "Only the selected or hovered preview moves."
+        + (root.side ? "" : " Reactor and Quotes respond to live events.")
       color: root.foreground
       opacity: 0.48
       wrapMode: Text.WordWrap
@@ -577,7 +574,7 @@ Column {
 
       Repeater {
         id: reactorRepeater
-        model: root.reactorOptions
+        model: root.mainSettingsVisible ? [] : root.reactorOptions
 
         delegate: GapAnimationChoice {
           required property var modelData
@@ -585,11 +582,12 @@ Column {
           controller: root.controller
           mode: modelData.value
           label: modelData.label
-          selected: root.controller.reactorMode === modelData.value
+          selected: (root.side ? root.controller.requestedStateConfig.v3LightEffect ?? 0
+            : root.controller.reactorMode) === modelData.value
           motionEnabled: root.motionActive && reactorGrid.visible
           foreground: root.foreground
           accent: root.accent
-          onClicked: root.controller.setReactorMode(modelData.value)
+          onClicked: root.side ? root.controller.stateService.setLightEffect(mode) : root.controller.setReactorMode(mode)
         }
       }
     }
@@ -633,120 +631,52 @@ Column {
       ? foreground : previewPointer.containsMouse
         ? controller.controlHoverBorderColor : controller.controlBorderColor
 
-    Canvas {
-      id: previewCanvas
+    Item {
+      id: sample
       anchors.left: parent.left
       anchors.right: parent.right
       anchors.top: parent.top
-      anchors.margins: Commons.Style.space(8)
-      height: Commons.Style.space(42)
-      renderStrategy: Canvas.Threaded
-
-      function repaint() { requestPaint() }
-
-      onPaint: {
-        const context = getContext("2d")
-        context.reset()
-        const cy = height / 2
-        const leftEdge = width * 0.37
-        const rightEdge = width * 0.63
-        const phase = gapChoice.previewRunning
-          ? (Date.now() % 2600) / 2600 : 0.56
-        const pulse = 0.55 + 0.45 * Math.sin(phase * Math.PI * 2)
-
-        context.fillStyle = gapChoice.controller.marketPanelRaised
-        context.fillRect(0, cy - 7, leftEdge, 14)
-        context.fillRect(rightEdge, cy - 7, width - rightEdge, 14)
-
-        context.strokeStyle = gapChoice.accent
-        context.fillStyle = gapChoice.foreground
-        context.lineCap = "round"
-        context.lineJoin = "round"
-
-        if (gapChoice.mode === 0) {
-          context.globalAlpha = 0.25
-          context.lineWidth = 1
-          context.beginPath()
-          context.moveTo(leftEdge + 5, cy)
-          context.lineTo(rightEdge - 5, cy)
-          context.stroke()
-        } else if (gapChoice.mode === 1 || gapChoice.mode === 5) {
-          const travel = gapChoice.mode === 1
-            ? phase : Math.min(1, Math.max(0, (phase - 0.12) / 0.72))
-          const x = leftEdge + 4 + travel * (rightEdge - leftEdge - 8)
-          context.globalAlpha = 0.38
-          context.lineWidth = gapChoice.mode === 1 ? 1 : 1.5
-          context.beginPath()
-          context.moveTo(leftEdge + 3, cy)
-          context.lineTo(x, cy)
-          context.stroke()
-          context.globalAlpha = 0.95
-          context.beginPath()
-          context.arc(x, cy, gapChoice.mode === 1 ? 2 : 2.6,
-            0, Math.PI * 2)
-          context.fill()
-        } else if (gapChoice.mode === 2 || gapChoice.mode === 6) {
-          const approach = Math.min(1, phase * 1.35)
-          const middle = width / 2
-          const lx = leftEdge + 3 + approach * (middle - leftEdge - 3)
-          const rx = rightEdge - 3 - approach * (rightEdge - middle - 3)
-          context.globalAlpha = 0.92
-          context.beginPath()
-          context.arc(lx, cy, 1.8, 0, Math.PI * 2)
-          context.arc(rx, cy, 1.8, 0, Math.PI * 2)
-          context.fill()
-          if (gapChoice.mode === 6 && approach > 0.82) {
-            context.globalAlpha = 0.72 * (1 - approach) / 0.18
-            context.lineWidth = 1
-            for (let shard = 0; shard < 4; shard++) {
-              const angle = shard * Math.PI / 2 + phase
-              context.beginPath()
-              context.moveTo(middle, cy)
-              context.lineTo(middle + Math.cos(angle) * 8,
-                cy + Math.sin(angle) * 5)
-              context.stroke()
+      anchors.margins: Commons.Style.space(10)
+      height: 30
+      readonly property bool lettering: gapChoice.mode === 7 || gapChoice.mode === 8
+      Repeater {
+        model: 2
+        delegate: Rectangle {
+          required property int index
+          width: sample.width * (sample.lettering ? .26 : .33)
+          x: index ? sample.width-width : 0
+          height: sample.height; radius: height/2
+          color: gapChoice.controller.marketPanelRaised
+          border.width: 1; border.color: gapChoice.controller.controlBorderColor
+        }
+      }
+      Loader {
+        anchors.fill: parent
+        readonly property int effect: gapChoice.mode
+        readonly property bool moving: gapChoice.previewRunning
+        active: effect !== 0 && !sample.lettering
+        sourceComponent: gapChoice.controller.shibumiTokens?.gapPreview ?? null
+      }
+      Loader {
+        anchors.centerIn: parent
+        active: sample.lettering
+        sourceComponent: Text {
+          text: gapChoice.mode === 7 ? 'EVENT' : '“  ”'
+          font.family: gapChoice.controller.marketFont
+          font.pixelSize: 10
+          color: gapChoice.foreground
+          Rectangle {
+            y: parent.height+1; height: 1; width: parent.width
+            color: gapChoice.accent
+            transformOrigin: Item.Left
+            scale: .56
+            NumberAnimation on scale {
+              running: gapChoice.previewRunning; loops: Animation.Infinite
+              from: 0; to: 1; duration: 2600
             }
           }
-        } else if (gapChoice.mode === 3 || gapChoice.mode === 4) {
-          context.globalAlpha = gapChoice.mode === 3 ? 0.82 : 0.95 * pulse
-          context.lineWidth = gapChoice.mode === 3 ? 1.2 : 1.6
-          context.beginPath()
-          context.moveTo(leftEdge + 2, cy)
-          const segments = gapChoice.mode === 3 ? 8 : 5
-          for (let index = 1; index <= segments; index++) {
-            const x = leftEdge + 2
-              + index / segments * (rightEdge - leftEdge - 4)
-            const y = index === segments ? cy
-              : cy + Math.sin(index * 4.7 + phase * Math.PI * 2)
-                * (gapChoice.mode === 3 ? 3.2 : 6)
-            context.lineTo(x, y)
-          }
-          context.stroke()
-        } else {
-          context.globalAlpha = 0.88
-          context.font = "600 " + Math.round(height * 0.24) + "px "
-            + gapChoice.controller.marketFont
-          context.textAlign = "center"
-          context.textBaseline = "middle"
-          context.fillText(gapChoice.mode === 7 ? "EVENT" : "“  ”",
-            width / 2, cy)
-          context.globalAlpha = 0.34 + pulse * 0.28
-          context.fillRect(leftEdge + 4, cy + 8,
-            (rightEdge - leftEdge - 8) * phase, 1)
         }
-        context.globalAlpha = 1
       }
-
-      onWidthChanged: requestPaint()
-      onHeightChanged: requestPaint()
-      Component.onCompleted: requestPaint()
-    }
-
-    Timer {
-      interval: 33
-      repeat: true
-      running: gapChoice.previewRunning
-      onTriggered: previewCanvas.requestPaint()
     }
 
     Text {
@@ -774,11 +704,8 @@ Column {
         gapChoice.forceActiveFocus()
         gapChoice.clicked()
       }
-      onContainsMouseChanged: previewCanvas.requestPaint()
     }
 
-    onSelectedChanged: previewCanvas.requestPaint()
-    onPreviewRunningChanged: previewCanvas.requestPaint()
     Keys.onReturnPressed: gapChoice.clicked()
     Keys.onEnterPressed: gapChoice.clicked()
     Keys.onSpacePressed: gapChoice.clicked()

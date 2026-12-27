@@ -435,7 +435,7 @@ loss/replacement/readiness does not generate fictitious mute transitions; an
 actual controlled value transition is forwarded once. The real Bar entrypoint
 already adapts its scoped shell, which its internal BarSurface consumes.
 
-Mode 0 and modes 1–6 create no feature backend. Mode 7 owns the existing event
+Modes 0–6 and 9 create no feature backend. Mode 7 owns the existing event
 backend/pacman tail and two metadata watchers; mode 8 owns the quote backend and
 one metadata watcher. Each active input runs at most one coalesced short-lived
 Python reader, initially and on observed file changes, with a 2s one-shot

@@ -208,6 +208,7 @@ ShellRoot {
       check(Object.keys(state.config.v3Gaps).length === 24 && state.resetV3Layout(), 'cut')
     }, function() {
       check(!state.config.v3Gaps && state.config.v3Layout.left[0] === 'G1', 'restore paper layout')
+      check(!state.setLightEffect(7) && !state.setLightEffect(8) && state.setLightEffect(9), 'Light effects')
       check(state.setLightGap('G8', true) && state.same(state.requestedConfig.v3LightGaps, {G8:0})
         && !state.requestedConfig.v3Gaps && !state.setLightGap('G8.clock', true), 'independent Light seam')
       check(state.setLightGap('G8') && !state.requestedConfig.v3LightGaps
@@ -216,6 +217,8 @@ ShellRoot {
         && state.setLightGap('', false) && !state.requestedConfig.v3LightGaps, 'Light merge and split')
       check(state.setLightGap('', true, 'floating') && state.setPresentationSetting('shellStyle','light'), 'floating join')
     }, function() {
+      check(state.config.v3LightEffect === 9 && !state.config.reactor.mode && state.setLightEffect(0)
+        && !('v3LightEffect' in state.requestedConfig), 'Light reset')
       check(state.config.v3LightForm === 'floating' && Object.keys(state.config.v3LightGaps).length === 18, 'saved floating join')
       check(state.setLightGap('G8') && state.setLightGap('G8') && state.requestedConfig.v3LightForm === 'floating'
         && state.requestedConfig.v3LightGaps.G8 === 0, 'hand rejoin lost form')
@@ -347,10 +350,10 @@ ShellRoot {
     }, function() {
       check(!state.groupSetting("G16", "separator", true) && !state.config.v2Boundaries[1]
         && state.config.v2Layout.right.indexOf("G18") < state.config.v2Layout.right.indexOf("G16"), "V2 layout swap publication")
-      check(state.resetV2Layout() && state.setReactorMode(8) && !state.setReactorMode(9), "V2 reset/reactor queue")
+      check(state.resetV2Layout() && state.setReactorMode(9) && !state.setReactorMode(10), "V2 reset/reactor queue")
     }, function() {
       check(state.config.v2Layout.right.indexOf("G16") < state.config.v2Layout.right.indexOf("G18")
-        && state.config.reactor.mode === 8 && state.config.layoutProtection.v1 && !state.config.layoutProtection.v2, "reset/reactor retained settings")
+        && state.config.reactor.mode === 9 && state.config.layoutProtection.v1 && !state.config.layoutProtection.v2, "reset/reactor retained settings")
       let deep = document.plugins[0].deepFuture
       let widgetDeep = document.plugins[0].shibumi.widgets.G4.futureDeep
       for (let i = 0; i < 70; i++) {

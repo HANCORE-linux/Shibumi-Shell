@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.Commons as Commons
+import "../../core" as Core
 
 Item {
   id: root
@@ -133,6 +134,33 @@ Item {
         : source === 'track' && mode === 'change' ? 1 : value, strength, position ? 1 : 0,
         !alarm && root.m.arcs[unit]?.edge === 'soft' ? 1 : 0)
       fragmentShader: Qt.resolvedUrl('island.frag.qsb')
+    }
+  }
+  required property bool hidden
+  Loader {
+    id: effects
+    anchors.fill: parent
+    readonly property int mode: root.p.stateService?.config?.v3LightEffect ?? 0
+    active: mode && !root.hidden && !root.m.editing && root.shown.length > 1 && !root.joined
+    sourceComponent: Core.GapLight {
+      cutting: root.m.cutting
+      tokens: root.p
+      mode: effects.mode
+      vertical: true
+      islands: {
+        // Match the neck test above: don't bridge over a scrolled-out tile.
+        const result = []
+        let last
+        for (const run of root.runs) {
+          if (run.slot < 0) { last = null; continue }
+          if (last && root.m.joins[run.key] === 0) last.end = run.bottom
+          else {
+            last = {start:run.top, end:run.bottom}
+            result.push(last)
+          }
+        }
+        return result
+      }
     }
   }
   // Inscribe columns in the round ends, and extend only through the live neck.
