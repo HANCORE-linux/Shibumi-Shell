@@ -900,18 +900,15 @@ Item {
       for (let index = 0; index < entries.length; index++) {
         const entry = entries[index].entry
         const id = entryId(entry)
-        const hasBarWidget = hasBarWidgetEntryPoint(id)
-        const shibumiModule = hasBarWidget && ((Util.isPlainObject(entry)
-          && entry.shibumiModule === true)
-          || (v2Value !== true && v1AdditionalWidgetPlaced(id)))
-        const dynamicV2Provider = v2Value === true && hasBarWidget
-        if (id === "" || excluded.indexOf(id) >= 0 || seen[id]
-            || !Util.isPlainObject(entry)
-            || (!shibumiModule && !dynamicV2Provider)
-            || (v2Value === true && GroupRegistry.isAssignedModule(id))
-            || widgetAllowsMultiple(id)) continue
+        if (!id || excluded.indexOf(id) >= 0 || seen[id]
+            || (v2Value && !Util.isPlainObject(entry))) continue
+        const native = !v2Value && entry.shibumiModule !== true && !v1AdditionalWidgetPlaced(id)
+        if ((native || v2Value) && GroupRegistry.isAssignedModule(id)) continue
+        const selection = hostWidgetResolverService.selectionFor(id)
+        if (!hasBarWidgetEntryPoint(id, selection) || widgetAllowsMultiple(id, selection)) continue
         seen[id] = true
-        specs.push({ pluginId: id, region: region })
+        // Placement policy belongs to this projection, never to the host entry.
+        specs.push(native ? { pluginId: id, region, native: true } : { pluginId: id, region })
       }
     }
     if (includeSpec && Util.isPlainObject(includeSpec)) {

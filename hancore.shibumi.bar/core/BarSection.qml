@@ -28,12 +28,21 @@ Item {
     Row {
       Repeater {
         model: root.entries
-        WidgetSlot {
+        Loader {
+          id: extra
           required property var modelData
-          bar: root.bar
-          entry: modelData
-          region: root.region
-          screenName: root.screenName
+          readonly property string provider: root.bar.visualTokens?.family === 'v1'
+            && root.bar.v1PluginSpecs().some(s => s.native && s.pluginId === root.bar.entryId(modelData))
+            ? root.bar.entryId(modelData) : ''
+          sourceComponent: provider ? pill : plain
+          Component {
+            id: pill
+            GroupSlot { bar: root.bar; groupId: 'G:' + extra.provider; screenName: root.screenName }
+          }
+          Component {
+            id: plain
+            WidgetSlot { bar: root.bar; entry: extra.modelData; region: root.region; screenName: root.screenName }
+          }
         }
       }
     }

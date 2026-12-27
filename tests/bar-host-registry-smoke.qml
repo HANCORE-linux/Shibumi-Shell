@@ -1264,7 +1264,17 @@ ShellRoot {
       if (hostBar.unassignedLayoutEntries("left").length !== 1
           || hostBar.unassignedLayoutEntries("right").length !== 2)
         return root.fail("V1 allowMultiple ownership deduplication")
+      const native = { left: [], center: [], centerEnd: [{id: 'example.plain', extra: 7}],
+        right: [{id: 'omarchy.spacer'}], tray: [{id: 'example.inline-state'}] }
+      const original = JSON.stringify(native)
+      hostBar.layoutConfig = native
+      if (!hostBar.reconcileActivePluginGroups(hostBar.v1PluginSpecs())
+          || hostBar.layoutController.groupLocation('G:example.plain')?.region !== 'center'
+          || hostBar.unassignedLayoutEntries('center').length || hostBar.v1PluginSpecs().length !== 1
+          || !hostBar.reconcileActivePluginGroups(hostBar.v1PluginSpecs()) || JSON.stringify(native) !== original)
+        return root.fail('unmarked V1 provider must get a stable local pill without a host write')
       hostBar.layoutConfig = { left: [], center: [], right: [] }
+      if (!hostBar.reconcileActivePluginGroups([])) return root.fail('native cleanup')
       if (!stateService.setGroupVariantStates({
             G8: { v1: false, v2: true }
           }))
