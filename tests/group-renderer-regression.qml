@@ -1560,7 +1560,8 @@ ShellRoot {
           : alignmentTestBar.visualTokens.islandOffsetY
         : expectedPosition === "bottom"
           ? surface.height - chromeHeight : 0
-      const expectedCenter = chromeY + chromeHeight / 2
+      // Offscreen DPR 1: a single bottom rim rounds the midpoint up the screen.
+      const expectedCenter = chromeY + chromeHeight / 2 - (expectedV2 && expectedPosition === 'top' ? 1 : 0)
       if (!closeEnough(groupCenter, extraCenter)
           || !closeEnough(groupCenter, expectedCenter))
         return region + " centers differ: groups=" + groupCenter
