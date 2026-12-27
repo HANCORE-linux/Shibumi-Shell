@@ -237,6 +237,14 @@ ShellRoot {
           (arcs[id]?.light ?? 'dim') === ((id === 'quick' && light !== 'off') || (id === 'menu' && light === 'change') ? 'dim' : light)), 'all preserves readings')
       }
       check(state.same(state.requestedConfig.v3Arcs, {hardware:{source:'gpu'}}), 'dim is implicit')
+      check(!state.setArc('menu','edge','soft') && !state.setArc('clock','edge','other')
+        && state.setArc('all','edge','soft') && state.setArc('hardware','light','bright'), 'soft edge admission')
+    }, function() {
+      const arcs = state.config.v3Arcs
+      check(Object.keys(arcs).length === 5 && ['clock','media','ai','hardware','system'].every(id =>
+        arcs[id]?.edge === 'soft') && arcs.hardware.source === 'gpu', 'only value arcs fade')
+      check(state.setArc('hardware','edge','clear') && state.same(state.requestedConfig.v3Arcs.hardware,
+        {source:'gpu',light:'bright'}) && state.setArc('all','edge','clear') && state.setArc('hardware','light','dim'), 'sparse edge reset')
       check(state.setArc('menu','light','bright'), 'menu bright')
     }, function() {
       check(state.config.v3Arcs.menu.light === 'bright' && !state.setArc('menu','light','unknown'), 'menu validation')

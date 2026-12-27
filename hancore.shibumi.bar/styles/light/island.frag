@@ -40,7 +40,11 @@ void main() {
             float len = 81.68141+4.*rise;
             float s = 13.*atan(abs(v.x)+.00001,-v.y)+clamp(p.y+rise,0.,2.*rise);
             if (p.x < 0.) s = len-s;
-            float cap = max(0.,min(s-len*light.x,len-s));
+            float endAt = len*light.x;
+            // Preserve the round start cap across the seam and close full rings.
+            if (light.w > 0. && light.x < 1. && s < len-1.)
+                k *= clamp((endAt-s)/min(20.,endAt),0.,1.);
+            float cap = max(0.,min(s-endAt,len-s));
             cover = clamp(.5+(1.-length(vec2(d+2.,cap)))/aa,0.,1.);
         } else k = 0.;
         vec4 mark = ink*(cover*k);

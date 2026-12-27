@@ -128,7 +128,8 @@ Item {
         : mode === 'dim' ? Math.max(position ? .5 : .66, frame?.strength ?? 0)
         : mode === 'change' && flash.running ? Math.max(.9, frame?.strength ?? 0) : 0
       readonly property vector4d light: Qt.vector4d(!strength ? 0 : alarm ? Math.max(.01,value)
-        : source === 'track' && mode === 'change' ? 1 : value,strength,position ? 1 : 0,0)
+        : source === 'track' && mode === 'change' ? 1 : value, strength, position ? 1 : 0,
+        !alarm && root.m.arcs[unit]?.edge === 'soft' ? 1 : 0)
       fragmentShader: Qt.resolvedUrl('island.frag.qsb')
     }
   }

@@ -83,6 +83,9 @@ var ArcSources = {
   media: ['track','volume'], quick: ['none'], ai: ['session','week'],
   hardware: ['cpu','memory','gpu','temperature','storage'], system: ['battery','volume','brightness']
 }
+function hasFrameEdge(unit) {
+  return ['clock','media','ai','hardware','system'].includes(unit)
+}
 function frameMode(unit, value) {
   if (value === 'off' || (value === 'bright' && unit !== 'quick')) return value
   return value === 'change' && unit !== 'menu' && unit !== 'quick' ? value : 'dim'
@@ -95,7 +98,8 @@ function arcOverrides(value) {
     if (sources.indexOf(entry.source) > 0) arc.source = entry.source
     const mode = frameMode(unit, entry.light)
     if (mode !== 'dim') arc.light = mode
-    if (arc.source || arc.light) result[unit] = arc
+    if (entry.edge === 'soft' && hasFrameEdge(unit)) arc.edge = 'soft'
+    if (arc.source || arc.light || arc.edge) result[unit] = arc
   }
   return result
 }
