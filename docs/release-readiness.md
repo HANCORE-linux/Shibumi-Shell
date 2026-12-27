@@ -13,9 +13,10 @@ separate approval.
 
 ## Stable-release scope and acceptance boundary
 
-0.3.1 lets `install` update Shibumi and reactivate its bar, hides recognized
-widget copies, restores split layouts, and gives long panel labels more room.
-It also caches fixed GPU details and validates plugins in parallel. The `0.x` series is release-stable but API-unstable:
+0.3.2 adds gap animations to V3 Light, redraws them in V1 and lets you
+choose the thread end in Paper. It also lowers the full V2 bar, gives new
+single-instance widgets their own V1 islands and protects locked layouts.
+The `0.x` series is release-stable but API-unstable:
 release status does not promise frozen plugin or configuration APIs. Approval
 of the release text and local cut is not publication approval.
 
