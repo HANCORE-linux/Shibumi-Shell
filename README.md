@@ -16,8 +16,8 @@ process.</sub></p>
 [Documentation](docs/README.md) ·
 [Release status](docs/release-readiness.md)
 
-`0.3.1` is the current stable release target. See the
-[release notes](.github/release-notes/v0.3.1.md) for changes. Before using an older version, read the
+`0.3.2` is the current stable release target. See the
+[release notes](.github/release-notes/v0.3.2.md) for changes. Before using an older version, read the
 [backup and downgrade warning](docs/install.md#backup-before-downgrade).
 The current pinned host contracts target Omarchy and Omarchy Settings `4.6.3-1`
 (source tag `v4.6.3`, revision `470ba00c`) with Quickshell `0.3.2.r7.g2b4501a-15`; the
@@ -92,7 +92,7 @@ Install:
 
 ```bash
 sudo pacman -S --needed ttf-material-symbols-variable
-git clone -b v0.3.1 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
+git clone -b v0.3.2 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
 ~/Shibumi-Shell/scripts/shibumi-suite install --yes
 ```
 
@@ -100,8 +100,8 @@ Update, also from the Omarchy package. Your settings are kept:
 
 ```sh
 [ -d ~/Shibumi-Shell ] || git clone https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
-git -C ~/Shibumi-Shell fetch origin tag v0.3.1
-git -C ~/Shibumi-Shell checkout v0.3.1
+git -C ~/Shibumi-Shell fetch origin tag v0.3.2
+git -C ~/Shibumi-Shell checkout v0.3.2
 ~/Shibumi-Shell/scripts/shibumi-suite update --yes
 ```
 
