@@ -186,6 +186,7 @@ ShellRoot {
       check(state.setLayoutFamilyTransition({v3Layout: slots}) && state.setLayoutProtection("v3", true)
         && state.setGroupEnabledForVariant("G4", "v3", true), "side edits")
     }, function() {
+      check(!state.setAllPaperGaps(0) && !state.setLightGap('', true) && !state.resetV3Layout(), 'V3 lock bypass')
       check(state.same(state.config.v3Gaps, {G4: 2, G8: 1, 'G3.bell': 1}), 'paper gaps did not travel')
       check(state.config.presentation.shellStyle === "paper" && state.config.v3Layout.left[2] === "G1" && state.groupEnabled("G4") && state.config.layoutProtection.v3
         && !state.same(state.config.v3Layout, state.config.v2Layout) && state.setShellVariant("v2"), "side ownership")
@@ -329,12 +330,15 @@ ShellRoot {
     }, function() {
       check(state.groupSetting("G:custom.widget", "compact", false)
         && state.groupSettings("G:custom.widget")["custom.widget"].density === "small", "dynamic deep settings publication")
-      check(state.resetLayout(), "V1 layout reset queue")
+      check(!state.resetLayout() && state.setLayoutProtection('v1', false)
+        && state.resetLayout() && state.setLayoutProtection('v1', true), 'V1 locked and unlocked reset')
     }, function() {
       check(state.config.order.left[0] === "G1" && !state.config.splits.left[0] && state.config.order.center.length === 1, "V1 layout reset publication")
       check(state.toggleGroupSeparator("G16") && state.toggleV2Boundary(1) && !state.toggleV2Boundary(2), "V2 separator validation")
     }, function() {
       check(state.groupSetting("G16", "separator", false) && state.config.v2Boundaries[1], "V2 separators publication")
+      check(state.setLayoutProtection('v2', true) && !state.setAllV2Separators(false)
+        && !state.resetV2Layout() && state.setLayoutProtection('v2', false), 'V2 lock bypass')
       check(state.setAllV2Separators(false), "V2 separators reset queue")
       const layout = copy(state.config.v2Layout)
       const a = layout.right.indexOf("G16"), b = layout.right.indexOf("G18")

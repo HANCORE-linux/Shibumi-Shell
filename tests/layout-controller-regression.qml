@@ -252,6 +252,7 @@ Window {
     if (!controller.activeLayoutProtected
         || controller.interactiveMutationAllowed(false)
         || !controller.interactiveMutationAllowed(true)
+        || controller.setAllSplits(true) || controller.resetLayout()
         || controller.toggleSplit("left", 0)
         || !controller.toggleSplit("left", 0, true)
         || !controller.toggleSplit("left", 0, true))
@@ -414,12 +415,15 @@ Window {
         || !controller.activeLayoutProtected
         || controller.interactiveMutationAllowed(false)
         || !controller.interactiveMutationAllowed(true)
+        || controller.setAllSplits(true) || controller.resetLayout()
         || controller.toggleSplit("boundaries", 0)
         || !controller.toggleSplit("boundaries", 0, true)
         || controller.v2Boundaries[0] !== true)
       fail("protected V2 interaction state did not activate independently")
 
     const v2Baseline = ShibumiConfig.normalize(fakeStateService.config)
+    v2Baseline.layoutProtection.v2 = false
+    fakeStateService.config = v2Baseline
     const fallbackV2 = V2LayoutModel.defaultLayout()
     fallbackV2.right[10] = "G:custom.r1"
     fallbackV2.right[11] = "G:custom.r2"

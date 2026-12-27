@@ -202,8 +202,54 @@ Column {
         : primaryControlRow.width
       spacing: Commons.Style.space(8)
 
-      SectionLabel {
-        text: root.v2Active && !root.side ? "POSITION" : "POSITION & LAYOUT"
+      Item {
+        width: parent.width; height: title.height
+        SectionLabel {
+          id: title
+          width: parent.width - unlock.width
+          elide: Text.ElideRight
+          text: root.v2Active && !root.side ? "POSITION" : "POSITION & LAYOUT"
+        }
+        Loader {
+          id: unlock
+          anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+          active: root.shibumiActive && root.activeLayoutProtected
+          sourceComponent: Item {
+            id: hint
+            implicitWidth: caption.width; implicitHeight: caption.height
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: 'Unlock ' + root.activeLabel + ' layout'
+            Accessible.onPressAction: unlockLayout()
+            function unlockLayout() { root.controller.setLayoutProtection(root.activeVariant, false) }
+            Keys.onReturnPressed: unlockLayout()
+            Keys.onEnterPressed: unlockLayout()
+            Keys.onSpacePressed: unlockLayout()
+            Row {
+              id: caption
+              spacing: Commons.Style.space(4)
+              Presentation.ControlCenterIconText {
+                text: pointer.containsMouse ? 'lock_open' : 'lock'
+                color: root.foreground; font.pixelSize: Commons.Style.font.bodySmall * root.uiScale
+                anchors.verticalCenter: parent.verticalCenter
+              }
+              SectionLabel { text: 'Locked'; opacity: 1; font.letterSpacing: 0 }
+              SectionLabel {
+                text: 'Unlock'; font.underline: true; font.weight: Font.Normal; font.letterSpacing: 0
+                opacity: pointer.containsMouse || hint.activeFocus ? 1 : .62
+              }
+            }
+            Rectangle {
+              anchors.fill: parent; anchors.margins: -2; visible: hint.activeFocus
+              color: 'transparent'; border.color: root.foreground; radius: 3
+            }
+            MouseArea {
+              id: pointer
+              anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+              onClicked: hint.unlockLayout()
+            }
+          }
+        }
       }
 
       Row {
@@ -212,6 +258,8 @@ Column {
         height: visible ? Commons.Style.space(52) : 0
         spacing: Commons.Style.space(8)
         visible: !root.v2Active
+        enabled: !root.activeLayoutProtected
+        opacity: enabled ? 1 : .48
 
         SplitLayoutChoice {
           width: (parent.width - parent.spacing) / 2
@@ -431,6 +479,8 @@ Column {
 
       ActionCard {
         id: v1RestoreAction
+        enabled: !root.activeLayoutProtected
+        opacity: enabled ? 1 : .48
         width: (parent.width - parent.spacing * 2) / 3
         controller: root.controller
         glyph: "restart_alt"
@@ -486,6 +536,8 @@ Column {
 
       ActionCard {
         id: v2RestoreAction
+        enabled: !root.activeLayoutProtected
+        opacity: enabled ? 1 : .48
         width: v2EditAction.width
         controller: root.controller
         glyph: "restart_alt"

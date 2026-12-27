@@ -203,11 +203,11 @@ layout** toggle, and **Restore**. Edit and Restore retain the established
 horizontal action style; the middle control uses a visible toggle track instead
 of a lock icon. The compact Bars panel derives its fitted height from that
 active page so the complete main route remains visible without scrolling.
-Protection is an independent preference for each generation and both default off. When
-enabled, direct split, divider, and section-boundary clicks require the
-matching edit mode;
-leaving edit mode restores protection without disabling deliberate Bars-page
-bulk or restore actions. Bars does not duplicate slot-capacity controls in a
+Protection defaults off independently for each generation. When locked,
+direct split, divider, and section-boundary clicks require the matching edit
+mode. Bulk and restore actions stay disabled until you choose **Unlock**
+next to the position heading or switch the lock off below.
+Bars does not duplicate slot-capacity controls in a
 second editor. V2 never exposes V1 gap-animation or split-island controls. The former
 Layout deep links remain compatible by resolving directly to Bars; there is no
 second Layout editor in Configure, search, Icons, or Bars navigation.

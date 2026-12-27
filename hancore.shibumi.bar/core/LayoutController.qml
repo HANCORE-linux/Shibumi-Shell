@@ -379,8 +379,7 @@ Item {
   }
 
   function setAllSplits(enabled) {
-    if (family === "v3") return false
-    if (mutationBusy) return false
+    if (family === "v3" || !interactiveMutationAllowed(false)) return false
     if (v2Mode)
       return stateService
         && typeof stateService.setAllV2Separators === "function"
@@ -391,7 +390,7 @@ Item {
   }
 
   function resetV2Layout() {
-    if (mutationBusy) return false
+    if (!interactiveMutationAllowed(false)) return false
     if (family === "v3") return stateService.resetV3Layout()
     if (v2Mode && bar && bar.layoutTransitionsSupported === true) {
       const separators = {}
@@ -419,8 +418,8 @@ Item {
   }
 
   function resetLayout() {
-    if (mutationBusy) return false
     if (usesSlots) return resetV2Layout()
+    if (!interactiveMutationAllowed(false)) return false
     return stateService && typeof stateService.resetLayout === "function"
       ? stateService.resetLayout() : false
   }

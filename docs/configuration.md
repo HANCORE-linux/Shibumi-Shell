@@ -31,7 +31,7 @@ unavailable rather than silently falling back. The settings include:
 - the selected thermal sensor and its persisted Celsius or Fahrenheit display;
 - V1 Reactor mode, selected through **Bars → Gap Animations** from nine direct
   preview tiles;
-- independent V1 and V2 layout-protection preferences.
+- independent V1, V2 and V3 layout-protection preferences.
 
 Use the Control Center for normal changes. Manual JSON edits can be rejected or
 normalized when they violate the schema. Setters accept queued changes; only
@@ -164,7 +164,7 @@ the settings schema remains version 1.
 
 ### Layout protection
 
-The Bars page places the **Lock V1 layout** or **Lock V2 layout** toggle
+The Bars page places the active layout's lock toggle
 between the active profile's Edit and Restore buttons. The three controls stay
 side by side, while the toggle track makes the lock state directly visible.
 The preferences are independent and default to off, preserving direct live
@@ -173,8 +173,8 @@ editing for existing users.
 When protection is on, direct split, divider, and section-boundary clicks on
 the bar are ignored outside **Edit slots** or **Edit layout**. Entering the
 matching edit mode temporarily permits those changes; leaving it with Escape
-or an outside click protects the layout again. Deliberate Control Center
-actions such as Split all, Merge all, and Restore layout remain available.
+or an outside click protects the layout again. Bulk changes and Restore layout
+require unlocking first. Choose **Unlock** beside the position heading.
 
 Existing fixed-layout configurations migrate without changing group order or
 split values. Order, slot roles, and split arrays are accepted as one unit; an

@@ -464,7 +464,7 @@ Item {
   }
 
   function setAllV2Separators(enabled) {
-    if (typeof enabled !== "boolean") return false
+    if (typeof enabled !== "boolean" || requestedConfig.layoutProtection.v2) return false
     return commit(function(next) {
       if (!ShibumiConfig.isPlainObject(next.widgets)) next.widgets = {}
       for (let index = 0; index < ShibumiConfig.GroupIds.length; index++) {
@@ -853,7 +853,7 @@ Item {
     })
   }
   function setAllPaperGaps(gap) {
-    if (![0, 1, 2].includes(gap)) return false
+    if (![0, 1, 2].includes(gap) || requestedConfig.layoutProtection.v3) return false
     return commit(next => {
       next.v3Gaps = {}
       for (const key of ShibumiConfig.PaperKeys) next.v3Gaps[key] = gap
@@ -887,7 +887,7 @@ Item {
     })
   }
   function setLightGap(key, join, form = 'flush') {
-    if (key !== '' && !ShibumiConfig.GroupIds.includes(key)) return false
+    if (key === '' ? requestedConfig.layoutProtection.v3 : !ShibumiConfig.GroupIds.includes(key)) return false
     return commit(next => {
       const gaps = next.v3LightGaps || (next.v3LightGaps = {})
       // Only a bulk join chooses a form. Splitting and hand edits remember it.
@@ -897,6 +897,7 @@ Item {
     })
   }
   function resetV3Layout() {
+    if (requestedConfig.layoutProtection.v3) return false
     return commit(next => {
       next.v3Layout = ShibumiConfig.defaultV3Layout()
       if (next.presentation.shellStyle === 'light') {
@@ -907,6 +908,7 @@ Item {
   }
 
   function resetV2Layout() {
+    if (requestedConfig.layoutProtection.v2) return false
     const separators = {}
     for (const group of ShibumiConfig.GroupIds) separators[group] = null
     return setLayoutFamilyTransition({v2Layout: ShibumiConfig.defaultV2Layout(),
@@ -914,6 +916,7 @@ Item {
   }
 
   function resetLayout() {
+    if (requestedConfig.layoutProtection.v1) return false
     return setLayout(ShibumiConfig.defaultOrder(), ShibumiConfig.defaultSplits())
   }
 
