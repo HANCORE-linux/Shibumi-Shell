@@ -7,8 +7,10 @@ import signal
 import subprocess
 import sys
 import time
+from concurrent.futures import CancelledError, ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Event
 from typing import Any
 
 
@@ -222,16 +224,20 @@ class OmarchyRuntime:
         *,
         timeout: float = 20,
         check: bool = True,
+        cancelled: Event | None = None,
     ) -> subprocess.CompletedProcess[str]:
         try:
-            result = subprocess.run(
-                command,
-                check=False,
-                capture_output=True,
-                text=True,
-                timeout=timeout,
-                env=self.environment,
-            )
+            if cancelled is None:
+                result = subprocess.run(
+                    command,
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout,
+                    env=self.environment,
+                )
+            else:
+                result = self._run_cancellable(command, timeout, cancelled)
         except (OSError, subprocess.SubprocessError) as error:
             raise RuntimeFailure(f"cannot run {' '.join(command)}: {error}") from error
         if check and result.returncode != 0:
@@ -242,8 +248,45 @@ class OmarchyRuntime:
             )
         return result
 
-    def validate_plugin(self, directory: Path) -> None:
-        self.run([self.command("omarchy"), "plugin", "validate", str(directory)])
+    def _run_cancellable(
+        self, command: list[str], timeout: float, cancelled: Event
+    ) -> subprocess.CompletedProcess[str]:
+        if cancelled.is_set():
+            raise CancelledError
+        # Interrupts reach the main thread, not these workers. Give each
+        # validator its own process group so its helpers are stopped too.
+        with subprocess.Popen(
+            command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, env=self.environment, start_new_session=True,
+        ) as process:
+            deadline = time.monotonic() + timeout
+            while not cancelled.is_set():
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                try:
+                    stdout, stderr = process.communicate(timeout=min(remaining, 0.1))
+                except subprocess.TimeoutExpired:
+                    continue
+                return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+            os.killpg(process.pid, signal.SIGKILL)
+            if cancelled.is_set():
+                raise CancelledError
+            raise subprocess.TimeoutExpired(command, timeout)
+
+    def validate_plugins(self, directories: list[Path]) -> None:
+        cancelled = Event()
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            try:
+                # map raises in input order, not completion order.
+                list(pool.map(lambda path: self.validate_plugin(path, cancelled), directories))
+            finally:
+                # Signal workers before the executor joins them and rollback starts.
+                cancelled.set()
+
+    def validate_plugin(self, directory: Path, cancelled: Event | None = None) -> None:
+        self.run([self.command("omarchy"), "plugin", "validate", str(directory)],
+                 cancelled=cancelled)
 
     def require_session_unlocked(self, operation: str) -> None:
         """Fail closed unless Omarchy reports an explicitly idle lock service."""

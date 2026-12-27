@@ -124,8 +124,8 @@ Shared.VisualTokens {
   readonly property bool castShadow: shadowEnabled && !glass
   readonly property color dim: steps.dim
   readonly property color track: steps.track
-  readonly property color warning: steps.highlight ? steps.highlight(stateService?.paletteColor?.('color01') ?? Commons.Color.urgent)
-    : stateService?.warningFor?.(plate, ink) ?? Commons.Color.urgent
+  readonly property color themeWarning: stateService?.warningFor?.(plate, ink) ?? Commons.Color.urgent
+  readonly property color warning: steps.highlight ? steps.highlight(themeWarning) : themeWarning
   readonly property color warningTrack: Commons.Util.alpha(warning, dark ? 0.28 : 0.24)
   readonly property color rail: dark ? Commons.Util.alpha(mix(sumi, ink, 0.35), glass ? 0.48 : 0.26)
     : Commons.Util.alpha(ink, glass ? 0.29 : 0.15)

@@ -271,7 +271,8 @@ ShibumiPanel {
     readonly property bool selected: panel.cursorIndex === index + offset
     readonly property alias containsMouse: mouse.containsMouse
     signal clicked()
-    width: trayRows.width; height: Commons.Style.space(description ? 40 : 32)
+    width: trayRows.width
+    height: Commons.Style.space(description ? 40 : 32) + (nameLabel.lineCount > 1 ? nameLabel.lineHeight : 0)
     radius: panel.controlRadius
     color: selected ? panel.controlActiveFillColor : containsMouse ? panel.controlHoverFillColor : "transparent"
     border.width: selected ? panel.controlBorderWidth : 0; border.color: panel.controlAccent
@@ -286,10 +287,12 @@ ShibumiPanel {
       x: head.gutter + head.textX; width: Math.max(0, row.trailing.x - x - 6)
       anchors.verticalCenter: parent.verticalCenter; spacing: 1
       Text {
-        width: parent.width; height: Commons.Style.space(15); lineHeightMode: Text.FixedHeight; lineHeight: height
+        id: nameLabel
+        width: parent.width; height: implicitHeight > 1.5 * lineHeight ? 2 * lineHeight : lineHeight
+        lineHeightMode: Text.FixedHeight; lineHeight: Commons.Style.space(15)
         text: row.text; color: panel.controlForeground; font.family: panel.family
         font.pixelSize: Commons.Style.font.body; verticalAlignment: Text.AlignVCenter
-        textFormat: Text.PlainText; maximumLineCount: 1; elide: Text.ElideRight
+        textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
       }
       Text {
         visible: !!row.description

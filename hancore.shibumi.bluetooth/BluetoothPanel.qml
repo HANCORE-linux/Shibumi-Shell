@@ -326,7 +326,7 @@ ShibumiPanel {
     Ui.CursorSurface {
       id: deviceSurface
       width: parent.width
-      implicitHeight: Commons.Style.space(42)
+      implicitHeight: Commons.Style.space(24) + deviceName.height
       radius: panel.controlRadius
       bordered: true
       current: entryItem.connected
@@ -348,7 +348,9 @@ ShibumiPanel {
         anchors.verticalCenter: parent.verticalCenter
 
         Text {
-          width: parent.width; height: Commons.Style.space(18)
+          id: deviceName
+          width: parent.width; height: Math.max(Commons.Style.space(18), implicitHeight)
+          wrapMode: Text.Wrap; maximumLineCount: 2
           text: panel.bluetoothService.deviceLabel(entryItem.device) || "Device"
           textFormat: Text.PlainText
           color: deviceSurface.foreground

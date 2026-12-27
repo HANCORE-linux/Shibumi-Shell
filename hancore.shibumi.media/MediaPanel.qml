@@ -286,7 +286,8 @@ ShibumiPanel {
 
           Text {
             width: parent.width
-            height: Commons.Style.space(18); textFormat: Text.PlainText; maximumLineCount: 1
+            height: Math.max(Commons.Style.space(18), implicitHeight)
+            textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2
             text: panel.player ? String(panel.player.trackTitle || "Unknown") : ""
             color: panel.controlForeground
             font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
@@ -299,7 +300,8 @@ ShibumiPanel {
           Text {
             width: parent.width
             visible: text !== ""
-            height: Commons.Style.space(15); textFormat: Text.PlainText; maximumLineCount: 1
+            height: Math.max(Commons.Style.space(15), implicitHeight)
+            textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2
             text: panel.player ? String(panel.player.trackArtist || "") : ""
             color: panel.labelInk(.68)
             font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family

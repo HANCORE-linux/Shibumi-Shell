@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls
 import Quickshell
 import "network" as Network
 import qs.Commons as Commons
@@ -297,6 +298,9 @@ ShellRoot {
         if (!viewport || panel.passwordKey !== "protected:29"
             || field.mapToItem(viewport, 0, field.height).y > viewport.height + 1)
           return root.fail("last network editor opened below the list viewport")
+        const indicator = viewport.ScrollIndicator.vertical
+        if (!indicator || indicator.mapToItem(viewport, 0, 0).x < viewport.width)
+          return root.fail("network scroll thumb overlaps the selected row")
         console.log("network native panel smoke passed")
         Qt.exit(0)
         return

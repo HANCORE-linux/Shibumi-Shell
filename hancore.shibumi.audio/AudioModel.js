@@ -26,21 +26,30 @@ function stableNodeId(node, kind) {
   return String(kind || "node") + ":" + id
 }
 
-function nodeLabel(node) {
+function deviceLabel(value) {
+  return usableDeviceLabel(value)
+    .replace(/^sof-soundwire\s+/i, "")
+    .replace(/^built-?in audio\s+/i, "")
+    .replace(/\s+(?:input|output)$/i, "")
+    .replace(/\bMicrophones\b/g, "Microphone")
+}
+
+function nodeLabel(node, duplicate) {
   if (!node) return "Audio device"
   var properties = nodeProperties(node)
-  var profile = usableDeviceLabel(properties["device.profile.description"])
-  var label = usableDeviceLabel(node.description)
-    || usableDeviceLabel(properties["node.description"])
-    || usableDeviceLabel(properties["device.description"])
-    || usableDeviceLabel(node.nickname)
-    || usableDeviceLabel(node.nick)
-    || usableDeviceLabel(properties["node.nick"])
-    || usableDeviceLabel(node.name)
-  if (label && profile
-      && label.toLowerCase().indexOf(profile.toLowerCase()) === -1)
+  var nick = deviceLabel(node.nickname) || deviceLabel(node.nick)
+    || deviceLabel(properties["node.nick"])
+  var chip = /^(?:ALC\d+[a-z]*|[a-z]+\d+[a-z]*\s+(?:analog|digital))$/i
+  if (!duplicate && nick && !chip.test(nick)) return nick
+  var description = deviceLabel(node.description)
+    || deviceLabel(properties["node.description"])
+    || deviceLabel(properties["device.description"])
+  var profile = deviceLabel(properties["device.profile.description"])
+  var label = description || nick || profile || deviceLabel(node.name) || "Audio device"
+  // Shared descriptions (e.g. headset Chat and Game) still need the profile.
+  if (duplicate && profile && !label.toLowerCase().includes(profile.toLowerCase()))
     return label + " " + profile
-  return label || profile || "Audio device"
+  return label
 }
 
 function usableDeviceLabel(value) {
@@ -276,17 +285,32 @@ function snapshotList(values, kind, selected, labeler) {
       result.push(value)
     }
   }
+  if ((kind === "sink" || kind === "source") && result.length > 1) {
+    // Decide collisions before replacing either label. Only visible devices
+    // in this direction count; an input and output may share a nickname.
+    var counts = new Map()
+    for (const row of result) {
+      var key = row.label.toLowerCase()
+      counts.set(key, (counts.get(key) || 0) + 1)
+    }
+    for (const row of result) {
+      if (counts.get(row.label.toLowerCase()) > 1)
+        row.label = nodeLabel(resolveNode(row.id, values, kind), true)
+    }
+  }
   return result
 }
 
-function snapshot(node, kind, isDefault) {
+function snapshot(node, kind, isDefault, rows) {
   if (!node) return null
   var audio = node.ready !== false ? node.audio : null
+  var id = stableNodeId(node, kind)
+  var listed = rows && rows.find(function(row) { return row.id === id })
   return {
-    id: stableNodeId(node, kind),
+    id: id,
     kind: String(kind || "node"),
     name: text(node.name),
-    label: nodeLabel(node),
+    label: listed ? listed.label : nodeLabel(node),
     description: text(node.description),
     available: node.ready !== false,
     isDefault: isDefault === true,

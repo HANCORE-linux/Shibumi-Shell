@@ -11,6 +11,7 @@ Item {
   property alias status: detail.text
   property alias statusElide: detail.elide
   property bool singleLine: false
+  property bool wrapTitle: false
   property string value: ""
   default property alias actions: trailing.data
   // Rows span the same content width: leading slot, text column, trailing edge.
@@ -40,11 +41,14 @@ Item {
     anchors.verticalCenter: parent.verticalCenter
     PanelHeading {
       id: heading
-      width: parent.width; height: Commons.Style.space(18)
+      width: parent.width
+      height: head.wrapTitle ? Math.max(Commons.Style.space(18), implicitHeight) : Commons.Style.space(18)
+      wrapMode: head.wrapTitle ? Text.Wrap : Text.NoWrap
+      maximumLineCount: head.wrapTitle ? 2 : 1
       font.family: head.panel.bar ? head.panel.bar.fontFamily : Commons.Style.font.family
       font.capitalization: Font.MixedCase; font.letterSpacing: 0
       color: head.panel.controlForeground
-      textFormat: Text.PlainText; maximumLineCount: 1; elide: Text.ElideRight
+      textFormat: Text.PlainText; elide: Text.ElideRight
     }
     Text {
       id: detail

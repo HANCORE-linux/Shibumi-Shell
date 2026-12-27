@@ -4,9 +4,10 @@ import copy
 import json
 import math
 import os
+import stat
 import tempfile
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, NamedTuple
 
 from .model import PluginSpec, ProfileSpec
 
@@ -16,6 +17,17 @@ NATIVE_SECTIONS = ("left", "centerBegin", "center", "centerEnd", "right", "tray"
 LEGACY_PLUGIN_PREFIX = "hancore.qsrise"
 PLUGIN_PREFIX = "hancore.shibumi"
 OMARCHY_PLUGIN_PREFIX = "omarchy."
+# WidgetFamilies.js owns the capability/group contract (checked by the suite gate).
+REPLACEMENT_GROUPS = {
+    "omarchy.workspaces": ("G2",), "omarchy.indicators": ("G3",), "omarchy.tray": ("G3",),
+    "omarchy.audio": ("G6",), "omarchy.agents": ("G7",), "omarchy.model-usage": ("G7",),
+    "omarchy.clock": ("G8",), "omarchy.weather": ("G8",), "omarchy.system-update": ("G8",),
+    "omarchy.media": ("G9",), "omarchy.network": ("G11",), "omarchy.power": ("G12", "G14"),
+    "omarchy.monitor": ("G13",), "omarchy.bluetooth": ("G15",),
+}
+UNAMBIGUOUS_SUFFIXES = {
+    "workspaces", "clock", "weather", "media", "network", "bluetooth", "tray", "agents", "model-usage",
+}
 IDENTITY_VERSION = 3
 STATE_PLUGIN_ID = "hancore.shibumi.state"
 STATE_STORAGE_SCHEMA = "shibumiStateSchemaVersion"
@@ -277,13 +289,51 @@ def _normalize(config: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def _prune_missing_layout_plugins(layout: dict[str, list[Any]], managed_ids: set[str],
-                                  plugin_dir: Path) -> None:
+class _Clone(NamedTuple):
+    source: str | None = None
+    multi_kind: bool = False
+
+
+def _plugin_identity(directory: Path) -> tuple[str, _Clone]:
+    # Foreign manifests are hints, not suite payloads. Never wait on a FIFO or
+    # read an unbounded file while the shell is stopped.
+    try:
+        fd = os.open(directory / "manifest.json", os.O_RDONLY | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as handle:
+            if stat.S_ISREG(os.fstat(fd).st_mode):
+                manifest = json.loads(handle.read(1024 * 1024))
+                plugin_id = manifest.get("id") if isinstance(manifest, dict) else None
+                if isinstance(plugin_id, str) and plugin_id:
+                    metadata = manifest.get("omarchy", {})
+                    source = metadata.get("clonedFrom", "") if isinstance(metadata, dict) else None
+                    kinds = manifest.get("kinds")
+                    multi = isinstance(kinds, list) and any(k != "bar-widget" for k in kinds)
+                    return plugin_id, _Clone(source if isinstance(source, str) else None, multi)
+    except (OSError, ValueError, RecursionError):
+        pass
+    return directory.name, _Clone()
+
+
+def _installed_plugins(plugin_dir: Path) -> dict[str, _Clone] | None:
+    # Empty source means no declared parent; unknown or ambiguous metadata
+    # preserves the placement but cannot authorize hiding a widget.
+    installed = {}
     try:
         with os.scandir(plugin_dir) as rows:
-            installed = {row.name for row in rows if row.is_symlink()
-                         or row.is_dir(follow_symlinks=True)}
+            for row in rows:
+                if row.name.startswith("."):
+                    continue
+                if row.is_symlink() or row.is_dir(follow_symlinks=False):
+                    plugin_id, clone = _plugin_identity(Path(row.path))
+                    installed[plugin_id] = _Clone() if plugin_id in installed else clone
     except OSError:
+        return None
+    return installed
+
+
+def _prune_missing_layout_plugins(layout: dict[str, list[Any]], managed_ids: set[str],
+                                  installed: dict[str, _Clone] | None) -> None:
+    if installed is None:
         return
     for region in native_sections(layout):
         if region == "tray":
@@ -322,6 +372,101 @@ def _without_stock(entries: list[Any]) -> list[Any]:
     return [entry for entry in entries if not entry_id(entry).startswith(OMARCHY_PLUGIN_PREFIX)]
 
 
+def _visible_ids(layout: dict[str, Any]) -> set[str]:
+    return {entry_id(entry) for section in native_sections(layout) if section != "tray"
+            for entry in layout.get(section, [])}
+
+
+def _copy_groups(layout: dict[str, Any], installed: dict[str, _Clone] | None,
+                 managed_ids: set[str]) -> dict[str, tuple[str, ...]]:
+    if not installed:
+        return {}
+    earlier = _visible_ids(layout)
+    present = earlier | {entry_id(entry) for entry in layout.get("tray", [])}
+    copies = {}
+    for plugin_id in earlier - managed_ids:
+        if plugin_id.startswith(OMARCHY_PLUGIN_PREFIX):
+            continue
+        source = installed.get(plugin_id, _Clone()).source
+        if source == "":
+            prefix, _, suffix = plugin_id.rpartition(".")
+            original = OMARCHY_PLUGIN_PREFIX + suffix
+            if prefix and suffix in UNAMBIGUOUS_SUFFIXES and original not in present:
+                copies[plugin_id] = REPLACEMENT_GROUPS[original]
+            continue
+        seen = {plugin_id}
+        while source and source not in seen and len(seen) < 32:
+            if source in REPLACEMENT_GROUPS:
+                copies[plugin_id] = REPLACEMENT_GROUPS[source]
+                break
+            seen.add(source)
+            source = installed.get(source, _Clone()).source
+    return copies
+
+
+def _set_clone_visible(config: dict[str, Any], installed: dict[str, _Clone] | None,
+                       plugin_id: str, *, visible: bool) -> None:
+    source, multi_kind = (installed or {}).get(plugin_id, _Clone())
+    if not source:
+        return
+    disabled = _array(config.get("disabledPlugins"))
+    restores = _array(config.get("cloneSourceRestores"))
+    # Like PluginRegistry, never claim a source the user disabled themselves.
+    if visible:
+        if multi_kind and source not in disabled:
+            config["disabledPlugins"] = disabled + [source]
+            config["cloneSourceRestores"] = [pid for pid in restores if pid != plugin_id] + [plugin_id]
+    elif plugin_id in restores:
+        for key, entries, target in (("disabledPlugins", disabled, source),
+                                     ("cloneSourceRestores", restores, plugin_id)):
+            if remaining := [pid for pid in entries if pid != target]:
+                config[key] = remaining
+            else:
+                config.pop(key, None)
+
+
+def _hide_copies(config: dict[str, Any], installed: dict[str, _Clone] | None,
+                 copies: set[str], hidden: list[str] | None) -> None:
+    layout = config["bar"]["layout"]
+    for section in native_sections(layout):
+        if section == "tray":
+            continue
+        kept = []
+        for entry in layout[section]:
+            plugin_id = entry_id(entry)
+            if plugin_id not in copies:
+                kept.append(entry)
+                continue
+            _set_clone_visible(config, installed, plugin_id, visible=False)
+            if hidden is not None and plugin_id not in hidden:
+                hidden.append(plugin_id)
+        layout[section] = kept
+
+
+def hide_previous_copies(config: dict[str, Any], previous_bar: dict[str, Any],
+                         profile: ProfileSpec, plugins: dict[str, PluginSpec], plugin_dir: Path,
+                         hidden: list[str] | None) -> None:
+    """One-time update: only displace inherited widgets with a live counterpart."""
+    settings = validate_state_settings(config)
+    style = _object(settings.get("presentation")).get("shellStyle")
+    variant = next((key for key, family in FAMILIES.items() if style in family["styles"]), "v1")
+    widgets = _object(settings.get("widgets"))
+    layout = config["bar"]["layout"]
+    enabled = set()
+    for plugin_id in _visible_ids(layout) & plugins.keys():
+        role = plugins[plugin_id].role
+        group = _object(widgets.get(role))
+        default = group.get("enabled", plugin_id not in profile.disabled_by_default)
+        # ShibumiConfig inherits V2 flags when first creating the side layout.
+        if variant == "v3" and not settings.get("v3Layout"):
+            default = group.get("enabledV2", default)
+        if group.get("enabled" + variant.upper(), default) is True:
+            enabled.add(role)
+    installed = _installed_plugins(plugin_dir)
+    copies = _copy_groups(previous_bar.get("layout", {}), installed, set(plugins))
+    _hide_copies(config, installed, {pid for pid, groups in copies.items() if enabled.intersection(groups)}, hidden)
+
+
 def profile_position(entry: dict[str, Any], position: Any, *, active: bool = True) -> str:
     settings = entry.get("shibumi")
     presentation = settings.get("presentation") if isinstance(settings, dict) else None
@@ -341,6 +486,7 @@ def apply_profile(
     profile: ProfileSpec,
     plugins: dict[str, PluginSpec],
     plugin_dir: Path,
+    *, hidden: list[str] | None = None,
 ) -> dict[str, Any]:
     state_entry(config)
     result = _normalize(config)
@@ -363,11 +509,20 @@ def apply_profile(
                 continue  # Deferred drawer data is not our visible presentation.
             saved_layout[region] = [entry for entry in saved_layout[region]
                 if entry_id(entry) in plugins or entry_id(entry) in enabled_widgets]
-    elif result["bar"].get("id") != profile.active_bar:
+        if result.get("cloneSourceRestores"):
+            installed = _installed_plugins(plugin_dir)
+            for pid in _visible_ids(result["bar"]["layout"]) - _visible_ids(saved_layout):
+                _set_clone_visible(result, installed, pid, visible=False)
+    else:
         layout = result["bar"]["layout"]
-        for section in ("centerBegin", "centerEnd"):
-            if section in layout:
-                layout[section] = _without_stock(layout[section])
+        installed = _installed_plugins(plugin_dir)
+        _prune_missing_layout_plugins(layout, set(plugins), installed)
+        if result["bar"].get("id") != profile.active_bar:
+            copies = _copy_groups(layout, installed, set(plugins))
+            _hide_copies(result, installed, set(copies), hidden)
+            for section in ("centerBegin", "centerEnd"):
+                if section in layout:
+                    layout[section] = _without_stock(layout[section])
     existing_entries: dict[str, Any] = {}
     for region in native_sections(result["bar"]["layout"]):
         for entry in result["bar"]["layout"][region]:
@@ -423,8 +578,6 @@ def apply_profile(
         # only our sibling field before publication and shell start.
         result["bar"]["layout"] = saved_layout
         state_entry(result).pop(RETAINED_LAYOUT)
-    else:
-        _prune_missing_layout_plugins(result["bar"]["layout"], set(plugins), plugin_dir)
     return result
 
 
@@ -558,31 +711,50 @@ def remove_suite(
                                       if region != "tray" for entry in result["bar"]["layout"][region])):
         restored = _object(restore_bar)
         restored_layout = _object(restored.get("layout"))
+        previous = _visible_ids(restored_layout)
+        old_tray = {entry_id(entry) for entry in restored_layout.get("tray", [])}
         filtered_layout = result["bar"]["layout"]
-        # Do not tidy existing stock duplicates. Only additions are globally
-        # unique, including repeated IDs within the additions themselves.
-        sections = native_sections({**restored_layout, **filtered_layout})
-        native_sections(restored_layout)
-        known = {entry_id(entry) for region in sections
-                 for entry in _array(restored_layout.get(region))}
-        for region in sections:
-            entries = _array(restored_layout.get(region))
-            for entry in filtered_layout.get(region, []):
+        installed = _installed_plugins(plugin_dir)
+        copies = _copy_groups(restored_layout, installed, plugin_ids)
+        hidden = copies.keys() | {pid for pid in previous if pid.startswith(OMARCHY_PLUGIN_PREFIX)}
+        # Merge split edits first so a widget moved out is free to reappear elsewhere.
+        moved_in = {entry_id(e) for e in _without_stock(filtered_layout.get("tray", []))} - old_tray
+        for section in ("centerBegin", "centerEnd"):
+            original = restored_layout.get(section, [])
+            old_ids = {entry_id(entry) for entry in original}
+            current = [entry for entry in filtered_layout.get(section, []) if entry_id(entry) not in hidden]
+            moved_in.update(entry_id(entry) for entry in _without_stock(current) if entry_id(entry) not in old_ids)
+            for index, entry in enumerate(original):
+                if entry_id(entry) in hidden and entry_id(entry) not in moved_in:
+                    current.insert(index, entry)
+            if current or section in restored_layout or filtered_layout.get(section) == []:
+                restored_layout[section] = current
+        if "tray" in filtered_layout:
+            restored_layout["tray"] = filtered_layout["tray"]
+        # Preserve existing duplicates; only additions must be globally unique.
+        known = {entry_id(entry) for section in native_sections(restored_layout)
+                 for entry in restored_layout.get(section, [])}
+        for region in REGIONS:
+            entries = [entry for entry in restored_layout.get(region, []) if entry_id(entry) not in moved_in]
+            for entry in filtered_layout[region]:
                 plugin_id = entry_id(entry)
                 if plugin_id and plugin_id not in known:
-                    entries.append(copy.deepcopy(entry))
+                    entries.append(entry)
                     known.add(plugin_id)
             restored_layout[region] = entries
-        for section in NATIVE_SECTIONS:
-            if section not in REGIONS and section in filtered_layout:
-                # Undo fresh activation's stock filtering only for an unchanged
-                # split center. Keep explicit native edits and tray authoritative.
-                if section != "tray" and filtered_layout[section] == _without_stock(restored_layout[section]):
-                    continue
-                restored_layout[section] = copy.deepcopy(filtered_layout[section])
         restored["layout"] = restored_layout
         result["bar"] = restored
-        _prune_missing_layout_plugins(restored_layout, plugin_ids, plugin_dir)
+        _prune_missing_layout_plugins(restored_layout, plugin_ids, installed)
+        returning = _visible_ids(restored_layout) - _visible_ids(filtered_layout)
+        # Disabling a clone can leave its source in any section. Keep pre-existing pairs.
+        displaced = {clone.source for pid, clone in (installed or {}).items()
+                     if pid in returning and clone.source} - previous - old_tray
+        for section in native_sections(restored_layout):
+            if displaced:
+                restored_layout[section] = [e for e in restored_layout[section] if entry_id(e) not in displaced]
+            for entry in restored_layout[section]:
+                if section != "tray" and (pid := entry_id(entry)) in returning:
+                    _set_clone_visible(result, installed, pid, visible=True)
         for key in ("transparent", "background"):
             if key in current_bar:
                 result["bar"][key] = copy.deepcopy(current_bar[key])

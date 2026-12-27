@@ -23,6 +23,19 @@ rg -Fq 'runtime.restart_shell()' "$repo_root/scripts/shibumi_suite/cli.py" \
   || fail "suite lifecycle does not request the post-drain shell restart"
 (
   cd "$repo_root"
+  PYTHONPATH=scripts python3 - <<'PY' || exit 1
+import json, re
+from pathlib import Path
+from shibumi_suite.config import REPLACEMENT_GROUPS, UNAMBIGUOUS_SUFFIXES
+
+js = Path('hancore.shibumi.bar/core/WidgetFamilies.js').read_text()
+known, _ = json.JSONDecoder().raw_decode(js.split('var KnownCapabilities = ', 1)[1])
+groups = {cap: group for caps, group in re.findall(r'capabilities: (\[.*?\]),\s+group: "(G\d+)"', js)
+          for cap in json.loads(caps)}
+if REPLACEMENT_GROUPS != {pid: tuple(groups[c] for c in caps) for pid, caps in known.items()} \
+        or any('omarchy.' + name not in known for name in UNAMBIGUOUS_SUFFIXES):
+    raise SystemExit('installer replacements drift from WidgetFamilies.js')
+PY
   python3 -m unittest \
     tests.test_shibumi_suite.SuiteLifecycleTests.test_managed_update_stops_before_publish_and_restarts_once \
     tests.test_shibumi_suite.SuiteLifecycleTests.test_external_update_transforms_the_post_stop_config_and_restarts

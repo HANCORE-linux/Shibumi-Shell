@@ -187,6 +187,7 @@ ShibumiPanel {
           id: head
           panel: panel
           icon: panel.outputMuted ? "volume_off" : "volume_up"
+          wrapTitle: true
           title: panel.audioBackend?.sinkSnapshot
             ? panel.audioBackend.nodeLabel(panel.audioBackend.sinkSnapshot) : "Volume"
           status: !panel.hasOutput ? "Output unavailable" : "Volume · " + panel.outputPercent
@@ -367,7 +368,7 @@ ShibumiPanel {
     readonly property bool current: panel.sameNode(node, activeNode)
     x: -head.gutter
     width: contentColumn.width + 2 * head.gutter
-    height: Commons.Style.space(24)
+    height: Commons.Style.space(24) + (deviceName.lineCount > 1 ? Commons.Style.space(16) : 0)
     radius: panel.controlRadius
     color: deviceMouse.containsMouse ? panel.controlHoverFillColor : "transparent"
 
@@ -380,12 +381,13 @@ ShibumiPanel {
       border.color: deviceRow.current ? panel.controlAccent : panel.controlMutedHigh
     }
     Text {
+      id: deviceName
       x: head.gutter + head.textX
       width: parent.width - x - head.gutter
       anchors.verticalCenter: parent.verticalCenter
       text: panel.audioBackend.nodeLabel(deviceRow.node)
       textFormat: Text.PlainText
-      maximumLineCount: 1
+      wrapMode: Text.Wrap; maximumLineCount: 2
       color: panel.controlForeground
       font.family: panel.bar ? panel.bar.fontFamily : Commons.Style.font.family
       font.pixelSize: Commons.Style.font.body

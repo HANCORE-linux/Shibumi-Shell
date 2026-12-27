@@ -383,29 +383,19 @@ Item {
       return result
     }
 
-    function snapshotList(nodes, kind, selected, labeler) {
-      const result = []
-      for (let index = 0; index < nodes.length; index++) {
-        const value = Model.snapshot(nodes[index], kind, nodes[index] === selected)
-        if (value && labeler) value.label = labeler(nodes[index])
-        if (value && value.id) result.push(value)
-      }
-      return result
-    }
-
     function audioSinks() {
       const version = root.generation
       void version
       if (!backendReady()) return []
       const sinks = Model.groupedDeviceNodes(filterSinks(currentNodes()))
-      return snapshotList(sinks, "sink", currentSink())
+      return Model.snapshotList(sinks, "sink", currentSink())
     }
 
     function audioSources() {
       const version = root.generation
       void version
       if (!backendReady()) return []
-      return snapshotList(
+      return Model.snapshotList(
         filterSources(currentNodes()), "source", currentSource())
     }
 
@@ -419,27 +409,27 @@ Item {
         : root.backendOverride !== null
         ? backendValue("mprisPlayers", [])
         : (Mpris.players ? Mpris.players.values : [])
-      return snapshotList(streams, "stream", null,
+      return Model.snapshotList(streams, "stream", null,
         function(node) { return Model.streamLabel(node, players, streams) })
     }
 
     function sinkSnapshot() {
       const version = root.generation
       void version
-      return backendReady() ? Model.snapshot(currentSink(), "sink", true) : null
+      return backendReady() ? Model.snapshot(currentSink(), "sink", true, root.audioSinks) : null
     }
 
     function volumeSinkSnapshot() {
       const version = root.generation
       void version
       return backendReady()
-        ? Model.snapshot(implementation.currentVolumeNode(), "sink", true) : null
+        ? Model.snapshot(implementation.currentVolumeNode(), "sink", true, root.audioSinks) : null
     }
 
     function sourceSnapshot() {
       const version = root.generation
       void version
-      return backendReady() ? Model.snapshot(currentSource(), "source", true) : null
+      return backendReady() ? Model.snapshot(currentSource(), "source", true, root.audioSources) : null
     }
 
     function resolveNode(id, nodes, kind) {

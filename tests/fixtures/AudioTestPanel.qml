@@ -80,8 +80,7 @@ Item {
     source = node
     defaultSourceChanges++
   }
-  // Match the current Omarchy helper's nickname-first behavior so the Shibumi
-  // bridge test proves that visible labels restore the fuller description.
+  // The host may return ambiguous nicknames; Shibumi resolves them per list.
   function nodeLabel(node) {
     return node ? String(node.nickname || node.description || node.name || "") : ""
   }
@@ -155,11 +154,11 @@ Item {
     property bool isStream: false
     property string name: "sink-b"
     property bool ready: true
-    property string nickname: "USB Audio #1"
+    property string nickname: "SteelSeries Arctis 7"
     property string description: "SteelSeries Arctis 7"
     property var properties: ({
       "device.id": "99",
-      "node.nick": "USB Audio #1",
+      "node.nick": "SteelSeries Arctis 7",
       "device.profile.description": "Game"
     })
     property var audio: sinkAudioB

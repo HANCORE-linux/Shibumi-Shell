@@ -20,6 +20,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from importlib import import_module
 from pathlib import Path
+from threading import Event
 from types import SimpleNamespace
 from typing import Callable
 from unittest.mock import Mock, patch
@@ -306,7 +307,7 @@ class FakeOmarchyRuntime(OmarchyRuntime):
         self.session_lock_preflights = 0
         self.events: list[str] = []
 
-    def validate_plugin(self, directory: Path) -> None:
+    def validate_plugin(self, directory: Path, cancelled: Event | None = None) -> None:
         manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
         if manifest.get("id") == self.fail_validation_plugin:
             raise RuntimeFailure("injected plugin validation failure")
@@ -2539,6 +2540,77 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertNotIn("sourceRoot", state)
         self.assertEqual(state["payloadRoot"], str(self.source.resolve()))
 
+    def test_install_updates_both_origins_and_skips_identical_payload(self):
+        self.install()
+        config = json.loads(self.paths.config_file.read_text())
+        state_entry(config)["shibumi"]["custom"] = {"keep": 7}
+        atomic_write(self.paths.config_file, encode_config(config))
+        for origin in ("package", "checkout"):
+            if origin == "package":
+                suite = self.packaged_suite()
+            else:
+                (self.source / "PACKAGE-METADATA.json").unlink()
+                suite = self.suite
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(command_install(self.args(), suite, self.paths, self.runtime), 0)
+            self.assertIn("Updated Shibumi", out.getvalue())
+            self.assertEqual(load_install_state(self.paths, suite)["installOrigin"], origin)
+            self.assertEqual(json.loads(self.paths.config_file.read_text()), config)
+            before = self.runtime_activity_snapshot()
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(command_install(self.args(), suite, self.paths, self.runtime), 0)
+            self.assertEqual(out.getvalue(), "Shibumi is already up to date.\n")
+            self.assertEqual(self.runtime_activity_snapshot(), before)
+        command_uninstall(self.args(), self.suite, self.paths, self.runtime)
+        command_install(self.args(no_activate=True, keep_layout=True), self.suite, self.paths, self.runtime)
+        for command in ("shibumi-suite", "shibumi-shell"):
+            suite = self.suite if command == "shibumi-suite" else self.packaged_suite()
+            with redirect_stdout(io.StringIO()) as out:
+                command_install(self.args(), suite, self.paths, self.runtime)
+            self.assertEqual(out.getvalue().splitlines()[-1],
+                f"The Omarchy bar stays active. Run '{command} activate' to switch to Shibumi.")
+
+    def test_install_reactivates_and_updates_atomically(self):
+        self.install()
+        args = self.args(), self.suite, self.paths, self.runtime
+        config = json.loads(self.paths.config_file.read_text())
+        config["bar"]["layout"]["left"].reverse()
+        config["bar"]["position"] = "bottom"
+        state_entry(config)["shibumi"]["picker"] = {"themeStyle": "tanzaku"}
+        atomic_write(self.paths.config_file, encode_config(config))
+        command_deactivate(*args)
+        self.suite.revision = Mock(return_value="c" * 40)
+        before = self.managed_state_snapshot()
+        for flags, message in (({"profile": "other"}, "--profile"),
+                               ({"no_activate": True, "keep_layout": True}, "--no-activate")):
+            with self.assertRaisesRegex(CliError, message):
+                command_install(self.args(**flags), *args[1:])
+        command_install(self.args(dry_run=True), *args[1:])
+        self.assertEqual(self.managed_state_snapshot(), before)
+        self.runtime.fail_restart_count = 1
+        with self.assertRaisesRegex(RuntimeFailure, "restart failure"):
+            command_install(*args)
+        self.assertEqual(self.managed_state_snapshot(), before)
+        restarts = self.runtime.restarts
+        with redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(command_install(*args), 0)
+        self.assertIn("Activated and updated", out.getvalue())
+        self.assertEqual(self.runtime.restarts, restarts + 1)
+        self.assertEqual(load_install_state(self.paths, self.suite)["sourceRevision"], "c" * 40)
+        self.assertEqual(json.loads(self.paths.config_file.read_text()), config)
+        previous = load_install_state(self.paths, self.suite)["previousBar"]
+        for revision in ("c" * 40, "d" * 40):
+            command_deactivate(self.args(keep_layout=True), *args[1:])
+            kept = self.managed_state_snapshot()
+            command_install(self.args(no_activate=True, keep_layout=True), *args[1:])
+            self.assertEqual(self.managed_state_snapshot(), kept)
+            self.suite.revision.return_value = revision
+            command_install(*args)
+            self.assertEqual(json.loads(self.paths.config_file.read_text()), config)
+            state = load_install_state(self.paths, self.suite)
+            self.assertEqual((state["sourceRevision"], state["previousBar"]), (revision, previous))
+            self.assertEqual(state["activation"]["mode"], "managed")
+
     def test_identical_update_is_read_only_even_when_locked(self) -> None:
         self.install()
         command_update(self.args(), self.suite, self.paths, self.runtime)
@@ -2927,8 +2999,9 @@ class SuiteLifecycleTests(unittest.TestCase):
         state_before = state_path.read_bytes()
         config_before = self.paths.config_file.read_bytes()
 
-        with self.assertRaisesRegex(CliError, "refusing downgrade"):
-            command_update(self.args(), suite, self.paths, self.runtime)
+        for command in (command_update, command_install):
+            with self.assertRaisesRegex(CliError, "refusing downgrade"):
+                command(self.args(), suite, self.paths, self.runtime)
 
         self.assertEqual(state_path.read_bytes(), state_before)
         self.assertEqual(self.paths.config_file.read_bytes(), config_before)
@@ -3315,9 +3388,7 @@ class SuiteLifecycleTests(unittest.TestCase):
             for entry in active["bar"]["layout"][region]
         }
         self.assertIn("local.extra", active_ids)
-        self.assertFalse(
-            any(plugin_id.startswith("omarchy.") for plugin_id in active_ids)
-        )
+        self.assertFalse(any(pid.startswith("omarchy.") for pid in active_ids))
         self.assertEqual(active["bar"]["position"], "bottom")
         active["bar"].pop("id")  # Native bar reset/use keeps position host-shared.
         active["bar"]["position"] = "top"
@@ -3407,12 +3478,62 @@ class SuiteLifecycleTests(unittest.TestCase):
             side = apply_profile(result, profile, self.suite.plugins, self.paths.plugin_dir)
             self.assertEqual(side["bar"]["position"], "right" if edge == "right" else "left")
 
-    def test_profile_excludes_stock_widgets_and_keeps_third_party_extras(self) -> None:
+    def test_fresh_layout_from_omarchy_462_defaults(self) -> None:
+        # Visible IDs from 4.6.2 config/omarchy/shell.json, independent of the local host.
+        sections = {
+            "left": "menu workspaces", "centerBegin": "indicators", "center": "clock",
+            "centerEnd": "elsewhen weather system-update",
+            "right": "tray camera keyboard-layout agents bluetooth mv7plus audio network monitor power",
+        }
+        base = json.loads(self.defaults.read_text())
+        base["bar"]["layout"] = {key: [{"id": "omarchy." + name} for name in names.split()]
+                                 for key, names in sections.items()}
+        profile = self.suite.profile("default")
+        result = apply_profile(base, profile, self.suite.plugins, self.paths.plugin_dir)
+        self.assertEqual(result["bar"]["layout"], {
+            key: [{"id": pid} for pid in profile.layout.get(key, ())] for key in sections
+        })
+
+    def test_split_center_restores_hidden_entries_around_plugin_edits(self):
+        base = json.loads(self.defaults.read_text())
+        for pid in ("alice.pomodoro", "alice.removed", "alice.added"):
+            self.widget_manifest(pid)
+        for name in ("weather", "clock", "network"):
+            self.widget_manifest("alice." + name, "omarchy." + name)
+        stock = ["omarchy.elsewhen", {"id": "alice.weather", "unit": "C"}, "omarchy.system-update", "alice.clock"]
+        base["bar"]["layout"]["right"].append("omarchy.camera")
+        base["bar"]["layout"].update(centerBegin=["omarchy.indicators", "alice.removed"],
+                                     centerEnd=stock + ["alice.pomodoro", "alice.network"],
+                                     tray=["omarchy.keyboard-layout"])
+        atomic_write(self.paths.config_file, encode_config(base))
+        self.install()
+        active = json.loads(self.paths.config_file.read_text())
+        layout = active["bar"]["layout"]
+        layout["centerBegin"] = [layout["right"].pop(), "alice.added"]
+        layout["right"].append(layout["centerEnd"].pop())
+        layout["centerEnd"].extend(["omarchy.camera", "omarchy.keyboard-layout", "omarchy.weather"])
+        layout["right"].append("omarchy.weather")
+        layout["tray"] = ["alice.network"]
+        atomic_write(self.paths.config_file, encode_config(active))
+        for command in (command_deactivate, command_activate, command_uninstall):
+            command(self.args(), self.suite, self.paths, self.runtime)
+            restored = json.loads(self.paths.config_file.read_text())["bar"]["layout"]
+            if command != command_activate:
+                self.assertEqual(restored["centerBegin"], ["omarchy.indicators", {"id": "local.extra", "custom": 7}, "alice.added"])
+                self.assertEqual(restored["centerEnd"], stock + ["omarchy.keyboard-layout"])
+                self.assertEqual(restored["right"], ["omarchy.camera", "alice.pomodoro"])
+                self.assertEqual(restored["tray"], ["alice.network"])
+                self.assertEqual(restored["center"], [{"id": "omarchy.clock"}])
+
+    def test_profile_excludes_stock_widgets_and_keeps_unrelated_extras(self) -> None:
         base = json.loads(self.defaults.read_text(encoding="utf-8"))
         extra = {"id": "local.extra", "data": [1, False]}
+        self.widget_manifest("local.extra")
+        self.widget_manifest("alice.weather")
+        base["bar"]["layout"]["left"].append("alice.weather")
         base["bar"]["layout"].update(centerBegin=["omarchy.indicators", extra],
                                      centerEnd=[extra, {"id": "omarchy.elsewhen"}],
-                                     tray=["omarchy.clock"])
+                                     tray=["omarchy.weather"])
         profile = self.suite.profile("default")
         result = apply_profile(
             base, profile, self.suite.plugins, self.paths.plugin_dir
@@ -3426,17 +3547,119 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertIn("local.extra", layout_ids)
         for section in ("centerBegin", "centerEnd"):
             self.assertEqual(result["bar"]["layout"][section], [extra])
-        self.assertEqual(result["bar"]["layout"]["tray"], ["omarchy.clock"])
-        self.assertFalse(
-            any(plugin_id.startswith("omarchy.") for plugin_id in layout_ids)
-        )
+        self.assertEqual(result["bar"]["layout"]["tray"], ["omarchy.weather"])
+        self.assertIn("alice.weather", layout_ids)
+        self.assertFalse(any(pid.startswith("omarchy.") for pid in layout_ids))
+
+    def widget_manifest(self, pid, source="", *kinds):
+        manifest = {"id": pid, "kinds": ["bar-widget", *kinds]}
+        if source:
+            manifest["omarchy"] = {"clonedFrom": source}
+        atomic_write(self.paths.plugin_dir / pid.replace('.', '-') / "manifest.json", encode_config(manifest))
+
+    def test_install_hides_copies_only_and_restores_exact_layout(self):
+        config = json.loads(self.defaults.read_text())
+        for pid, source in {"me.first": "omarchy.audio", "me.second": "me.first",
+                "me.power": "", "me.clock": "", "me.weather": "", "me.menu": "omarchy.menu",
+                "me.network": "me.loop", "me.loop": "me.network", "me.media": "omarchy.spacer"}.items():
+            self.widget_manifest(pid, source)
+        shutil.copytree(self.paths.plugin_dir / "me-second", self.paths.plugin_dir / ".clone.123456")
+        config["bar"]["layout"].update(left=["me.power", "me.menu", "omarchy.keyboard-layout"],
+            centerBegin=[{"id": "me.second", "volume": 9}, "omarchy.indicators", "me.network"],
+            centerEnd=["me.weather", "me.clock", "me.media"], tray=["me.weather"])
+        config["plugins"].append({"id": "me.second", "setting": 5})
+        config["disabledPlugins"] = ["me.first"]
+        atomic_write(self.paths.config_file, encode_config(config))
+        with redirect_stdout(io.StringIO()) as out:
+            self.install()
+        message = "Hidden because Shibumi has its own: me.second, me.weather. You can switch them on under Plugins."
+        self.assertEqual(out.getvalue().splitlines()[-1], message)
+        self.assertEqual(out.getvalue().count("Hidden because"), 1)
+        active = json.loads(self.paths.config_file.read_text())
+        layout = active["bar"]["layout"]
+        self.assertEqual(layout["left"][-2:], ["me.power", "me.menu"])
+        self.assertEqual(layout["centerBegin"], ["me.network"])
+        self.assertEqual(layout["centerEnd"], ["me.clock", "me.media"])
+        self.assertEqual(layout["tray"], ["me.weather"])
+        self.assertEqual(active["disabledPlugins"], config["disabledPlugins"])
+        self.assertIn(config["plugins"][-1], active["plugins"])
+        self.assertEqual(load_install_state(self.paths, self.suite)["previousBar"], config["bar"])
+        command_deactivate(self.args(), self.suite, self.paths, self.runtime)
+        inactive = json.loads(self.paths.config_file.read_text())
+        self.assertEqual(inactive["bar"]["layout"]["centerBegin"], config["bar"]["layout"]["centerBegin"])
+        state_entry(inactive).pop("shibumiRetainedLayout")
+        atomic_write(self.paths.config_file, encode_config(inactive))
+        with redirect_stdout(io.StringIO()) as out:
+            command_activate(self.args(), self.suite, self.paths, self.runtime)
+        self.assertIn(message, out.getvalue())
+        command_uninstall(self.args(), self.suite, self.paths, self.runtime)
+        self.assertEqual(json.loads(self.paths.config_file.read_text())["bar"], config["bar"])
+        self.assertTrue((self.paths.plugin_dir / "me-second/manifest.json").exists())
+
+    def test_hidden_service_clone_hands_ownership_back_and_forth(self):
+        config = json.loads(self.defaults.read_text())
+        self.widget_manifest("me.updates", "omarchy.system-update", "service")
+        self.widget_manifest("me.player", "omarchy.media", "service")
+        config["bar"]["layout"]["centerEnd"] = ["me.updates", "me.player"]
+        config.update(disabledPlugins=["omarchy.media", "omarchy.system-update"], cloneSourceRestores=["me.updates"])
+        atomic_write(self.paths.config_file, encode_config(config))
+        self.install()
+        for command in (command_deactivate, command_uninstall):
+            active = json.loads(self.paths.config_file.read_text())
+            self.assertEqual(active["disabledPlugins"], ["omarchy.media"])  # disabled by hand
+            self.assertNotIn("cloneSourceRestores", active)
+            command(self.args(), self.suite, self.paths, self.runtime)
+            restored = json.loads(self.paths.config_file.read_text())
+            self.assertEqual(restored["disabledPlugins"], config["disabledPlugins"])
+            self.assertEqual(restored["cloneSourceRestores"], config["cloneSourceRestores"])
+            if command == command_deactivate:
+                self.widget_manifest("me.menu", "omarchy.menu", "menu")
+                for stock in (restored, config):
+                    stock["bar"]["layout"]["left"] = ["me.menu"]
+                    stock["disabledPlugins"].insert(1, "omarchy.menu")
+                    stock["cloneSourceRestores"].insert(0, "me.menu")
+                atomic_write(self.paths.config_file, encode_config(restored))
+                command_activate(self.args(), self.suite, self.paths, self.runtime)
+        self.assertEqual(restored, config)
+
+    def test_update_only_hides_inherited_enabled_copies_once(self):
+        for pid in ("me.workspaces", "me.weather", "me.media", "me.bluetooth"):
+            self.widget_manifest(pid)
+        self.suite.version = "0.3.0"
+        self.install()
+        state = load_install_state(self.paths, self.suite)
+        self.widget_manifest("me.player", "omarchy.media", "service")
+        inherited = ["me.workspaces", "me.player", "me.weather", "me.bluetooth"]
+        state["previousBar"]["layout"]["centerEnd"] = inherited
+        atomic_write(self.paths.state_dir / "install.json", encode_config(state))
+        active = json.loads(self.paths.config_file.read_text())
+        active["bar"]["layout"]["centerEnd"] = inherited + ["me.media"]
+        active.update(disabledPlugins=["omarchy.media"], cloneSourceRestores=["me.player"])
+        state_entry(active)["shibumi"].update(presentation={"shellStyle": "dock"},
+            widgets={"G2": {"enabledV2": True, "enabled": False}, "G8": {"enabledV2": False}})
+        atomic_write(self.paths.config_file, encode_config(active))
+        self.suite.version = "999.0.0"
+        with redirect_stdout(io.StringIO()) as out:
+            command_update(self.args(), self.suite, self.paths, self.runtime)
+        self.assertIn("Hidden because Shibumi has its own: me.workspaces, me.player.", out.getvalue())
+        result = json.loads(self.paths.config_file.read_text())
+        self.assertNotIn("disabledPlugins", result)
+        self.assertNotIn("cloneSourceRestores", result)
+        self.assertEqual(result["bar"]["layout"]["centerEnd"], inherited[2:] + ["me.media"])
+        atomic_write(self.paths.config_file, encode_config(active))  # user switches it back on
+        self.suite.version = "999.0.1"
+        for command in (command_update, command_deactivate, command_activate):
+            with redirect_stdout(io.StringIO()) as out:
+                command(self.args(), self.suite, self.paths, self.runtime)
+            self.assertNotIn("Hidden because", out.getvalue())
+        self.assertEqual(json.loads(self.paths.config_file.read_text())["bar"]["layout"], active["bar"]["layout"])
 
     def test_install_prunes_only_foreign_layout_ids_without_plugin_directories(
         self,
     ) -> None:
         config = json.loads(self.defaults.read_text(encoding="utf-8"))
         config["bar"]["layout"]["right"].extend([
-            {"id": "foreign.orphan"}, {"id": "foreign.installed"},
+            {"id": "foreign.orphan"}, {"id": "foreign.installed"}, "demo.panel", "demo-panel",
             {"id": "foreign.file"}, {"id": "foreign.link"},
             {"id": "foreign.dangling"},
             {"id": "hancore.shibumi.bluetooth", "custom": "managed"},
@@ -3444,6 +3667,7 @@ class SuiteLifecycleTests(unittest.TestCase):
         atomic_write(self.paths.config_file, encode_config(config))
         self.paths.plugin_dir.mkdir(parents=True)
         (self.paths.plugin_dir / "foreign.installed").mkdir()
+        atomic_write(self.paths.plugin_dir / "demo-panel/manifest.json", b'{"id":"demo.panel"}')
         (self.paths.plugin_dir / "foreign.file").write_text("not a plugin\n")
         (self.paths.plugin_dir / "foreign.link").symlink_to("foreign.installed")
         (self.paths.plugin_dir / "foreign.dangling").symlink_to("missing")
@@ -3460,6 +3684,8 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertNotIn("foreign.orphan", entries)
         self.assertNotIn("foreign.file", entries)
         self.assertIn("foreign.installed", entries)
+        self.assertIn("demo.panel", entries)
+        self.assertNotIn("demo-panel", entries)
         self.assertIn("foreign.link", entries)
         self.assertIn("foreign.dangling", entries)
         self.assertEqual(entries["hancore.shibumi.bluetooth"]["custom"], "managed")
@@ -3876,8 +4102,11 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual(state_entry(kept), {**retained, "shibumiRetainedLayout": {
             "schemaVersion": 1, "layout": config["bar"]["layout"]}})
         self.assertFalse((self.paths.plugin_dir / "hancore.shibumi.state").exists())
-        for section in ("centerBegin", "centerEnd", "tray"):
-            self.assertEqual(kept["bar"]["layout"][section], config["bar"]["layout"][section])
+        layout = kept["bar"]["layout"]
+        self.assertEqual(layout["tray"], config["bar"]["layout"]["tray"])
+        self.assertEqual(layout["center"], [{"id": "omarchy.clock"}])
+        for section in ("centerBegin", "centerEnd"):
+            self.assertFalse(layout.get(section))
         self.assertEqual(command_install(self.args(), self.suite, self.paths, self.runtime), 0)
         self.assertEqual(state_entry(json.loads(self.paths.config_file.read_text())), retained)
         self.assertEqual(json.loads(self.paths.config_file.read_text())["bar"]["layout"], config["bar"]["layout"])
@@ -4261,6 +4490,8 @@ class SuiteLifecycleTests(unittest.TestCase):
             self.paths.config_file.read_text(encoding="utf-8")
         )
         self.assertEqual(installed["bar"], expected_bar)
+        self.assertEqual(command_install(self.args(), self.suite, self.paths, self.runtime), 0)
+        self.assertEqual(json.loads(self.paths.config_file.read_text())["bar"], expected_bar)
         profile = self.suite.profile("default")
         self.assertTrue(
             set(profile.enable_services)
@@ -6755,6 +6986,47 @@ class SuiteLifecycleTests(unittest.TestCase):
         self.assertEqual((collision / "user.txt").read_text(), "mine\n")
         self.assertFalse(self.paths.state_dir.exists())
         self.assertFalse(self.hidden_transaction_paths())
+
+    def test_parallel_stage_reports_first_failure_and_restores_install(self) -> None:
+        self.install()
+        before = self.managed_state_snapshot()
+        activity = self.runtime_activity_snapshot()
+        ids = self.suite.profile("default").install
+        (self.source / ids[10] / "new.qml").write_text("// next version\n")
+        later = Event()
+        validate = self.runtime.validate_plugin
+
+        def fail_two(directory: Path, cancelled: Event) -> None:
+            validate(directory, cancelled)
+            if directory.parent != self.paths.plugin_dir:
+                return
+            if directory.name.endswith("." + ids[10]):
+                self.assertTrue(later.wait(3))
+                raise RuntimeFailure("first in profile")
+            if directory.name.endswith("." + ids[11]):
+                later.set()
+                raise RuntimeFailure("finished earlier")
+
+        with patch.object(self.runtime, "validate_plugin", fail_two):
+            with self.assertRaisesRegex(RuntimeFailure, "^first in profile$"):
+                command_update(self.args(), self.suite, self.paths, self.runtime)
+        self.assertEqual(self.managed_state_snapshot(), before)
+        self.assertEqual(self.runtime_activity_snapshot(), activity)
+        self.assertFalse(self.hidden_transaction_paths())
+
+    def test_staged_validator_cannot_change_another_plugins_payload(self) -> None:
+        first, *_, last = self.suite.profile("default").install
+
+        def modify(directory: Path, cancelled: Event) -> None:
+            if directory.parent == self.paths.plugin_dir and directory.name.endswith(last):
+                other = directory.with_name(directory.name.removesuffix(last) + first)
+                (other / "manifest.json").write_text("{}")
+
+        with patch.object(self.runtime, "validate_plugin", modify):
+            with self.assertRaisesRegex(TransactionError, f"validator changed staged plugin payload: {first}"):
+                command_install(self.args(), self.suite, self.paths, self.runtime)
+        self.assertFalse(self.hidden_transaction_paths())
+        self.assertFalse(self.runtime.events)
 
     def test_validation_failure_removes_every_staged_plugin(self) -> None:
         self.runtime.fail_validation_plugin = "hancore.shibumi.ai"
