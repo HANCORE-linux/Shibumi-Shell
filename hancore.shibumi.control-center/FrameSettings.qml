@@ -69,7 +69,7 @@ Column {
       for (let i=0; i<steps; ++i) {
         const s = (i+.5)*span/steps
         if (light === 'change' && s % .62 > .3) continue
-        const fade = position ? Math.min(s,span-s)/.95 : edge === 'soft' ? (span-s)*13/20 : 1
+        const fade = position ? Math.min(s,span-s)/.95 : edge === 'soft' ? Math.min(s,span-s)/Math.min(16/13,span/2) : 1
         stroke(start+i*span/steps,start+(i+1)*span/steps,strength*Math.min(1,fade))
       }
     }
