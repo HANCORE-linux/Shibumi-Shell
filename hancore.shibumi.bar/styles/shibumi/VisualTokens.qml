@@ -22,10 +22,8 @@ Item {
   readonly property bool v2Shell: family === "v2"
 
   readonly property string fontFamily: Commons.Style.font.family
-  // Preserve the approved 35/38px V1 geometry. The original V2 contract uses
-  // a 33px visible strip and reserves three additional pixels.
-  readonly property int barHeight: Commons.Style.space(v2Shell ? 33 : 35)
-  readonly property int exclusiveHeight: Commons.Style.space(v2Shell ? 36 : 38)
+  readonly property int barHeight: Commons.Style.space(shellStyle === "full" ? 28 : v2Shell ? 33 : 35)
+  readonly property int exclusiveHeight: shellStyle === "full" ? barHeight : Commons.Style.space(v2Shell ? 36 : 38)
   readonly property int islandHeight: Commons.Style.space(32)
   readonly property int islandInsetX: Commons.Style.space(5)
   readonly property int islandContentInsetX: Commons.Style.space(4)

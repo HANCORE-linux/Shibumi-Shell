@@ -198,8 +198,8 @@ rg -Fq 'readonly property int groupGap: Commons.Style.space(6)' \
   hancore.shibumi.bar/styles/shibumi/VisualTokens.qml \
   || fail "unsplit group gaps drifted from the V1 6px contract"
 for v2_geometry_contract in \
-  'readonly property int barHeight: Commons.Style.space(v2Shell ? 33 : 35)' \
-  'readonly property int exclusiveHeight: Commons.Style.space(v2Shell ? 36 : 38)' \
+  'readonly property int barHeight: Commons.Style.space(shellStyle === "full" ? 28 : v2Shell ? 33 : 35)' \
+  'readonly property int exclusiveHeight: shellStyle === "full" ? barHeight : Commons.Style.space(v2Shell ? 36 : 38)' \
   'readonly property int shellFitRadius: Commons.Style.space(6)' \
   'readonly property int shellDockRadius: Commons.Style.space(8)' \
   'readonly property int panelRadius: v2Shell' \

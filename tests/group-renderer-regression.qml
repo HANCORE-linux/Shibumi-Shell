@@ -2267,6 +2267,16 @@ ShellRoot {
           return
         }
 
+        if (shapePhase === 0) {
+          const original = shapeStateService.config
+          for (const style of ['full','fit','dock','notch','shibumi']) {
+            shapeStateService.config = {presentation: {shellStyle: style}}
+            if (shapeTokens.barHeight !== (style === 'full' ? 28 : style === 'shibumi' ? 35 : 33)
+                || shapeTokens.exclusiveHeight !== (style === 'full' ? 28 : style === 'shibumi' ? 38 : 36))
+              return test.fail('bar or reservation height: ' + style)
+          }
+          shapeStateService.config = original
+        }
         const shapeMatrix = [
           { value: "auto", radius: 10 },
           { value: "square", radius: 0 },
