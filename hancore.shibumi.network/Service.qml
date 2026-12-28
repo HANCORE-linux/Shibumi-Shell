@@ -15,7 +15,7 @@ Item {
   property var manifest: null
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.network"
-    implementationVersion: "0.3.3"
+    implementationVersion: "0.3.4"
     owner: root
     host: root.shell
     manifest: root.manifest
