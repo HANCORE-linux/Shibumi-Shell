@@ -234,6 +234,11 @@ ShellRoot {
       check(state.setThreadEnd('coil') && state.setThreadEnd('bow') && !state.setThreadEnd('unknown'), 'queue thread end')
       check(state.setPaperAnimation('breeze') && state.setPaperAnimation('lantern')
         && !state.setPaperAnimation('unknown'), 'queue paper animation')
+      check(state.setBarColors('color06', false) && state.requestedConfig.presentation.accent === 'color06'
+        && state.requestedConfig.v3SignColor === 'color06' && state.requestedConfig.v3FrameColor === 'color06', 'one Light colour')
+      check(state.setThreadColor('color05') && state.setBarColors('', true) && !state.requestedConfig.v3Thread
+        && !state.requestedConfig.v3SignColor && state.requestedConfig.presentation.accent === 'color01'
+        && state.requestedConfig.v3FrameColor === 'color06', 'Paper reset leaves frames')
       check(state.setThreadColor('color05') && state.setArc('hardware','source','gpu'), 'thread and source')
       check(state.setSignColor('accent') && state.requestedConfig.v3SignColor === 'accent', 'queue sign colour')
       check(state.setFrameColor('accent') && state.requestedConfig.v3FrameColor === 'accent'

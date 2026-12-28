@@ -1293,8 +1293,8 @@ for color_contract in \
 done
 rg -Fq 'columns: root.colorOptions.length + (resetLabel ? 1 : 0)' "$control_dir/BarSurfaceSettings.qml" \
   || fail "Bars palette does not allocate one column per choice"
-rg -Fq "resetLabel: root.paper ? '' : 'Off'" "$control_dir/BarSurfaceSettings.qml" \
-  || fail "Only the Light frame strip should add an Off tile"
+rg -Fq "resetLabel: part === 1 || (part === 3 && root.paper) ? '' : 'Theme'" "$control_dir/BarSurfaceSettings.qml" \
+  || fail "Everything, Signs and Frames should offer Theme; Highlights and Thread should not"
 rg -Fq 'activeFocusOnTab: true' "$control_dir/BarSurfaceSettings.qml" \
   || fail "Bars palette choices are not keyboard-focusable"
 if rg -Fq '{ value: "color08", label: "08" }' \

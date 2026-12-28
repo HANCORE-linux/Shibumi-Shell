@@ -123,42 +123,88 @@ Column {
     }
   }
 
-  SectionLabel {
-    visible: root.showAccent
-    text: "BAR ACCENT"
+  readonly property bool side: showAccent && (paper || controller.barPresentation.shellStyle === 'light')
+  property int part: 0
+  onVisibleChanged: if (!visible) part = 0
+  readonly property var parts: ['Everything', 'Highlights', 'Signs', paper ? 'Thread' : 'Frames']
+  SectionLabel { visible: root.showAccent && !root.side; text: "BAR ACCENT" }
+  Item {
+    visible: root.side
+    width: parent.width; height: Commons.Style.space(20)
+    SectionLabel { text: 'COLOR'; anchors.verticalCenter: parent.verticalCenter }
+    Row {
+      id: targets
+      x: parent.width * .13; height: parent.height; spacing: Commons.Style.space(16)
+      Repeater {
+        model: root.side ? 4 : 0
+        Text {
+          id: target
+          required property int index
+          readonly property bool selected: root.part === index
+          function activate() { root.part = index }
+          height: parent.height; verticalAlignment: Text.AlignVCenter
+          text: root.parts[index]; color: selected ? root.accent : root.foreground
+          opacity: selected || tap.containsMouse || activeFocus ? 1 : .62
+          font.family: root.controller.marketFont; font.pixelSize: Math.min(Commons.Style.font.bodySmall * root.uiScale, root.width / 42)
+          activeFocusOnTab: true
+          Accessible.role: Accessible.RadioButton
+          Accessible.name: 'Color: ' + text
+          Accessible.checkable: true
+          Accessible.checked: selected
+          Accessible.onPressAction: activate()
+          Keys.onReturnPressed: activate()
+          Keys.onEnterPressed: activate()
+          Keys.onSpacePressed: activate()
+          Keys.onRightPressed: nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason)
+          Keys.onLeftPressed: nextItemInFocusChain(false).forceActiveFocus(Qt.BacktabFocusReason)
+          Rectangle { visible: target.selected; width: parent.width; height: 2; anchors.bottom: parent.bottom; color: root.accent }
+          Rectangle { visible: target.activeFocus; anchors.fill: parent; anchors.margins: -2; color: 'transparent'; border.color: root.foreground; radius: 3 }
+          MouseArea { id: tap; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: target.activate() }
+        }
+      }
+    }
+    Text {
+      anchors.left: targets.right; anchors.leftMargin: targets.spacing; anchors.right: parent.right
+      height: parent.height; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignRight
+      text: ['One color for the whole bar', 'Menu, workspace, hover and panels', 'Icons and text',
+        root.paper ? 'The thread behind the strips' : 'The light around each island'][root.part]
+      color: root.foreground; opacity: .54; font.family: root.controller.marketFont
+      font.pixelSize: Commons.Style.font.caption * root.uiScale; fontSizeMode: Text.HorizontalFit
+    }
   }
 
   Swatches {
     id: colorRepeater
     visible: root.showAccent
-    title: 'Bar accent'
-    current: root.controller.requestedStateConfig.presentation?.accent || 'color01'
-    onChosen: key => root.controller.setBarPresentation('accent', key)
+    readonly property int part: root.side ? root.part : 1
+    title: root.side ? root.parts[part] : 'Bar accent'
+    resetLabel: part === 1 || (part === 3 && root.paper) ? '' : 'Theme'
+    current: {
+      const c = root.controller.requestedStateConfig, accent = c.presentation?.accent || 'color01'
+      if (part === 1) return accent
+      const sign = c.v3SignColor || '', saved = root.paper ? c.v3Thread : c.v3FrameColor
+      const last = saved || (root.paper ? accent : '')
+      if (part === 2) return sign
+      if (part === 3) return last
+      if (!sign && !saved && accent === 'color01') return ''
+      return accent === sign && sign === last ? sign : 'mixed'
+    }
+    onChosen: key => {
+      const state = root.controller.stateService
+      if (part === 0) state.setBarColors(key, root.paper)
+      else if (part === 1) root.controller.setBarPresentation('accent', key)
+      else if (part === 2) state.setSignColor(key)
+      else if (root.paper) state.setThreadColor(key)
+      else state.setFrameColor(key)
+    }
   }
 
   Loader {
     width: parent.width
-    active: root.showAccent && (root.paper || root.controller.barPresentation.shellStyle === 'light')
+    active: root.showAccent && root.paper
     visible: active
     sourceComponent: Column {
       spacing: root.spacing
-      SectionLabel { text: 'SIGN COLOR' }
-      Swatches {
-        title: 'Sign color'; resetLabel: 'Theme'
-        current: root.controller.requestedStateConfig.v3SignColor || ''
-        onChosen: key => root.controller.stateService.setSignColor(key)
-      }
-      SectionLabel { text: root.paper ? 'THREAD COLOR' : 'FRAME COLOR' }
-      Swatches {
-        title: root.paper ? 'Thread color' : 'Frame color'
-        resetLabel: root.paper ? '' : 'Off'
-        current: root.paper ? root.controller.requestedStateConfig.v3Thread || colorRepeater.current
-          : root.controller.requestedStateConfig.v3FrameColor || ''
-        onChosen: key => {
-          if (root.paper) root.controller.stateService.setThreadColor(key)
-          else root.controller.stateService.setFrameColor(key)
-        }
-      }
       SectionLabel { visible: root.paper; text: 'THREAD END' }
       PaperChoices {}
       SectionLabel { visible: root.paper; text: 'ANIMATION' }
@@ -217,6 +263,7 @@ Column {
       sourceComponent: CompactSettingChoice {
         label: strip.resetLabel; width: strip.tileWidth
         Accessible.name: strip.title + ' ' + label
+        Accessible.onPressAction: clicked()
         controller: root.controller; foreground: root.foreground; accent: root.accent
         horizontalPadding: 0; controlHeight: strip.tileHeight; fontSize: strip.labelSize
         selected: !strip.current
@@ -240,6 +287,7 @@ Column {
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: strip.title + ' ' + swatch.modelData.label
+        Accessible.onPressAction: choose()
         radius: root.controller.controlRadius
         color: root.controller.paperLift ? root.controller.stateService.paletteColor(modelData.value)
           : root.controller.accentColor(modelData.value)

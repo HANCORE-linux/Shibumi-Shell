@@ -871,6 +871,15 @@ Item {
     if (!['off','breeze','lantern'].includes(mode)) return false
     return commit(next => { next.v3PaperAnimation = mode })
   }
+  function setBarColors(key, paper) {
+    if (key !== '' && (key === 'color08' || !ShibumiConfig.PaletteIds.includes(key))) return false
+    return commit(next => {
+      next.presentation.accent = key || ShibumiConfig.defaultPresentationConfig().accent
+      next.v3SignColor = key
+      if (paper) next.v3Thread = '' // Follow the new highlight, just like choosing it under Thread.
+      else next.v3FrameColor = key
+    })
+  }
   function setThreadColor(key) {
     return commit(next => { next.v3Thread = key === next.presentation.accent ? '' : key })
   }
