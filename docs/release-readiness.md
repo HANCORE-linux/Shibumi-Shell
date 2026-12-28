@@ -13,10 +13,9 @@ separate approval.
 
 ## Stable-release scope and acceptance boundary
 
-0.3.3 adds Breeze and Lantern to V3 Paper and Sign Color to both V3 styles.
-V3 Light is now 32 logical px wide. V1 and V2 fit widgets around the clock in
-edit mode, and notification history follows the running service's capabilities
-or, when those are hidden, the newer store.
+0.3.4 adds Clear and Soft edges to all nine V3 Light frames, a single color
+row for both V3 styles and Pulse 2 for V1 and V3 Light. The update panel can
+replace an open status panel, and Tab follows the bar’s reading order.
 The `0.x` series is release-stable but API-unstable:
 release status does not promise frozen plugin or configuration APIs. Approval
 of the release text and local cut is not publication approval.

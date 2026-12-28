@@ -39,8 +39,9 @@ including nested settings, survive ordinary settings writes.
 
 ### Gap animations
 
-Choose **Pulse** to travel around the islands and across the gaps, or **Bolt**,
-**Bolt 2**, **Bond**, **String**, **Stitch** or **Aurora** to animate the gaps.
+**Pulse** travels around islands and across gaps. **Pulse 2** charges the rims
+in place, then flashes across the gaps. Other choices: **Bolt**, **Bolt 2**,
+**Bond**, **String**, **Stitch** and **Aurora**.
 V1 also offers **Reactor** and **Quotes**. V1 keeps `reactor.mode`; the former
 Stream, Surge, Stream 2 and Surge 2 choices now show String, Stitch, Bond and
 Aurora respectively. Light stores its own `v3LightEffect` only when enabled.
@@ -58,32 +59,29 @@ The `shibumi.v3LightForm` setting stores `"floating"` for the capsule. A
 missing or unrecognized value means flush. **Restore** in Light clears
 this choice along with the saved joins.
 
-In **Light Frames**, **Off** turns off the light but keeps the dim ring. Quick
-has no light to switch, so its ring is always dim.
+### Light Frames
+
+Choose **Clear** or **Soft** for each edge. Workspaces and Status start soft;
+Menu, Clock, Media, Quick, AI, Hardware and System start clear. Light defaults
+to **Dimmed** except on Quick, where **Off** leaves just the dim ring.
+**Use for all** applies the selected edge or light to all nine. **On change**
+becomes **Dimmed** on Menu and **Off** on Quick.
+
+`shibumi.v3Arcs` stores per-frame overrides: `edge` (`clear` or `soft`) and
+`light` (`off`, `dim`, `bright` or `change`). Quick uses `quick.ring` instead
+of `quick.light` and ignores the old key.
 
 ### Sign, frame and thread colours
 
-**Bars → Sign Color** is shared by Light and Paper. **Theme** restores the original
-signs and clears `shibumi.v3SignColor`. **A** follows the theme accent independently
-of **Bar Accent**. Empty workspaces and the date stay quiet. The active workspace,
-Paper stamp and notification dot keep **Bar Accent**. Warnings keep their colours.
-On glass, colours adjust against the plate and near-greys against the backdrop;
-changing the signs never changes the plate’s opacity.
+In **Bars → Color**, choose **Everything**, **Highlights**, **Signs** or
+**Frames** (**Thread** in Paper), then a swatch. Highlights and signs are
+shared. **Everything** also sets Light’s frames or makes Paper’s thread follow
+the highlight. **A** follows the theme accent. Warnings keep their colours.
 
-In **Bars → Frame Color**, choose a theme swatch to tint the frames and
-menu ring independently of **Bar Accent**. The bright arc and dim track
-follow theme changes. Signs, workspace strokes and battery warnings keep
-their own colours. Choose **Off** to restore the original frames.
-
-In Paper, **Thread Color** follows **Bar Accent** by default. The underline
-shows the current choice. Choose a different swatch to set the thread
-independently, or choose the current bar accent swatch to follow it again.
-**A** is the theme accent in all three rows.
-
-State stores the palette key (`accent`, `color01` through `color07`, or
-`foreground`) in `shibumi.v3SignColor`, `shibumi.v3FrameColor` or `shibumi.v3Thread`.
-Missing or unknown keys restore **Theme** for signs, **Off** for frames and
-**Bar Accent** for threads.
+**Theme** resets Everything, Signs or Frames to defaults. To make the thread
+follow highlights again, pick the current highlight swatch under **Thread**.
+State stores overrides in `shibumi.v3SignColor`, `shibumi.v3FrameColor` and
+`shibumi.v3Thread`.
 
 On Paper, **Thread end** chooses what hangs from the upper strip after a cut:
 **Loop** (default), **Coil**, **Bow** or **Loose**. The lower loop stays in
