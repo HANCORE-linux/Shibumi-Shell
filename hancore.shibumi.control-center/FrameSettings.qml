@@ -17,8 +17,7 @@ Column {
     session:'Session limit', week:'Weekly limit', cpu:'CPU', memory:'Memory', gpu:'GPU', temperature:'Temperature',
     storage:'Storage', battery:'Battery', brightness:'Brightness', off:'Off', change:'On change', dim:'Dimmed', bright:'Bright',
     frames:'LIGHT FRAMES', spaces:'Spaces', light:'Light', edge:'Edge', source:'Shows',
-    clear:'Clear', soft:'Soft', all:'Use for all', whole:'Whole ring',
-    activeEdge:'Soft around the active workspace', statusEdge:'Soft around the news', flash:'Lights briefly on a new reading'})
+    clear:'Clear', soft:'Soft', all:'Use for all', flash:'Lights briefly on a new reading'})
   readonly property real size: Math.min(Commons.Style.font.bodySmall * page.uiScale, width / 42)
   readonly property real captionSize: Math.min(Commons.Style.font.caption * page.uiScale, width / 48)
   property string picked: units[0]
@@ -27,8 +26,8 @@ Column {
   readonly property string light: mode(picked)
   spacing: Commons.Style.space(4)
 
-  function mode(unit) { return arcs[unit]?.light ?? 'dim' }
-  function edge(unit) { return arcs[unit]?.edge === 'soft' ? 'soft' : 'clear' }
+  function mode(unit) { return unit === 'quick' ? arcs.quick?.ring ?? 'off' : arcs[unit]?.light ?? 'dim' }
+  function edge(unit) { return arcs[unit]?.edge ?? service.frameEdge(unit) }
   function readings(unit) {
     const list = service.arcSources[unit]
     return list.length === 1 ? list : frames?.sources(unit) ?? []
@@ -51,9 +50,11 @@ Column {
     readonly property var palette: root.frames?.p
     readonly property var frame: palette?.frame
     readonly property bool position: unit === 'workspaces' || unit === 'status'
+    readonly property bool ring: unit === 'menu' || unit === 'quick'
+    readonly property bool trackFlash: unit === 'media' && light === 'change' && root.reading(unit,root.readings(unit)) === 'track'
     readonly property color rail: frame?.rail ?? palette?.track ?? root.page.foreground
-    readonly property color ink: frame?.lit ?? (position ? palette?.hot : palette?.core) ?? root.page.foreground
-    readonly property var drawing: [unit, light, edge, rail, ink, frame?.strength, root.page.foreground]
+    readonly property color ink: frame?.lit ?? (position || ring ? palette?.hot : palette?.core) ?? root.page.foreground
+    readonly property var drawing: [unit, light, edge, rail, ink, frame?.strength, trackFlash]
     onDrawingChanged: requestPaint()
     onPaint: {
       const c = getContext('2d'), r = small ? 11 : 16, turn = 2*Math.PI
@@ -61,15 +62,26 @@ Column {
       function stroke(a,b,k) { c.globalAlpha = k; c.beginPath(); c.arc(0,0,r,a,b); c.stroke() }
       c.strokeStyle = rail
       stroke(0,turn,1)
-      if (light === 'off' || unit === 'quick') return
+      if (light === 'off') return
+      const soft = edge === 'soft', change = light === 'change'
+      const strength = light === 'bright' ? 1 : Math.max(change ? .9 : position || ring ? .5 : .66, frame?.strength ?? 0)
       c.strokeStyle = ink
-      const strength = light === 'bright' ? 1 : Math.max(light === 'change' ? .9 : position ? .5 : .66, frame?.strength ?? 0)
-      const start = -Math.PI/2 - (position ? 1.25 : 0), span = position ? 2.5 : unit === 'menu' ? turn : 4.1
-      const steps = light === 'change' || position || edge === 'soft' ? 80 : 1
+      if (ring) {
+        if (soft) {
+          const fade = c.createLinearGradient(0,-12*r/13,0,4*r/13)
+          fade.addColorStop(0,ink); fade.addColorStop(1,Qt.rgba(ink.r,ink.g,ink.b,0))
+          c.strokeStyle = fade
+        }
+        return stroke(0,turn,strength)
+      }
+      const span = position ? (soft ? 2.5 : 1.5) : trackFlash ? turn : 4.1
+      const start = -Math.PI/2 - (position ? span/2 : 0)
+      const steps = change || soft ? 80 : 1
+      if (steps === 1) c.lineCap = 'round'
       for (let i=0; i<steps; ++i) {
         const s = (i+.5)*span/steps
-        if (light === 'change' && s % .62 > .3) continue
-        const fade = position ? Math.min(s,span-s)/.95 : edge === 'soft' ? Math.min(s,span-s)/Math.min(16/13,span/2) : 1
+        if (change && s % .62 > .3) continue
+        const fade = soft && !trackFlash ? Math.min(s,span-s)/(position ? .95 : turn*.1) : 1
         stroke(start+i*span/steps,start+(i+1)*span/steps,strength*Math.min(1,fade))
       }
     }
@@ -248,23 +260,29 @@ Column {
     required property string field
     required property var options
     required property string current
-    property string hint: current
     readonly property real first: width * .13
     readonly property real column: width * .185
     width: root.width; height: Commons.Style.space(field === 'source' ? 28 : 34)
     Caption { text: root.labels[line.field]; height: parent.height; opacity: .54 }
     Caption {
       visible: line.options.length < 2; x: line.first; height: parent.height
-      text: root.labels[line.hint]; opacity: .62
+      text: root.labels[line.current]; opacity: .62
     }
-    Repeater {
-      model: line.options.length > 1 ? line.options.length : 0
-      Choice {
-        required property int index
-        x: line.first + index * line.column; anchors.verticalCenter: line.verticalCenter
-        field: line.field; key: line.options[index] ?? ''
-        label: root.labels[key] ?? ''; selected: line.current === key
-        onClicked: root.service.setArc(root.picked, field, key)
+    Row {
+      x: line.first; anchors.verticalCenter: parent.verticalCenter
+      spacing: line.field === 'source' ? root.width * .045 : 0
+      Repeater {
+        model: line.options.length > 1 ? line.options.length : 0
+        Item {
+          required property int index
+          width: line.field === 'source' ? option.width : line.column; height: option.height
+          Choice {
+            id: option
+            field: line.field; key: line.options[parent.index] ?? ''
+            label: root.labels[key] ?? ''; selected: line.current === key
+            onClicked: root.service.setArc(root.picked, field, key)
+          }
+        }
       }
     }
     Choice {
@@ -281,8 +299,7 @@ Column {
   }
   Line {
     field: 'edge'; current: root.edge(root.picked)
-    options: root.service.hasFrameEdge(root.picked) ? ['clear','soft'] : []
-    hint: root.picked === 'workspaces' ? 'activeEdge' : root.picked === 'status' ? 'statusEdge' : 'whole'
+    options: ['clear','soft']
   }
   Line {
     field: 'source'; current: root.current; options: root.sources

@@ -880,18 +880,19 @@ Item {
   }
   readonly property var arcSources: ShibumiConfig.ArcSources
   function frameMode(unit, value) { return ShibumiConfig.frameMode(unit, value) }
-  function hasFrameEdge(unit) { return ShibumiConfig.hasFrameEdge(unit) }
+  function frameEdge(unit) { return ShibumiConfig.frameEdge(unit) }
   function setArc(unit, field, value) {
     const units = Object.keys(arcSources)
     if (unit !== 'all' && !units.includes(unit)) return false
-    if (field === 'edge' ? !['clear','soft'].includes(value) || (unit !== 'all' && !hasFrameEdge(unit))
+    if (field === 'edge' ? !['clear','soft'].includes(value)
         : field === 'source' ? !arcSources[unit]?.includes(value)
-        : field !== 'light' || !['off','change','dim','bright'].includes(value)) return false
+        : field !== 'light' || frameMode(unit, value) !== value) return false
     return commit(next => {
       const arcs = next.v3Arcs || (next.v3Arcs = {})
       for (const id of unit === 'all' ? units : [unit]) {
         const arc = arcs[id] || (arcs[id] = {})
-        arc[field] = field === 'light' ? frameMode(id, value) : value
+        if (field === 'light') arc[ShibumiConfig.lightKey(id)] = frameMode(id, value)
+        else arc[field] = value
       }
     })
   }

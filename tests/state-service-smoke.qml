@@ -242,21 +242,24 @@ ShellRoot {
         check(state.setArc('all','light',light), 'set all ' + light)
         const arcs = state.requestedConfig.v3Arcs
         check(arcs.hardware.source === 'gpu' && Object.keys(state.arcSources).every(id =>
-          (arcs[id]?.light ?? 'dim') === (id === 'quick' || (id === 'menu' && light === 'change') ? 'dim' : light)), 'all preserves readings')
+          id === 'quick' ? (arcs.quick?.ring ?? 'off') === (light === 'change' ? 'off' : light)
+            : (arcs[id]?.light ?? 'dim') === (id === 'menu' && light === 'change' ? 'dim' : light)), 'all preserves readings')
       }
-      check(state.same(state.requestedConfig.v3Arcs, {hardware:{source:'gpu'}}), 'dim is implicit')
-      check(!state.setArc('menu','edge','soft') && !state.setArc('clock','edge','other')
+      check(state.same(state.requestedConfig.v3Arcs, {hardware:{source:'gpu'},quick:{ring:'dim'}}), 'only Quick stores dim')
+      check(state.setArc('menu','edge','soft') && !state.setArc('clock','edge','other')
         && state.setArc('all','edge','soft') && state.setArc('hardware','light','bright'), 'soft edge admission')
     }, function() {
       const arcs = state.config.v3Arcs
-      check(Object.keys(arcs).length === 5 && ['clock','media','ai','hardware','system'].every(id =>
-        arcs[id]?.edge === 'soft') && arcs.hardware.source === 'gpu', 'only value arcs fade')
+      check(Object.keys(arcs).length === 7 && Object.values(arcs).every(a => a.edge === 'soft')
+        && arcs.quick.ring === 'dim' && arcs.hardware.source === 'gpu', 'all soft, two implicit')
       check(state.setArc('hardware','edge','clear') && state.same(state.requestedConfig.v3Arcs.hardware,
         {source:'gpu',light:'bright'}) && state.setArc('all','edge','clear') && state.setArc('hardware','light','dim'), 'sparse edge reset')
       check(state.setArc('menu','light','bright'), 'menu bright')
     }, function() {
       check(state.config.v3Arcs.menu.light === 'bright' && !state.setArc('menu','light','unknown'), 'menu validation')
-      check(state.setArc('menu','light','dim'), 'menu reset')
+      check(state.config.v3Arcs.workspaces.edge === 'clear' && state.config.v3Arcs.status.edge === 'clear'
+        && ['workspaces','status'].every(id => state.setArc(id,'edge','soft')), 'clear brackets and reset')
+      check(state.setArc('quick','light','off') && state.setArc('menu','light','dim'), 'ring reset')
       check(state.config.v3PaperColor === 'dark' && state.setPaperColor('theme')
         && !('v3PaperColor' in state.requestedConfig), 'paper colour reset')
       check(state.config.v3PaperAnimation === 'lantern' && state.setPaperAnimation('off')

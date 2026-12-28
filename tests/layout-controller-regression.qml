@@ -547,6 +547,8 @@ Window {
     if (light.v3LightForm !== 'floating' || !same(light.v3LightGaps,{G3:0}) || light.v3Gaps || !same(light.v3Arcs,{
       media:{light:'off'},ai:{source:'week'},hardware:{source:'gpu',light:'change'}})
       || !same(light,ShibumiConfig.normalize(light))) fail('Light overrides')
+    if (!same(ShibumiConfig.arcOverrides({quick:{light:'dim',edge:'soft'},status:{edge:'clear'},workspaces:{edge:'soft'}}),
+        {status:{edge:'clear'},quick:{edge:'soft'}})) fail('legacy Quick light or sparse edges')
     for (const bad of [undefined,'flush','float',false,null,['floating'],1,{G1:false,system:{source:'battery',light:'dim'}}]) {
       const legacy = ShibumiConfig.normalize({version:1,v3LightForm:bad,v3LightGaps:bad,v3Arcs:bad})
       if ('v3LightForm' in legacy || legacy.v3LightGaps || legacy.v3Arcs) fail('saved default Light settings')
