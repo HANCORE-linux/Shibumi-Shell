@@ -115,7 +115,7 @@ print(json.dumps(rows));raise SystemExit(0 if len(rows)==1 else 1)
             assert row["style"] == (steps[index][0] if row["vertical"] else "shibumi"), row
             if row["vertical"]:
                 paper = row['style'] == 'paper'
-                assert row['size'] == row['reserved'] == (45 if paper else 36), row
+                assert row['size'] == row['reserved'] == (45 if paper else 32), row
                 assert abs(row['clock'] - (540 if paper else 557)) <= 0.5, row
                 if index and rows[index-1]["vertical"]:
                     keep = 1 if steps[index] == steps[index-1] else 4  # Fast return rebuilds the surface, not the style.

@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.3.3] - 2026-12-28
+
+Validated on Omarchy 4.6.3 (package 4.6.3-1, source v4.6.3 at 470ba00c2; source contracts and isolated fixtures); forward reference 470ba00c (v4.6.3 itself).
+
+### Added
+
+- V3 Paper: Breeze swings the strips in the wind and Lantern sends a warm light down the bar. Both are off by default and pause for 30 seconds between runs. (e040cd13)
+- Sign Color for V3 Light and Paper: color signs and text independently of Bar Accent; Theme keeps the current look. (8e81f669)
+- V3 Light is 32 logical px wide instead of 36. (3d3dd53a)
+- Edit, Restore and Lock sit beside Position & Layout on the Bars page. Locked layouts show Unlock instead of Lock and hide Restore. (d04f16f9)
+
+### Changed
+
+- In a test with Control Center open, checking an unchanged plugin catalog took about 80% fewer instructions on the shell’s main thread. (4ed4f596)
+
+### Fixed
+
+- In V1 and V2 edit mode, widgets and empty slots no longer overlap the clock. When space is short, widgets switch to icons where possible, then scale down if needed. (21ede987)
+- The notification panel can read a cloned or older service’s newer history directory even when a stale JSON history file remains. (504f40fe)
+- Soft V3 Light frames fade at both ends. (e7c1979e)
+- In V3 Light’s Strokes view, the workspace capsule keeps its height when you open a window on an empty workspace. (9abcd975)
+- A fully joined V3 Light bar has no line along the screen edge. (059ed803)
+- The V2 Full edge is one device pixel thick and half as opaque. (c03cba67)
+- V1 and V2 no longer flash hidden widgets after a settings change. (474407ba)
+
 ## [0.3.2] - 2026-12-27
 
 Validated on Omarchy 4.6.3 (package 4.6.3-1, source v4.6.3 at 470ba00c2; source contracts and isolated fixtures); forward reference 470ba00c (v4.6.3 itself).

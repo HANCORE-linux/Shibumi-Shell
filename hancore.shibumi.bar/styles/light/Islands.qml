@@ -23,6 +23,7 @@ Item {
   Join on full {}
   property real grow: joined && p.stateService.config.v3LightForm === 'floating' ? 1 : 0
   Join on grow {}
+  readonly property real halfPlate: 15 + (width/2-15)*full + grow
   readonly property real topEdge: (shown[0]?.top ?? 0)*(1-full)
   readonly property real bottomEdge: height-(height-(shown[shown.length-1]?.bottom ?? 0))*(1-full)
   readonly property var devices: ({cpu:'G5', memory:'G4', gpu:'G17', temperature:'G16', storage:'G18',
@@ -61,11 +62,13 @@ Item {
       property real below: root.m.joins[root.runs[index+1]?.key] === 0 ? 15 : 0
       Join on above {}
       Join on below {}
+      readonly property real halfWidth: root.halfPlate
       readonly property vector4d bounds: Qt.vector4d(width,height,y+height/2-mid,(lastY-first)/2-15)
       // When fully joined, bridge even neighbours separated by a scrolled-out run.
       readonly property vector4d neck: Qt.vector4d(prev && (root.joined || prev === root.runs[index-1]) ? above : 0,
         next && (root.joined || next === root.runs[index+1]) ? below : 0,root.full,root.grow)
-      readonly property vector4d edge: Qt.vector4d(root.topEdge-mid,root.bottomEdge-mid,root.p.pillBorderWidth,root.onRight ? 1 : -1)
+      readonly property vector4d edge: Qt.vector4d(root.topEdge-mid,root.bottomEdge-mid,
+        root.p.pillBorderWidth*(1-root.full),root.onRight ? 1 : -1)
       readonly property color plate: root.p.shellFill
       readonly property color border: root.p.islandBorder
       readonly property color shadow: root.p.castShadow ? root.p.pillShadow : 'transparent'
@@ -174,7 +177,7 @@ Item {
     if (shown.length && (full || (joined && children.every(t => !t.visible || !t.next || t.neck.y === 15)))) {
       // Match the shader's shrinking corner radius during the morph. Inscribe
       // each column at its outer edge so no square of blur escapes the arc.
-      const half = 15+3*full+grow, radius = 15*(1-full)+grow
+      const half = halfPlate, radius = 15*(1-full)+grow
       for (let r=Math.floor(half); r>0; --r) {
         const x = Math.max(0, r-half+radius)
         const inset = radius-Math.sqrt(Math.max(0, radius*radius-x*x))

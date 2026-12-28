@@ -17,7 +17,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "hancore.shibumi.state"
-    implementationVersion: "0.3.2"
+    implementationVersion: "0.3.3"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -867,9 +867,14 @@ Item {
     if (!['loop','coil','bow','loose'].includes(end)) return false
     return commit(next => { next.v3ThreadEnd = end })
   }
+  function setPaperAnimation(mode) {
+    if (!['off','breeze','lantern'].includes(mode)) return false
+    return commit(next => { next.v3PaperAnimation = mode })
+  }
   function setThreadColor(key) {
     return commit(next => { next.v3Thread = key === next.presentation.accent ? '' : key })
   }
+  function setSignColor(key) { return commit(next => { next.v3SignColor = key }) }
   function setFrameColor(key) {
     return commit(next => { next.v3FrameColor = key })
   }

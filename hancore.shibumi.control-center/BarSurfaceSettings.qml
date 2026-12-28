@@ -142,10 +142,16 @@ Column {
     visible: active
     sourceComponent: Column {
       spacing: root.spacing
+      SectionLabel { text: 'SIGN COLOR' }
+      Swatches {
+        title: 'Sign color'; resetLabel: 'Theme'
+        current: root.controller.requestedStateConfig.v3SignColor || ''
+        onChosen: key => root.controller.stateService.setSignColor(key)
+      }
       SectionLabel { text: root.paper ? 'THREAD COLOR' : 'FRAME COLOR' }
       Swatches {
         title: root.paper ? 'Thread color' : 'Frame color'
-        allowOff: !root.paper
+        resetLabel: root.paper ? '' : 'Off'
         current: root.paper ? root.controller.requestedStateConfig.v3Thread || colorRepeater.current
           : root.controller.requestedStateConfig.v3FrameColor || ''
         onChosen: key => {
@@ -154,25 +160,32 @@ Column {
         }
       }
       SectionLabel { visible: root.paper; text: 'THREAD END' }
-      Row {
-        id: ends
+      PaperChoices {}
+      SectionLabel { visible: root.paper; text: 'ANIMATION' }
+      PaperChoices { animation: true }
+      component PaperChoices: Row {
+        id: choicesRow
+        property bool animation: false
         visible: root.paper
         width: parent.width; spacing: Commons.Style.space(6)
         Repeater {
-          model: root.paper ? ['Loop','Coil','Bow','Loose'] : []
+          id: options
+          model: !root.paper ? [] : choicesRow.animation ? ['Off','Breeze','Lantern'] : ['Loop','Coil','Bow','Loose']
           delegate: CompactSettingChoice {
             id: choice
             required property string modelData
             readonly property string key: modelData.toLowerCase()
-            width: (ends.width - 3*ends.spacing)/4
+            width: (choicesRow.width - (options.count-1)*choicesRow.spacing)/options.count
             controlHeight: Commons.Style.space(30)
             controller: root.controller; foreground: root.foreground; accent: root.accent
             label: modelData; uiScale: root.uiScale
-            selected: (controller.requestedStateConfig.v3ThreadEnd ?? 'loop') === key
-            Accessible.name: 'Thread end: ' + label
+            selected: (choicesRow.animation ? controller.requestedStateConfig.v3PaperAnimation ?? 'off'
+              : controller.requestedStateConfig.v3ThreadEnd ?? 'loop') === key
+            Accessible.name: (choicesRow.animation ? 'Animation: ' : 'Thread end: ') + label
             Accessible.description: selected ? 'Selected' : 'Not selected'
-            onClicked: controller.stateService.setThreadEnd(key)
+            onClicked: choicesRow.animation ? controller.stateService.setPaperAnimation(key) : controller.stateService.setThreadEnd(key)
             Canvas {
+              visible: !choicesRow.animation
               x: 5; y: 1; width: 26; height: 20
               readonly property var tokens: choice.controller.shibumiTokens
               readonly property color cord: tokens?.cord ?? choice.foreground
@@ -190,19 +203,20 @@ Column {
     required property string title
     required property string current
     signal chosen(string key)
-    property bool allowOff: false
+    property string resetLabel: ''
     readonly property alias count: choices.count
     readonly property real tileWidth: (width - columnSpacing * (columns - 1)) / columns
     readonly property int tileHeight: Commons.Style.space(26)
     readonly property real labelSize: Commons.Style.font.caption * root.uiScale
     width: parent.width
-    columns: root.colorOptions.length + (allowOff ? 1 : 0)
+    columns: root.colorOptions.length + (resetLabel ? 1 : 0)
     columnSpacing: Commons.Style.space(6)
     Loader {
-      active: strip.allowOff
+      active: !!strip.resetLabel
       visible: active
       sourceComponent: CompactSettingChoice {
-        label: 'Off'; width: strip.tileWidth
+        label: strip.resetLabel; width: strip.tileWidth
+        Accessible.name: strip.title + ' ' + label
         controller: root.controller; foreground: root.foreground; accent: root.accent
         horizontalPadding: 0; controlHeight: strip.tileHeight; fontSize: strip.labelSize
         selected: !strip.current

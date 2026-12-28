@@ -382,7 +382,7 @@
     {"target":"omarchy.indicators","count":3,"category":"hostIntegration","owner":"quattro.host","capability":"bar-host-routing"},
     {"target":"omarchy.keyboard-layout","count":1,"category":"hostIntegration","owner":"quattro.host","capability":"bar-host-routing"},
     {"target":"omarchy.media","count":8,"category":"omarchyBackend","owner":"hancore.shibumi.media","capability":"media","backend":"omarchy.media","removalStep":"Step 7","reason":"Remove the official media identity after the Shibumi MPRIS service owns state and actions."},
-    {"target":"omarchy.menu","count":1,"category":"hostIntegration","owner":"quattro.host","capability":"bar-host-routing"},
+    {"target":"omarchy.menu","count":2,"category":"hostIntegration","owner":"quattro.host","capability":"bar-host-routing"},
     {"target":"omarchy.microphone","count":1,"category":"hostIntegration","owner":"quattro.host","capability":"bar-host-routing"},
     {"target":"omarchy.model-usage","count":8,"category":"omarchyBackend","owner":"hancore.shibumi.ai","capability":"ai-usage","backend":"omarchy.model-usage","removalStep":"Step 8","reason":"Remove the legacy model-usage provider identity after native provider adapters are authoritative."},
     {"target":"omarchy.monitor","count":11,"category":"omarchyBackend","owner":"hancore.shibumi.brightness","capability":"displays","backend":"omarchy.monitor","removalStep":"Step 6","reason":"Remove the official monitor identity after native display ownership is activated."},

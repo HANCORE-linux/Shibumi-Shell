@@ -7,7 +7,7 @@ grep -Fq 'Qt.createComponent("Quickshell", "Region")' "$tokens"
 d=$(mktemp -d); trap 'rm -rf -- "$d"' EXIT
 mkdir -p "$d"/{bin,styles/shibumi,core,home,run}; chmod 700 "$d/run"
 mkdir "$d/styles/light"
-cp hancore.shibumi.bar/styles/light/{VisualTokens.qml,Paper.js} "$d/styles/light/"
+cp hancore.shibumi.bar/styles/light/{VisualTokens.qml,Paper.js,Islands.qml,island.frag.qsb} "$d/styles/light/"
 cp -r "${OMARCHY_PATH:-/usr/share/omarchy}"/shell/{Commons,Ui} "$d/"
 cp "$tokens" "${tokens%/*}/RunChrome.qml" "$d/styles/shibumi/"
 cp hancore.shibumi.bar/core/{BlurProbe.qml,ShellStyles.js,GapLight.qml,gap.frag.qsb} "$d/core/"
@@ -28,6 +28,9 @@ ShellRoot {
     property var visualTokens: tokens
     property var shell: ({ serviceFor: () => state })
     property string position: "top"
+    property real connectedPanelReveal: 0
+    property string connectedPanelScreenName: 'test'
+    property real connectedPanelX: 200
     property color background: tokens.plate
     property color urgent: tokens.accent
     QtObject {
@@ -37,9 +40,24 @@ ShellRoot {
       function paletteColor(key) { return selectedColor }
     }
     Light.VisualTokens { id: tokens; bar: win }
+    Light.Islands {
+      id: side
+      width: tokens.bw; height: 100; offset: 0; onRight: false; hidden: false
+      readonly property var runsForTest: [{slot:0,top:10,bottom:40,key:'a'}, {slot:1,top:60,bottom:90,key:'b'}]
+      m: ({sheets:{runs:runsForTest,shown:runsForTest,cells:{}}, joins:{b:0}, arcs:{}, source:()=>'',
+        palette:{stateService:state,glass:true,updateBlur:()=>{},pillBorderWidth:1,shellFill:'white',
+          islandBorder:'black',track:'black',core:'black'}})
+    }
+    Timer {
+      id: floating; interval: 500
+      onTriggered: {
+        if (!side.children[0].edge.z || side.halfPlate !== 16) return Qt.exit(17)
+        console.log("Glass regression passed"); Qt.quit()
+      }
+    }
     S.RunChrome {
       id: chrome
-      bar: win; width: 400; height: 32
+      bar: win; width: 400; height: 32; screenName: 'test'
       runs: [{x: 0, width: 150}, {x: 180, width: 220}]
     }
     Timer {
@@ -55,6 +73,13 @@ ShellRoot {
         if (parts?.length !== 60 || parts[0].x + parts[0].width >= parts[30].x || !near(chrome.shellFill, 0.55)
             || !near(tokens.panelFill, 0.75) || tokens.glassLabelAlpha !== 0.92) return Qt.exit(1)
         state.config = {presentation:{shellStyle:'light'}}
+        const tile = side.children[0]
+        if (!side.joined || tile.edge.z || tile.rail.a === 0) return Qt.exit(16)
+        if (tokens.bw < 32 || tokens.cardInset - tokens.bw !== 10) return Qt.exit(18)
+        for (const width of [32,34,36]) {
+          side.width = width
+          if (2*tile.halfWidth !== width || side.blurRows[0].width !== width) return Qt.exit(19)
+        }
         state.selectedColor = tokens.plate
         if (Qt.colorEqual(tokens.tag.sign, tokens.plate) || !near(tokens.mark, tokens.dark ? .16 : .13)) return Qt.exit(13)
         state.selectedColor = tokens.dark ? 'white' : 'black'
@@ -102,13 +127,20 @@ ShellRoot {
         }
         state.config = {presentation:{shellStyle:'paper'}}
         if (tokens.paperLift || !Qt.colorEqual(tokens.ink, theme)) return Qt.exit(10)
-        console.log("Glass regression passed")
-        Qt.quit()
+        state.config = {presentation:{shellStyle:'full',v2Border:true}}
+        for (const pos of ['top','bottom']) for (const reveal of [0,.5,1]) {
+          win.position = pos; win.connectedPanelReveal = reveal
+          const rows = Array.from(chrome.children).filter(r => r.visible && r.width > 100 && r.height <= 1)
+          if (rows.length !== (reveal ? 2 : 1) || rows.some(r => r.opacity !== .5 || Math.abs(r.height*chrome.Window.window.devicePixelRatio-1) > .001
+              || (pos === 'top' ? r.y+r.height !== chrome.height : r.y !== 0))) return Qt.exit(20)
+        }
+        state.config = {v3LightForm:'floating'}
+        floating.start()
       }
     }
   }
 }
 QML
 env -i LANG=C.UTF-8 HOME="$d/home" XDG_RUNTIME_DIR="$d/run" PATH="$d/bin:/usr/bin" \
-  QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 8 qs -n -p "$d" --no-color 2>&1 | tee "$d/log"
+  QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=1.6 QT_QUICK_BACKEND=software timeout 8 qs -n -p "$d" --no-color 2>&1 | tee "$d/log"
 grep -q 'Glass regression passed' "$d/log"

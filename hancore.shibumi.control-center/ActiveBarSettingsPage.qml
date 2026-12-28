@@ -79,15 +79,6 @@ Column {
     barSurfaceSettings.radiusOptions.length
   readonly property int splitActionPreviewCount:
     v1SplitChoiceRow.visible ? 2 : 0
-  readonly property int layoutActionCount:
-    shibumiActive && mainSettingsVisible ? 3 : 0
-  readonly property real layoutActionControlWidth: side ? v2RestoreAction.width : v2Active
-    ? v2EditAction.width : v1EditAction.width
-  readonly property bool layoutActionLabelsFit: v2Active || side
-    ? v2EditAction.labelFits && v2LockToggle.labelFits
-      && v2RestoreAction.labelFits
-    : v1EditAction.labelFits && v1LockToggle.labelFits
-      && v1RestoreAction.labelFits
   readonly property bool childRouteAvailable:
     shibumiActive && (side ? activeStyle === 'light' : !v2Active)
   readonly property string childRouteLabel: "Gap Animations"
@@ -110,11 +101,9 @@ Column {
   width: parent ? parent.width : 1
   spacing: Commons.Style.space(10)
 
-  function toggleActiveLayoutProtection() {
-    return shibumiActive
-      && controller.setLayoutProtection(
-        activeVariant, !activeLayoutProtected)
-  }
+  onActiveStyleChanged: confirmation.stop()
+  onActiveVariantChanged: confirmation.stop()
+  onMotionActiveChanged: if (!motionActive) confirmation.stop()
 
   Rectangle {
     width: parent.width
@@ -200,50 +189,90 @@ Column {
       spacing: Commons.Style.space(8)
 
       Item {
-        width: parent.width; height: title.height
-        SectionLabel {
-          id: title
-          width: parent.width - unlock.width
-          elide: Text.ElideRight
-          text: root.v2Active && !root.side ? "POSITION" : "POSITION & LAYOUT"
-        }
-        Loader {
-          id: unlock
-          anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-          active: root.shibumiActive && root.activeLayoutProtected
-          sourceComponent: Item {
-            id: hint
-            implicitWidth: caption.width; implicitHeight: caption.height
-            activeFocusOnTab: true
-            Accessible.role: Accessible.Button
-            Accessible.name: 'Unlock ' + root.activeLabel + ' layout'
-            Accessible.onPressAction: unlockLayout()
-            function unlockLayout() { root.controller.setLayoutProtection(root.activeVariant, false) }
-            Keys.onReturnPressed: unlockLayout()
-            Keys.onEnterPressed: unlockLayout()
-            Keys.onSpacePressed: unlockLayout()
-            Row {
-              id: caption
-              spacing: Commons.Style.space(4)
-              Presentation.ControlCenterIconText {
-                text: pointer.containsMouse ? 'lock_open' : 'lock'
-                color: root.foreground; font.pixelSize: Commons.Style.font.bodySmall * root.uiScale
-                anchors.verticalCenter: parent.verticalCenter
-              }
-              SectionLabel { text: 'Locked'; opacity: 1; font.letterSpacing: 0 }
-              SectionLabel {
-                text: 'Unlock'; font.underline: true; font.weight: Font.Normal; font.letterSpacing: 0
-                opacity: pointer.containsMouse || hint.activeFocus ? 1 : .62
+        width: parent.width
+        height: title.height + (actions.visible && actions.spare < actions.gap ? actions.height : 0)
+        SectionLabel { id: title; text: "POSITION & LAYOUT" }
+        Row {
+          id: actions
+          visible: root.shibumiActive
+          anchors.right: parent.right
+          anchors.rightMargin: Math.min(Commons.Style.space(14), Math.max(0, spare - gap))
+          anchors.bottom: parent.bottom
+          anchors.bottomMargin: -Commons.Style.space(8)
+          height: title.height + Commons.Style.space(8) * 2
+          spacing: Commons.Style.space(8)
+          readonly property real gap: Commons.Style.space(4)
+          // Measure without the symbol, independent of its visibility and the confirmation state.
+          readonly property real spare: parent.width - title.width - edit.width - lock.wordWidth - spacing
+            - (root.activeLayoutProtected ? status.width + gap : restore.width + spacing)
+
+          WordAction {
+            id: edit
+            text: "Edit"
+            Accessible.name: root.v2Active ? "Edit layout" : "Edit slots"
+            Accessible.description: !root.v2Active ? "Add, move and drag"
+              : root.paper ? "Move, split and cut" : root.side ? "Drag signs to move" : "Add slots, dividers and drag"
+            onClicked: root.controller.beginBarEditing()
+          }
+          WordAction {
+            id: restore
+            visible: !root.activeLayoutProtected
+            text: confirmation.running ? "Restore?" : "Restore"
+            width: Math.ceil(longest.advanceWidth) + actions.gap
+            TextMetrics { id: longest; font: restore.font; text: "Restore?" }
+            Accessible.name: confirmation.running ? "Confirm restore layout" : "Restore layout"
+            Accessible.description: (!root.v2Active ? "Reset slots and splits"
+              : root.side ? "Reset order and gaps" : "Reset slots and dividers") + ". Cannot be undone."
+            onActiveFocusChanged: if (!activeFocus) confirmation.stop()
+            onVisibleChanged: if (!visible) confirmation.stop()
+            onClicked: {
+              if (!visible || !root.motionActive || root.activeLayoutProtected) return
+              if (!confirmation.running) return confirmation.start()
+              confirmation.stop()
+              root.controller.resetBarLayout()
+            }
+            Timer { id: confirmation; interval: 3000 }
+            // Some tiles handle clicks without taking focus. Observe, never grab, their presses.
+            Item {
+              parent: root.controller.focusTarget ?? restore
+              anchors.fill: parent
+              z: 1
+              visible: confirmation.running
+              PointHandler {
+                acceptedButtons: Qt.AllButtons
+                onActiveChanged: if (active && !restore.contains(restore.mapFromItem(parent, point.position)))
+                  confirmation.stop()
               }
             }
-            Rectangle {
-              anchors.fill: parent; anchors.margins: -2; visible: hint.activeFocus
-              color: 'transparent'; border.color: root.foreground; radius: 3
+          }
+          WordAction {
+            id: lock
+            text: root.activeLayoutProtected ? "Unlock" : "Lock"
+            Accessible.name: root.activeLayoutProtected ? "Unlock " + root.activeLabel + " layout"
+              : !root.v2Active ? "Lock V1 layout" : root.side ? "Lock layout" : "Lock V2 layout"
+            Accessible.description: root.activeLayoutProtected
+              ? !root.v2Active ? "Locked; use Edit slots to change splits"
+                : "Locked; use Edit layout to change " + (root.side ? "gaps" : "dividers")
+              : !root.v2Active ? "Direct V1 split changes are allowed"
+                : root.side ? "Direct gap changes are allowed" : "Direct V2 divider changes are allowed"
+            onClicked: root.controller.setLayoutProtection(root.activeVariant, !root.activeLayoutProtected)
+            prefix: (symbol.visible ? symbol.width + actions.gap : 0)
+              + (status.visible ? status.width + actions.gap : 0)
+            Presentation.ControlCenterIconText {
+              id: symbol
+              visible: actions.spare >= width + actions.gap * 2 + Commons.Style.space(14)
+              x: actions.gap / 2
+              anchors.verticalCenter: parent.verticalCenter
+              text: root.activeLayoutProtected && !lock.hovered ? 'lock' : 'lock_open'
+              color: root.foreground; opacity: root.activeLayoutProtected || lock.hovered ? 1 : .62
+              font.pixelSize: Commons.Style.font.bodySmall * root.uiScale
             }
-            MouseArea {
-              id: pointer
-              anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-              onClicked: hint.unlockLayout()
+            SectionLabel {
+              id: status
+              visible: root.activeLayoutProtected
+              x: symbol.x + (symbol.visible ? symbol.width + actions.gap : 0)
+              anchors.verticalCenter: parent.verticalCenter
+              text: 'Locked'; opacity: 1; font.letterSpacing: 0
             }
           }
         }
@@ -435,121 +464,6 @@ Column {
   Column {
     width: parent.width
     spacing: Commons.Style.space(8)
-    visible: root.shibumiActive && !root.v2Active
-      && root.mainSettingsVisible
-
-    SectionLabel { text: "V1 LAYOUT" }
-
-    Row {
-      width: parent.width
-      height: Commons.Style.space(50)
-      spacing: Commons.Style.space(7)
-
-      ActionCard {
-        id: v1EditAction
-        width: (parent.width - parent.spacing * 2) / 3
-        controller: root.controller
-        glyph: "view_column"
-        label: "Edit slots"
-        detail: "Add, move and drag"
-        foreground: root.foreground
-        accent: root.accent
-        onClicked: root.controller.beginBarEditing()
-      }
-
-      LayoutProtectionToggle {
-        id: v1LockToggle
-        width: (parent.width - parent.spacing * 2) / 3
-        controller: root.controller
-        label: "Lock V1 layout"
-        detail: root.activeLayoutProtected
-          ? "Edit slots overrides"
-          : "Direct splits on"
-        accessibleDescription: root.activeLayoutProtected
-          ? "Locked; use Edit slots to change splits"
-          : "Direct V1 split changes are allowed"
-        selected: root.activeLayoutProtected
-        foreground: root.foreground
-        accent: root.accent
-        onClicked: root.toggleActiveLayoutProtection()
-      }
-
-      ActionCard {
-        id: v1RestoreAction
-        enabled: !root.activeLayoutProtected
-        opacity: enabled ? 1 : .48
-        width: (parent.width - parent.spacing * 2) / 3
-        controller: root.controller
-        glyph: "restart_alt"
-        label: "Restore layout"
-        detail: "Reset slots and splits"
-        foreground: root.foreground
-        accent: root.accent
-        onClicked: root.controller.resetBarLayout()
-      }
-    }
-  }
-
-  Column {
-    width: parent.width
-    spacing: Commons.Style.space(8)
-    visible: root.v2Active && root.mainSettingsVisible
-
-    SectionLabel { text: root.side ? "V3 LAYOUT" : "V2 LAYOUT" }
-
-    Row {
-      width: parent.width
-      height: Commons.Style.space(50)
-      spacing: Commons.Style.space(7)
-
-      ActionCard {
-        id: v2EditAction
-        width: (parent.width - parent.spacing * 2) / 3
-        controller: root.controller
-        glyph: "splitscreen"
-        label: "Edit layout"
-        detail: root.paper ? "Move, split and cut" : root.side ? "Drag signs to move" : "Add slots, dividers and drag"
-        foreground: root.foreground
-        accent: root.accent
-        onClicked: root.controller.beginBarEditing()
-      }
-
-      LayoutProtectionToggle {
-        id: v2LockToggle
-        width: (parent.width - parent.spacing * 2) / 3
-        controller: root.controller
-        label: root.side ? "Lock layout" : "Lock V2 layout"
-        detail: root.activeLayoutProtected
-          ? "Edit layout overrides"
-          : root.side ? "Direct cuts on" : "Direct dividers on"
-        accessibleDescription: root.activeLayoutProtected
-          ? "Locked; use Edit layout to change " + (root.side ? "gaps" : "dividers")
-          : root.side ? "Direct gap changes are allowed" : "Direct V2 divider changes are allowed"
-        selected: root.activeLayoutProtected
-        foreground: root.foreground
-        accent: root.accent
-        onClicked: root.toggleActiveLayoutProtection()
-      }
-
-      ActionCard {
-        id: v2RestoreAction
-        enabled: !root.activeLayoutProtected
-        opacity: enabled ? 1 : .48
-        width: v2EditAction.width
-        controller: root.controller
-        glyph: "restart_alt"
-        label: "Restore layout"
-        detail: root.side ? "Reset order and gaps" : "Reset slots and dividers"
-        foreground: root.foreground
-        accent: root.accent
-        onClicked: root.controller.resetBarLayout()
-      }
-    }
-  }
-
-  Column {
-    width: parent.width
-    spacing: Commons.Style.space(8)
     visible: !root.mainSettingsVisible
 
     SectionLabel { text: "GAP ANIMATIONS" }
@@ -711,195 +625,45 @@ Column {
     Keys.onSpacePressed: gapChoice.clicked()
   }
 
-  component LayoutProtectionToggle: Rectangle {
-    id: layoutToggle
-
-    required property var controller
-    property string label: ""
-    property string detail: ""
-    property string accessibleDescription: detail
-    property bool selected: false
-    property color foreground: "white"
-    property color accent: "white"
-    readonly property bool labelFits:
-      toggleLabel.implicitWidth <= toggleLabel.width + 0.5
+  component WordAction: Item {
+    id: action
+    property alias text: caption.text
+    property alias font: caption.font
+    property real prefix: 0
+    readonly property real wordWidth: caption.implicitWidth + Commons.Style.space(4)
+    readonly property bool hovered: pointer.containsMouse
     signal clicked()
 
-    height: Commons.Style.space(50)
-    activeFocusOnTab: true
-    Accessible.role: Accessible.CheckBox
-    Accessible.name: label
-    Accessible.description: accessibleDescription
-    Accessible.checked: selected
-    radius: controller.controlRadius
-    color: togglePointer.containsMouse
-      ? controller.controlHoverFillColor : controller.controlFillColor
-    border.width: controller.controlBorderWidth
-    // Selection owns the accent. Keyboard focus stays visible without making
-    // an unlocked layout look locked after pointer activation.
-    border.color: activeFocus ? foreground : selected
-      ? accent : togglePointer.containsMouse
-        ? controller.controlHoverBorderColor : controller.controlBorderColor
-
-    Column {
-      anchors.left: parent.left
-      anchors.right: protectionTrack.left
-      anchors.leftMargin: Commons.Style.space(root.side ? 7 : 12)
-      anchors.rightMargin: Commons.Style.space(root.side ? 4 : 10)
-      anchors.verticalCenter: parent.verticalCenter
-      spacing: 0
-
-      Text {
-        id: toggleLabel
-        width: parent.width
-        text: layoutToggle.label
-        color: layoutToggle.foreground
-        elide: Text.ElideRight
-        font.family: layoutToggle.controller.marketFont
-        font.pixelSize: Commons.Style.font.bodySmall * root.uiScale
-        font.weight: Font.DemiBold
-      }
-
-      Text {
-        id: toggleDetail
-        width: parent.width
-        text: layoutToggle.detail
-        wrapMode: root.side ? Text.WordWrap : Text.NoWrap
-        color: layoutToggle.foreground
-        opacity: root.controller.labelOpacity(.42)
-        elide: Text.ElideRight
-        font.family: layoutToggle.controller.marketFont
-        font.pixelSize: Commons.Style.font.caption * root.uiScale
-      }
-    }
-
+    width: wordWidth + prefix
+    height: parent.height
     Rectangle {
-      id: protectionTrack
-      anchors.right: parent.right
-      anchors.rightMargin: Commons.Style.space(10)
-      anchors.verticalCenter: parent.verticalCenter
-      width: Commons.Style.space(34)
-      height: Commons.Style.space(18)
-      radius: height / 2
-      color: layoutToggle.selected
-        ? Commons.Util.alpha(layoutToggle.accent, 0.30)
-        : Commons.Util.alpha(layoutToggle.foreground, 0.08)
-      border.width: 1
-      border.color: layoutToggle.selected
-        ? Commons.Util.alpha(layoutToggle.accent, 0.76)
-        : layoutToggle.controller.controlBorderColor
-
-      Rectangle {
-        width: Commons.Style.space(12)
-        height: width
-        radius: width / 2
-        x: layoutToggle.selected
-          ? parent.width - width - Commons.Style.space(3)
-          : Commons.Style.space(3)
-        anchors.verticalCenter: parent.verticalCenter
-        color: layoutToggle.selected
-          ? layoutToggle.accent : layoutToggle.foreground
-        opacity: layoutToggle.selected ? 1 : 0.58
-      }
+      anchors.fill: parent; anchors.topMargin: Commons.Style.space(6); anchors.bottomMargin: anchors.topMargin
+      visible: action.activeFocus; color: 'transparent'; border.color: root.foreground; radius: 3
     }
-
-    MouseArea {
-      id: togglePointer
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onClicked: {
-        layoutToggle.focus = false
-        layoutToggle.clicked()
-      }
-    }
-
-    Keys.onReturnPressed: layoutToggle.clicked()
-    Keys.onEnterPressed: layoutToggle.clicked()
-    Keys.onSpacePressed: layoutToggle.clicked()
-  }
-
-  component ActionCard: Rectangle {
-    id: actionCard
-    required property var controller
-    property string glyph: ""
-    property string label: ""
-    property string detail: ""
-    property color foreground: "white"
-    property color accent: "white"
-    readonly property bool labelFits:
-      actionLabel.implicitWidth <= actionLabel.width + 0.5
-    signal clicked()
-
-    height: Commons.Style.space(50)
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
-    Accessible.name: label
-    Accessible.description: detail
-    radius: controller.controlRadius
-    color: actionPointer.containsMouse
-      ? controller.controlHoverFillColor : controller.controlFillColor
-    border.width: controller.controlBorderWidth
-    border.color: activeFocus ? accent
-      : actionPointer.containsMouse
-        ? controller.controlHoverBorderColor : controller.controlBorderColor
-
-    Row {
-      anchors.fill: parent
-      anchors.margins: Commons.Style.space(root.side && actionCard.width < Commons.Style.space(150) ? 5 : 9)
-      spacing: Commons.Style.space(8)
-
-      Presentation.ControlCenterIconText {
-        anchors.verticalCenter: parent.verticalCenter
-        width: Commons.Style.space(20)
-        text: actionCard.glyph
-        color: actionCard.accent
-        horizontalAlignment: Text.AlignHCenter
-        font.pixelSize: Commons.Style.font.iconLarge * root.uiScale
-        fill: 0
-      }
-
-      Column {
-        anchors.verticalCenter: parent.verticalCenter
-        width: parent.width - x
-        spacing: 0
-
-        Text {
-          id: actionLabel
-          width: parent.width
-          text: actionCard.label
-          color: actionCard.foreground
-          elide: Text.ElideRight
-          font.family: actionCard.controller.marketFont
-          font.pixelSize: Commons.Style.font.bodySmall * root.uiScale
-          font.weight: Font.DemiBold
-        }
-
-        Text {
-          id: actionDetail
-          width: parent.width
-          text: actionCard.detail
-          wrapMode: root.side ? Text.WordWrap : Text.NoWrap
-          color: actionCard.foreground
-          opacity: root.controller.labelOpacity(.42)
-          elide: Text.ElideRight
-          font.family: actionCard.controller.marketFont
-          font.pixelSize: Commons.Style.font.caption * root.uiScale
-        }
-      }
+    Accessible.onPressAction: activate()
+    function activate() {
+      if (!visible || !enabled) return
+      forceActiveFocus()
+      clicked()
     }
-
+    Keys.onPressed: event => {
+      if (![Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) return
+      event.accepted = true
+      if (!event.isAutoRepeat) activate()
+    }
+    SectionLabel {
+      id: caption
+      anchors.centerIn: parent
+      anchors.horizontalCenterOffset: action.prefix / 2
+      font.underline: true; font.weight: Font.Normal; font.letterSpacing: 0
+      opacity: action.hovered || action.activeFocus ? 1 : .62
+    }
     MouseArea {
-      id: actionPointer
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onClicked: actionCard.clicked()
+      id: pointer
+      anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+      onClicked: action.activate()
     }
-
-    Keys.onReturnPressed: actionCard.clicked()
-    Keys.onEnterPressed: actionCard.clicked()
-    Keys.onSpacePressed: actionCard.clicked()
   }
-
 }

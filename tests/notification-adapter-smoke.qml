@@ -117,6 +117,7 @@ ShellRoot {
     function firstPartyServiceFor(_id) { return legacyHost }
   }
 
+  QtObject { id: modern; property var historyEntries: []; function firstPartyServiceFor(id) { return modern } }
   Status.NotificationAdapter { id: adapter }
   Status.NotificationAdapter { id: dndOnlyAdapter }
   Status.NotificationAdapter { id: legacyAdapter }
@@ -147,6 +148,14 @@ ShellRoot {
     onTriggered: {
       if (root.finished) return
       root.ticks++
+      if (Quickshell.env("SHIBUMI_HISTORY_MODE") === "mixed" && root.proxyPhase < 2) {
+        if (dndOnlyAdapter.historyState === "loading") return
+        if (!root.proxyPhase && (dndOnlyAdapter.historyLayout !== "directory" || dndOnlyAdapter.recentCount !== 10)) return root.fail("stale JSON hid directory")
+        if (root.proxyPhase && (dndOnlyAdapter.historyLayout !== "json" || dndOnlyAdapter.recentCount || dndOnlyAdapter.historyState !== "ready")) return root.fail("modern host ignored hidden JSON")
+        dndOnlyAdapter.attachShell(root.proxyPhase++ ? dndOnlyShell : modern)
+        root.ticks = 0
+        return
+      }
       if (root.jsonCase) {
         if (root.ticks > 100) return root.fail("JSON history deadline")
         if (dndOnlyAdapter.historyState === "loading") return
@@ -292,6 +301,7 @@ ShellRoot {
       }
       if (root.mutationPhase === 2) {
         if (dndOnlyAdapter.recentCount !== 0 || dndOnlyAdapter.historyState !== "ready") return
+        if (dndOnlyAdapter.historyLayout !== "directory") return root.fail("empty directory lost authority")
         console.log("notification history clear passed")
         root.finish(0)
         return

@@ -12,7 +12,8 @@ LightCell {
   property bool faint: false
   property bool critical: false
   readonly property var colors: m?.palette
-  readonly property color ink: critical ? colors.warning : open || hovered ? colors.accent : faint ? colors.track : colors.signInk
+  readonly property color ink: critical ? colors.warning : open || hovered ? dye?.hot ?? colors.accent
+    : faint ? dye?.track ?? colors.track : dye?.sign ?? colors.signInk
   m: provider.sign?.m ?? provider.light
   open: !!provider.opened
   implicitWidth: m?.palette.bw ?? 0

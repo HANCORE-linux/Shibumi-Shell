@@ -13,7 +13,7 @@ Item {
   property var manifest: null
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.brightness"
-    implementationVersion: "0.3.2"
+    implementationVersion: "0.3.3"
     owner: root
     host: root.shell
     manifest: root.manifest

@@ -47,12 +47,11 @@ Item {
   }
   readonly property var settingsSearchEntries: {
     const pageKeywords = {
-      bars: side ? "bars light paper strips thread merge split cut gaps layout edit drag signs restore reset order side position left right surface color accent border panels shadow opaque glass"
-        + (controller.bar?.monitorNames?.length > 1 ? " monitors outputs" : "")
-        : "bars shell omarchy shibumi switch continuity layout v1 v2 "
-        + "protect protection lock split gap slots divider separator "
-        + "full fit dock notch position monitors outputs "
-        + "surface color accent border panel tooltip shadow opaque glass",
+      bars: "bars position layout edit restore reset lock locked unlock protect protection "
+        + (side ? "v3 light paper strips thread merge split cut gaps drag signs order side left right surface color accent border panels shadow opaque glass"
+          + (controller.bar?.monitorNames?.length > 1 ? " monitors outputs" : "")
+          : "shell omarchy shibumi switch continuity v1 v2 split gap slots divider separator "
+          + "full fit dock notch monitors outputs surface color accent border panel tooltip shadow opaque glass"),
       plugins: "widgets modules plugins add install enable disable remove "
         + "delete provider active available",
       workspaces: side ? "workspace workspaces count ten five active" : "workspace workspaces count active marker style navigation",
@@ -71,7 +70,7 @@ Item {
         name: page.label,
         label: page.label,
         description: "Control Center page",
-        detail: "Control Center page",
+        detail: page.id === "bars" ? "Position & Layout · Edit, Restore, Lock / Unlock" : "Control Center page",
         provider: "Settings",
         author: "Shibumi",
         category: "Settings",

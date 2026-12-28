@@ -106,10 +106,6 @@ ShibumiPanel {
     && bar.pluginRegistry ? bar.pluginRegistry
     : bar && bar.shell && "pluginRegistry" in bar.shell
       ? bar.shell.pluginRegistry : null
-  readonly property int pluginRevision: nativeCatalogRequired
-    ? pluginCatalogObservation
-      ? Number(pluginCatalogObservation.generation || 0) : 0
-    : pluginRegistry ? Number(pluginRegistry.registryRevision || 0) : 0
   readonly property bool pluginsScanning: nativeCatalogRequired
     ? effectivePluginUpdateService
       && effectivePluginUpdateService.catalogRefreshing === true
@@ -327,7 +323,7 @@ ShibumiPanel {
           Commons.Style.space(680))
     : settings.compactBarsPage
       ? fittedContentHeight(settings.compactBarsPanelHeight,
-          Commons.Style.space(680))
+          Commons.Style.space(barPresentation.shellStyle === 'paper' ? 830 : 680))
     : settings.compactIconsOverview
       ? fittedContentHeight(settings.compactIconsPanelHeight,
           Commons.Style.space(680))
@@ -485,7 +481,8 @@ ShibumiPanel {
   }
 
   function buildPluginEntries() {
-    void(pluginRevision)
+    // Native reads renew action authority, not the retained inventory.
+    if (!nativeCatalogRequired && pluginRegistry) void(pluginRegistry.registryRevision)
     void(v2LayoutActive)
     if (bar) void(bar.layoutConfig)
     void(stateConfig.widgets)

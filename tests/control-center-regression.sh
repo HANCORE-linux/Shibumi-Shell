@@ -194,7 +194,7 @@ for contract in \
   'ControlMainPage.qml:ATTENTION  ·  ' \
   'ControlMainPage.qml:RUNTIME' \
   'ActiveBarSettingsPage.qml:BAR FORM' \
-  'ActiveBarSettingsPage.qml:V1 LAYOUT' \
+  'ActiveBarSettingsPage.qml:POSITION & LAYOUT' \
   'ActiveBarSettingsPage.qml:GAP ANIMATIONS' \
   'BarSurfaceSettings.qml:BAR SURFACE' \
   'BarSurfaceSettings.qml:BAR ACCENT' \
@@ -209,7 +209,9 @@ for contract in \
     || fail "missing control-center section: $section"
 done
 
-rg -Fq 'text: root.side ? "V3 LAYOUT" : "V2 LAYOUT"' "$control_dir/ActiveBarSettingsPage.qml" || fail 'missing slot layout section'
+if rg -q 'V[123] LAYOUT|LayoutProtectionToggle|ActionCard' "$control_dir/ActiveBarSettingsPage.qml"; then
+  fail 'Bars still reserves a separate layout row'
+fi
 
 for launcher_owner_contract in \
     'BarWidget.qml:|| String(launcherConfig.mode || "text") === "icon"' \
@@ -461,7 +463,7 @@ for configure_contract in \
   'ActiveBarSettingsPage.qml:property bool motionDetailOpen: false' \
   'ActiveBarSettingsPage.qml:columns: 3' \
   'ActiveBarSettingsPage.qml:motionEnabled && (selected || previewPointer.containsMouse)' \
-  'ActiveBarSettingsPage.qml:detail: root.paper ? "Move, split and cut" : root.side ? "Drag signs to move" : "Add slots, dividers and drag"' \
+  'ActiveBarSettingsPage.qml:root.paper ? "Move, split and cut" : root.side ? "Drag signs to move" : "Add slots, dividers and drag"' \
   'ControlSettings.qml:id: page.id === "main" ? "configure" : page.id' \
   'ControlCenterPanel.qml:: settings.restorePage === "configure" ? "CONFIGURE"'; do
   file=${configure_contract%%:*}
@@ -591,11 +593,11 @@ for refined_contract in \
   'QuickControlPage.qml:? "Reboot now"' \
   'QuickControlPage.qml:? "Shutdown now"' \
   'ActiveBarSettingsPage.qml:root.activeLabel + " ACTIVE"' \
-  'ActiveBarSettingsPage.qml:visible: root.shibumiActive && !root.v2Active' \
-  'ActiveBarSettingsPage.qml:visible: root.v2Active' \
+  'ActiveBarSettingsPage.qml:visible: !root.v2Active' \
   'ActiveBarSettingsPage.qml:surfaceEffectOptionCount:' \
   'ActiveBarSettingsPage.qml:surfaceRadiusOptionCount:' \
-  'ControlSettings.qml:protect protection lock split gap slots divider separator'; do
+  'ControlSettings.qml:position layout edit restore reset lock locked unlock protect protection' \
+  'ControlSettings.qml:split gap slots divider separator'; do
   file=${refined_contract%%:*}
   label=${refined_contract#*:}
   rg -Fq "$label" "$control_dir/$file" \
@@ -865,22 +867,12 @@ for route_contract in \
   'label: "Merge all"' \
   'readonly property int splitActionPreviewCount:' \
   'SplitLayoutChoice {' \
-  'label: "Edit slots"' \
-  'label: "Edit layout"' \
-  'label: "Restore layout"' \
-  'label: "Lock V1 layout"' \
-  'label: root.side ? "Lock layout" : "Lock V2 layout"' \
   'readonly property bool activeLayoutProtected:' \
-  'readonly property int layoutActionCount:' \
-  'readonly property bool layoutActionLabelsFit:' \
-  'function toggleActiveLayoutProtection()' \
-  'component LayoutProtectionToggle: Rectangle' \
-  'Accessible.role: Accessible.CheckBox' \
-  'Accessible.checked: selected' \
-  'border.color: activeFocus ? foreground : selected' \
-  'layoutToggle.focus = false' \
-  'id: protectionTrack' \
-  'width: (parent.width - parent.spacing * 2) / 3' \
+  'Accessible.onPressAction: activate()' \
+  'interval: 3000' \
+  'Reset slots and splits' \
+  'Reset order and gaps' \
+  'Reset slots and dividers' \
   'id: reactorRepeater'; do
   rg -Fq "$route_contract" "$control_dir/ActiveBarSettingsPage.qml" \
     || fail "active Bars drill-down drifted: $route_contract"
@@ -929,13 +921,7 @@ for v1_slot_contract in \
 done
 position_layout_line=$(rg -n -m1 '"POSITION & LAYOUT"' \
   "$control_dir/ActiveBarSettingsPage.qml" | cut -d: -f1)
-split_row_line=$(rg -n -m1 'id: v1SplitChoiceRow' \
-  "$control_dir/ActiveBarSettingsPage.qml" | cut -d: -f1)
-v1_layout_line=$(rg -n -m1 'text: "V1 LAYOUT"' \
-  "$control_dir/ActiveBarSettingsPage.qml" | cut -d: -f1)
-if [[ -z $position_layout_line || -z $split_row_line || -z $v1_layout_line ]] \
-    || (( split_row_line <= position_layout_line \
-      || split_row_line >= v1_layout_line )); then
+if [[ -z $position_layout_line ]] || (( split_row_line <= position_layout_line )); then
   fail "V1 Split/Merge is not compactly grouped under Position & Layout"
 fi
 if rg -Fq 'showSettingsPage("splits")' \
@@ -971,16 +957,6 @@ for header_contract in \
   rg -Fq "$header_contract" "$control_dir/PageHeaderHero.qml" \
     || fail "shared Configure header geometry drifted: $header_contract"
 done
-
-rg -Fq 'visible: root.shibumiActive && !root.v2Active' \
-  "$control_dir/ActiveBarSettingsPage.qml" \
-  || fail "V1 split and gap controls are not capability-gated"
-rg -Fq 'visible: root.v2Active' \
-  "$control_dir/ActiveBarSettingsPage.qml" \
-  || fail "V2 slot and divider controls are not capability-gated"
-rg -Fq 'root.side ? "Drag signs to move" : "Add slots, dividers and drag"' \
-  "$control_dir/ActiveBarSettingsPage.qml" \
-  || fail "V2 edit mode does not explain its layout capability"
 
 for theme_contract in \
   'ControlCenterPanel.qml:surfaceOverrideEnabled: false' \
@@ -1294,13 +1270,11 @@ if rg -Fq 'text: "ACTIVE BAR"' \
     "$control_dir/ActiveBarSettingsPage.qml"; then
   fail "Bars repeats the already explicit V1/V2 active state"
 fi
-position_line=$(rg -n -m1 'text: root.v2Active && !root.side ? "POSITION"' -F \
-  "$control_dir/ActiveBarSettingsPage.qml" | cut -d: -f1)
 surface_line=$(rg -n -m1 'id: barSurfaceSettings' \
   "$control_dir/ActiveBarSettingsPage.qml" | cut -d: -f1)
 form_line=$(rg -n -m1 'SectionLabel \{ text: "BAR FORM" \}' \
   "$control_dir/ActiveBarSettingsPage.qml" | cut -d: -f1)
-if (( surface_line <= position_line || surface_line >= form_line )); then
+if (( surface_line <= position_layout_line || surface_line >= form_line )); then
   fail "Bar Surface is not directly aligned with Position"
 fi
 
@@ -1317,9 +1291,9 @@ for color_contract in \
   rg -Fq "$color_contract" "$control_dir/BarSurfaceSettings.qml" \
     || fail "missing V1 palette choice: $color_contract"
 done
-rg -Fq 'columns: root.colorOptions.length + (allowOff ? 1 : 0)' "$control_dir/BarSurfaceSettings.qml" \
+rg -Fq 'columns: root.colorOptions.length + (resetLabel ? 1 : 0)' "$control_dir/BarSurfaceSettings.qml" \
   || fail "Bars palette does not allocate one column per choice"
-rg -Fq 'allowOff: !root.paper' "$control_dir/BarSurfaceSettings.qml" \
+rg -Fq "resetLabel: root.paper ? '' : 'Off'" "$control_dir/BarSurfaceSettings.qml" \
   || fail "Only the Light frame strip should add an Off tile"
 rg -Fq 'activeFocusOnTab: true' "$control_dir/BarSurfaceSettings.qml" \
   || fail "Bars palette choices are not keyboard-focusable"
@@ -1721,18 +1695,9 @@ for radius_contract in \
     "$control_dir/WorkspaceMarkerPreviewCard.qml" \
     || fail "Workspace preview is missing radius contract: $radius_contract"
 done
-rg -Fq 'label: "Edit layout"' \
-  "$control_dir/ActiveBarSettingsPage.qml" \
-  || fail "V2 settings are missing the direct divider editor"
 rg -Fq 'function beginBarEditing()' \
   "$control_dir/ControlCenterPanel.qml" \
   || fail "control center cannot enter bar edit mode"
-rg -Fq 'visible: root.shibumiActive && !root.v2Active' \
-  "$control_dir/ActiveBarSettingsPage.qml" \
-  || fail "V1-only split and gap controls are not capability-gated"
-rg -Fq 'root.side ? "Drag signs to move" : "Add slots, dividers and drag"' \
-  "$control_dir/ActiveBarSettingsPage.qml" \
-  || fail "V2 layout action does not explain its capability contract"
 if rg -Fq 'label: "Group separator"' "$control_dir/BarFunctionsPage.qml"; then
   fail "separator placement still appears as a widget Appearance option"
 fi

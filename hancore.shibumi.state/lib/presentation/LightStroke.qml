@@ -17,13 +17,14 @@ ShaderEffect {
   property bool warning: false
   property real heat: cell.heat
   property int corners: 0 // 1: closed play triangle
+  property var dye: radius || warning ? null : cell.dye
   property color rail: !track ? 'transparent' : warning
-    ? Qt.tint(palette.track, palette.warningTrack) : palette.track
-  property color body: warning ? palette.warning : palette.body
-  property color core: warning ? palette.warningCore : palette.core
+    ? Qt.tint(palette.track, palette.warningTrack) : dye?.track ?? palette.track
+  property color body: warning ? palette.warning : dye?.sign ?? palette.body
+  property color core: warning ? palette.warningCore : dye?.sign ?? palette.core
   property color glow: warning ? palette.warning : palette.glow
   readonly property color accent: palette.accent
-  readonly property color hot: palette.hot
+  property color hot: dye?.hot ?? palette.hot
   property color halo: palette.halo
   readonly property real blur: warning ? palette.warningBlur : palette.blur
   readonly property real bloom: palette.bloom

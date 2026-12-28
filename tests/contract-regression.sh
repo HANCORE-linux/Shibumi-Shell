@@ -494,7 +494,7 @@ for shell_contract in shellStyle shellWidth shellX shellContentInset; do
   rg -Fq "$shell_contract" hancore.shibumi.bar/styles/shibumi/BarSurface.qml \
     || fail "Shibumi surface lost V2 shell geometry: $shell_contract"
 done
-[[ $(rg -c 'horizontalSurface\.shellContentInset' hancore.shibumi.bar/styles/shibumi/BarSurface.qml) -eq 2 ]] \
+[[ $(rg -c 'horizontalSurface\.shellContentInset' hancore.shibumi.bar/styles/shibumi/BarSurface.qml) -eq 3 ]] \
   || fail "Shibumi side rows do not follow the active shell inset"
 rg -q 'color: root\.cutSign .* : root\.bar\.background' hancore.shibumi.bar/styles/shibumi/TooltipSurface.qml \
   || fail "Shibumi tooltip does not follow the bar surface color"

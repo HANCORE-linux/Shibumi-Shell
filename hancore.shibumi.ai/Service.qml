@@ -20,7 +20,7 @@ Item {
   SuiteRuntime.HostShell { id: suiteShell; host: root.shell }
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.ai"
-    implementationVersion: "0.3.2"
+    implementationVersion: "0.3.3"
     owner: root
     host: root.shell
     manifest: root.manifest

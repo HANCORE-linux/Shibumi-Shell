@@ -40,7 +40,8 @@ In Control Center → **Quick**, select **V3**. Open **Bars** to choose **Light*
 or **Paper** and place the bar on the **Left** or **Right** edge.
 Hover over a gap until the control appears, then click to split or join.
 On Paper, you can also cut the thread. In **Bars**, use **Merge all** or
-**Split all** to change the whole layout, then **Lock layout** to prevent edits.
+**Split all** to change the whole layout, then **Lock** beside **Position & Layout**
+to prevent accidental edits.
 Plugins from other authors sit in the side bar's tray.
 Switch back to **V1** or **V2** in **Quick** at any time. Their settings stay saved.
 
@@ -73,10 +74,10 @@ before editing JSON or suite state by hand.
 
 ## Know the release boundary
 
-Shibumi 0.3.2 is the current stable release target. It supports Omarchy
+Shibumi 0.3.3 is the current stable release target. It supports Omarchy
 Quattro with horizontal V1 and V2 bars and a V3 side bar. "0.x" means APIs may still change between
 releases, not that a release is a prerelease. Use tagged releases and the documented update
-and recovery route. The 0.3.2 release pins Omarchy 4.6.3, Quickshell 0.3.2, Qt 6.12; forward
+and recovery route. The 0.3.3 release pins Omarchy 4.6.3, Quickshell 0.3.2, Qt 6.12; forward
 reference 470ba00c. Historical physical acceptance is single-output, not a live 4.6.3 pass.
 
 Read [release readiness](release-readiness.md) for the current evidence and

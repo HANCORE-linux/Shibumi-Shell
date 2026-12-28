@@ -181,7 +181,7 @@ The selector never mixes bar generations. With V2 live it shows only Full,
 Fit, Dock, and Notch; with V1 live it shows only Islands. Switching between
 V1 and V2 remains a Quick-level action, while Bars configures the active type.
 
-The remaining controls are capability-gated in place. V1 exposes **Edit slots**,
+The remaining controls are capability-gated in place. V1 exposes slot editing,
 split, merge, restore, and all ten gap-animation choices. Slot editing retains
 the locked `7 / 1 / 7` base, adds at most two positions per outer side, and
 renders empty or temporarily unavailable positions as compact drop targets.
@@ -191,21 +191,19 @@ stable plugin-derived V1 G-group in an outer extra position. That group uses
 the same per-output rendering and shared split/drag state as the built-in V1
 groups. Uninstall removes the group without renumbering any remaining plugin.
 If all four optional V1 positions are occupied, the add action fails closed.
-The bulk Split all and Merge all actions sit directly below Top/Bottom in the
-V1 `Position & Layout` column, using the height beside V1's three surface rows
-instead of consuming another full-width row below.
-V2 exposes a single bar edit mode for adding slots and placing dividers, plus
-layout restore. The active generation uses only its concise **V1 LAYOUT** or
-**V2 LAYOUT** heading, without a redundant explanatory paragraph, followed by
-one balanced three-control row: **Edit**, its variant-specific **Lock V1/V2
-layout** toggle, and **Restore**. Edit and Restore retain the established
-horizontal action style; the middle control uses a visible toggle track instead
-of a lock icon. The compact Bars panel derives its fitted height from that
-active page so the complete main route remains visible without scrolling.
-Protection defaults off independently for each generation. When locked,
-direct split, divider, and section-boundary clicks require the matching edit
-mode. Bulk and restore actions stay disabled until you choose **Unlock**
-next to the position heading or switch the lock off below.
+V1 puts **Split all** and **Merge all** above Top/Bottom. V2 uses a single
+edit mode for adding slots and placing dividers.
+
+In V1, every V2 style, Light and Paper, **Edit**, **Restore** and **Lock** sit
+beside **Position & Layout**. Press Return, Enter or Space to activate one.
+**Restore** asks for a second press
+on **Restore?** within three seconds because [resetting the layout](configuration.md#layout-protection)
+cannot be undone. The compact Bars panel fits its height to the active page.
+Protection defaults off independently for each generation. When locked, the
+heading shows **Edit** and **Locked** with **Unlock**. Direct split, divider
+and section-boundary clicks require edit mode. Choose **Unlock** to reenable
+bulk changes and show **Restore** again.
+
 Bars does not duplicate slot-capacity controls in a
 second editor. V2 never exposes V1 gap-animation or split-island controls. The former
 Layout deep links remain compatible by resolving directly to Bars; there is no
@@ -246,7 +244,7 @@ Control Center on the next unconsumed press.
 
 ## Layout capability matrix
 
-The Bars page selects its layout section from the active Shibumi presentation:
+The Bars page adapts its controls to the active Shibumi presentation:
 
 | Capability | Shibumi V1 | Shibumi V2 |
 | --- | --- | --- |

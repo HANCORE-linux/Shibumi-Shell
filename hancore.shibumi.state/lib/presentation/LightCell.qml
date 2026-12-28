@@ -7,6 +7,7 @@ Item {
   id: cell
   required property var m
   property bool open: false
+  readonly property var dye: m?.palette?.signs
   readonly property bool hovered: pointer.hovered && !m?.cutting
   property real heat: !m?.paper && m?.hot === cell ? 1 : 0
   // An IPC/key open has no hover transition to finish. Paint the selected

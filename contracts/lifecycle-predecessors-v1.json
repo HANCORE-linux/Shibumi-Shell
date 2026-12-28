@@ -3606,6 +3606,199 @@
           ]
         }
       }
+    },
+    {
+      "id": "source-0.3.2",
+      "payloadDigest": "663a01fe2c62b3d797ab24373012b7f6cccd192e46f5735edef4fee174c79b20",
+      "pluginDigests": {
+        "hancore.shibumi.bar": "c63427c9ff6f7e00e4657c0edfb333bd6b2c2fec0ab682e5e171551bb2a65e59",
+        "hancore.shibumi.state": "cf0b1d7883ff521a378787868eb89ef7be83b13fd30dcce38864d506cc23d805",
+        "hancore.shibumi.control-center": "b4bb8974419295a3077cd53f57209c8fa2aa9999a1461665d72fa9e72d8290a8",
+        "hancore.shibumi.reactor": "666353cc0a774a170d5b08a0855d5ebb22412f1c4f583928cdeb0db5103615bb",
+        "hancore.shibumi.telemetry": "9e37b0991bdd4921533e8bacf944300891163a6a107a6ace7a0306de34bfd8e2",
+        "hancore.shibumi.power-state": "cc2267044e96dcee07c39f0df74ff14ef827da81a1aee599675e640248bc6fd5",
+        "hancore.shibumi.workspaces": "4fdd6b512149c3ae72994d9ee2aa3ee882ce901b432a6f21230d831f8be53221",
+        "hancore.shibumi.update-center": "e59143b510b0f3945f887827906b629ebe5eee92b39b37006a071d2be3b37050",
+        "hancore.shibumi.status": "bda05cc9a024961bcc4143a818735887e493da115fb4500dc4fa6a212a0ca478",
+        "hancore.shibumi.memory": "87320cb1ecbea36fbbe78b6c05b45f3959a7a70e2f1643d46c6f8517f06345e7",
+        "hancore.shibumi.cpu": "52eaf80b11ac9a69d91952bea627ff76b601b03fe826d05f5c372654be1807f4",
+        "hancore.shibumi.audio": "5a8cdf539069459e01a8805c385a8224e1ecb8ded5e40d4cd8edc4528a6455f1",
+        "hancore.shibumi.ai": "96497ff16e3722ebce7a5704203948b1d5638d7ea0d9f419744cccfbe8917263",
+        "hancore.shibumi.center": "dcaf4459667bab875c6943c1714c6b81a9144fb603de23f1abe8d11285fe02e1",
+        "hancore.shibumi.media": "652abe41d62c7c7961695176335bacbda3ae1edadd746d521af2dc28c881e472",
+        "hancore.shibumi.quick-access": "7da58566f157a3bd6ca2e6428b0b70d2bfcac5e6286dca7cad77aaa50feb85f0",
+        "hancore.shibumi.network": "b81786c057bfe9bf1344785e0747a776b766609c45d72d0280ad2e7659f33b62",
+        "hancore.shibumi.battery": "049a9689260aa25747105b0092744bd5886a015c627646960c32c9e5e67d3b33",
+        "hancore.shibumi.brightness": "6ebdef16da18934368029e7ec320b8a5694a27ded3541a9bc76379d3bd2d3e09",
+        "hancore.shibumi.power-profile": "1da3c17dff44045e23fbee478639d01bfcb29ffdc9cbcddb28b002c94c50c337",
+        "hancore.shibumi.bluetooth": "3de62cc32b65e3891e4947e1c5a6013d597f8f6a72e13ef6880d74bcb6444bbd",
+        "hancore.shibumi.temperature": "c6ca46040372cb3c882de1f2313d3663fbc3a2d145b9fb77677882e3dbde18af",
+        "hancore.shibumi.gpu": "22e9d6f1245058499a76054cb58791c3f06641554c4bad969727fc4564ff68c5",
+        "hancore.shibumi.storage": "ca3a76f533e9cb7f26312438a4fd5ae99882f642350095934c7e6e527b6b8536"
+      },
+      "pluginIds": [
+        "hancore.shibumi.bar",
+        "hancore.shibumi.state",
+        "hancore.shibumi.control-center",
+        "hancore.shibumi.reactor",
+        "hancore.shibumi.telemetry",
+        "hancore.shibumi.power-state",
+        "hancore.shibumi.workspaces",
+        "hancore.shibumi.update-center",
+        "hancore.shibumi.status",
+        "hancore.shibumi.memory",
+        "hancore.shibumi.cpu",
+        "hancore.shibumi.audio",
+        "hancore.shibumi.ai",
+        "hancore.shibumi.center",
+        "hancore.shibumi.media",
+        "hancore.shibumi.quick-access",
+        "hancore.shibumi.network",
+        "hancore.shibumi.battery",
+        "hancore.shibumi.brightness",
+        "hancore.shibumi.power-profile",
+        "hancore.shibumi.bluetooth",
+        "hancore.shibumi.temperature",
+        "hancore.shibumi.gpu",
+        "hancore.shibumi.storage"
+      ],
+      "settingsStorageVersion": 1,
+      "sourceRevisions": [
+        "e7118d14245949549d3776d253830eead7098065",
+        "56e90560a87c44366522af3d011f1a26024fe0cc"
+      ],
+      "suiteVersion": "0.3.2",
+      "activationProfile": {
+        "enableServices": [
+          "hancore.shibumi.state",
+          "hancore.shibumi.reactor",
+          "hancore.shibumi.telemetry",
+          "hancore.shibumi.power-state",
+          "hancore.shibumi.update-center"
+        ],
+        "layout": {
+          "left": [
+            "hancore.shibumi.control-center",
+            "hancore.shibumi.workspaces",
+            "hancore.shibumi.status",
+            "hancore.shibumi.memory",
+            "hancore.shibumi.cpu",
+            "hancore.shibumi.audio",
+            "hancore.shibumi.ai"
+          ],
+          "center": [
+            "hancore.shibumi.center"
+          ],
+          "right": [
+            "hancore.shibumi.media",
+            "hancore.shibumi.quick-access",
+            "hancore.shibumi.network",
+            "hancore.shibumi.power-profile",
+            "hancore.shibumi.battery",
+            "hancore.shibumi.brightness",
+            "hancore.shibumi.bluetooth",
+            "hancore.shibumi.temperature",
+            "hancore.shibumi.gpu",
+            "hancore.shibumi.storage"
+          ]
+        }
+      }
+    },
+    {
+      "id": "public-0.3.3",
+      "payloadDigest": "26bce48699d08c1316e42ef4ea27d7c99f312e4c2e9fa6987ed1044ebbd26a58",
+      "pluginDigests": {
+        "hancore.shibumi.bar": "f1937743ba01ee0d5dfb0b80ac181cbd05054b815416ebb38694677c44b8df61",
+        "hancore.shibumi.state": "72e1dfb358375308345798be6f92900dd9dc2de54afe24f37b27e1cf9b362e13",
+        "hancore.shibumi.control-center": "be1c3bb73e5dc2efa99e229bc099a824eaa1621af0ac507b8af2a74b105bf8f0",
+        "hancore.shibumi.reactor": "bf2e10d569fa0bbd8e4c8aafb1586d55d650735d0fe7cfc08ae7e7bacdf5c024",
+        "hancore.shibumi.telemetry": "690d9b66c7e1213ac6a6af8f91413b0288e17099e8f8d68b77a10d68464a079a",
+        "hancore.shibumi.power-state": "f9e94a8d271dcf56feb8fbb6d7850ad4bfbeb42f735a59bc44b74625d545bfba",
+        "hancore.shibumi.workspaces": "34cede74789dacb24d3bb2bdfdb91499293dd6bed0b5f122658b89b6bd52ff3a",
+        "hancore.shibumi.update-center": "f2d8d1f44afa10f9fceef3f6cdb177989e1e6a967505b8e9751c98e28e94a4ab",
+        "hancore.shibumi.status": "7572fbaea0a9749d4831b21855b0a16e9bc73e4f082b889aa6d2adbd308de10b",
+        "hancore.shibumi.memory": "5de2b83e5f1c05bb3d9a050f07fc20e95c9cc70b521e9d8524ed9dff81a662b4",
+        "hancore.shibumi.cpu": "6b62cf4abb7d462636808f8c04e913a469e6bdb75ad5d5404d974febaa53eb87",
+        "hancore.shibumi.audio": "560a5d83a4af82a31bbb1668bad071d6ceb102b9ca7208d0b3074883ab051650",
+        "hancore.shibumi.ai": "ddbdf22267cf914d005704b6d27d70880c50c88f4b77d81cad87b4a574e87464",
+        "hancore.shibumi.center": "221680d657df7b8a9d23f2fa59646c240a46138fcccd830222037b649da4695e",
+        "hancore.shibumi.media": "16c94dba5e01919b9f088a93566eb569c641f496ee0df7ca49b136f4ebcf5ba8",
+        "hancore.shibumi.quick-access": "6afdfcaa7cbc865a0a406dcaa6da27c0b7374595af76bf3df9ee94c597e3c1ac",
+        "hancore.shibumi.network": "c77815a3bc6edf91fba69a6e04faf7e1fc2e14a50c7652a903a9e04355750568",
+        "hancore.shibumi.battery": "178cf49521b7fa3d921ee8ed141bbffba7e88aba37cae092caac9578f7eb6af2",
+        "hancore.shibumi.brightness": "4e4bcef9bfaa79381434b430bdbfd11f4e79e07d780cb67802f2ca8e81cfa349",
+        "hancore.shibumi.power-profile": "e7d1bbf8e7405f1bed16f89aa64ce26b768d2d70ad3689d8bfac61c80ad4ef0d",
+        "hancore.shibumi.bluetooth": "0507c5dd17ccd5ec93aa9c7fbe35b8b04e635083293508c40fa317fa385654e8",
+        "hancore.shibumi.temperature": "45635c64763e4acacba3c97ee4afe38ddbe7da9a0ff9a18a19d8fb2df0ecc61b",
+        "hancore.shibumi.gpu": "ef2ab54d671c5bbc73fd2c67bfaff92018dfc49b5a197a4a30f1bb2e7d5e4f8f",
+        "hancore.shibumi.storage": "8a51c1d591c36de984b0f18b36957c2a14e363d66f9bbec68886ff0cb98c4a3e"
+      },
+      "pluginIds": [
+        "hancore.shibumi.bar",
+        "hancore.shibumi.state",
+        "hancore.shibumi.control-center",
+        "hancore.shibumi.reactor",
+        "hancore.shibumi.telemetry",
+        "hancore.shibumi.power-state",
+        "hancore.shibumi.workspaces",
+        "hancore.shibumi.update-center",
+        "hancore.shibumi.status",
+        "hancore.shibumi.memory",
+        "hancore.shibumi.cpu",
+        "hancore.shibumi.audio",
+        "hancore.shibumi.ai",
+        "hancore.shibumi.center",
+        "hancore.shibumi.media",
+        "hancore.shibumi.quick-access",
+        "hancore.shibumi.network",
+        "hancore.shibumi.battery",
+        "hancore.shibumi.brightness",
+        "hancore.shibumi.power-profile",
+        "hancore.shibumi.bluetooth",
+        "hancore.shibumi.temperature",
+        "hancore.shibumi.gpu",
+        "hancore.shibumi.storage"
+      ],
+      "settingsStorageVersion": 1,
+      "sourceRevisions": [
+        "package:0.3.3"
+      ],
+      "suiteVersion": "0.3.3",
+      "activationProfile": {
+        "enableServices": [
+          "hancore.shibumi.state",
+          "hancore.shibumi.reactor",
+          "hancore.shibumi.telemetry",
+          "hancore.shibumi.power-state",
+          "hancore.shibumi.update-center"
+        ],
+        "layout": {
+          "left": [
+            "hancore.shibumi.control-center",
+            "hancore.shibumi.workspaces",
+            "hancore.shibumi.status",
+            "hancore.shibumi.memory",
+            "hancore.shibumi.cpu",
+            "hancore.shibumi.audio",
+            "hancore.shibumi.ai"
+          ],
+          "center": [
+            "hancore.shibumi.center"
+          ],
+          "right": [
+            "hancore.shibumi.media",
+            "hancore.shibumi.quick-access",
+            "hancore.shibumi.network",
+            "hancore.shibumi.power-profile",
+            "hancore.shibumi.battery",
+            "hancore.shibumi.brightness",
+            "hancore.shibumi.bluetooth",
+            "hancore.shibumi.temperature",
+            "hancore.shibumi.gpu",
+            "hancore.shibumi.storage"
+          ]
+        }
+      }
     }
   ]
 }

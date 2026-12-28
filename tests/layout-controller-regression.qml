@@ -519,6 +519,8 @@ Window {
     if (centered.offset || centered.k !== 1 || centered.f !== 1) fail('paper default centre')
     if (Paper.fit(1125, block(500), block(0), block(112), block(0), block(50)).offset !== 69.5)
       fail('paper upper block clearance')
+    const gust = t => Paper.breeze(t, Qt.vector4d(.085, 4.7, .5, 0))
+    if (gust(.4) || gust(6.6) || gust(.85) <= 0 || gust(1.4) >= 0) fail('gust arrival, reversal or settling')
     const side = ShibumiConfig.defaultV3Layout()
     const paper = {version: 1, v3Layout: side, presentation: {shellStyle: 'paper'}}
     const clean = ShibumiConfig.normalize(paper)
@@ -569,7 +571,7 @@ Window {
             || !!points.length !== (room > threshold) || Math.max(...points)+3 >= lower[1]) fail('cut clearance ' + end)
       }
     }
-    for (const key of ['v3Thread','v3FrameColor']) {
+    for (const key of ['v3Thread','v3FrameColor','v3SignColor']) {
       for (const color of ['accent','foreground','color01','color02','color03','color04','color05','color06','color07']) {
         if (ShibumiConfig.normalize({version:1,[key]:color})[key] !== color) fail(key + ' choice')
       }
@@ -652,7 +654,8 @@ Window {
     fakeStateService.config = Object.assign({}, horizontal,
       {presentation: {shellStyle: 'paper'}, v3Layout: legacy, layoutProtection: {v3: true}})
     if (!controller.activeLayoutProtected || controller.interactiveMutationAllowed(false)
-        || !controller.interactiveMutationAllowed(true)) fail('paper lock outside edit mode')
+        || !controller.interactiveMutationAllowed(true) || controller.resetLayout())
+      fail('paper lock outside edit mode or locked reset')
     if (!move('G2', 'left', 0)
         || controller.order.left.join() !== 'G2,G:demo.clock,G:demo.counter#2,G1,G3')
       fail('side edit lost legacy plugin entries')

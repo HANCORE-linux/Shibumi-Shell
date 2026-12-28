@@ -55,13 +55,20 @@ from the first sign to the last. Both reserve the same desktop space.
 you join the last gap by hand.
 
 The `shibumi.v3LightForm` setting stores `"floating"` for the capsule. A
-missing or unrecognized value means flush. **Restore layout** in Light clears
+missing or unrecognized value means flush. **Restore** in Light clears
 this choice along with the saved joins.
 
 In **Light Frames**, **Off** turns off the light but keeps the dim ring. Quick
 has no light to switch, so its ring is always dim.
 
-### Light frame and Paper thread colours
+### Sign, frame and thread colours
+
+**Bars → Sign Color** is shared by Light and Paper. **Theme** restores the original
+signs and clears `shibumi.v3SignColor`. **A** follows the theme accent independently
+of **Bar Accent**. Empty workspaces and the date stay quiet. The active workspace,
+Paper stamp and notification dot keep **Bar Accent**. Warnings keep their colours.
+On glass, colours adjust against the plate and near-greys against the backdrop;
+changing the signs never changes the plate’s opacity.
 
 In **Bars → Frame Color**, choose a theme swatch to tint the frames and
 menu ring independently of **Bar Accent**. The bright arc and dim track
@@ -71,11 +78,12 @@ their own colours. Choose **Off** to restore the original frames.
 In Paper, **Thread Color** follows **Bar Accent** by default. The underline
 shows the current choice. Choose a different swatch to set the thread
 independently, or choose the current bar accent swatch to follow it again.
-**A** is the theme accent in both rows.
+**A** is the theme accent in all three rows.
 
 State stores the palette key (`accent`, `color01` through `color07`, or
-`foreground`) in `shibumi.v3FrameColor` or `shibumi.v3Thread`. Missing or
-unknown keys mean **Off** for frames and follow the bar accent for threads.
+`foreground`) in `shibumi.v3SignColor`, `shibumi.v3FrameColor` or `shibumi.v3Thread`.
+Missing or unknown keys restore **Theme** for signs, **Off** for frames and
+**Bar Accent** for threads.
 
 On Paper, **Thread end** chooses what hangs from the upper strip after a cut:
 **Loop** (default), **Coil**, **Bow** or **Loose**. The lower loop stays in
@@ -152,7 +160,7 @@ appearance keys instead of writing an ignored top-level fallback.
 ### V1 layout slots
 
 V1 keeps seven base slots on the left, one in the center, and seven on the
-right. **Bars → Edit slots** exposes those positions as drop targets and allows
+right. **Edit** beside **Position & Layout** in **Bars** exposes those positions as drop targets and allows
 up to two additional slots on each outer side and one in the center (two
 center positions total; default: G8 alone). The existing `+` appears in
 edit mode; adding the second position does not move G8. A saved one-position
@@ -172,22 +180,21 @@ the settings schema remains version 1.
 - Splits remain positional in all three regions. Adding or removing a slot
   resizes that region's split array in the same validated transaction while
   preserving the other regions and both section boundaries.
-- **Restore layout** returns V1 to its fixed `7 / 1 / 7` default and removes
+- **Restore** returns V1 to its fixed `7 / 1 / 7` default and removes
   every extra position.
 
 ### Layout protection
 
-The Bars page places the active layout's lock toggle
-between the active profile's Edit and Restore buttons. The three controls stay
-side by side, while the toggle track makes the lock state directly visible.
-The preferences are independent and default to off, preserving direct live
-editing for existing users.
+In **Bars**, look beside **Position & Layout** for **Edit**, **Restore** and
+**Lock**. To reset the active layout, choose **Restore** and then **Restore?**
+within three seconds. This resets V1 slots and splits, V2 slots and dividers,
+or V3 sign order and the current style's gaps. There is no undo. Moving focus,
+using another control or leaving the page cancels confirmation.
 
-When protection is on, direct split, divider, and section-boundary clicks on
-the bar are ignored outside **Edit slots** or **Edit layout**. Entering the
-matching edit mode temporarily permits those changes; leaving it with Escape
-or an outside click protects the layout again. Bulk changes and Restore layout
-require unlocking first. Choose **Unlock** beside the position heading.
+V1, V2 and V3 each start unlocked. **Lock** hides **Restore** and disables
+bulk changes. Choose **Edit** to temporarily allow direct split, divider and
+section-boundary changes. Escape or an outside click ends editing and protects
+the layout again. Choose **Unlock** beside **Locked** to remove protection.
 
 Existing fixed-layout configurations migrate without changing group order or
 split values. Order, slot roles, and split arrays are accepted as one unit; an

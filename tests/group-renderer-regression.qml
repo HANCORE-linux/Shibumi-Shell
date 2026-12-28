@@ -131,9 +131,11 @@ ShellRoot {
           ? nativePillLoader.item.renderedSurfaceCount : 0
 
         visible: true
-        implicitWidth: moduleName === "hancore.shibumi.center" ? 100
+        implicitWidth: bar === tallAlignmentBar && editingSession.editing ? 120
+          : moduleName === "hancore.shibumi.center" ? 100
           : moduleName === "omarchy.active-window" ? 30 : 10
-        implicitHeight: suiteNativePill ? 24 : 12
+        implicitHeight: bar === v2SplitBar && editingSession.editing ? 33
+          : suiteNativePill ? 24 : 12
 
         Loader {
           id: nativePillLoader
@@ -413,6 +415,8 @@ ShellRoot {
 
       property bool activeLayoutProtected: false
       readonly property bool v2Mode: true
+      readonly property var v2Slots: ({ left: order.left.concat("") })
+      function maxV2SlotCount() { return 10 }
       readonly property var order: ({
         left: ["G1", "G2", "G3", "G5", "G6", "G4", "G7"],
         center: ["G8"],
@@ -1460,6 +1464,37 @@ ShellRoot {
     function editingFrameGeometryError(surface) {
       const frame = namedItem(surface, "shibumi-editing-frame")
       if (!frame) return "editing frame did not load"
+      const tiles = Array.from(v2LeftWithSplit.contentItem.children).filter(
+        item => item.visible && item.width > 0 && (item.emptySlot || !("modelData" in item)))
+      if (tiles.length !== 2 || v2LeftWithSplit.height !== 33
+          || tiles.some(tile => tile.y + tile.height / 2 !== 16.5))
+        return "V2 empty slot and add button must share the 33px widget axis"
+      const cells = []
+      for (const region of ["left", "center", "right"]) {
+        const section = regionItem(surface, region)
+        section.parent.forceLayout() // This offscreen tree has no window polish.
+        for (const cell of groupCells(section)) {
+          if (!cell.visible || !cell.contentShown) return "missing " + cell.groupId
+          cells.push(cell)
+        }
+        cells.push(regionItem(surface, region + "-extra"))
+      }
+      if (surface.width !== 1200 || cells.length !== 18
+          || cells.reduce((sum, cell) => sum + cell.width, 0) <= surface.width)
+        return "expected 15 groups and three extras wider than 1200"
+      for (const slot of widgetSlots(surface, [])) {
+        const icon = slot.moduleName.startsWith('hancore.shibumi.')
+          && !['G1','G2','G3','G8','G10'].includes(slot.region)
+        if ((slot.activeItem.settings.displayMode === 'icon') !== icon)
+          return 'unexpected editing mode for ' + slot.moduleName
+      }
+      let end = 0
+      for (const rect of cells.map(cell => cell.mapToItem(surface,
+          Qt.rect(0, 0, cell.width, cell.height))).sort((a, b) => a.x - b.x)) {
+        if (rect.width <= 0 || rect.x < end - 0.01 || rect.x + rect.width > surface.width)
+          return "overlap or clipping at " + rect + " after " + end
+        end = rect.x + rect.width
+      }
       const origin = frame.mapToItem(surface, 0, 0)
       const stroke = Number(frame.border.width) || 0
       const left = origin.x - stroke / 2
@@ -1908,8 +1943,7 @@ ShellRoot {
             if (frameError !== "") {
               if (attempts < 50) return
               stop()
-              test.fail("V1 " + position + " editing frame escaped the 35px bar: "
-                + frameError)
+              test.fail(position + " editing geometry: " + frameError)
               return
             }
             console.log("P18A_EDIT_FRAME_GEOMETRY", position)
@@ -1918,6 +1952,8 @@ ShellRoot {
             else {
               tallAlignmentBar.position = "top"
               editingSession.editing = false
+              if (test.widgetSlots(editingFrameSurface, []).some(s => s.activeItem.settings.displayMode === 'icon'))
+                return test.fail('editing mode leaked into widget settings')
             }
           }
           editingFramePhase++
@@ -2076,6 +2112,12 @@ ShellRoot {
             }
           }
           if (!alignmentCase.v2) {
+            const probe = narrowExtraSurface.children.find(c => c.item?.resetResponsiveProbe)?.item
+            if (probe && probe.narrowStage > 0) {
+              const stage = probe.narrowStage
+              probe.resetResponsiveProbe()
+              if (probe.narrowStage !== stage) return test.fail('probe exposed hidden groups')
+            }
             const plain = fullSurface.responsiveProbe
             const extra = tallAlignmentSurface.responsiveProbe
             const slots = test.widgetSlots(tallAlignmentSurface, [])
@@ -2086,7 +2128,7 @@ ShellRoot {
             if (!complete || !center
                 || !test.closeEnough(extra.centerAvailable, plain.centerAvailable - 108)
                 || !test.closeEnough(center.activeItem.availableWidth, extra.centerAvailable)
-                || narrowPlainSurface.responsiveStage !== 0
+                || !probe || narrowPlainSurface.responsiveStage !== 0
                 || narrowExtraSurface.responsiveStage === 0) {
               if (attempts < 50) return
               return test.fail("unassigned extras omitted from output-local width/staging: "

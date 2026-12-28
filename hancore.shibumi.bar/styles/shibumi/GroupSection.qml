@@ -17,6 +17,8 @@ Item {
   property bool layoutBusy: false
   property real restageAvailableWidth: availableWidth
   property int visibilityStage: 0
+  property bool measuring: false
+  property bool editIcons: false
   readonly property bool editing: layoutSession && layoutSession.editing
   readonly property bool v2Mode: bar.layoutController
     && (bar.layoutController.usesSlots ?? bar.layoutController.v2Mode) === true
@@ -48,6 +50,7 @@ Item {
     : 0
   readonly property bool canAddSlot: slotEditing
     && maxSlotCount > baseSlotCount && groups.length < maxSlotCount
+  readonly property bool cachedSlots: v2Editing && !!parent?.layer.enabled
   readonly property real slotVisualSize: v2Mode
     ? tokenNumber("slotHeight", 28) : tokenNumber("pillHeight", 24)
   readonly property real slotVisualRadius: v2Mode
@@ -504,7 +507,7 @@ Item {
                 && typeof root.bar.layoutController.isExtraV1Slot === "function"
                 && root.bar.layoutController.isExtraV1Slot(root.region, index)
             : false
-          readonly property bool autoShown: placeholderSlot || stageShown
+          readonly property bool autoShown: stageShown || emptySlot
           readonly property Item targetVisual: placeholderSlot
             ? emptySlotTarget : groupSlot
           property bool measuredHasContent: false
@@ -564,16 +567,19 @@ Item {
             ? root.v2Mode ? targetVisual.height : 32 : 0
           width: implicitWidth
           height: implicitHeight
+          y: placeholderSlot && root ? (root.height - height) / 2 : 0
           onWidthChanged: {
             if (horizontalRow) horizontalRow.scheduleLayout()
           }
           onVisibleChanged: {
+            if (visible && !autoShown) measuredHasContent = groupHasContent
             if (horizontalRow) horizontalRow.scheduleLayout()
           }
           // Keep the cell visible while its widget determines its initial
           // size. Basing ancestor visibility on groupHasContent would make
           // the child's effective visible state false and deadlock discovery.
-          visible: autoShown && (placeholderSlot || groupSlot.groupEnabled)
+          visible: (autoShown || root?.measuring === true) && (groupSlot.groupEnabled || placeholderSlot)
+          enabled: autoShown
           opacity: autoShown ? 1 : 0
           // The V1 split handle is 14px wide while an unsplit gap is only 6px.
           // Let the handle overlap the adjacent cells instead of clipping its
@@ -581,6 +587,7 @@ Item {
           clip: false
 
           Behavior on opacity {
+            enabled: horizontalCell.autoShown
             NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
           }
 
@@ -637,7 +644,7 @@ Item {
           }
 
           function retainResponsiveMetrics() {
-            if (!groupHasContent || groupSlot.implicitWidth <= 0.5) return
+            if (groupSlot.editIcon || !groupHasContent || groupSlot.implicitWidth <= 0.5) return
             measuredHasContent = true
             measuredNaturalGroupWidth = Math.max(0, groupSlot.implicitWidth)
             measuredMinimumGroupWidth = Math.max(0,
@@ -693,6 +700,7 @@ Item {
 
           Core.GroupSlot {
             id: groupSlot
+            editIcon: !!root?.editIcons && !['G1','G2','G3','G8','G10'].includes(groupId)
             bar: horizontalCell.lifecycleBar
             groupId: horizontalCell.modelData
             screenName: root ? root.screenName : ""
@@ -721,8 +729,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: root && horizontalCell.placeholderSlot
               ? root.slotVisualSize : 0
-            height: root && horizontalCell.placeholderSlot
-              ? root.slotVisualSize : 0
+            height: width
             visible: root ? horizontalCell.placeholderSlot : false
             opacity: root && root.layoutSession && root.layoutSession.active
               && root.layoutSession.sourceGroupId === horizontalCell.modelData
@@ -744,6 +751,7 @@ Item {
 
             Text {
               anchors.centerIn: parent
+              anchors.verticalCenterOffset: root?.cachedSlots ? -0.5 : 0
               text: horizontalCell.removableEmptySlot ? "×" : "·"
               color: root
                 ? removeEmptyMouse.containsMouse
@@ -896,10 +904,10 @@ Item {
 
       Item {
         id: addSlotTarget
+        y: root ? (root.height - height) / 2 : 0
 
         width: root && root.canAddSlot ? root.slotVisualSize : 0
-        height: root && root.canAddSlot
-          ? root.v1Editing ? 32 : root.tokenNumber("slotHeight", 28) : 0
+        height: root?.canAddSlot && root.v1Editing ? 32 : width
         visible: root ? root.canAddSlot : false
 
         Rectangle {
@@ -924,6 +932,7 @@ Item {
 
           Text {
             anchors.centerIn: parent
+            anchors.verticalCenterOffset: root?.v2Editing && !root.cachedSlots ? 0.5 : 0
             text: "+"
             color: root
               ? addSlotMouse.containsMouse

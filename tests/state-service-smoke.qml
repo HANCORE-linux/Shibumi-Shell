@@ -55,7 +55,7 @@ ShellRoot {
     id: state
     omarchyPath: Quickshell.env("OMARCHY_PATH")
     shell: fakeShell
-    manifest: ({id: "hancore.shibumi.state", version: "0.3.2", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.state", version: "0.3.3", kinds: ["service"]})
   }
   Component.onCompleted: steps = [
     function() {
@@ -232,7 +232,10 @@ ShellRoot {
       check(state.setPaperColor('light') && state.requestedConfig.v3PaperColor === 'light'
         && state.setPaperColor('dark'), 'queue paper colour')
       check(state.setThreadEnd('coil') && state.setThreadEnd('bow') && !state.setThreadEnd('unknown'), 'queue thread end')
+      check(state.setPaperAnimation('breeze') && state.setPaperAnimation('lantern')
+        && !state.setPaperAnimation('unknown'), 'queue paper animation')
       check(state.setThreadColor('color05') && state.setArc('hardware','source','gpu'), 'thread and source')
+      check(state.setSignColor('accent') && state.requestedConfig.v3SignColor === 'accent', 'queue sign colour')
       check(state.setFrameColor('accent') && state.requestedConfig.v3FrameColor === 'accent'
         && state.setFrameColor('color04'), 'queue frame colour')
       for (const light of ['off','bright','change','dim']) {
@@ -256,6 +259,8 @@ ShellRoot {
       check(state.setArc('menu','light','dim'), 'menu reset')
       check(state.config.v3PaperColor === 'dark' && state.setPaperColor('theme')
         && !('v3PaperColor' in state.requestedConfig), 'paper colour reset')
+      check(state.config.v3PaperAnimation === 'lantern' && state.setPaperAnimation('off')
+        && !('v3PaperAnimation' in state.requestedConfig), 'paper animation reset')
       check(state.config.v3ThreadEnd === 'bow' && state.setThreadEnd('loop')
         && !('v3ThreadEnd' in state.requestedConfig), 'thread end default')
       check(state.config.v3Thread === 'color05' && state.setPresentationSetting('accent','color05')
@@ -264,11 +269,13 @@ ShellRoot {
         && state.setPresentationSetting('accent','color02'), 'choose queued accent to follow it')
       check(state.config.v3FrameColor === 'color04' && state.requestedConfig.v3FrameColor === 'color04'
         && state.setFrameColor('') && !('v3FrameColor' in state.requestedConfig), 'independent frame reset')
+      check(state.config.v3SignColor === 'accent' && state.requestedConfig.v3SignColor === 'accent'
+        && state.setSignColor('') && !('v3SignColor' in state.requestedConfig), 'independent sign reset')
       check(state.setArc('hardware','source','cpu') && !state.requestedConfig.v3Arcs, 'default readings')
       check(state.setImagePickerStyle("tanzaku") && state.setMediaPickerStyle("hearthstone"), "separate picker queue")
     }, function() {
       check(!('v3Thread' in state.config) && state.config.presentation.accent === 'color02', 'persist thread reset')
-      check(!('v3FrameColor' in state.config), 'persist frame reset')
+      check(!('v3FrameColor' in state.config) && !('v3SignColor' in state.config), 'persist frame and sign resets')
       check(state.config.picker.imageStyle === "tanzaku" && state.config.picker.mediaStyle === "hearthstone", "picker isolation")
       check(state.setImagePickerStyleFor("theme", "hearthstone")
         && !state.setImagePickerStyleFor("theme", "carousel")

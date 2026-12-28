@@ -86,6 +86,7 @@ Ui.Panel {
     : renderStyle === "pacman" ? Commons.Style.space(2)
     : tokens ? tokens.contentGap : Commons.Style.space(5)
   readonly property int focusedDisplayIndex: {
+    if (light && signs.item) return signs.item.marks.findIndex(info => info.focused)
     for (var index = 0; index < displayedWorkspaceIds.length; index++) {
       if (workspaceState(displayedWorkspaceIds[index]).focused) return index
     }
@@ -920,7 +921,7 @@ Ui.Panel {
     property int invoked: -1
     function lightY() {
       const slot = item?.slots[invoked] ?? item?.focusSlot
-      return slot ? item.above + slot.y + slot.len / 2 : height / 2
+      return slot ? item.markY(slot) + slot.len / 2 : height / 2
     }
     active: !!root.light
     width: root.width
@@ -931,34 +932,61 @@ Ui.Panel {
       open: root.opened
       onOpenChanged: if (!open) signs.invoked = -1
       readonly property bool numbers: !m.paper && root.workspaceService?.config?.v3LightStyle === 'numbers'
-      readonly property real gap: numbers ? 0 : m.gap
+      readonly property bool fixed: !m.paper && !numbers && root.workspaceService?.mode !== 'active'
+      // Animate only occupancy. Focus travel has its own cursor; opening a
+      // window under it must not change either the pitch or the origin.
+      // The service may emit the same state through IDs, entries and focus.
+      // Only a changed mark should invalidate the animated row.
+      readonly property var incoming: root.displayedWorkspaceIds.map(id => root.workspaceState(id))
+      property var marks: []
+      onIncomingChanged: {
+        if (incoming.length !== marks.length || incoming.some((v,i) => {
+          const old = marks[i]
+          return v.id !== old.id || v.focused !== old.focused
+            || v.occupied !== old.occupied || v.urgent !== old.urgent
+        })) marks = incoming
+      }
       readonly property var slots: {
         let y = 0
-        return root.displayedWorkspaceIds.map(id => {
-          const info = root.workspaceState(id)
-          const len = m.paper ? m.trayGap : numbers || info.focused ? m.active : info.occupied ? m.occupied : 0
-          const slot = { id, y, len, info }
-          y += len + gap
+        const ready = fixed && targets.count === marks.length
+        return marks.map((info,i) => {
+          const ink = info.occupied ? m.occupied : 0
+          const len = m.paper ? m.trayGap : numbers || info.focused ? m.active
+            : ready ? targets.itemAt(i)?.ink ?? ink : ink
+          const slot = { id:info.id, i, y, len, info }
+          y += len
           return slot
         })
       }
       readonly property var focusSlot: slots[root.focusedDisplayIndex]
       readonly property alias cursor: slider
-      // Reserve the prototype's occupied slots even while some are dots.
-      readonly property int used: slots.filter(s => s.info.occupied).length
-      readonly property int reserve: Math.min(slots.length - 1, Math.max(3, used))
+      readonly property int used: fixed ? 0 : slots.filter(s => s.info.occupied).length
+      readonly property int reserve: fixed ? 4 : Math.min(slots.length - 1, Math.max(3, used))
       implicitHeight: m.paper ? slots.length * m.trayGap : numbers ? slots.length * m.active + 12
-        : slots.length ? 25 + m.active + reserve * m.occupied + (slots.length - 1) * gap : 0
-      // Half a stroke keeps the origin still when focus crosses to an empty workspace.
-      readonly property real above: m.paper ? 0 : numbers ? 6
+        : slots.length ? 25 + m.active + reserve * m.occupied + (slots.length - 1) * m.gap : 0
+      readonly property real free: {
+        if (!fixed || !slots.length) return 0
+        const last = slots[slots.length-1]
+        return implicitHeight - last.y - last.len
+      }
+      // Follow a moving target directly instead of restarting the focus
+      // animation on every frame of a background window opening/closing.
+      readonly property bool redistributing: fixed && slots.some(s => !s.info.focused
+        && s.len !== (s.info.occupied ? m.occupied : 0))
+      readonly property real gap: numbers ? 0 : !fixed ? m.gap
+        : Math.min(m.gap, (free-25)/Math.max(1,slots.length-1))
+      readonly property real above: m.paper ? 0 : numbers ? 6 : fixed ? (free-(slots.length-1)*gap)/2
         : Math.round((implicitHeight - m.active - (used - .5) * m.occupied - (slots.length - 1) * gap) / 2)
+      function markY(slot) { return above + slot.y + slot.i*gap }
       Repeater {
         id: targets
-        model: spaces.slots.length
+        model: spaces.marks.length
         delegate: Item {
           id: target
           required property int index
-          readonly property var slot: spaces.slots[index]
+          property real ink: spaces.fixed && spaces.marks[index]?.occupied ? spaces.m.occupied : 0
+          Behavior on ink { enabled: spaces.fixed; NumberAnimation { duration: Commons.Style.duration(150); easing.type: Easing.OutCubic } }
+          readonly property var slot: spaces.slots[index] ?? {i:index, y:0, len:0, info:{}}
           property alias numeral: label.numeral
           function lightY() { return pad + slot.len / 2 }
           function lightTag() { return [0xF0570, ...root.workspaceTooltip(slot.id).split(' · ')] }
@@ -966,7 +994,7 @@ Ui.Panel {
           property real over: !spaces.m.paper && !spaces.numbers && mouse.containsMouse && !slot.info.focused ? 1 : 0
           Behavior on over { NumberAnimation { duration: Commons.Style.duration(150) } }
           width: spaces.width
-          y: spaces.above + slot.y - pad
+          y: spaces.markY(slot) - pad
           height: index + 1 === spaces.slots.length ? spaces.height - y : pad + slot.len + spaces.gap / 2
           Loader {
             id: label
@@ -975,7 +1003,7 @@ Ui.Panel {
             sourceComponent: spaces.m.paper || spaces.numbers ? numeral : target.stroke
             readonly property Component numeral: Presentation.LightText {
               width: target.width; height: target.height
-              readonly property int n: root.workspaceLabel(target.slot.id)
+              readonly property int n: target.slot.id === undefined ? 0 : root.workspaceLabel(target.slot.id)
               readonly property bool selected: target.slot.info.focused || mouse.containsMouse || signs.invoked === target.index
               readonly property bool kanji: spaces.m.paper && root.workspaceService?.config?.v3Style === 'kanji'
               readonly property var ink: spaces.m.palette
@@ -985,11 +1013,12 @@ Ui.Panel {
               pixels: spaces.numbers ? spaces.m.digits : 15.5 * spaces.m.zoom; limit: 19
               font.family: kanji ? 'Noto Sans CJK JP' : root.bar.fontFamily
               font.weight: selected || target.slot.info.occupied ? Font.Bold : Font.Normal
-              color: spaces.numbers ? (selected ? Qt.tint(ink.accent, ink.hot) : target.slot.info.urgent ? ink.warning
-                : target.slot.info.occupied ? ink.ink : ink.dim)
-                : parent !== label ? (root.tokens.dark ? root.tokens.paper : root.tokens.plate)
-                : selected ? root.tokens.accent : target.slot.info.urgent ? root.tokens.warning
-                : target.slot.info.occupied ? root.tokens.signInk : root.tokens.track
+              color: parent !== label ? (ink.dark ? ink.paper : ink.plate)
+                : selected && !target.slot.info.focused && spaces.dye ? spaces.dye.textHot
+                : selected ? (spaces.numbers ? Qt.tint(ink.accent, ink.hot) : ink.accent)
+                : target.slot.info.urgent ? ink.warning
+                : target.slot.info.occupied ? spaces.dye?.text ?? (spaces.numbers ? ink.ink : ink.signInk)
+                : spaces.dye?.empty ?? (spaces.numbers ? ink.dim : ink.track)
             }
           }
           readonly property Component stroke: Presentation.LightStroke {
@@ -999,8 +1028,10 @@ Ui.Panel {
             pen: m.dot + m.grow * target.over
             warning: !!target.slot.info.urgent
             glow: 'transparent'; halo: 'transparent'; body: 'transparent'
+            core: warning ? palette.warningCore : dye && !target.slot.info.focused ? dye.text : palette.core
+            hot: dye?.textHot ?? palette.hot
             track: !target.slot.len
-            rail: track ? palette.dim : 'transparent'
+            rail: track ? dye?.empty ?? palette.dim : 'transparent'
             lit: target.slot.len || warning ? 1 : target.over * 0.8
             heat: target.over * (track ? 0.7 : 0.55)
           }
@@ -1048,13 +1079,13 @@ Ui.Panel {
       }
       Presentation.LightStroke {
         id: slider
-        cell: spaces
+        cell: spaces; dye: null
         visible: !spaces.m.paper && !!spaces.focusSlot
         property real first: firstTarget
         property real last: firstTarget + m.active
-        readonly property real firstTarget: spaces.focusSlot && !m.paper ? spaces.above + spaces.focusSlot.y : 0
-        Behavior on first { id: up; NumberAnimation { duration: Commons.Style.duration(up.targetValue < slider.first ? 130 : 240); easing.type: Easing.OutCubic } }
-        Behavior on last { id: down; NumberAnimation { duration: Commons.Style.duration(down.targetValue > slider.last ? 130 : 240); easing.type: Easing.OutCubic } }
+        readonly property real firstTarget: spaces.focusSlot && !m.paper ? spaces.markY(spaces.focusSlot) : 0
+        Behavior on first { id: up; enabled: !spaces.redistributing; NumberAnimation { duration: Commons.Style.duration(up.targetValue < slider.first ? 130 : 240); easing.type: Easing.OutCubic } }
+        Behavior on last { id: down; enabled: !spaces.redistributing; NumberAnimation { duration: Commons.Style.duration(down.targetValue > slider.last ? 130 : 240); easing.type: Easing.OutCubic } }
         dy: (first + last - parent.height) / 2
         z: spaces.numbers ? -1 : 0
         lit: spaces.numbers ? .6 : 1

@@ -131,7 +131,7 @@ ShellRoot {
   Workspaces.WorkspaceService {
     id: workspaceState
     shell: fakeShell
-    manifest: ({id: "hancore.shibumi.workspaces", version: "0.3.2", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.workspaces", version: "0.3.3", kinds: ["service"]})
     stateService: preferenceState
     backendOverride: QtObject {
       property var focusedWorkspace: ({ id: 8 })
@@ -447,6 +447,20 @@ ShellRoot {
         helper.bar = fakeBar; const count = fakeBar.clickTargets.length; helper.destroy()
         Qt.callLater(function() {
           if (fakeBar.clickTargets.length !== count - 1) return root.fail("destroyed hit target retained")
+          const palette = {accent:'white',hot:'white',glow:'white',body:'white',core:'white',halo:'white',dim:'grey',blur:1,bloom:1}
+          const light = {palette, paper:false, gap:9, active:22, occupied:7, dot:3, grow:1, zoom:1, trayGap:28, fits:()=>true}
+          workspaceState.backendOverride.focusedWorkspace = {id:1}
+          workspaceState.backendOverride.workspaces = []
+          fakeBar.visualTokens = Object.assign({},fakeBar.visualTokens,{accent:'white', lightFor:()=>light})
+          for (const n of [10,5]) {
+            workspaceState.setPreference('mode', String(n))
+            const height = widget.implicitHeight
+            for (let k=1; k<=n; ++k) {
+              workspaceState.backendOverride.workspaces = Array.from({length:k},(_,i)=>({id:i+1,toplevels:{values:[{}]}}))
+              if (height < 100 || height !== widget.implicitHeight) return root.fail('Light grew at '+k+'/'+n)
+            }
+            workspaceState.backendOverride.workspaces = []
+          }
           console.log("workspaces plugin smoke passed"); Qt.quit()
         })
       }

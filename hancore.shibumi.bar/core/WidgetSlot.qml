@@ -29,13 +29,14 @@ Item {
   readonly property string moduleName: bar.entryId(entry)
   property var hostEntry: entry
   property var settingsOverrides: ({})
+  property bool editIcon: false
   property var inlineHostEntry: null
   readonly property var moduleSettings: {
     const source = inlineHostEntry || hostEntry
     const result = bar.entrySettings(source)
     const overrides = settingsOverrides || ({})
     for (const key in overrides) result[key] = overrides[key]
-    return result
+    return editIcon ? Object.assign({}, result, {displayMode:'icon'}) : result
   }
   readonly property bool moduleEnabled: moduleSettings.enabled !== false
   readonly property bool scopedHost: {
