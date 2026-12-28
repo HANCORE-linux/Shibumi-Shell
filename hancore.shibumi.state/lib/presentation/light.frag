@@ -7,7 +7,7 @@ layout(std140,binding=0) uniform buf {
     vec2 extent;
     vec4 line;
     float radius, pen, lit, heat, blur, bloom;
-    int corners;
+    int corners, softRing;
     vec4 rail, body, core, glow, accent, hot, halo;
 };
 float segment(vec2 p, vec2 a, vec2 b) {
@@ -48,6 +48,7 @@ void main() {
     float coverage = clamp(.5+(.5*pen-d)/aa,0.,1.);
     vec4 col = rail*qt_Opacity*coverage;
     float alpha = qt_Opacity*lit;
+    if (softRing != 0) alpha *= clamp((4.-p.y)/16.,0.,1.);
     if (alpha > 0.) {
         if (heat < .99) {
             col = over(glow*(alpha*profile(p,d,span,blur)),col);

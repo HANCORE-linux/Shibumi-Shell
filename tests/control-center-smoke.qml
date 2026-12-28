@@ -1529,7 +1529,7 @@ ShellRoot {
           function collect(item) {
             if (item.lightForm) forms.push(item)
             if (item.label === 'Lantern') effects.lantern = item
-            if (item.title === 'Sign color') effects.signs = item
+            if (item.title === 'Signs') effects.signs = item
             if (item.effectKey) effects[item.effectKey] = item
             for (const child of item.children) collect(child)
           }
@@ -1537,8 +1537,9 @@ ShellRoot {
           fakeBar.layoutController = {family:'v3', v2Mode:true}
           stateService.setPresentationSetting('shellStyle', 'light')
           if (!panel.settingsPageItem.childRouteAvailable || !root.layoutWordsFit(panel, false)
-              || panel.settingsPageItem.reactorOptions.map(o => o.value).join() !== '0,9,3,4,5,1,2,6')
+              || panel.settingsPageItem.reactorOptions.map(o => o.value).join() !== '0,9,10,3,4,5,1,2,6')
             return root.fail('Light gap choices')
+          panel.findTextItem(panel.settingsPageItem, 'Signs').activate()
           collect(panel.settingsPageItem)
           if (forms.map(t => t.label).join('|') !== 'Merge all|Floating|Split all'
               || !forms.every(t => t.enabled && t.width === forms[0].width))
@@ -1628,7 +1629,7 @@ ShellRoot {
           if (panel.settingsPage !== "bars-motion"
               || !panel.settingsPageItem
               || !panel.settingsPageItem.motionDetailOpen
-              || panel.settingsPageItem.reactorOptions.map(o => o.value).join() !== '0,9,3,4,5,1,2,6,7,8'
+              || panel.settingsPageItem.reactorOptions.map(o => o.value).join() !== '0,9,10,3,4,5,1,2,6,7,8'
               || !panel.setReactorMode(5)
               || stateService.config.reactor.mode !== 5
               || !panel.showSettingsPage("bars"))

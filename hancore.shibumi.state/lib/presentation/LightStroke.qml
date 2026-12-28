@@ -11,6 +11,7 @@ ShaderEffect {
   property real dy: 0
   property vector4d line: Qt.vector4d(0, 0, 0, 0)
   property real radius: 0
+  property int softRing: 0
   property real pen: m.symbol
   property real lit: 1
   property bool track: false

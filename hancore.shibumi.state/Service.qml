@@ -17,7 +17,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "hancore.shibumi.state"
-    implementationVersion: "0.3.3"
+    implementationVersion: "0.3.4"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -674,7 +674,7 @@ Item {
 
   function setReactorMode(value) {
     const mode = Number(value)
-    if (!Number.isInteger(mode) || mode < 0 || mode > 9) return false
+    if (!Number.isInteger(mode) || mode < 0 || mode > 10) return false
     return commit(function(next) { next.reactor = { mode: mode } })
   }
 
@@ -871,6 +871,15 @@ Item {
     if (!['off','breeze','lantern'].includes(mode)) return false
     return commit(next => { next.v3PaperAnimation = mode })
   }
+  function setBarColors(key, paper) {
+    if (key !== '' && (key === 'color08' || !ShibumiConfig.PaletteIds.includes(key))) return false
+    return commit(next => {
+      next.presentation.accent = key || ShibumiConfig.defaultPresentationConfig().accent
+      next.v3SignColor = key
+      if (paper) next.v3Thread = '' // Follow the new highlight, just like choosing it under Thread.
+      else next.v3FrameColor = key
+    })
+  }
   function setThreadColor(key) {
     return commit(next => { next.v3Thread = key === next.presentation.accent ? '' : key })
   }
@@ -880,23 +889,24 @@ Item {
   }
   readonly property var arcSources: ShibumiConfig.ArcSources
   function frameMode(unit, value) { return ShibumiConfig.frameMode(unit, value) }
-  function hasFrameEdge(unit) { return ShibumiConfig.hasFrameEdge(unit) }
+  function frameEdge(unit) { return ShibumiConfig.frameEdge(unit) }
   function setArc(unit, field, value) {
     const units = Object.keys(arcSources)
     if (unit !== 'all' && !units.includes(unit)) return false
-    if (field === 'edge' ? !['clear','soft'].includes(value) || (unit !== 'all' && !hasFrameEdge(unit))
+    if (field === 'edge' ? !['clear','soft'].includes(value)
         : field === 'source' ? !arcSources[unit]?.includes(value)
-        : field !== 'light' || !['off','change','dim','bright'].includes(value)) return false
+        : field !== 'light' || frameMode(unit, value) !== value) return false
     return commit(next => {
       const arcs = next.v3Arcs || (next.v3Arcs = {})
       for (const id of unit === 'all' ? units : [unit]) {
         const arc = arcs[id] || (arcs[id] = {})
-        arc[field] = field === 'light' ? frameMode(id, value) : value
+        if (field === 'light') arc[ShibumiConfig.lightKey(id)] = frameMode(id, value)
+        else arc[field] = value
       }
     })
   }
   function setLightEffect(mode) {
-    if (![0,1,2,3,4,5,6,9].includes(mode)) return false
+    if (mode !== 0 && !ShibumiConfig.LightEffects.includes(mode)) return false
     return commit(next => { next.v3LightEffect = mode })
   }
   function setLightGap(key, join, form = 'flush') {

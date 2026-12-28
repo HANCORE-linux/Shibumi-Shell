@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.4] - 2026-12-28
+
+Validated on Omarchy 4.6.3 (package 4.6.3-1, source v4.6.3 at 470ba00c2; source contracts and isolated fixtures); forward reference 470ba00c (v4.6.3 itself).
+
+### Added
+
+- V3 Light: choose Clear or Soft for each frame edge, or apply the edge to all nine with "Use for all". Quick access can light up too. Its light stays off by default, even on upgrade. (45d7791d)
+- V3 colors in one row: pick Everything, Highlights, Signs, or Frames (Thread in Paper), then one color. Theme resets Everything, Signs or Frames to their defaults. (7b0125c5)
+- Pulse 2, a gap animation for V1 and V3 Light: the islands charge up in place, sparks grow from both sides of every gap, then lightning jumps across. (85cd83f1)
+
+### Fixed
+
+- Soft light on small round V3 Light islands stays readable. (45d7791d)
+- The update panel opens on the first click when notifications, the tray or a tray app menu is open. (d9f5a951)
+- Tab and Shift+Tab follow the bar’s reading order. In V1 and V2 they include updates and weather when shown and skip the wallpaper picker. (087b85e2)
+
 ## [0.3.3] - 2026-12-28
 
 Validated on Omarchy 4.6.3 (package 4.6.3-1, source v4.6.3 at 470ba00c2; source contracts and isolated fixtures); forward reference 470ba00c (v4.6.3 itself).

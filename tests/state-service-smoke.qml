@@ -55,7 +55,7 @@ ShellRoot {
     id: state
     omarchyPath: Quickshell.env("OMARCHY_PATH")
     shell: fakeShell
-    manifest: ({id: "hancore.shibumi.state", version: "0.3.3", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.state", version: "0.3.4", kinds: ["service"]})
   }
   Component.onCompleted: steps = [
     function() {
@@ -208,7 +208,7 @@ ShellRoot {
       check(Object.keys(state.config.v3Gaps).length === 24 && state.resetV3Layout(), 'cut')
     }, function() {
       check(!state.config.v3Gaps && state.config.v3Layout.left[0] === 'G1', 'restore paper layout')
-      check(!state.setLightEffect(7) && !state.setLightEffect(8) && state.setLightEffect(9), 'Light effects')
+      check(!state.setLightEffect(7) && !state.setLightEffect(8) && state.setLightEffect(10) && !state.setLightEffect(11), 'Light effects')
       check(state.setLightGap('G8', true) && state.same(state.requestedConfig.v3LightGaps, {G8:0})
         && !state.requestedConfig.v3Gaps && !state.setLightGap('G8.clock', true), 'independent Light seam')
       check(state.setLightGap('G8') && !state.requestedConfig.v3LightGaps
@@ -217,7 +217,7 @@ ShellRoot {
         && state.setLightGap('', false) && !state.requestedConfig.v3LightGaps, 'Light merge and split')
       check(state.setLightGap('', true, 'floating') && state.setPresentationSetting('shellStyle','light'), 'floating join')
     }, function() {
-      check(state.config.v3LightEffect === 9 && !state.config.reactor.mode && state.setLightEffect(0)
+      check(state.config.v3LightEffect === 10 && !state.config.reactor.mode && state.setLightEffect(0)
         && !('v3LightEffect' in state.requestedConfig), 'Light reset')
       check(state.config.v3LightForm === 'floating' && Object.keys(state.config.v3LightGaps).length === 18, 'saved floating join')
       check(state.setLightGap('G8') && state.setLightGap('G8') && state.requestedConfig.v3LightForm === 'floating'
@@ -234,6 +234,11 @@ ShellRoot {
       check(state.setThreadEnd('coil') && state.setThreadEnd('bow') && !state.setThreadEnd('unknown'), 'queue thread end')
       check(state.setPaperAnimation('breeze') && state.setPaperAnimation('lantern')
         && !state.setPaperAnimation('unknown'), 'queue paper animation')
+      check(state.setBarColors('color06', false) && state.requestedConfig.presentation.accent === 'color06'
+        && state.requestedConfig.v3SignColor === 'color06' && state.requestedConfig.v3FrameColor === 'color06', 'one Light colour')
+      check(state.setThreadColor('color05') && state.setBarColors('', true) && !state.requestedConfig.v3Thread
+        && !state.requestedConfig.v3SignColor && state.requestedConfig.presentation.accent === 'color01'
+        && state.requestedConfig.v3FrameColor === 'color06', 'Paper reset leaves frames')
       check(state.setThreadColor('color05') && state.setArc('hardware','source','gpu'), 'thread and source')
       check(state.setSignColor('accent') && state.requestedConfig.v3SignColor === 'accent', 'queue sign colour')
       check(state.setFrameColor('accent') && state.requestedConfig.v3FrameColor === 'accent'
@@ -242,21 +247,24 @@ ShellRoot {
         check(state.setArc('all','light',light), 'set all ' + light)
         const arcs = state.requestedConfig.v3Arcs
         check(arcs.hardware.source === 'gpu' && Object.keys(state.arcSources).every(id =>
-          (arcs[id]?.light ?? 'dim') === (id === 'quick' || (id === 'menu' && light === 'change') ? 'dim' : light)), 'all preserves readings')
+          id === 'quick' ? (arcs.quick?.ring ?? 'off') === (light === 'change' ? 'off' : light)
+            : (arcs[id]?.light ?? 'dim') === (id === 'menu' && light === 'change' ? 'dim' : light)), 'all preserves readings')
       }
-      check(state.same(state.requestedConfig.v3Arcs, {hardware:{source:'gpu'}}), 'dim is implicit')
-      check(!state.setArc('menu','edge','soft') && !state.setArc('clock','edge','other')
+      check(state.same(state.requestedConfig.v3Arcs, {hardware:{source:'gpu'},quick:{ring:'dim'}}), 'only Quick stores dim')
+      check(state.setArc('menu','edge','soft') && !state.setArc('clock','edge','other')
         && state.setArc('all','edge','soft') && state.setArc('hardware','light','bright'), 'soft edge admission')
     }, function() {
       const arcs = state.config.v3Arcs
-      check(Object.keys(arcs).length === 5 && ['clock','media','ai','hardware','system'].every(id =>
-        arcs[id]?.edge === 'soft') && arcs.hardware.source === 'gpu', 'only value arcs fade')
+      check(Object.keys(arcs).length === 7 && Object.values(arcs).every(a => a.edge === 'soft')
+        && arcs.quick.ring === 'dim' && arcs.hardware.source === 'gpu', 'all soft, two implicit')
       check(state.setArc('hardware','edge','clear') && state.same(state.requestedConfig.v3Arcs.hardware,
         {source:'gpu',light:'bright'}) && state.setArc('all','edge','clear') && state.setArc('hardware','light','dim'), 'sparse edge reset')
       check(state.setArc('menu','light','bright'), 'menu bright')
     }, function() {
       check(state.config.v3Arcs.menu.light === 'bright' && !state.setArc('menu','light','unknown'), 'menu validation')
-      check(state.setArc('menu','light','dim'), 'menu reset')
+      check(state.config.v3Arcs.workspaces.edge === 'clear' && state.config.v3Arcs.status.edge === 'clear'
+        && ['workspaces','status'].every(id => state.setArc(id,'edge','soft')), 'clear brackets and reset')
+      check(state.setArc('quick','light','off') && state.setArc('menu','light','dim'), 'ring reset')
       check(state.config.v3PaperColor === 'dark' && state.setPaperColor('theme')
         && !('v3PaperColor' in state.requestedConfig), 'paper colour reset')
       check(state.config.v3PaperAnimation === 'lantern' && state.setPaperAnimation('off')
@@ -360,10 +368,10 @@ ShellRoot {
     }, function() {
       check(!state.groupSetting("G16", "separator", true) && !state.config.v2Boundaries[1]
         && state.config.v2Layout.right.indexOf("G18") < state.config.v2Layout.right.indexOf("G16"), "V2 layout swap publication")
-      check(state.resetV2Layout() && state.setReactorMode(9) && !state.setReactorMode(10), "V2 reset/reactor queue")
+      check(state.resetV2Layout() && state.setReactorMode(10) && !state.setReactorMode(11), "V2 reset/reactor queue")
     }, function() {
       check(state.config.v2Layout.right.indexOf("G16") < state.config.v2Layout.right.indexOf("G18")
-        && state.config.reactor.mode === 9 && state.config.layoutProtection.v1 && !state.config.layoutProtection.v2, "reset/reactor retained settings")
+        && state.config.reactor.mode === 10 && state.config.layoutProtection.v1 && !state.config.layoutProtection.v2, "reset/reactor retained settings")
       let deep = document.plugins[0].deepFuture
       let widgetDeep = document.plugins[0].shibumi.widgets.G4.futureDeep
       for (let i = 0; i < 70; i++) {

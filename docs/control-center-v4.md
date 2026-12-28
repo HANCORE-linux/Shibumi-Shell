@@ -210,7 +210,7 @@ Layout deep links remain compatible by resolving directly to Bars; there is no
 second Layout editor in Configure, search, Icons, or Bars navigation.
 
 V1 keeps the Islands form preview on the compact Bars page. **Gap Animations**
-offers Off, Pulse, Bolt, Bolt 2, Bond, String, Stitch and Aurora independently
+offers Off, Pulse, Pulse 2, Bolt, Bolt 2, Bond, String, Stitch and Aurora independently
 in V1 and Light. V1 also offers Reactor and Quotes.
 Only the selected or hovered preview animates, while the actual selection is
 persisted through the shared state service. Returning through the Bars node

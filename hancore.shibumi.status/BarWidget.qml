@@ -28,6 +28,7 @@ Item {
   property var trayAppMenuAnchor: null
   property real trayAppMenuOffset: 0
   property bool notificationPanelOpen: false
+  property bool popoutSwitchClosing: false
   property var lifecycleBar: null
 
   Presentation.HostTokens { id: hostTokens; bar: root.bar }
@@ -425,6 +426,17 @@ Item {
     closeNotificationPanel()
     closeChild(updateWidget)
     closeChild(trayWidget)
+  }
+
+  function closeForPopoutSwitch() {
+    // The incoming owner may be our update child. Only close status surfaces.
+    popoutSwitchClosing = true
+    // Retire reparented side cards before their loaders defer destruction.
+    for (const panel of [trayAppMenuPanelItem, trayDrawerItem, notificationPanelItem])
+      if (panel?.lightHost) panel.open = false
+    closeTrayDrawer()
+    closeNotificationPanel()
+    Qt.callLater(function() { root.popoutSwitchClosing = false })
   }
 
   function toggle() {

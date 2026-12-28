@@ -257,11 +257,11 @@ ShellRoot {
     SuiteRuntime.Provider {
       id: leasedBarProvider
       pluginId: "hancore.shibumi.bar"
-      implementationVersion: "0.3.3"
+      implementationVersion: "0.3.4"
       owner: leasedBarOwner
       host: leasedBarOwner.providerHost
       manifest: ({ id: "hancore.shibumi.bar",
-        version: "0.3.3", kinds: ["bar"] })
+        version: "0.3.4", kinds: ["bar"] })
     }
   }
 
@@ -279,7 +279,7 @@ ShellRoot {
       Status.Service {
         shell: rawScopedStatusShell
         manifest: ({ id: "hancore.shibumi.status",
-          version: "0.3.3", kinds: ["service"] })
+          version: "0.3.4", kinds: ["service"] })
         actionRunner: actionRecorder
         runtimeProbesEnabled: false
       }
@@ -361,7 +361,13 @@ ShellRoot {
     }
     function showTooltip(_target, _text) {}
     function hideTooltip(_target) {}
-    function requestPopout(owner) { activePopout = owner }
+    function requestPopout(owner) {
+      const previous = activePopout
+      activePopout = owner
+      if (!previous || previous === owner) return
+      if (typeof previous.closeForPopoutSwitch === "function") previous.closeForPopoutSwitch()
+      else previous.close()
+    }
     function releasePopout(owner) { if (activePopout === owner) activePopout = null }
     function switchPanelFrom(_owner, _direction) { return true }
     function targetBelongsToWindow(_target, _window) { return true }
@@ -817,6 +823,11 @@ ShellRoot {
             || fakeBar.activePopout !== status)
           return root.fail("notification panel injection/popout ownership")
         if (!root.groupingPrepared) {
+          status.updateWidget.open()
+          if (!status.updateWidget.popupOpen || status.notificationPanelOpen
+              || fakeBar.activePopout !== status.updateWidget)
+            return root.fail("update child lost ownership replacing notifications")
+          status.open()
           pendingNotifications.set(0, { appIcon: Qt.resolvedUrl("fixtures/app.svg").toString(),
             body: "<b>Hello</b> &amp; bye<br/>next<img src='https://invalid.test/pixel'>", urgency: 2,
             timestamp: new Date(2026, 8, 26, 10, 30).getTime() })

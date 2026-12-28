@@ -73,7 +73,9 @@ Item {
       readonly property color border: root.p.islandBorder
       readonly property color shadow: root.p.castShadow ? root.p.pillShadow : 'transparent'
 
-      readonly property string mode: unit === 'menu' ? 'off' : root.m.arcs[unit]?.light ?? 'dim'
+      readonly property bool quick: unit === 'quick'
+      readonly property var arc: root.m.arcs[unit]
+      readonly property string mode: unit === 'menu' ? 'off' : quick ? arc?.ring ?? 'off' : arc?.light ?? 'dim'
       readonly property bool status: unit === 'status'
       readonly property bool position: status || unit === 'workspaces'
       readonly property var readings: {
@@ -129,13 +131,13 @@ Item {
       // The menu paints its own lit circle; only supply its track when the light is off.
       readonly property color rail: unit === 'menu' && root.m.arcs.menu?.light !== 'off'
         ? 'transparent' : frame?.rail ?? root.p.track
-      readonly property color ink: alarm ? root.p.warning : frame?.lit ?? (position ? root.p.hot : root.p.core)
+      readonly property color ink: alarm ? root.p.warning : frame?.lit ?? (position || quick ? root.p.hot : root.p.core)
       readonly property real strength: alarm || mode === 'bright' ? 1
-        : mode === 'dim' ? Math.max(position ? .5 : .66, frame?.strength ?? 0)
+        : mode === 'dim' ? Math.max(position || quick ? .5 : .66, frame?.strength ?? 0)
         : mode === 'change' && flash.running ? Math.max(.9, frame?.strength ?? 0) : 0
       readonly property vector4d light: Qt.vector4d(!strength ? 0 : alarm ? Math.max(.01,value)
-        : source === 'track' && mode === 'change' ? 1 : value, strength, position ? 1 : 0,
-        !alarm && root.m.arcs[unit]?.edge === 'soft' ? 1 : 0)
+        : source === 'track' && mode === 'change' ? 1 : value, strength, position ? 1 : quick ? 2 : 0,
+        !alarm && (arc?.edge ? arc.edge === 'soft' : position) ? 1 : 0)
       fragmentShader: Qt.resolvedUrl('island.frag.qsb')
     }
   }

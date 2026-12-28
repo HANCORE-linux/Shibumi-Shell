@@ -40,6 +40,7 @@ Item {
   property bool quickOpen: false
   readonly property bool pickerHere: !!picker && picker.opened
     && picker.activeScreenName === (targetScreen ? String(targetScreen.name || "") : "")
+  readonly property bool tabStop: !!light
   readonly property bool opened: quickOpen || pickerHere
   onPickerHereChanged: if (pickerHere) quickOpen = false
   onVisibleChanged: if (!visible && quickOpen) close()

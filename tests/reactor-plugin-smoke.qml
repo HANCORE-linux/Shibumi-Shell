@@ -27,7 +27,7 @@ ShellRoot {
     property var config: ({ reactor: { mode: 0 } })
     function setReactorMode(value) {
       const mode = Number(value)
-      if (!Number.isInteger(mode) || mode < 0 || mode > 9) return false
+      if (!Number.isInteger(mode) || mode < 0 || mode > 10) return false
       config = ({ reactor: { mode: mode } })
       revision++
       return true
@@ -76,7 +76,7 @@ ShellRoot {
   Audio.Service {
     id: fakeAudio
     shell: fakeShell
-    manifest: ({id: "hancore.shibumi.audio", version: "0.3.3", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.audio", version: "0.3.4", kinds: ["service"]})
     nativeBackendEnabled: false
   }
 
@@ -115,7 +115,7 @@ ShellRoot {
 
   Reactor.Service {
     id: reactorService
-    manifest: ({id: "hancore.shibumi.reactor", version: "0.3.3", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.reactor", version: "0.3.4", kinds: ["service"]})
     shell: fakeShell
     runtimeProbesEnabled: false
   }
@@ -152,7 +152,7 @@ ShellRoot {
         if (!fakeAudio.backendAdmitted || fakeAudio.report(root, true, false) !== true
             || !fakeAudio.ready)
           return root.fail("Audio runtime admission or report rejected")
-        if (!reactorService.setMode(9) || reactorService.mode !== 9 || reactorService.desiredBackendMode)
+        for (const mode of [9,10]) if (!reactorService.setMode(mode) || reactorService.mode !== mode || reactorService.desiredBackendMode)
           return root.fail('Pulse admitted a backend')
         reactorService.setMode(7)
         root.phase++
@@ -194,7 +194,7 @@ ShellRoot {
         root.ticks = 0
       } else {
         if (reactorService.mode !== 0 || reactorService.backendLoaded
-            || reactorService.backendKind !== "none" || fakeState.revision !== 4)
+            || reactorService.backendKind !== "none" || fakeState.revision !== 5)
           return root.fail("backend teardown")
         if (fakeAudio.release(root) !== true || fakeAudio.ready)
           return root.fail("audio snapshot cleanup")

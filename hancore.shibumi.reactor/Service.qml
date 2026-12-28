@@ -18,7 +18,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "hancore.shibumi.reactor"
-    implementationVersion: "0.3.3"
+    implementationVersion: "0.3.4"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -27,7 +27,7 @@ Item {
   readonly property var stateService: suiteShell.serviceFor("hancore.shibumi.state")
   readonly property int mode: ready && stateService.config
     && stateService.config.reactor
-    ? Math.max(0, Math.min(9, Number(stateService.config.reactor.mode) || 0)) : 0
+    ? Math.max(0, Math.min(10, Number(stateService.config.reactor.mode) || 0)) : 0
   readonly property bool ready: backendAdmitted && stateService !== null
     && stateService.ready === true
   readonly property int desiredBackendMode: ready && (mode === 7 || mode === 8) ? mode : 0
@@ -55,7 +55,7 @@ Item {
     if (!ready) return false
     let next
     try { next = Number(value) } catch (error) { return false }
-    if (!Number.isInteger(next) || next < 0 || next > 9 || !ready) return false
+    if (!Number.isInteger(next) || next < 0 || next > 10 || !ready) return false
     return stateService && typeof stateService.setReactorMode === "function"
       ? stateService.setReactorMode(next) : false
   }

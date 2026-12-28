@@ -70,6 +70,17 @@ ShellRoot {
     const panel = {visible:true,opened:false,open:function(){this.opened=true},close:function(){this.opened=false}}
     const slot = (id, edge, x, screen) => ({moduleName:id,hostFixedEdge:edge,screenName:screen,visible:true,width:20,height:20,activeItem:Object.assign({},panel),mapToItem:function(){return {x:x,y:0}}})
     const first = slot("hancore.shibumi.control-center","start",10,"A"), second = slot("example.panel","start",50,"A")
+    const grouped = slot("status", "start", 30, "A"), skip = slot("actions", "start", 20, "A")
+    const child = Object.assign({}, panel)
+    Object.assign(grouped.activeItem, {updatePresented: true, updateWidget: child})
+    skip.activeItem.tabStop = false
+    hostBar.moduleSlots = [second, grouped, first, skip]
+    if (!hostBar.switchPanelFrom(first.activeItem, 1) || !child.opened || skip.activeItem.opened
+        || !hostBar.switchPanelFrom(child, 1) || !grouped.activeItem.opened
+        || !hostBar.switchPanelFrom(grouped.activeItem, 1) || !second.activeItem.opened
+        || !hostBar.switchPanelFrom(child, -1) || !first.activeItem.opened)
+      fail("Tab must follow slot positions, visiting children first and skipping actions")
+    first.activeItem.close()
     hostBar.moduleSlots = [second,slot("hancore.shibumi.control-center","start",10,"B"),first,slot("center.panel","center",20,"A"),slot("right.panel","end",20,"A")]
     if (hostBar.panelWidgetIdAt("left",1) !== first.moduleName || hostBar.panelWidgetIdAt("left",2) !== second.moduleName || hostBar.panelWidgetIdAt("left",3) !== "") return false
     if (!hostBar.summonBarWidget(hostBar.panelWidgetIdAt("left",1),"A") || !first.activeItem.opened) return false
