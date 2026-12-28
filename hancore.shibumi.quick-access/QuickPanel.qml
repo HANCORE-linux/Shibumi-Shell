@@ -34,7 +34,7 @@ Item {
   Keys.onPressed: event => {
     const k = event.key, n = actions.length
     if (k === Qt.Key_Escape) close()
-    else if (k === Qt.Key_Tab || k === Qt.Key_Backtab) owner.bar.switchPanelFrom(owner, k === Qt.Key_Tab ? 1 : -1)
+    else if (k === Qt.Key_Tab || k === Qt.Key_Backtab) owner.bar.switchPanelFrom(owner, k === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1)
     else if (k === Qt.Key_Left || k === Qt.Key_Up) current = current <= 0 ? n - 1 : current - 1
     else if (k === Qt.Key_Right || k === Qt.Key_Down) current = (current + 1) % n
     else if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) {

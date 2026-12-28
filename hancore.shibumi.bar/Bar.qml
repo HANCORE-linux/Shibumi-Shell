@@ -2577,12 +2577,22 @@ Item {
     const slots = panelSlotsFor(owner)
     const surface = vertical && targetWindow(owner)?.lightSurface
     if (surface) return surface.neighbour(slots, owner, direction)
-    if (slots.length < 2) return false
-    const current = slots.findIndex(slot => slot.activeItem === owner)
-    if (current < 0) return false
+    // Sort slots, not their children: each child precedes its host panel.
+    const axis = vertical ? "y" : "x"
+    slots.sort((a, b) => a.mapToItem(null, 0, 0)[axis] - b.mapToItem(null, 0, 0)[axis])
+    const panels = []
+    for (const slot of slots) {
+      const w = slot.activeItem
+      if (!w.visible || w.tabStop === false) continue
+      if (w.updatePresented && w.updateWidget) panels.push(w.updateWidget)
+      if (w.showWeather && w.weatherWidget) panels.push(w.weatherWidget)
+      // The drawer and app menu still depart from status without a visible bell.
+      if (w.notificationPresented !== false || w === owner) panels.push(w)
+    }
+    const current = panels.indexOf(owner)
+    if (current < 0 || panels.length < 2) return false
     const step = direction < 0 ? -1 : 1
-    const next = slots[(current + step + slots.length) % slots.length]
-    next.activeItem.open()
+    panels[(current + step + panels.length) % panels.length].open()
     return true
   }
 
