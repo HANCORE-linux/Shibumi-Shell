@@ -1537,7 +1537,7 @@ ShellRoot {
           fakeBar.layoutController = {family:'v3', v2Mode:true}
           stateService.setPresentationSetting('shellStyle', 'light')
           if (!panel.settingsPageItem.childRouteAvailable || !root.layoutWordsFit(panel, false)
-              || panel.settingsPageItem.reactorOptions.map(o => o.value).join() !== '0,9,3,4,5,1,2,6')
+              || panel.settingsPageItem.reactorOptions.map(o => o.value).join() !== '0,9,10,3,4,5,1,2,6')
             return root.fail('Light gap choices')
           panel.findTextItem(panel.settingsPageItem, 'Signs').activate()
           collect(panel.settingsPageItem)
@@ -1629,7 +1629,7 @@ ShellRoot {
           if (panel.settingsPage !== "bars-motion"
               || !panel.settingsPageItem
               || !panel.settingsPageItem.motionDetailOpen
-              || panel.settingsPageItem.reactorOptions.map(o => o.value).join() !== '0,9,3,4,5,1,2,6,7,8'
+              || panel.settingsPageItem.reactorOptions.map(o => o.value).join() !== '0,9,10,3,4,5,1,2,6,7,8'
               || !panel.setReactorMode(5)
               || stateService.config.reactor.mode !== 5
               || !panel.showSettingsPage("bars"))

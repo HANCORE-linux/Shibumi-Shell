@@ -49,6 +49,10 @@ Item {
       return fail('Pulse lost a ring or a gap beyond the twelfth island')
     pulse.islands = pulse.islands.slice(0,2)
     if (pulse.travel !== 1.1) return fail('short pulse')
+    pulse.mode = 10
+    if (pulse.cycle !== 4.9 || pulse.path.tiles[0].start >= 0 || pulse.path.tiles[1].size <= 40)
+      return fail('Pulse 2 lost its pause or clipped its end caps')
+    pulse.mode = 9
     pulse.islands = pulse.islands.slice(0,1)
     if (pulse.visible || pulse.path.tiles.length) return fail('single island pulse')
     if (!renderer.active || !renderer.accepts({ screen: "DP-1" })

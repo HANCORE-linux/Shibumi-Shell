@@ -5,8 +5,8 @@ layout(std140,binding=0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     vec4 box;   // quad size, gap length, radius of the island ends
-    vec4 beat;  // mode, phase 0..1, time or local path head, seed or direction
-    vec4 look;  // vertical, light on dark, gap origin, ring inset
+    vec4 beat;  // mode, phase (Pulse 2: gap), time or local path head, seed or direction
+    vec4 look;  // vertical, light on dark, gap origin (Pulse 2: end padding), ring inset
     vec4 ink, hot;
 };
 const float PI = 3.14159265;
@@ -45,6 +45,48 @@ vec2 pulse(vec2 p, float L, float R, float side) {
     float glow = tail*(.55*bell(d,3.2)+.22*exp(-d/5.))+.5*bell(k-1.,7.)*bell(d,4.5)+after*.4*bell(d,3.);
     return vec2(1.-exp(-1.5*glow),min(core,1.));
 }
+// Pulse 2: one envelope for every rim. Only the gap has a local seed.
+vec2 strike(vec2 p, float L, float R, float side, float lane) {
+    float t = beat.z, after = t-2.1, load = min(t/2.1,1.), seed = beat.w;
+    float on = after < 0. ? .6*load*load : exp(-3.*after);
+    p.x -= look.z; // leading halo allowance
+    float x = p.x-L, gap = beat.y, tip = min(x,gap-x);
+    bool between = gap > 0. && x >= 0.;
+    // Continue the nearest rounded end through each gap and both outside margins.
+    float end = between ? tip+R : p.x-clamp(p.x,R,L-R);
+    float d = abs(length(vec2(end,max(0.,abs(p.y)-side)))-(R-look.w));
+    float glow = on*(.55*bell(d,3.2)+.22*exp(-d/5.))*(1.-smoothstep(5.,10.,d));
+    float core = on*bell(d,1.05);
+    if (between) {
+        vec2 q = vec2(x,p.y);
+        float amp = min(lane*1.1,11.), pick = seed+(after < .15 ? 0. : 17.);
+        float a = arc(q,gap,after < 0. ? 1.5+4.5*load : amp,after < 0. ? seed+floor(t*13.) : pick);
+        float g, c;
+        if (after < 0.) {
+            float reach = tip-gap*.5*ease(load), head = length(vec2(reach,a));
+            float grown = (.22+.4*load)*(1.-smoothstep(-3.,1.,reach));
+            g = grown*wide(a,1.7)+.8*load*bell(head,2.4);
+            c = grown*bell(a,.85)+.7*load*bell(head,1.3);
+            // Short, independently flickering forks at either end.
+            if (tip < 14.) for (int i=0; i<4; ++i) {
+                float k = t*5.+float(i)*.37, n = seed+float(i)*9.1+floor(k)*3.7;
+                if (hash(n) > load*.9) continue;
+                float len = min(gap*.5,6.+hash(n+3.)*8.), s = hash(n+2.) < .5 ? x : gap-x;
+                float e = abs(p.y-(hash(n+4.)-.5)*lane*.5-s*.6*(hash(n+5.)-.5)-3.2*(knots(s*.45+n)-.5)*min(1.,s*.4));
+                float o = (1.-fract(k))*(1.-smoothstep(len*.5,len,s));
+                g += .6*o*wide(e,1.6); c += .8*o*bell(e,.8);
+            }
+        } else {
+            float hit = after < .09 ? exp(-after*9.) : after < .15 ? .3 : .95*exp(-3.2*(after-.15));
+            float b = arc(q,gap,amp*1.25,pick+5.);
+            g = hit*(.9*wide(a,2.6)+.12*bell(p.y,6.)+.25*wide(b,1.2));
+            c = hit*(1.2*bell(a,1.05)+.4*bell(b,.65));
+        }
+        float veil = smoothstep(0.,1.5,tip)*(1.-smoothstep(lane*.72,lane,abs(p.y)));
+        glow += veil*g; core += veil*c;
+    }
+    return vec2(1.-exp(-1.5*glow),min(core,1.));
+}
 vec4 paint(float glow, float core, float cover) {
     vec3 c = mix(ink.rgb,hot.rgb,core);
     float alpha = clamp(.7*glow+.95*core,0.,1.)*cover;
@@ -57,8 +99,8 @@ void main() {
     vec2 p = vertical ? q.yx : q;
     p.y -= across*.5;
     float side = max(0.,(vertical ? 15. : across*.5)-r);
-    if (beat.x == 9.) {
-        vec2 light = pulse(p,L,r,side);
+    if (beat.x == 9. || beat.x == 10.) {
+        vec2 light = beat.x == 9. ? pulse(p,L,r,side) : strike(p,L,r,side,across*.5);
         // Leave the ring intact and feather the halo into the side margin.
         float room = across*.5-abs(p.y);
         fragColor = paint(light.x,light.y,vertical ? smoothstep(.5,2.,room) : 1.);

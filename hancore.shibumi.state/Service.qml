@@ -674,7 +674,7 @@ Item {
 
   function setReactorMode(value) {
     const mode = Number(value)
-    if (!Number.isInteger(mode) || mode < 0 || mode > 9) return false
+    if (!Number.isInteger(mode) || mode < 0 || mode > 10) return false
     return commit(function(next) { next.reactor = { mode: mode } })
   }
 
@@ -906,7 +906,7 @@ Item {
     })
   }
   function setLightEffect(mode) {
-    if (![0,1,2,3,4,5,6,9].includes(mode)) return false
+    if (mode !== 0 && !ShibumiConfig.LightEffects.includes(mode)) return false
     return commit(next => { next.v3LightEffect = mode })
   }
   function setLightGap(key, join, form = 'flush') {

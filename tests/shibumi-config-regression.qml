@@ -469,7 +469,7 @@ TestCase {
     if (!same(malformedPicker.picker, defaults.picker))
       fail("malformed picker style must fail closed")
 
-    for (const mode of [0,1,2,3,4,5,6,7,8,9]) {
+    for (const mode of [0,1,2,3,4,5,6,7,8,9,10]) {
       const modes = Config.normalize({version:1, reactor:{mode}, v3LightEffect:mode})
       if (modes.reactor.mode !== mode || modes.v3LightEffect !== ([0,7,8].includes(mode) ? undefined : mode)
           || Config.normalize({version:1, reactor:{mode}}).v3LightEffect) fail('independent gap modes')
@@ -481,7 +481,7 @@ TestCase {
     }
     const malformedReactor = Config.normalize({
       version: Config.SchemaVersion,
-      reactor: { mode: 10 }
+      reactor: { mode: 11 }
     })
     if (!same(malformedReactor.reactor, defaults.reactor))
       fail("malformed reactor mode must fail closed")

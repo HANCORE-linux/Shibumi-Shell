@@ -389,7 +389,7 @@ Item {
         active: !root.bar.barHidden
           && root.bar.layoutController.v2Mode !== true
           && !root.layoutSession?.editing
-          && root.reactorMode >= 1 && root.reactorMode <= 9
+          && root.reactorMode >= 1 && root.reactorMode <= 10
           && horizontalSurface.runs.length > 1
         x: runChrome.x
         y: runChrome.y

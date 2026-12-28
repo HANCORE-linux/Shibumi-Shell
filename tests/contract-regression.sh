@@ -502,7 +502,7 @@ rg -q 'radius: root\.cutSign \? 10 : root\.bar\.visualTokens\.tooltipRadius' han
   || fail "Shibumi tooltip does not use the V1 radius token"
 rg -q 'active: !root\.bar\.barHidden' hancore.shibumi.bar/styles/shibumi/BarSurface.qml \
   || fail "Reactor renderer remains active while the bar is hidden"
-rg -q 'root\.reactorMode >= 1 && root\.reactorMode <= 9' \
+rg -q 'root\.reactorMode >= 1 && root\.reactorMode <= 10' \
   hancore.shibumi.bar/styles/shibumi/BarSurface.qml \
   || fail "Mode 0 does not prevent Reactor renderer construction"
 rg -q 'root\.reactorMode === 7 \|\| root\.reactorMode === 8 \? reactorEventComponent' \

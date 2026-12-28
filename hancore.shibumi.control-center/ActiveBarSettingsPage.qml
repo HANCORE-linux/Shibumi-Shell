@@ -86,6 +86,7 @@ Column {
   readonly property var reactorOptions: [
     { value: 0, label: "Off" },
     { value: 9, label: "Pulse" },
+    { value: 10, label: "Pulse 2" },
     { value: 3, label: "Bolt" },
     { value: 4, label: "Bolt 2" },
     { value: 5, label: "Bond" },
