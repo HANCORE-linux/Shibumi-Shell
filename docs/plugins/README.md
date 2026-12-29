@@ -1,85 +1,48 @@
-# Shibumi plugin catalog
+# Shibumi plugins
 
-Status: reference
+Shibumi consists of 24 plugins. They are always installed, updated and removed
+together.
 
-Shibumi `0.3.4` contains 24 independently registered Omarchy plugins. The
-default suite profile installs all of them as one verified transaction.
+## In the bar
 
-The authoritative inventory is
-[`../../contracts/plugin-suite-v1.json`](../../contracts/plugin-suite-v1.json).
-Each plugin's `manifest.json` defines its Omarchy kinds and entry points.
+Manage widgets in **Configure → Icons**. Update Center has no entry there.
 
-## Core plugins
-
-| Plugin | Role |
+| Widget | What it shows or does |
 | --- | --- |
-| `hancore.shibumi.bar` | Selectable full-bar host |
-| `hancore.shibumi.state` | Validated persistent Shibumi configuration |
-| `hancore.shibumi.control-center` | G1 Control Center and bar wordmark |
-| `hancore.shibumi.reactor` | Cross-feature event choreography |
-| `hancore.shibumi.telemetry` | Shared process-wide telemetry |
-| `hancore.shibumi.power-state` | Shared battery and power-profile state |
+| Workspaces | Your workspaces. Click or scroll to switch |
+| Update Center | Updates for your packages and themes |
+| Status | Tray and notifications |
+| Center (Clock & weather) | Time, calendar and weather |
+| Media (Now playing) | What is playing, with controls |
+| Quick Access | Stay awake, themes, wallpapers, screenshots and videos |
+| AI | Usage of Claude, Codex and OpenCode |
+| Memory | Memory use |
+| CPU | Processor load and history |
+| GPU | Graphics load |
+| Temperature | A temperature sensor of your choice |
+| Storage | Space on your drives |
+| Audio (Volume) | Volume, devices and apps |
+| Network | Wi-Fi and wired connections |
+| Bluetooth | Devices, pairing and power |
+| Brightness | Brightness of your monitors |
+| Battery | Charge, state and health |
+| Power Profile | Power saver, balanced or performance |
 
-## Feature plugins
+Battery, Bluetooth, Power Profile and AI stay hidden if there is nothing for them to show.
 
-| Plugin | Role | Primary surface |
-| --- | --- | --- |
-| `hancore.shibumi.workspaces` | G2 | Workspace widget and service |
-| `hancore.shibumi.update-center` | Update owner | Arch and Git-theme update state |
-| `hancore.shibumi.status` | G3 | Tray and notification presentation |
-| `hancore.shibumi.memory` | G4 | Memory widget and panel |
-| `hancore.shibumi.cpu` | G5 | CPU widget, panel, and GPU telemetry adapter |
-| `hancore.shibumi.audio` | G6 | Audio widget and panel |
-| `hancore.shibumi.ai` | G7 | AI usage widget and panel |
-| `hancore.shibumi.center` | G8 | Clock, weather, calendar, and update presentation |
-| `hancore.shibumi.media` | G9 | Media controls and visualization |
-| `hancore.shibumi.quick-access` | G10 | Theme, wallpaper, and picker workflows |
-| `hancore.shibumi.network` | G11 | Network widget and panel |
-| `hancore.shibumi.battery` | G12 | Battery widget and panel |
-| `hancore.shibumi.brightness` | G13 | Monitor brightness widget and panel |
-| `hancore.shibumi.power-profile` | G14 | Power-profile widget and panel |
-| `hancore.shibumi.bluetooth` | G15 | Bluetooth widget, service, and panel |
-| `hancore.shibumi.temperature` | G16 | Selectable temperature source |
-| `hancore.shibumi.gpu` | G17 | GPU widget and panel |
-| `hancore.shibumi.storage` | G18 | Storage widget, service, and panel |
+## Other plugins
 
-AI usage, power profile, and Bluetooth are disabled by default in the V1
-configuration. Hardware-dependent widgets may remain hidden when their
-required device or service is unavailable.
+| Plugin | What it does |
+| --- | --- |
+| Bar | Draws V1, V2 and V3 |
+| Control Center | All settings in one place |
+| State | Stores your settings |
+| Telemetry | Reads sensors once for all widgets |
+| Power State | Reads battery and power profile once for all widgets |
+| Reactor | Feeds V1 Reactor and Quotes |
 
-## Host service reuse
+Shibumi has no app launcher. That stays with Omarchy.
 
-Shibumi uses native Quattro owners where they provide sufficient state and
-actions, including media, notifications, tray, background, monitor, weather,
-idle, and system-update services. Shibumi owns native Audio and Network state.
-Its Bluetooth adapter keeps BlueZ QObjects private and publishes detached
-identity-bound records. Device actions retain one `omarchy-bluetooth-device`
-helper path with exact device-identity checks. Global radio power instead uses
-one explicit `omarchy-bluetooth-power on|off` request for all Bluetooth radios;
-it follows the host's rfkill persistence policy and cannot clear a hardware
-block. BlueZ remains authoritative for the displayed radio state. Bar, panel,
-and IPC share the same adapter-bound pending target and ignore repeat clicks.
+Widgets in another bar? See [Shibumi widgets in other bars](../plugin-compatibility.md).
 
-The Bluetooth adapter owns five bounded lifecycle timers. Its separate
-one-shot 20-second power-state deadline clears pending state; it neither stops
-the detached helper nor prevents later effects. The service facade retains
-one discovery-reconciliation timer and the bounded native-adapter discovery
-teardown guard. See the [architecture contract](../../ARCHITECTURE.md).
-
-Shibumi owns its presentation and adds a narrow adapter only where the host
-contract cannot produce the approved behavior. It must not create a duplicate
-platform owner.
-
-## Installation model
-
-Quattro's repository installer expects one root manifest. Shibumi instead has
-24 top-level plugin roots and uses `scripts/shibumi-suite` to install, update,
-verify, roll back, and remove them together.
-
-Individual plugin directories are not advertised as unsupported ad hoc
-installs. Use the suite adapter so dependencies, ownership markers, config
-continuity, and runtime verification remain intact.
-
-Shibumi deliberately does not ship an application launcher menu. Omarchy's
-native menu remains the sole owner. Read [plugin compatibility](../plugin-compatibility.md)
-before using visible Shibumi widgets with another bar host.
+For developers: [plugin IDs, roles and dependencies](../../contracts/plugin-suite-v1.json)

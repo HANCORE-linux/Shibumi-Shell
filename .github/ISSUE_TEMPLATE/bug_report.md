@@ -7,10 +7,9 @@ labels: bug
 **Component / plugin**
 <!-- e.g. Shibumi Bar V2, Control Center, hancore.shibumi.bluetooth -->
 
-**Shibumi version**
-<!-- contents of VERSION, or commit -->
-
-**Omarchy / Quickshell version**
+**Output of `shibumi-shell status` and `omarchy version`**
+<!-- From GitHub, use ~/Shibumi-Shell/scripts/shibumi-suite status instead.
+Remove private data before posting. -->
 
 **What happened**
 

@@ -1,107 +1,49 @@
 # Troubleshooting
 
-Status: user and maintainer reference
+> [!TIP]
+> Installed from GitHub? Then write `~/Shibumi-Shell/scripts/shibumi-suite`
+> instead of `shibumi-shell`.
 
-## Shibumi does not appear
+Check the installation:
 
-Run:
-
-```bash
-./scripts/shibumi-suite status
-omarchy plugin list
+```sh
+shibumi-shell status
 ```
 
-If Shibumi is installed but inactive:
+Check the running bar in **Control Center → Configure → Health**.
 
-```bash
-./scripts/shibumi-suite activate --dry-run
-./scripts/shibumi-suite activate
-```
+## Find your problem
 
-Do not use `omarchy plugin add` on the repository root. It is a 24-plugin suite,
-not one root plugin.
+| Problem | Solution |
+| --- | --- |
+| The Omarchy bar shows instead of Shibumi | `shibumi-shell activate` |
+| A Shibumi plugin is missing | `shibumi-shell repair` |
+| Still the old version after `omarchy update` | `shibumi-shell update --yes` |
+| An update, install or uninstall was interrupted | Retry the command to start recovery |
+| The update stops because the screen is locked | Unlock it and run the command again |
+| A command hangs over SSH | Run it in a terminal on the desktop |
+| Glass looks solid | Turn on blur in Hyprland. Check `hyprctl getoption decoration:blur:enabled` |
 
-## A Shibumi plugin was removed or disabled individually
+## The update is refused
 
-The generic Omarchy plugin menu manages one plugin root at a time and does not
-know Shibumi's suite dependencies. Restore the complete suite:
+Check the error and `shibumi-shell status`.
 
-```bash
-./scripts/shibumi-suite status
-./scripts/shibumi-suite repair --dry-run
-./scripts/shibumi-suite repair
-```
+| Reason | Solution |
+| --- | --- |
+| Shibumi is not active | `shibumi-shell activate`, then update again |
+| Files are missing or changed | `shibumi-shell repair`, then update again |
+| A plugin folder is unrecognized | Leave it in place and ask for help |
 
-Repair is transactional and refuses foreign replacement targets. Do not try to
-recreate missing suite directories by hand.
+Please don't delete files in `~/.local/state/shibumi/`. Shibumi needs them to
+undo an interrupted change.
 
-## The Omarchy bar is active
+## Report a problem
 
-Open Control Center **Bars** and select Shibumi, or run:
+[Open an issue](https://github.com/HANCORE-linux/Shibumi-Shell/issues/new/choose) with:
 
-```bash
-./scripts/shibumi-suite activate
-```
+1. what you did and what happened,
+2. the bar and its position, for example "V2 Fit, bottom",
+3. the output of `shibumi-shell status` and `omarchy version`,
+4. a screenshot.
 
-If `omarchy bar defaults` was used, activation restores Shibumi's managed layout.
-Canonical settings in the State service entry survive that command. Native
-per-plugin disable/removal of State does delete its settings; repair cannot
-reconstruct deleted personal values and must not revive retired storage.
-
-## A panel is misplaced or detached
-
-Close and reopen the panel once, then record:
-
-- the invoking widget and panel;
-- Top or Bottom bar placement;
-- output resolution and scale;
-- whether the bar, screen, theme, DPMS, or screensaver state changed;
-- the current Quickshell log and a screenshot.
-
-Panels should close when the bar is hidden for an idle or screensaver
-transition. A panel that remains open with a lost anchor is a product bug.
-
-## An update is refused
-
-`shibumi-suite update` refuses:
-
-- inactive or configuration-drifted installations;
-- unmanaged or foreign plugin directories;
-- symlinked payloads and special files;
-- unsafe manifest entry points;
-- invalid or inconsistent install state.
-
-Run `status` and resolve the reported drift. Use `activate` before `update` when
-the suite is intentionally installed but inactive. Use `repair` when payloads
-are missing, modified, ownership-mismatched, or were disabled individually.
-
-## An operation was interrupted
-
-Keep the state directory intact and rerun the intended suite command.
-Mutating commands recover unfinished transactions before starting new work.
-Do not delete transaction directories or ownership markers manually.
-
-## A live QML test cannot reach Wayland
-
-Live tests need the validation system's real user runtime, Wayland display, and Hyprland
-instance. A sandbox or plain SSH session without those environment values can
-fail even when the component is correct.
-
-Run component contracts through the repository test scripts. For real-session
-inspection, use the environment of the validation system's running Quickshell process and
-confirm that only one production shell process remains.
-
-## Collect diagnostics
-
-Useful read-only checks:
-
-```bash
-./scripts/shibumi-suite status
-omarchy plugin list
-pgrep -af quickshell
-hyprctl monitors -j
-qs log
-```
-
-Do not publish logs or screenshots before removing device addresses, SSIDs,
-notifications, usernames, paths, and account data.
+Remove network names, account names and messages first.

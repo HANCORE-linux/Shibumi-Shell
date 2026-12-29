@@ -65,29 +65,11 @@ A source-managed installation moves to package ownership by installing the
 package and running `shibumi-shell update --yes`. User configuration, the
 active profile, external layouts, and unrelated plugins are preserved.
 
-Intentional package rollback is supported only between releases that both use
-the canonical State service-entry storage contract. Beta.12 is the first package
-with that contract, so it has no older eligible package target. Do not install
-Beta.11 or an earlier package after Beta.12: Pacman replaces the current payload
-and lifecycle code before the user-level update runs, so Beta.12's storage guard
-cannot reject that package afterward. There is no reverse migration to legacy
-storage.
-
-The additional [Beta.16.5 downgrade warning and backup requirements](../install.md#backup-before-downgrade)
-apply even to readers using canonical State storage: Beta.15.4 and older
-cannot preserve a V1 layout containing `order.parked`. `--keep-settings` does
-not prevent this. Restore the settings with a matching payload.
-
-For a future older release that explicitly retains the same storage contract,
-rollback remains two-step and opt-in:
-
-```bash
-sudo pacman -U /var/cache/pacman/pkg/shibumi-shell-compatible-older.pkg.tar.zst
-shibumi-shell update --allow-downgrade --yes
-```
-
-The eligible target's lifecycle must still admit both release identities. Its
-transaction failure and recovery path restores complete original snapshots.
+To [go back](../install.md#go-back-to-an-older-version), first
+[back up the settings](lifecycle.md#backup-before-downgrade). Run
+`shibumi-shell uninstall --keep-settings --yes` with the **current** package
+before replacing it. Then run `shibumi-shell install --yes` with the older
+package. Its updater cannot recognize the newer installation identity.
 
 Removal reverses the user lifecycle before dropping the immutable payload:
 
@@ -114,7 +96,7 @@ The publication job verifies the transferred inventory and checksums before it c
 
 ## Local rehearsal
 
-Run the complete local package rehearsal without a published tag:
+Run the [local packaging checks](../../packaging/aur/README.md) without a published tag:
 
 ```bash
 ./scripts/check-aur-package

@@ -1,6 +1,3 @@
 __pycache__/
 *.py[cod]
 /dist/
-
-# Local visual-audit captures. Referenced release evidence is force-added.
-docs/mockups/

@@ -12,7 +12,7 @@ design references are:
 - [G1-G18 ownership map](docs/phase2-ownership-map.md)
 - [V1 widget parity audit](docs/v1-widget-parity-audit.md)
 - [Style extension guide](styles/README.md)
-- [Screenshot plan](docs/screenshots/README.md)
+- [Bar examples](README.md#bars)
 
 ## Principles
 
@@ -26,6 +26,5 @@ design references are:
 - Treat stable geometry, readable hierarchy, and predictable controls as
   release requirements rather than polish.
 
-Before changing a visible surface, validate the source contract and the real
-the validation system runtime state. A functional backend alone does not establish UI or UX
-parity.
+Before changing a visible surface, check the source contract and the running
+UI on the validation system. A working backend alone does not establish parity.

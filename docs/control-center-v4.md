@@ -197,7 +197,7 @@ edit mode for adding slots and placing dividers.
 In V1, every V2 style, Light and Paper, **Edit**, **Restore** and **Lock** sit
 beside **Position & Layout**. Press Return, Enter or Space to activate one.
 **Restore** asks for a second press
-on **Restore?** within three seconds because [resetting the layout](configuration.md#layout-protection)
+on **Restore?** within three seconds because [resetting the layout](development/settings-storage.md#layout-protection)
 cannot be undone. The compact Bars panel fits its height to the active page.
 Protection defaults off independently for each generation. When locked, the
 heading shows **Edit** and **Locked** with **Unlock**. Direct split, divider
@@ -528,21 +528,12 @@ The compatibility label is deliberately conservative:
 The focused offscreen regression, complete repository contract regression,
 24-plugin self-containment checks, suite manifest contract, and Quattro
 contract regression passed on 2026-07-30 on the validation system against Omarchy
-`4.0.0.r1458.gfa6b5fc-1`. Runtime screenshots separately verify Quick,
-Configure, search, V1 layout, and V2 layout states.
+`4.0.0.r1458.gfa6b5fc-1`.
 
 The real Wayland lifecycle test on the validation system also completed install, switch to
 the stock Omarchy bar, update while preserving that host, Shibumi reactivation,
 and uninstall. It used an isolated temporary home and did not mutate the live
 user configuration.
-
-Evidence:
-
-- [Quick mode](mockups/control-center-refined-quick.png)
-- [Configure mode](mockups/control-center-refined-configure.png)
-- [Settings search](mockups/control-center-refined-search.png)
-- [V1 layout capabilities](mockups/control-center-refined-v1-layout.png)
-- [V2 layout capabilities](mockups/control-center-refined-v2-layout.png)
 
 ## Remaining acceptance
 

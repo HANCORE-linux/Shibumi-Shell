@@ -38,7 +38,7 @@ evidence and live acceptance must each identify their actual inputs.
 The rolling predecessor for 0.3.4 is published 0.3.3 (release 500222259,
 2026-12-28T01:42:09Z). Tag `91e61f68` and main integration merge `97e0c4dc`
 share its release tree and unchanged payload. Older supported identities remain
-admitted. Use the [update and recovery guide](install.md#update); unknown or
+admitted. See [update and recovery](development/lifecycle.md#update-and-predecessor-admission); unknown or
 modified installations need diagnosis, not manually rewritten lifecycle state.
 
 ## Historical Beta 16.5.1 hotfix and validation boundary
@@ -346,7 +346,7 @@ was performed. Each operation needs its own maintainer Go.
 ## Known limits and downgrade warning
 
 - Multi-output testing of V3 used virtual monitors only. Before returning to 0.2.13,
-  switch to V1 or V2 and [back up `shell.json`](install.md#backup-before-downgrade).
+  switch to V1 or V2 and [back up `shell.json`](development/lifecycle.md#backup-before-downgrade).
 - Notifications: the host hands plugins only the Do-Not-Disturb switch, so Live rows are
   unavailable in the Shibumi panel. Recent comes from the host's persisted history. On
   Omarchy 4.0.6 the list, per-row removal and "Clear all" work as before; on the new
@@ -398,12 +398,19 @@ block updates and deletion. See [packaging](development/packaging.md).
 
 ## Historical evidence
 
-Beta.13's single-output Omarchy 4.0.3 acceptance remains historical in
-[Get started](getting-started.md#know-the-release-boundary). The paused
-[Beta.14 validation record](development/beta14-validation.md) is not a current
-release checklist. Beta.16's published changes and limits remain in its
+Beta.13's single-output acceptance on Omarchy 4.0.3 is historical.
+Beta.16's published changes and limits remain in its
 [release notes](../.github/release-notes/v0.1.1-beta.16.md). Its earlier product
 revision `30746f5` passed the complete contract and 32-generation runtime;
 those fixtures retained known teardown warnings and did not establish blanket
 hardware acceptance. Earlier readiness snapshots remain in Git history; none
 confers acceptance on 0.3.4.
+
+<details>
+<summary>Release notes by version</summary>
+
+- 0.3: [0.3.4](../.github/release-notes/v0.3.4.md) · [0.3.3](../.github/release-notes/v0.3.3.md) · [0.3.2](../.github/release-notes/v0.3.2.md) · [0.3.1](../.github/release-notes/v0.3.1.md) · [0.3.0](../.github/release-notes/v0.3.0.md)
+- 0.2: [0.2.13](../.github/release-notes/v0.2.13.md) · [0.2.12](../.github/release-notes/v0.2.12.md) · [0.2.11](../.github/release-notes/v0.2.11.md) · [0.2.10](../.github/release-notes/v0.2.10.md) · [0.2.9](../.github/release-notes/v0.2.9.md) · [0.2.8](../.github/release-notes/v0.2.8.md) · [0.2.7](../.github/release-notes/v0.2.7.md) · [0.2.6](../.github/release-notes/v0.2.6.md) · [0.2.5](../.github/release-notes/v0.2.5.md) · [0.2.4](../.github/release-notes/v0.2.4.md) · [0.2.3](../.github/release-notes/v0.2.3.md) · [0.2.2](../.github/release-notes/v0.2.2.md) · [0.2.1](../.github/release-notes/v0.2.1.md) · [0.2.0](../.github/release-notes/v0.2.0.md)
+- 0.1.1 beta notes (including drafts): [16.5.1](../.github/release-notes/v0.1.1-beta.16.5.1.md) · [16.5](../.github/release-notes/v0.1.1-beta.16.5.md) · [16.4](../.github/release-notes/v0.1.1-beta.16.4.md) · [16.3](../.github/release-notes/v0.1.1-beta.16.3.md) · [16.2](../.github/release-notes/v0.1.1-beta.16.2.md) · [16.1](../.github/release-notes/v0.1.1-beta.16.1.md) · [16](../.github/release-notes/v0.1.1-beta.16.md) · [15.4](../.github/release-notes/v0.1.1-beta.15.4.md) · [15.3](../.github/release-notes/v0.1.1-beta.15.3.md) · [15.2](../.github/release-notes/v0.1.1-beta.15.2.md) · [15.1](../.github/release-notes/v0.1.1-beta.15.1.md) · [15](../.github/release-notes/v0.1.1-beta.15.md) · [14.1](../.github/release-notes/v0.1.1-beta.14.1.md) · [14](../.github/release-notes/v0.1.1-beta.14.md) · [13](../.github/release-notes/v0.1.1-beta.13.md) · [12](../.github/release-notes/v0.1.1-beta.12.md) · [11](../.github/release-notes/v0.1.1-beta.11.md) · [10](../.github/release-notes/v0.1.1-beta.10.md) · [9](../.github/release-notes/v0.1.1-beta.9.md) · [8](../.github/release-notes/v0.1.1-beta.8.md) · [7](../.github/release-notes/v0.1.1-beta.7.md) · [6](../.github/release-notes/v0.1.1-beta.6.md) · [5](../.github/release-notes/v0.1.1-beta.5.md) · [4](../.github/release-notes/v0.1.1-beta.4.md) · [3](../.github/release-notes/v0.1.1-beta.3.md) · [2](../.github/release-notes/v0.1.1-beta.2.md)
+
+</details>
