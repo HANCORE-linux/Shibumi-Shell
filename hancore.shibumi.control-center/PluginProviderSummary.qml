@@ -80,7 +80,6 @@ Item {
 
     ProviderRow {
       width: parent.width
-      iconSource: Qt.resolvedUrl("assets/shibumi-icon-hikiryo.svg")
       fallbackGlyph: "radio_button_checked"
       imageSize: Commons.Style.space(18)
       label: root.shibumiCount + " INSTALLED SHIBUMI PLUGINS"
@@ -119,17 +118,15 @@ Item {
       width: Commons.Style.space(18)
       height: width
 
-      Image {
+      Hikiryo {
         id: providerIcon
         anchors.centerIn: parent
         width: parent.parent.imageSize
         height: width
         visible: !parent.parent.glyphOnly
-        source: parent.parent.iconSource
+        ink: root.foreground; paper: root.controller.marketBackground
+        alternate: parent.parent.iconSource
         sourceSize: Qt.size(width * 2, height * 2)
-        fillMode: Image.PreserveAspectFit
-        smooth: true
-        mipmap: true
       }
 
       Presentation.ControlCenterIconText {

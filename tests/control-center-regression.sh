@@ -158,8 +158,12 @@ rg -Fq 'onClicked: function(mouse) { root.triggerPress(mouse.button) }' \
   || fail "G1 bypasses its shared host click path"
 [[ -f $control_dir/assets/shibumi-icon-hikiryo.svg ]] \
   || fail "stock Omarchy host icon is missing"
-rg -Fq 'source: Qt.resolvedUrl("assets/shibumi-icon-hikiryo.svg")' \
-  "$control_dir/BarWidget.qml" \
+rg -Fq 'artwork: Qt.resolvedUrl("assets/shibumi-icon-hikiryo.svg")' "$control_dir/Hikiryo.qml" \
+  && rg -Fq 'replace(/#d9d9db/g, String(Qt.rgba(ink.r, ink.g, ink.b, 1)))' "$control_dir/Hikiryo.qml" \
+  && rg -Fq '!root.stockOmarchyHost && !!root.tokens.widgetHasFill?.(root.settings)' "$control_dir/BarWidget.qml" \
+  && rg -Fq 'ink: filled ? root.widgetInk' "$control_dir/BarWidget.qml" \
+  && rg -Fq 'paper: filled ? root.tokens.widgetFillColor(root.settings)' "$control_dir/BarWidget.qml" \
+  && rg -Fq 'Hikiryo {' "$control_dir/BarWidget.qml" \
   || fail "Shibumi and stock-host launchers must retain the Hikiryō SVG"
 ! rg -Fq 'Presentation.BarGlyph {' "$control_dir/BarWidget.qml" \
   || fail "launcher logos must bypass the shared symbol mapper"
@@ -505,7 +509,7 @@ for configure_preview_contract in \
     'SemanticPreviewImage.qml:property bool compact: false' \
     'PageMotionStage.qml:compact: true' \
     'SemanticPreviewImage.qml:visible: root.semanticRoute === "logo"' \
-    'SemanticPreviewImage.qml:source: Qt.resolvedUrl("assets/shibumi-icon-hikiryo.svg")' \
+    'SemanticPreviewImage.qml:Hikiryo {' \
     'ConfigureLandingPage.qml:property int lastPreviewIndex: 0' \
     'ConfigureLandingPage.qml:previewDetail: previewDetails[page.id] || "Settings preview"' \
     'ConfigureLandingPage.qml:detail: root.previewRoute.previewDetail' \
@@ -739,7 +743,7 @@ for preview_contract in \
 done
 for logo_contract in \
   'LogoSettingsPage.qml:WordmarkPreview {' \
-  'LogoSettingsPage.qml:source: Qt.resolvedUrl("assets/shibumi-icon-hikiryo.svg")' \
+  'LogoSettingsPage.qml:Hikiryo {' \
   'ControlCenterPanel.qml:"shibumi", "omarchy", "hyprland"' \
   'BarWidget.qml:root.launcherConfig.icon !== "shibumi"' \
   'WordmarkPreview.qml:Qt.resolvedUrl("assets/bob2.png")' \
@@ -1478,7 +1482,7 @@ for plugin_contract in \
     || fail "plugin provider-feedback contract drifted: $plugin_contract"
 done
 for provider_summary_contract in \
-    'assets/shibumi-icon-hikiryo.svg' \
+    'Hikiryo {' \
     'file:///usr/share/omarchy/icon.png' \
     'INSTALLED SHIBUMI PLUGINS' \
     'COMPATIBLE OMARCHY WIDGETS' \

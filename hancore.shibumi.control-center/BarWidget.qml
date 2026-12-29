@@ -490,18 +490,19 @@ Ui.Panel {
       font.pixelSize: root.iconSize(root.launcherConfig.icon)
     }
 
-    Image {
+    Hikiryo {
+      readonly property bool filled: !root.stockOmarchyHost && !!root.tokens.widgetHasFill?.(root.settings)
+      ink: filled ? root.widgetInk : root.stockOmarchyHost ? root.bar.barForeground : root.tokens.ink
+      paper: filled ? root.tokens.widgetFillColor(root.settings)
+        : root.stockOmarchyHost && root.bar.transparent && Qt.colorEqual(ink, Commons.Color.background)
+          ? root.tokens.ink : root.tokens.paper ?? Commons.Color.background
       visible: root.stockOmarchyHost
         || (root.launcherConfig.icon === "shibumi" && !root.v1CustomFill)
       anchors.centerIn: parent
       width: 18
       height: 18
-      source: Qt.resolvedUrl("assets/shibumi-icon-hikiryo.svg")
-      fillMode: Image.PreserveAspectFit
       sourceSize.width: 24
       sourceSize.height: 24
-      smooth: true
-      mipmap: true
     }
 
     FlatTintedImage {

@@ -548,15 +548,12 @@ Item {
       fontFamily: root.controller.marketFont
     }
 
-    Image {
+    Hikiryo {
       visible: compactLogoCard.iconMode
       anchors.centerIn: parent
       width: 26
       height: 26
-      source: Qt.resolvedUrl("assets/shibumi-icon-hikiryo.svg")
-      fillMode: Image.PreserveAspectFit
-      smooth: true
-      mipmap: true
+      ink: root.foreground; paper: root.controller.marketBackground
     }
   }
 
@@ -923,14 +920,11 @@ Item {
       border.width: root.controller.controlBorderWidth
       border.color: root.controller.controlBorderColor
 
-      Image {
+      Hikiryo {
         anchors.centerIn: parent
         width: 30
         height: 30
-        source: Qt.resolvedUrl("assets/shibumi-icon-hikiryo.svg")
-        fillMode: Image.PreserveAspectFit
-        smooth: true
-        mipmap: true
+        ink: root.foreground; paper: root.controller.marketBackground
       }
     }
   }
