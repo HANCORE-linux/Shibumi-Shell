@@ -180,6 +180,19 @@ Ui.Panel {
     return workspaceService.focusWorkspace(id)
   }
 
+  property real wheelAccumulator: 0
+
+  function scrollWorkspaces(delta) {
+    const wheel = Commons.Util.wheelSteps(wheelAccumulator, delta)
+    wheelAccumulator = wheel.remainder
+    if (!wheel.steps) return
+    const ids = light ? displayedWorkspaceIds : workspaceIds
+    const index = light ? focusedDisplayIndex : ids.indexOf(focusedWorkspaceId)
+    if (!light && index < 0) return
+    const next = Commons.Util.clamp(index - wheel.steps, 0, ids.length - 1)
+    if (next !== index) activateWorkspace(ids[next])
+  }
+
   function workspaceLabel(id) {
     if (extraSpaces?.[id]) return extraSpaces[id].name
     return perMonitorWorkspaces ? workspaceService.slotOf(id) : id
@@ -353,6 +366,7 @@ Ui.Panel {
       acceptedButtons: Qt.RightButton
       cursorShape: Qt.PointingHandCursor
       onActivated: root.toggle()
+      onWheel: event => root.scrollWorkspaces(event.angleDelta.y)
     }
 
     Item {
@@ -927,7 +941,6 @@ Ui.Panel {
     width: root.width
     sourceComponent: Presentation.LightCell {
       id: spaces
-      property real wheelAccumulator: 0
       m: root.light
       open: root.opened
       onOpenChanged: if (!open) signs.invoked = -1
@@ -1049,12 +1062,7 @@ Ui.Panel {
               signs.invoked = target.index
               root.toggle()
             }
-            onWheel: event => {
-              const wheel = Commons.Util.wheelSteps(spaces.wheelAccumulator, event.angleDelta.y)
-              spaces.wheelAccumulator = wheel.remainder
-              const next = Math.max(0, Math.min(spaces.slots.length - 1, root.focusedDisplayIndex - wheel.steps))
-              if (wheel.steps && next !== root.focusedDisplayIndex) root.activateWorkspace(spaces.slots[next].id)
-            }
+            onWheel: event => root.scrollWorkspaces(event.angleDelta.y)
           }
         }
       }

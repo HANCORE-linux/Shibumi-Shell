@@ -212,6 +212,16 @@ ShellRoot {
         widget.close(); fakeBar.lastCommand = []
         widget.enabled = false; pointer.triggerPress(Qt.LeftButton); widget.enabled = true
         if (fakeBar.lastCommand.length) return root.fail("disabled workspace took a click")
+        for (const [focus, delta, target, mode] of [[8, -120, 0], [8, 60, 0], [8, 60, 5],
+                                                   [5, -120, 8, "icon"], [1, 120, 0], [1, -120, 2]]) {
+          widget.settings = mode ? { displayMode: mode } : {}
+          workspaceState.backendOverride.focusedWorkspace = { id: focus }
+          fakeBar.lastCommand = []
+          widget.scrollWorkspaces(delta)
+          if (target ? !fakeBar.lastCommand[2]?.includes('"' + target + '"') : fakeBar.lastCommand.length)
+            return root.fail("workspace wheel from " + focus + " by " + delta)
+        }
+        workspaceState.backendOverride.focusedWorkspace = { id: 8 }
         if (!widget.activateWorkspace(8)
             || fakeBar.lastCommand.join("|")
               !== "hyprctl|dispatch|hl.dsp.focus({ workspace = \"8\" })")
