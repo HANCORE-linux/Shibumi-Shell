@@ -211,7 +211,7 @@ then install the published tag. For example, only if the recorded revision is
 ```bash
 git checkout e92d8ee1ce9821d0b203a9d4d5dd9932d2e460fb
 ./scripts/shibumi-suite uninstall --keep-settings --yes
-git checkout v0.3.4
+git checkout v0.3.5
 ./scripts/shibumi-suite install --yes
 ```
 
