@@ -393,7 +393,6 @@ Ui.Panel {
       Presentation.BarGlyph {
         symbol: false
         barText: true
-        referencePixelSize: 12
         anchors.verticalCenter: parent.verticalCenter
         text: "NET"
         color: Qt.rgba(root.widgetInk.r, root.widgetInk.g, root.widgetInk.b,
@@ -510,13 +509,12 @@ Ui.Panel {
         anchors.verticalCenter: parent.verticalCenter
         text: root.stateGlyph
         color: root.widgetInk
-        font.pixelSize: 14
+        font.pixelSize: Math.round(14 * root.tokens.labelSize / 12)
       }
 
       Presentation.BarGlyph {
         symbol: false
         barText: true
-        referencePixelSize: 12
         anchors.verticalCenter: parent.verticalCenter
         visible: root.mode === "wifi"
         text: root.label
@@ -565,11 +563,11 @@ Ui.Panel {
       BoundedLabel {
         visible: root.mode === "wifi"
         anchors.verticalCenter: parent.verticalCenter
-        maximumWidth: 88
+        maximumWidth: 8 * font.pixelSize
         text: root.label !== "" ? root.label : "Wi-Fi"
         color: root.widgetInk
         font.family: root.v2MonoFont
-        font.pixelSize: 11
+        font.pixelSize: Math.round(11 * root.tokens.labelSize / 12)
         elide: Text.ElideRight
         renderType: Text.NativeRendering
       }
