@@ -174,6 +174,16 @@ for hikiryo_tone_contract in \
   rg -Fq "$hikiryo_tone_contract" "$control_dir/BarWidget.qml" \
     || fail "Hikiryō V1 tone contract drifted: $hikiryo_tone_contract"
 done
+rg -Fq 'hovered || open ? dye?.hot ?? m.palette.hot : dye?.sign ?? m.palette.core' "$control_dir/BarWidget.qml" \
+  || fail "Light menu must follow the other signs at rest, on hover and when open"
+for emblem_contract in "!m.paper && !['shibumi', 'omarchy', 'dragon'].includes(emblem)" \
+  'anchors.alignWhenCentered: false' 'active: root.round' "c.textAlign = 'left'" \
+  'width: 4 * Math.ceil(root.m.logo / 2); height: width; scale: .5' \
+  'c.fillText(glyph, width / 2 - (b.x + b.width / 2) / s, height / 2 - (b.y + b.height / 2) / s)'; do
+  rg -Fq "$emblem_contract" "$control_dir/LightEmblem.qml" || fail "Light menu outline centering lost: $emblem_contract"
+done
+rg -Fq 'ink: m.palette.signs?.sign ?? m.palette.core' "$control_dir/FrameSettings.qml" \
+  || fail "Light Frames must preview the menu's resting ink"
 rg -Fq 'HostIdentity.shellName(bar)' "$control_dir/ControlCenterPanel.qml" \
   || fail "Bars page does not resolve the active host through Quattro shell state"
 rg -Fq 'readonly property real returnOnlyQuickPanelHeight:' \

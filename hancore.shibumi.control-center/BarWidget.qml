@@ -532,7 +532,7 @@ Ui.Panel {
       m: root.light
       open: root.opened
       readonly property color ink: m.paper ? (root.tokens.dark ? root.tokens.paper : root.tokens.plate)
-        : dye ? (hovered || open ? dye.hot : dye.sign) : root.tokens.accent
+        : hovered || open ? dye?.hot ?? m.palette.hot : dye?.sign ?? m.palette.core
       Rectangle {
         visible: start.m.paper; anchors.centerIn: parent; anchors.verticalCenterOffset: -1
         width: 25 * start.m.zoom; height: width; radius: 3; color: root.tokens.accent
