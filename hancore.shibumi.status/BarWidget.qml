@@ -33,7 +33,7 @@ Item {
 
   Presentation.HostTokens { id: hostTokens; bar: root.bar }
   readonly property var tokens: bar && "visualTokens" in bar
-    && bar.visualTokens ? bar.visualTokens : hostTokens
+    && bar.visualTokens ? bar.signPalette ?? bar.visualTokens : hostTokens
   readonly property string displayMode: {
     const value = String(settings && settings.displayMode !== undefined
       ? settings.displayMode : "full")
@@ -61,7 +61,7 @@ Item {
   readonly property color badgeContrastColor: v1CustomToneActive && tokens
     && typeof tokens.widgetFillColor === "function"
     ? tokens.widgetFillColor(settings)
-    : bar ? bar.background : Commons.Color.background
+    : bar ? bar.signPalette?.paper ?? bar.background : Commons.Color.background
   readonly property var updateWidget: updateLoader.item
   readonly property var trayWidget: trayLoader.item
   readonly property var trayCenter: bar && "moduleSlots" in bar
@@ -817,7 +817,7 @@ Item {
       bar: root.bar
       trayBackend: root.trayWidget
       contentColor: root.v1CustomToneActive
-        ? root.widgetInk : root.bar ? root.bar.foreground : root.widgetInk
+        ? root.widgetInk : root.bar ? root.bar.signPalette?.ink ?? root.bar.foreground : root.widgetInk
       z: 2
       barWidgetCount: root.trayBarWidgets.length
       onDrawerRequested: root.toggleTrayDrawer()

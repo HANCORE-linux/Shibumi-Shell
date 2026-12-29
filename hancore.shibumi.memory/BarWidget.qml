@@ -20,7 +20,7 @@ Ui.Panel {
   readonly property var telemetry: telemetryService
     ? telemetryService.system : null
   readonly property var tokens: bar && "visualTokens" in bar
-    && bar.visualTokens ? bar.visualTokens : hostTokens
+    && bar.visualTokens ? bar.signPalette ?? bar.visualTokens : hostTokens
   readonly property color widgetInk: tokens
     && typeof tokens.widgetContentColor === "function"
     ? tokens.widgetContentColor(settings,

@@ -177,6 +177,23 @@ Item {
   property bool styleReady: false
   readonly property var activeStyle: styleLoader.item
   readonly property var visualTokens: activeStyle?.visualTokens ?? null
+  // Use the live monitor list, including on startup and unplug. Keep the
+  // wallpaper sample warm and swap ink and backing in the same frame.
+  readonly property bool specialOpen: !!visualTokens?.clearRequested
+    && Hyprland.monitors.values.some(m => !!m.lastIpcObject?.specialWorkspace?.name)
+  property bool specialShown: false
+  onSpecialOpenChanged: {
+    foregroundAnimationEnabled = false
+    specialShown = specialOpen
+    Qt.callLater(() => { foregroundAnimationEnabled = true })
+  }
+  readonly property var signPalette: specialShown ? null : clearSurface.item?.item ?? null
+  readonly property bool barMist: !specialShown && !!clearSurface.item?.mist
+  LazyLoader {
+    id: clearSurface
+    active: !!root.visualTokens?.clearRequested && !root.shutdownPrepared
+    component: Core.ClearBar { bar: root }
+  }
   readonly property var hostWidgetResolver: hostWidgetResolverService
   readonly property var layoutController: layoutStateController
   property int providerRegistryRevision: 0
@@ -238,7 +255,7 @@ Item {
   }
   readonly property alias styleId: styleRegistry.resolvedId
   property color foreground: styleReady ? activeStyle.foreground : Commons.Color.bar.text
-  property color barForeground: styleReady ? activeStyle.barForeground : Commons.Color.bar.text
+  property color barForeground: signPalette ? signPalette.ink : styleReady ? activeStyle.barForeground : Commons.Color.bar.text
   property color background: styleReady ? activeStyle.background : Commons.Color.bar.background
   property color urgent: styleReady ? activeStyle.urgent : Commons.Color.bar.active
   property string fontFamily: styleReady ? activeStyle.fontFamily : Style.font.family
@@ -2239,9 +2256,23 @@ Item {
     return -1
   }
 
-  function setBarBackground(glassy) {
-    if (!mutationAdmissionReady || typeof glassy !== "boolean") return
-    Quickshell.execDetached(["omarchy-bar", "background", glassy ? "glassy" : "opaque"])
+  // Serialize the first opt-in with Omarchy's own write to shell.json.
+  property bool enablingClear: false
+  readonly property bool clearSettled: enablingClear && !visualTokens?.stateService?.writePending
+  onClearSettledChanged: if (clearSettled) Qt.callLater(finishClear)
+  function finishClear() {
+    if (!clearSettled) return
+    enablingClear = false
+    if (visualTokens?.stateService?.config?.clearBar) setBarBackground(false, true)
+  }
+  function setBarBackground(glassy, clear = false) {
+    if (!mutationAdmissionReady || typeof glassy !== 'boolean' || enablingClear) return
+    if (clear && (!visualTokens || visualTokens.shellStyle === 'paper')) return
+    if (clear && !visualTokens.stateService?.config?.clearBar) {
+      enablingClear = visualTokens.stateService?.enableClearBar() === true
+      return
+    }
+    Quickshell.execDetached(['omarchy-bar', 'background', clear ? 'none' : glassy ? 'glassy' : 'opaque'])
   }
 
   function run(command) {

@@ -180,7 +180,7 @@ Item {
 
       const now = Date.now()
       const centerY = height / 2
-      const seal = root.bar.urgent
+      const seal = root.bar.signPalette?.ink ?? root.bar.urgent
       const red = Math.round(seal.r * 255)
       const green = Math.round(seal.g * 255)
       const blue = Math.round(seal.b * 255)

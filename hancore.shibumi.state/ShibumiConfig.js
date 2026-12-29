@@ -624,6 +624,7 @@ function normalize(value) {
   result.layoutProtection = normalizeLayoutProtection(value.layoutProtection)
   result.widgets = mergeWidgetConfig(value.widgets)
   result.presentation = normalizePresentation(value.presentation)
+  if (value.clearBar === true) result.clearBar = true
   // Seed only on first use; never alias the V2 order.
   if (value.v3PaperColor === 'light' || value.v3PaperColor === 'dark') result.v3PaperColor = value.v3PaperColor
   if (['coil','bow','loose'].includes(value.v3ThreadEnd)) result.v3ThreadEnd = value.v3ThreadEnd

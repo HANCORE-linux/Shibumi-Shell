@@ -135,7 +135,10 @@ ShellRoot {
     id: fakeBar
 
     property var barConfig: ({background: "none"})
-    function setBarBackground(glassy) { barConfig = {background: glassy ? "glassy" : "opaque"} }
+    function setBarBackground(glassy, clear = false) {
+      barConfig = {background: glassy ? "glassy" : clear ? "none" : "opaque"}
+      visualTokens = Object.assign({}, visualTokens, {clearRequested: clear && !glassy})
+    }
     property var shell: fakeShell
     property var layoutController: ({v2Mode: false})
     property bool vertical: false
@@ -1494,8 +1497,8 @@ ShellRoot {
           if (!panel || !panel.settingsPageReady
               || panel.settingsPage !== "bars"
               || !panel.settingsPageItem
-              || panel.settingsPageItem.surfaceEffectOptionCount !== 5
-              || panel.settingsPageItem.surfaceEffectPreviewCount !== 5
+              || panel.settingsPageItem.surfaceEffectOptionCount !== 3
+              || panel.settingsPageItem.surfaceEffectPreviewCount !== 3
               || panel.settingsPageItem.splitActionPreviewCount !== 0
               || panel.settingsPageItem.surfaceRadiusOptionCount !== 0
               || !root.layoutWordsFit(panel, false)
@@ -1557,7 +1560,8 @@ ShellRoot {
             return root.fail('Merge all tile did not restore flush')
           forms[2].clicked()
           stateService.setPresentationSetting('shellStyle','paper')
-          if (panel.settingsPageItem.childRouteAvailable || !root.layoutWordsFit(panel, false))
+          if (panel.settingsPageItem.surfaceEffectOptionCount !== 2
+              || panel.settingsPageItem.childRouteAvailable || !root.layoutWordsFit(panel, false))
             return root.fail('Paper layout actions or gap animations')
           collect(panel.settingsPageItem)
           if (effects.signs.current !== 'color03') return root.fail('Paper did not inherit Light sign colour')
@@ -1571,6 +1575,16 @@ ShellRoot {
           collect(panel.settingsPageItem)
           if (!effects.opaque.selected || effects.glass.selected || !effects.shadow.enabled)
             return root.fail("none did not show as Opaque")
+          effects.clear.clicked()
+          if (!effects.clear.selected || effects.glass.selected || effects.opaque.selected
+              || effects.shadow.enabled || effects.border.enabled || !effects.panelBorder.enabled
+              || fakeBar.barConfig.background !== 'none' || effects.glass.width !== effects.clear.width)
+            return root.fail('Clear selection or suspended V2 effects')
+          for (const toggle of [effects.border, effects.shadow, effects.panelBorder]) {
+            if (toggle.Accessible.role !== Accessible.CheckBox || !toggle.Accessible.checkable
+                || toggle.Accessible.checked !== toggle.selected || toggle.height < 24 || toggle.width <= toggle.wordWidth)
+              return root.fail('Surface checkbox ' + toggle.effectKey)
+          }
           effects.glass.clicked()
           if (!effects.glass.selected || effects.opaque.selected || effects.shadow.enabled
               || effects.shadow.opacity >= 1 || !effects.shadow.selected)
@@ -1606,8 +1620,13 @@ ShellRoot {
           fakeBar.pendingWidgetRestoreOwner = null
           fakeBar.pendingWidgetRestoreScreenName = ""
           panel.v2LayoutActive = false
-          if (panel.settingsPageItem.surfaceEffectOptionCount !== 4
-              || panel.settingsPageItem.surfaceEffectPreviewCount !== 4
+          collect(panel.settingsPageItem)
+          effects.clear.clicked()
+          if (!effects.border.enabled || effects.shadow.enabled || !effects.clear.selected)
+            return root.fail('V1 Clear must retain Border')
+          effects.opaque.clicked()
+          if (panel.settingsPageItem.surfaceEffectOptionCount !== 3
+              || panel.settingsPageItem.surfaceEffectPreviewCount !== 3
               || panel.settingsPageItem.splitActionPreviewCount !== 2
               || panel.settingsPageItem.surfaceRadiusOptionCount !== 2
               || !root.layoutWordsFit(panel, true)
@@ -1640,8 +1659,8 @@ ShellRoot {
         }
         if (panel.settingsPage !== "bars"
             || panel.settingsPageItem.motionDetailOpen
-            || panel.settingsPageItem.surfaceEffectOptionCount !== 4
-            || panel.settingsPageItem.surfaceEffectPreviewCount !== 4
+            || panel.settingsPageItem.surfaceEffectOptionCount !== 3
+            || panel.settingsPageItem.surfaceEffectPreviewCount !== 3
             || panel.settingsPageItem.splitActionPreviewCount !== 2
             || panel.settingsPageItem.surfaceRadiusOptionCount !== 2
             || !root.layoutWordsFit(panel, true)

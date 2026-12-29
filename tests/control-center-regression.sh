@@ -868,7 +868,7 @@ for route_contract in \
   'readonly property int splitActionPreviewCount:' \
   'SplitLayoutChoice {' \
   'readonly property bool activeLayoutProtected:' \
-  'Accessible.onPressAction: activate()' \
+  'WordAction {' \
   'interval: 3000' \
   'Reset slots and splits' \
   'Reset order and gaps' \
@@ -1202,7 +1202,7 @@ for return_contract in \
 done
 
 for label in Status Battery \
-    Panels Border Shadow Opaque Glass \
+    Panels Border Shadow Opaque Glass Clear \
     'Radius 12' 'Radius 6'; do
   rg -Fq "label: \"$label\"" "$control_dir" \
     --glob '*.qml' --glob '*.js' \
@@ -1216,9 +1216,11 @@ for surface_contract in \
   'controller.barPresentation.shellStyle !== "notch"' \
   'readonly property var radiusOptions: v2Active' \
   'readonly property int previewEffectOptionCount:' \
-  'height: Commons.Style.space(52)' \
+  'height: Commons.Style.space(root.stacked && root.controller.activeFamily === "v2" ? 30 : 52)' \
   'spacing: Commons.Style.space(6)' \
-  'enabled: effectKey !== "shadow" || !root.glassRequested' \
+  'enabled: shadow ? root.surface === "opaque"' \
+  'Accessible.role: Accessible.CheckBox' \
+  'root.controller.bar.setBarBackground(false, true)' \
   'root.controller.bar.setBarBackground(effectKey === "glass")' \
   'SurfaceEffectChoice {' \
   'uiScale: root.uiScale' \
@@ -1230,16 +1232,16 @@ for surface_contract in \
 done
 for effect_preview_contract in \
     'required property string effectKey' \
-    'Accessible.RadioButton : Accessible.CheckBox' \
+    'Accessible.role: Accessible.RadioButton' \
     'Accessible.checked: selected' \
     'gradient: root.effectKey === "glass" ? glassGradient : null' \
-    'active: root.effectKey === "shadow"' \
-    'root.effectKey === "panelBorder"' \
-    'root.effectKey === "border"'; do
+    'root.effectKey === "clear" ? [9, 3, 3, 3] : []'; do
   rg -Fq "$effect_preview_contract" \
     "$control_dir/SurfaceEffectChoice.qml" \
     || fail "surface-effect preview drifted: $effect_preview_contract"
 done
+rg -Fq 'Accessible.onPressAction: activate()' "$control_dir/WordAction.qml" || fail "word action activation"
+rg -Fq 'surface color accent border panels shadow opaque glass clear' "$control_dir/ControlSettings.qml" || fail "surface search"
 rg -Fq 'v2Active: root.v2Active' \
   "$control_dir/ActiveBarSettingsPage.qml" \
   || fail "active bar version is not forwarded to Bar Surface"

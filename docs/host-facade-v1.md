@@ -55,9 +55,11 @@ The bar continues to expose the standard Omarchy color, font, position,
 tooltip, shell and bar-widget-registry properties consumed by official
 components. `requestedTransparent` and `transparent` remain on the facade with
 fixed value `false`, and `setRequestedTransparency()` is a compatibility no-op.
-The independent `setBarBackground(glassy)` action asks Omarchy to set
-`bar.background` to `glassy` or `opaque`. Both generations follow the injected
-value; Omarchy handles removal of its legacy `bar.transparent` field.
+The independent `setBarBackground(glassy, clear = false)` action asks Omarchy
+for `glassy` or `opaque` by default. `setBarBackground(false, true)` waits for
+State to confirm `shibumi.clearBar` before requesting `none`. Only that pair
+enables Clear in V1, V2 and Light. Paper rejects Clear and renders `none` as
+Opaque. Omarchy handles removal of its legacy `bar.transparent` field.
 Compatibility is verified against the supported Quattro commit and the
 validation system; it is not inferred from successful QML parsing.
 

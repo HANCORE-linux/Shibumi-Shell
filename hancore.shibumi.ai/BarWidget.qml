@@ -38,14 +38,14 @@ Ui.Panel {
   readonly property int steppedPercent: sign || usagePercent < 0
     ? 0 : Math.round(usagePercent / 5) * 5
   readonly property var tokens: bar && "visualTokens" in bar
-    && bar.visualTokens ? bar.visualTokens : hostTokens
+    && bar.visualTokens ? bar.signPalette ?? bar.visualTokens : hostTokens
   // Preserve the source ink -> seal treatment while appearance is inherited.
   // Any explicit V1 or V2 fill uses one contrast-aware tone for both layers.
   readonly property bool customFillActive: !!(tokens
     && typeof tokens.widgetHasFill === "function"
     && tokens.widgetHasFill(settings))
   readonly property color defaultUsageIconColor: bar
-    ? bar.urgent : Commons.Color.accent
+    ? bar.signPalette?.seal ?? bar.urgent : Commons.Color.accent
   readonly property color widgetInk: customFillActive && tokens
     && typeof tokens.widgetContentColor === "function"
     ? tokens.widgetContentColor(settings, defaultUsageIconColor)
@@ -106,7 +106,7 @@ Ui.Panel {
     const path = aiService && "omarchyPath" in aiService ? String(aiService.omarchyPath || "") : ""
     const candidates = providerId === "codex" ? [Qt.resolvedUrl("assets/codex.svg")]
       : providerId === "agy" ? [Qt.resolvedUrl("assets/agy.svg")] : []
-    const surface = bar ? bar.background : Commons.Color.background
+    const surface = bar ? bar.signPalette?.paper ?? bar.background : Commons.Color.background
     const channel = value => value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4)
     const light = 0.2126 * channel(surface.r) + 0.7152 * channel(surface.g) + 0.0722 * channel(surface.b) >= 0.5
     if (path) {

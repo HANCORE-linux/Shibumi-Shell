@@ -333,8 +333,7 @@ Item {
         screenName: root.screenName
         screenX: horizontalSurface.shellX
         runs: horizontalSurface.runs
-        // The stock clear setting never hides Shibumi's chrome.
-        visible: true
+        visible: !root.bar.signPalette
         x: horizontalSurface.shellX
         width: Math.max(0, horizontalSurface.shellWidth)
         height: horizontalSurface.shibumiShell
@@ -360,7 +359,7 @@ Item {
         visible: root.layoutSession && root.layoutSession.editing
         color: "transparent"
         border.width: 1
-        border.color: root.bar.urgent
+        border.color: root.bar.signPalette?.ink ?? root.bar.urgent
         radius: root.bar.layoutController.v2Mode
           ? 0 : root.bar.visualTokens.islandRadius + Commons.Style.space(2)
         z: 80
@@ -404,7 +403,7 @@ Item {
           id: gapEffectsComponent
 
           Core.GapLight {
-            tokens: root.bar.visualTokens
+            tokens: root.bar.signPalette ?? root.bar.visualTokens
             mode: root.reactorMode
             islands: horizontalSurface.runs.map(r => ({start:r.x, end:r.x+r.width}))
             cutting: !!root.bar.tooltipTarget?.cutting
@@ -583,20 +582,20 @@ Item {
           height: Math.min(parent.height - 8, 14)
           visible: boundaryMarker.splitOn
             && !horizontalSurface.shibumiShell
-          color: boundaryMouse.containsMouse
-            ? root.bar.urgent
+          color: root.bar.signPalette ? (boundaryMouse.containsMouse ? root.bar.signPalette.ink : root.bar.signPalette.separator)
+            : boundaryMouse.containsMouse ? root.bar.urgent
             : root.bar.visualTokens.separator !== undefined
               ? root.bar.visualTokens.separator : root.bar.visualTokens.sumi
           opacity: 0.62
 
-          Behavior on color { ColorAnimation { duration: 120 } }
+          Behavior on color { enabled: root.bar.foregroundAnimationEnabled; ColorAnimation { duration: 120 } }
         }
 
         Text {
           anchors.centerIn: parent
           visible: root.bar.layoutController.v2Mode === true && !boundaryMarker.splitOn
           text: "•"
-          color: boundaryMouse.containsMouse ? root.bar.urgent : root.bar.visualTokens.sumi
+          color: root.bar.signPalette?.ink ?? (boundaryMouse.containsMouse ? root.bar.urgent : root.bar.visualTokens.sumi)
           font.pixelSize: 10
           font.family: root.bar.fontFamily
           opacity: root.layoutSession && root.layoutSession.editing

@@ -112,12 +112,20 @@ State stores `presentation.monitors` as a list of output names. For example,
 use `' []'` for **All**. Keep the leading space inside the quotes so `qs ipc`
 passes the array as one argument.
 
-### Opaque or Glass
+### Opaque, Glass or Clear
 
-Choose **Bars → Bar Surface → Opaque** or **Glass**. These tiles change
-Omarchy’s own `bar.background` in `shell.json`, just like `omarchy bar
-background opaque` or `omarchy bar background glassy`. Omarchy’s `none`
-shows as **Opaque**.
+Choose a card under **Bars → Bar Surface**. **Opaque** and **Glass** set
+Omarchy’s `bar.background` in `shell.json` to `opaque` or `glassy`.
+Either choice in Omarchy’s own menu also overrides Clear.
+
+**Clear** puts the signs directly on the wallpaper in V1, V2 and Light.
+The signs adapt to the wallpaper. On busy backgrounds a soft veil helps
+keep them readable. Panels and tooltips keep their opaque theme colors.
+Paper shows only Opaque and Glass and stays filled when Clear is selected
+on another bar.
+
+Clear saves `shibumi.clearBar: true` in the State plugin and sets
+`bar.background` to `none`. Without that opt-in, `none` still means Opaque.
 
 With glass, the bar is 55% opaque and Shibumi panels are 75% opaque. This
 works in V1, Full, Fit, Dock, Notch, Light and all three Paper colours.
@@ -134,8 +142,9 @@ keeps the normal fills. It checks again when you select glass or reload
 Hyprland’s configuration.
 
 **Shadow** defaults off in V1 and on in Full, Fit and Dock. V1 and V2 keep
-separate choices. Notch has no shadow. **Glass** disables the Shadow tile
-without changing either preference.
+separate choices. Notch has no shadow. Glass and Clear disable **Shadow**
+without changing the saved choice. Clear also disables **Border** except
+in V1, where it controls the fine outlines around the pills.
 
 ### Appearance IPC
 

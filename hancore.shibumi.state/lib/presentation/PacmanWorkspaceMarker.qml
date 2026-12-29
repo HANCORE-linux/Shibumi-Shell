@@ -7,6 +7,7 @@ Item {
   required property bool focused
   required property bool occupied
   property bool hovered: false
+  property bool animateInk: true
   property real eatProgress: 0
   property int eatDirection: 1
   property color activeColor: "white"
@@ -52,6 +53,7 @@ Item {
     renderType: Text.NativeRendering
 
     Behavior on color {
+      enabled: root.animateInk
       ColorAnimation { duration: 140; easing.type: Easing.OutCubic }
     }
   }
@@ -69,6 +71,7 @@ Item {
     antialiasing: true
 
     Behavior on color {
+      enabled: root.animateInk
       ColorAnimation { duration: 140; easing.type: Easing.OutCubic }
     }
     Behavior on opacity {

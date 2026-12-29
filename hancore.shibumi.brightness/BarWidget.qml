@@ -16,7 +16,7 @@ Ui.Panel {
   property var monitorServiceOverride: null
 
   readonly property var tokens: bar && "visualTokens" in bar
-    && bar.visualTokens ? bar.visualTokens : hostTokens
+    && bar.visualTokens ? bar.signPalette ?? bar.visualTokens : hostTokens
   readonly property color widgetInk: tokens
     && typeof tokens.widgetContentColor === "function"
     ? tokens.widgetContentColor(settings,
@@ -355,7 +355,7 @@ Ui.Panel {
       text: "󰖙"
       font.family: Commons.Style.font.family
       color: sun.color
-      Behavior on color { ColorAnimation { duration: 200 } }
+      Behavior on color { enabled: root.bar?.foregroundAnimationEnabled !== false; ColorAnimation { duration: 200 } }
     }
   }
 }

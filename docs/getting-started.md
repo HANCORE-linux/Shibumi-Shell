@@ -53,7 +53,9 @@ The Control Center exposes the supported product settings:
 - place V1 or V2 at the top or bottom and select its shell shape;
 - choose a semantic accent from the active Omarchy theme;
 - choose monitors, borders, V1 Radius 12/6 and V2 panel outlines;
-- switch between Opaque and Glass and adjust shadows except in Notch;
+- choose Opaque or Glass, or use Clear in V1, V2 and Light to show the signs
+  directly on the wallpaper;
+- adjust shadows on opaque bars except in Notch;
 - choose workspace presentation and picker style;
 - set per-widget presentation and enabled state; and
 - rearrange widgets and control split or separator boundaries.

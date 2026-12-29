@@ -14,7 +14,7 @@ Item {
   property bool cutting: false
   readonly property bool light: tokens.family === 'v3'
   readonly property bool dark: tokens.paper.hslLightness < tokens.ink.hslLightness
-  readonly property color ink: light ? tokens.accent : tokens.bar.urgent
+  readonly property color ink: light ? tokens.accent : tokens.clear ? tokens.ink : tokens.bar.urgent
   readonly property color hot: light ? tokens.hot : tokens.mix(ink, dark ? Qt.rgba(1,1,1,1) : tokens.ink, dark ? .78 : .25)
   readonly property real lane: vertical ? 15 : height/2
   readonly property real radius: light || preview ? lane : Math.min(lane, tokens.islandRadius)

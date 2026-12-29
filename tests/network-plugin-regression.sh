@@ -1398,11 +1398,13 @@ for contract in \
 done
 
 v2_meter=$(sed -n '/^  component V2TrafficMeter: Item {$/,/^  }$/p' "$widget")
+rg -Uq 'component InkFade: Behavior \{\s+enabled: root\.bar\?\.foregroundAnimationEnabled !== false\s+ColorAnimation \{ duration: 160 \}' "$widget" \
+  || fail 'Network ink must fade for 160 ms unless the host switches contrast'
 for source_contract in \
   'color: Qt.rgba(parent.ink.r, parent.ink.g, parent.ink.b, 0.72)' \
   'font.family: root.v2MonoFont' \
   'y: 13' \
-  'Behavior on color { ColorAnimation { duration: 160 } }'; do
+  'InkFade on color {}'; do
   grep -Fq "$source_contract" <<<"$v2_meter" \
     || fail "V2 RX/TX meter drifted from source: $source_contract"
 done

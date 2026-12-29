@@ -48,10 +48,11 @@ Item {
   readonly property var settingsSearchEntries: {
     const pageKeywords = {
       bars: "bars position layout edit restore reset lock locked unlock protect protection "
-        + (side ? "v3 light paper strips thread merge split cut gaps drag signs order side left right surface color accent border panels shadow opaque glass"
+        + "surface color accent border panels shadow opaque glass clear "
+        + (side ? "v3 light paper strips thread merge split cut gaps drag signs order side left right"
           + (controller.bar?.monitorNames?.length > 1 ? " monitors outputs" : "")
           : "shell omarchy shibumi switch continuity v1 v2 split gap slots divider separator "
-          + "full fit dock notch monitors outputs surface color accent border panel tooltip shadow opaque glass"),
+          + "full fit dock notch monitors outputs panel tooltip"),
       plugins: "widgets modules plugins add install enable disable remove "
         + "delete provider active available",
       workspaces: side ? "workspace workspaces count ten five active" : "workspace workspaces count active marker style navigation",

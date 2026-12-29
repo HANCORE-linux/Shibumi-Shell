@@ -24,7 +24,7 @@ Ui.Panel {
   property var workspaceService: suiteShell.serviceFor("hancore.shibumi.workspaces")
   readonly property var stateService: suiteShell.serviceFor("hancore.shibumi.state")
   readonly property var tokens: bar && "visualTokens" in bar
-    && bar.visualTokens ? bar.visualTokens : hostTokens
+    && bar.visualTokens ? bar.signPalette ?? bar.visualTokens : hostTokens
   readonly property color widgetInk: tokens
     && typeof tokens.widgetContentColor === "function"
     ? tokens.widgetContentColor(settings,
@@ -98,12 +98,12 @@ Ui.Panel {
     && tokens.v2Shell !== true
     && typeof tokens.widgetHasFill === "function"
     && tokens.widgetHasFill(settings))
-  readonly property color pacmanActiveColor: v1CustomToneActive ? widgetInk
+  readonly property color pacmanActiveColor: v1CustomToneActive || tokens.clear ? widgetInk
     : paletteColor("color03", tokens && tokens.seal !== undefined
       ? tokens.seal : widgetInk)
   readonly property color pacmanOccupiedColor: widgetInk
   readonly property color pacmanEmptyColor: widgetInk
-  readonly property color workspaceHoverColor: ((tokens
+  readonly property color workspaceHoverColor: (tokens.clear || (tokens
     && typeof tokens.widgetHasFill === "function" && tokens.widgetHasFill(settings))
     || Qt.colorEqual(paletteColor("color03", widgetInk), widgetInk))
       ? Qt.rgba(widgetInk.r, widgetInk.g, widgetInk.b, 0.72)
@@ -525,6 +525,7 @@ Ui.Panel {
           property real hoverPhase: root.renderStyle !== "pacman" && cellPointer.containsMouse ? 1 : 0
           Behavior on hoverPhase { NumberAnimation { duration: 120 } }
           function tintColor(base) {
+            if (root.tokens.clear && workspaceInfo.urgent) return Commons.Util.alpha(root.tokens.clearWarning, base.a)
             const amount = hoverPhase
             if (amount === 0) return base
             const tint = root.workspaceHoverColor
@@ -546,8 +547,8 @@ Ui.Panel {
               root.widgetInk.b, cell.focused ? 1 : cell.occupied ? 0.7 : 0.3)
             property color kanjiColor: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
               root.widgetInk.b, cell.focused ? 1 : cell.occupied ? 0.7 : 0.3)
-            Behavior on magicColor { ColorAnimation { duration: 200 } }
-            Behavior on kanjiColor { ColorAnimation { duration: 200 } }
+            Behavior on magicColor { enabled: root.bar?.foregroundAnimationEnabled !== false; ColorAnimation { duration: 200 } }
+            Behavior on kanjiColor { enabled: root.bar?.foregroundAnimationEnabled !== false; ColorAnimation { duration: 200 } }
           }
           Behavior on ringOpacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
           Behavior on auroraWidth { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
@@ -768,6 +769,7 @@ Ui.Panel {
             sourceComponent: Component { Item {
               anchors.fill: parent
           Presentation.PacmanWorkspaceMarker {
+            animateInk: root.bar?.foregroundAnimationEnabled !== false
             visible: root.renderStyle === "pacman"
             anchors.centerIn: parent
             focused: cell.focused && !(root.pacmanTraveling
@@ -779,7 +781,7 @@ Ui.Panel {
               ? root.pacmanEatProgress : 0
             eatDirection: root.pacmanTravelDirection
             activeColor: root.pacmanActiveColor
-            occupiedColor: root.pacmanOccupiedColor
+            occupiedColor: root.tokens.clear && cell.workspaceInfo.urgent ? root.tokens.clearWarning : root.pacmanOccupiedColor
             emptyColor: root.pacmanEmptyColor
             hoverColor: root.pacmanHoverColor
           }

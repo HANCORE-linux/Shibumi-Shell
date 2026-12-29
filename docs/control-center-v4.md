@@ -390,6 +390,8 @@ not secondary sections inside Icons:
   geometry only; V2 keeps its fixed marker radii. The shared Workspaces route
   uses the same content-matched compact panel height as Pickers, without a
   redundant explanation below the self-describing marker previews.
+  In V1, roll the mouse wheel over Workspaces to move between visible workspaces.
+  In V2, the wheel follows the same order and stops at either end.
 - **Pickers** exclusively owns the theme/wallpaper browser and the
   screenshot/video browser. Themes and wallpapers default to Omarchy's
   carousel, with Tanzaku and Hearthstone as the two Shibumi alternatives.
@@ -397,9 +399,11 @@ not secondary sections inside Icons:
   picker routes, choices, and persisted selections are used by V1 and V2. The
   shared Pickers route uses a content-matched compact panel height instead of
   inheriting the taller generic Configure surface.
-- **Bars** offers Border and Omarchy's Opaque or Glass background. V1 has
-  Radius 12/6; V2 has Panels (including tooltip borders). V1 and V2 save
-  Shadow independently. Glass disables the Shadow tile and Notch omits it.
+- **Bars** offers Opaque, Glass and Clear cards under **Bar Surface**. Paper
+  omits Clear. Border, Panels and Shadow sit beside the heading. V2 and Light
+  have Panels (including tooltip borders). V1 has Radius 12/6. V1 and V2 save
+  Shadow independently. Notch omits Shadow. Glass and Clear disable Shadow;
+  Clear also disables Border except on V1. Dimmed switches keep their values.
   Both generations expose the eight palette
   roles supported by the accepted references: `color01` through `color07` and
   foreground. The same tokens are consumed by both the V1 and V2 renderers.

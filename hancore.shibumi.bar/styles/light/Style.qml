@@ -23,7 +23,7 @@ Item {
   readonly property color urgent: tokens.accent
   readonly property var visualTokens: tokens
   readonly property Component barSurfaceComponent: Component {
-    Light.BarSurface { bar: root.bar; paletteTokens: tokens }
+    Light.BarSurface { bar: root.bar; paletteTokens: root.bar?.signPalette ?? tokens }
   }
   readonly property Component tooltipSurfaceComponent: Component {
     Light.TooltipSurface { bar: root.bar; tokens: root.visualTokens }

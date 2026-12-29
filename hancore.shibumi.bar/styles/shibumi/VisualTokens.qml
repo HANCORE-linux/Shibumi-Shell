@@ -77,22 +77,29 @@ Item {
       ? presentation.border !== false : presentation.v1Border !== false)
   readonly property bool panelBorderEnabled: family === "v3" ? presentation.v3PanelBorder === true : v2Shell
     ? presentation.panelBorder !== false : borderEnabled
-  readonly property bool shadowEnabled: family === "v3" ? presentation.v3Shadow !== false : presentation.shadow === true
+  readonly property bool shadowEnabled: !clear && (family === "v3" ? presentation.v3Shadow !== false : presentation.shadow === true)
   readonly property bool v2ShadowEnabled: presentation.v2Shadow !== false
   readonly property string paperColor: shellStyle === 'paper' ? stateService?.config?.v3PaperColor ?? '' : ''
   readonly property bool fixedPaper: paperColor === 'light' || paperColor === 'dark'
   readonly property bool paperLift: fixedPaper || (shellStyle === 'paper' && glass)
-  readonly property color paper: !fixedPaper ? Commons.Color.background : paperColor === 'light' ? '#ece6d8' : '#1b1f21'
-  readonly property color ink: !fixedPaper ? Commons.Color.foreground : paperColor === 'light' ? '#23272a' : '#e6e1d3'
-  readonly property color sumi: paperLift ? mix(paper, ink, glassLabelAlpha || .76) : Commons.Color.muted
+  readonly property bool clearRequested: shellStyle !== 'paper' && bar?.barConfig?.background === 'none'
+    && stateService?.config?.clearBar === true
+  property bool clear: false
+  property bool inverted: false
+  readonly property color clearWarning: clear && family !== 'v3'
+    ? stateService?.warningFor?.(paper, ink) ?? Commons.Color.urgent : 'transparent'
+  readonly property color paper: inverted ? Commons.Color.foreground : !fixedPaper ? Commons.Color.background : paperColor === 'light' ? '#ece6d8' : '#1b1f21'
+  readonly property color ink: inverted ? Commons.Color.background : !fixedPaper ? Commons.Color.foreground : paperColor === 'light' ? '#23272a' : '#e6e1d3'
+  readonly property color sumi: paperLift ? mix(paper, ink, glassLabelAlpha || .76)
+    : clear ? mix(paper, ink, .76) : Commons.Color.muted
   readonly property color sumiHi: mix(sumi, ink, 0.55)
-  readonly property color seal: family === 'v3' ? bar.urgent : stateService
+  readonly property color seal: family === 'v3' ? bar.urgent : clear ? ink : stateService
     ? stateService.selectedColor : Commons.Color.bar.active
   readonly property color mutedInk: sumi
-  readonly property color pill: Qt.rgba(paper.r, paper.g, paper.b, 0.18)
+  readonly property color pill: clear ? 'transparent' : Qt.rgba(paper.r, paper.g, paper.b, 0.18)
   readonly property color barBackground: Qt.rgba(paper.r, paper.g, paper.b, 0.94)
   readonly property color panelBackground: family === 'v3' ? bar.background : Qt.rgba(paper.r, paper.g, paper.b, 0.94)
-  readonly property bool glassRequested: bar?.barConfig?.background === "glassy"
+  readonly property bool glassRequested: !clear && bar?.barConfig?.background === "glassy"
   property var blurProbe: null
   property bool blurEnabled: false
   onGlassRequestedChanged: refreshBlur()
@@ -110,7 +117,7 @@ Item {
   readonly property real glassLabelAlpha: glass && !v2Shell ? 0.92 : 0
   readonly property real glassBarAlpha: 0.55
   readonly property real glassPanelAlpha: 0.75
-  readonly property color shellFill: glass ? Qt.rgba(paper.r, paper.g, paper.b, glassBarAlpha) : barBackground
+  readonly property color shellFill: clear ? 'transparent' : glass ? Qt.rgba(paper.r, paper.g, paper.b, glassBarAlpha) : barBackground
   readonly property color panelFill: glass ? Qt.rgba(paper.r, paper.g, paper.b, glassPanelAlpha) : panelBackground
 
   // All three cubics have y controls at the endpoints. Invert 3t²−2t³ at the row edge.
@@ -140,11 +147,11 @@ Item {
     }
     window.BackgroundEffect.blurRegion = area
   }
-  readonly property color pillBorder: mix(paper, ink, 0.13)
+  readonly property color pillBorder: clear ? Commons.Util.alpha(ink, .3) : mix(paper, ink, 0.13)
   readonly property color islandBorder: mix(paper, ink, 0.16)
   readonly property color shellBorder: mix(paper, ink, 0.22)
   readonly property color pillShadow: Qt.rgba(0, 0, 0, 0.55)
-  readonly property int pillBorderWidth: borderEnabled ? 1 : 0
+  readonly property int pillBorderWidth: borderEnabled && (!clear || family === 'v1') ? 1 : 0
   readonly property color panelBorder: pillBorder
   readonly property int panelBorderWidth: panelBorderEnabled ? 1 : 0
   readonly property int panelRadius: v2Shell
@@ -250,11 +257,11 @@ Item {
 
   function widgetContentColor(settings, fallback) {
     const id = widgetColorId(settings)
-    if (!widgetHasFill(settings)) return fallback
+    if (!widgetHasFill(settings)) return clear && family !== 'v3' ? ink : fallback
     const tone = settings && settings.tone !== undefined
       ? String(settings.tone) : "auto"
-    if (tone === "background") return paper
-    if (tone === "foreground") return ink
+    if (tone === "background") return inverted ? ink : paper
+    if (tone === "foreground") return inverted ? paper : ink
     return stateService
         && typeof stateService.paletteContrastColor === "function"
       ? stateService.paletteContrastColor(id) : fallback

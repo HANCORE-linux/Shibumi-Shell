@@ -8,6 +8,11 @@ import "../hancore.shibumi.state/lib/presentation" as Presentation
 Ui.Panel {
   id: root
 
+  component InkFade: Behavior {
+    enabled: root.bar?.foregroundAnimationEnabled !== false
+    ColorAnimation { duration: 160 }
+  }
+
   moduleName: "hancore.shibumi.network"
   manageIpc: false
   Presentation.HostTokens { id: hostTokens; bar: root.bar }
@@ -19,7 +24,7 @@ Ui.Panel {
   property int presentationAttempts: 0
 
   readonly property var tokens: bar && "visualTokens" in bar
-    && bar.visualTokens ? bar.visualTokens : hostTokens
+    && bar.visualTokens ? bar.signPalette ?? bar.visualTokens : hostTokens
   readonly property color widgetInk: tokens
     && typeof tokens.widgetContentColor === "function"
     ? tokens.widgetContentColor(settings,
@@ -542,7 +547,7 @@ Ui.Panel {
         text: root.stateGlyph
         color: root.widgetInk
         font.pixelSize: 15
-        Behavior on color { ColorAnimation { duration: 160 } }
+        InkFade on color {}
       }
 
       Presentation.BarGlyph {
@@ -554,7 +559,7 @@ Ui.Panel {
         color: root.mode === "ethernet" ? root.widgetInk
           : Qt.rgba(root.widgetInk.r, root.widgetInk.g, root.widgetInk.b, 0.65)
         font.pixelSize: root.mode === "ethernet" ? 14 : 15
-        Behavior on color { ColorAnimation { duration: 160 } }
+        InkFade on color {}
       }
 
       BoundedLabel {
@@ -624,7 +629,7 @@ Ui.Panel {
       horizontalAlignment: Text.AlignHCenter
       verticalAlignment: Text.AlignVCenter
       renderType: Text.NativeRendering
-      Behavior on color { ColorAnimation { duration: 160 } }
+      InkFade on color {}
     }
 
     Column {
@@ -642,7 +647,7 @@ Ui.Panel {
             ? parent.parent.ink
             : Qt.rgba(parent.parent.ink.r, parent.parent.ink.g,
                 parent.parent.ink.b, 0.18)
-          Behavior on color { ColorAnimation { duration: 160 } }
+          InkFade on color {}
         }
       }
     }
@@ -662,7 +667,7 @@ Ui.Panel {
             ? parent.parent.ink
             : Qt.rgba(parent.parent.ink.r, parent.parent.ink.g,
                 parent.parent.ink.b, 0.18)
-          Behavior on color { ColorAnimation { duration: 160 } }
+          InkFade on color {}
         }
       }
     }
@@ -679,7 +684,7 @@ Ui.Panel {
       horizontalAlignment: Text.AlignHCenter
       verticalAlignment: Text.AlignVCenter
       renderType: Text.NativeRendering
-      Behavior on color { ColorAnimation { duration: 160 } }
+      InkFade on color {}
     }
   }
 
