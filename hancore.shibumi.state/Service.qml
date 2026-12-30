@@ -17,7 +17,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "hancore.shibumi.state"
-    implementationVersion: "0.3.4"
+    implementationVersion: "0.3.5"
     owner: root
     host: root.shell
     manifest: root.manifest
@@ -883,6 +883,7 @@ Item {
   function setThreadColor(key) {
     return commit(next => { next.v3Thread = key === next.presentation.accent ? '' : key })
   }
+  function enableClearBar() { return commit(next => { next.clearBar = true }) }
   function setSignColor(key) { return commit(next => { next.v3SignColor = key }) }
   function setFrameColor(key) {
     return commit(next => { next.v3FrameColor = key })

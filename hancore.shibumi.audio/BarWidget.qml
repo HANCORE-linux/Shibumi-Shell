@@ -33,7 +33,7 @@ Ui.Panel {
     && audioStateService.nativeBackendEnabled === true
 
   readonly property var tokens: bar && "visualTokens" in bar
-    && bar.visualTokens ? bar.visualTokens : hostTokens
+    && bar.visualTokens ? bar.signPalette ?? bar.visualTokens : hostTokens
   readonly property color widgetInk: tokens
     && typeof tokens.widgetContentColor === "function"
     ? tokens.widgetContentColor(settings,
@@ -362,7 +362,7 @@ Ui.Panel {
         horizontalAlignment: Text.AlignRight
         renderType: Text.NativeRendering
 
-        Behavior on color { ColorAnimation { duration: 160 } }
+        Behavior on color { enabled: root.bar?.foregroundAnimationEnabled !== false; ColorAnimation { duration: 160 } }
       }
     }
   }
@@ -401,7 +401,7 @@ Ui.Panel {
         horizontalAlignment: Text.AlignLeft
         renderType: Text.NativeRendering
 
-        Behavior on color { ColorAnimation { duration: 160 } }
+        Behavior on color { enabled: root.bar?.foregroundAnimationEnabled !== false; ColorAnimation { duration: 160 } }
       }
     }
   }

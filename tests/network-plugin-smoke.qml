@@ -253,6 +253,14 @@ ShellRoot {
             || sharedNetworkService.trafficConsumerCount !== 0
             || "wiredConnected" in sharedNetworkService)
           return root.fail("shared native facade readiness/state/geometry")
+        const original = fakeBar.visualTokens
+        fakeBar.visualTokens = Object.assign({}, original, { labelSize: 20 })
+        for (const text of ["NET", first.label]) {
+          const glyph = root.contentGlyph(first, text)
+          if (!glyph || glyph.referencePixelSize !== 20 || glyph.inkWidth > glyph.width)
+            return root.fail("V1 reservation at 20px: " + text)
+        }
+        fakeBar.visualTokens = original
         root.fullWidth = first.implicitWidth
         sharedNetworkService.label =
           "Fixture Wi-Fi network with a deliberately long SSID"

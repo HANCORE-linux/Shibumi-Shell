@@ -23,7 +23,7 @@ Ui.Panel {
     && typeof stateService.paletteColor === "function"
     ? stateService.paletteColor("color01") : Commons.Color.urgent
   readonly property var tokens: bar && "visualTokens" in bar
-    && bar.visualTokens ? bar.visualTokens : hostTokens
+    && bar.visualTokens ? bar.signPalette ?? bar.visualTokens : hostTokens
   readonly property color widgetInk: tokens
     && typeof tokens.widgetContentColor === "function"
     ? tokens.widgetContentColor(settings,
@@ -36,7 +36,7 @@ Ui.Panel {
   readonly property color chargingDetailColor: v1CustomToneActive && tokens
     && typeof tokens.widgetFillColor === "function"
     ? tokens.widgetFillColor(settings)
-    : bar ? bar.background : Commons.Color.background
+    : bar ? bar.signPalette?.paper ?? bar.background : Commons.Color.background
   readonly property color chargingShimmerColor: v1CustomToneActive
     ? Qt.rgba(chargingDetailColor.r, chargingDetailColor.g,
         chargingDetailColor.b, chargingDetailColor.a * 0.18)
@@ -318,7 +318,7 @@ Ui.Panel {
       nativeText: root.batteryOrientation === "vertical"
         ? verticalBatteryIcon(gauge.ratio * 100, gauge.charging, gauge.full)
         : batteryIcon(gauge.ratio * 100, gauge.charging, gauge.full)
-      color: gauge.color
+      color: root.tokens.clear && gauge.low ? root.tokens.clearWarning : gauge.color
     }
 
     Text {
@@ -341,7 +341,7 @@ Ui.Panel {
       font.pixelSize: Math.max(1, Math.round(Commons.Style.bar.iconFont * 9 / 12))
       color: root.chargingBoltColor
       style: Text.Outline
-      styleColor: root.bar ? root.bar.background : Commons.Color.background
+      styleColor: root.bar ? root.bar.signPalette?.paper ?? root.bar.background : Commons.Color.background
       renderType: Text.NativeRendering
     }
 

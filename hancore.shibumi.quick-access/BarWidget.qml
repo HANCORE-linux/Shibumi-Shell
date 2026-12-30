@@ -16,7 +16,7 @@ Item {
   property var targetScreenOverride: null
   Presentation.HostTokens { id: hostTokens; bar: root.bar }
   readonly property var tokens: bar && "visualTokens" in bar
-    && bar.visualTokens ? bar.visualTokens : hostTokens
+    && bar.visualTokens ? bar.signPalette ?? bar.visualTokens : hostTokens
   readonly property color widgetInk: tokens
     && typeof tokens.widgetContentColor === "function"
     ? tokens.widgetContentColor(settings,
@@ -253,7 +253,7 @@ Item {
       font.pixelSize: 14
       font.weight: Font.Medium
       fill: action.active ? 1 : 0
-      Behavior on color { ColorAnimation { duration: 150 } }
+      Behavior on color { enabled: root.bar?.foregroundAnimationEnabled !== false; ColorAnimation { duration: 150 } }
     }
 
     Presentation.BarGlyph {
@@ -266,7 +266,7 @@ Item {
       color: action.iconColor
       font.family: root.bar ? root.bar.fontFamily : Commons.Style.font.family
       font.pixelSize: Commons.Style.space(14)
-      Behavior on color { ColorAnimation { duration: 150 } }
+      Behavior on color { enabled: root.bar?.foregroundAnimationEnabled !== false; ColorAnimation { duration: 150 } }
     }
 
     Presentation.BarMouseArea {

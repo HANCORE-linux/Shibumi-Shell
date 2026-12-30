@@ -209,6 +209,7 @@ Column {
 
           WordAction {
             id: edit
+            page: root
             text: "Edit"
             Accessible.name: root.v2Active ? "Edit layout" : "Edit slots"
             Accessible.description: !root.v2Active ? "Add, move and drag"
@@ -217,6 +218,7 @@ Column {
           }
           WordAction {
             id: restore
+            page: root
             visible: !root.activeLayoutProtected
             text: confirmation.running ? "Restore?" : "Restore"
             width: Math.ceil(longest.advanceWidth) + actions.gap
@@ -248,6 +250,7 @@ Column {
           }
           WordAction {
             id: lock
+            page: root
             text: root.activeLayoutProtected ? "Unlock" : "Lock"
             Accessible.name: root.activeLayoutProtected ? "Unlock " + root.activeLabel + " layout"
               : !root.v2Active ? "Lock V1 layout" : root.side ? "Lock layout" : "Lock V2 layout"
@@ -394,6 +397,7 @@ Column {
 
     BarSurfaceSettings {
       id: barSurfaceSettings
+      stacked: actions.spare < actions.gap
       width: (primaryControlRow.width - primaryControlRow.spacing) / 2
       visible: root.shibumiActive
       controller: root.controller
@@ -624,47 +628,5 @@ Column {
     Keys.onReturnPressed: gapChoice.clicked()
     Keys.onEnterPressed: gapChoice.clicked()
     Keys.onSpacePressed: gapChoice.clicked()
-  }
-
-  component WordAction: Item {
-    id: action
-    property alias text: caption.text
-    property alias font: caption.font
-    property real prefix: 0
-    readonly property real wordWidth: caption.implicitWidth + Commons.Style.space(4)
-    readonly property bool hovered: pointer.containsMouse
-    signal clicked()
-
-    width: wordWidth + prefix
-    height: parent.height
-    Rectangle {
-      anchors.fill: parent; anchors.topMargin: Commons.Style.space(6); anchors.bottomMargin: anchors.topMargin
-      visible: action.activeFocus; color: 'transparent'; border.color: root.foreground; radius: 3
-    }
-    activeFocusOnTab: true
-    Accessible.role: Accessible.Button
-    Accessible.onPressAction: activate()
-    function activate() {
-      if (!visible || !enabled) return
-      forceActiveFocus()
-      clicked()
-    }
-    Keys.onPressed: event => {
-      if (![Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) return
-      event.accepted = true
-      if (!event.isAutoRepeat) activate()
-    }
-    SectionLabel {
-      id: caption
-      anchors.centerIn: parent
-      anchors.horizontalCenterOffset: action.prefix / 2
-      font.underline: true; font.weight: Font.Normal; font.letterSpacing: 0
-      opacity: action.hovered || action.activeFocus ? 1 : .62
-    }
-    MouseArea {
-      id: pointer
-      anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-      onClicked: action.activate()
-    }
   }
 }

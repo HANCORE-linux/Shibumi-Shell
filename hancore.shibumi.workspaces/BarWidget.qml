@@ -24,7 +24,7 @@ Ui.Panel {
   property var workspaceService: suiteShell.serviceFor("hancore.shibumi.workspaces")
   readonly property var stateService: suiteShell.serviceFor("hancore.shibumi.state")
   readonly property var tokens: bar && "visualTokens" in bar
-    && bar.visualTokens ? bar.visualTokens : hostTokens
+    && bar.visualTokens ? bar.signPalette ?? bar.visualTokens : hostTokens
   readonly property color widgetInk: tokens
     && typeof tokens.widgetContentColor === "function"
     ? tokens.widgetContentColor(settings,
@@ -98,12 +98,12 @@ Ui.Panel {
     && tokens.v2Shell !== true
     && typeof tokens.widgetHasFill === "function"
     && tokens.widgetHasFill(settings))
-  readonly property color pacmanActiveColor: v1CustomToneActive ? widgetInk
+  readonly property color pacmanActiveColor: v1CustomToneActive || tokens.clear ? widgetInk
     : paletteColor("color03", tokens && tokens.seal !== undefined
       ? tokens.seal : widgetInk)
   readonly property color pacmanOccupiedColor: widgetInk
   readonly property color pacmanEmptyColor: widgetInk
-  readonly property color workspaceHoverColor: ((tokens
+  readonly property color workspaceHoverColor: (tokens.clear || (tokens
     && typeof tokens.widgetHasFill === "function" && tokens.widgetHasFill(settings))
     || Qt.colorEqual(paletteColor("color03", widgetInk), widgetInk))
       ? Qt.rgba(widgetInk.r, widgetInk.g, widgetInk.b, 0.72)
@@ -178,6 +178,19 @@ Ui.Panel {
         && workspaceService.blockOf(id) === monitorBlock)
       return workspaceService.focusSlot(workspaceService.slotOf(id), monitorName)
     return workspaceService.focusWorkspace(id)
+  }
+
+  property real wheelAccumulator: 0
+
+  function scrollWorkspaces(delta) {
+    const wheel = Commons.Util.wheelSteps(wheelAccumulator, delta)
+    wheelAccumulator = wheel.remainder
+    if (!wheel.steps) return
+    const ids = light ? displayedWorkspaceIds : workspaceIds
+    const index = light ? focusedDisplayIndex : ids.indexOf(focusedWorkspaceId)
+    if (!light && index < 0) return
+    const next = Commons.Util.clamp(index - wheel.steps, 0, ids.length - 1)
+    if (next !== index) activateWorkspace(ids[next])
   }
 
   function workspaceLabel(id) {
@@ -353,6 +366,7 @@ Ui.Panel {
       acceptedButtons: Qt.RightButton
       cursorShape: Qt.PointingHandCursor
       onActivated: root.toggle()
+      onWheel: event => root.scrollWorkspaces(event.angleDelta.y)
     }
 
     Item {
@@ -511,6 +525,7 @@ Ui.Panel {
           property real hoverPhase: root.renderStyle !== "pacman" && cellPointer.containsMouse ? 1 : 0
           Behavior on hoverPhase { NumberAnimation { duration: 120 } }
           function tintColor(base) {
+            if (root.tokens.clear && workspaceInfo.urgent) return Commons.Util.alpha(root.tokens.clearWarning, base.a)
             const amount = hoverPhase
             if (amount === 0) return base
             const tint = root.workspaceHoverColor
@@ -532,8 +547,8 @@ Ui.Panel {
               root.widgetInk.b, cell.focused ? 1 : cell.occupied ? 0.7 : 0.3)
             property color kanjiColor: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
               root.widgetInk.b, cell.focused ? 1 : cell.occupied ? 0.7 : 0.3)
-            Behavior on magicColor { ColorAnimation { duration: 200 } }
-            Behavior on kanjiColor { ColorAnimation { duration: 200 } }
+            Behavior on magicColor { enabled: root.bar?.foregroundAnimationEnabled !== false; ColorAnimation { duration: 200 } }
+            Behavior on kanjiColor { enabled: root.bar?.foregroundAnimationEnabled !== false; ColorAnimation { duration: 200 } }
           }
           Behavior on ringOpacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
           Behavior on auroraWidth { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
@@ -754,6 +769,7 @@ Ui.Panel {
             sourceComponent: Component { Item {
               anchors.fill: parent
           Presentation.PacmanWorkspaceMarker {
+            animateInk: root.bar?.foregroundAnimationEnabled !== false
             visible: root.renderStyle === "pacman"
             anchors.centerIn: parent
             focused: cell.focused && !(root.pacmanTraveling
@@ -765,7 +781,7 @@ Ui.Panel {
               ? root.pacmanEatProgress : 0
             eatDirection: root.pacmanTravelDirection
             activeColor: root.pacmanActiveColor
-            occupiedColor: root.pacmanOccupiedColor
+            occupiedColor: root.tokens.clear && cell.workspaceInfo.urgent ? root.tokens.clearWarning : root.pacmanOccupiedColor
             emptyColor: root.pacmanEmptyColor
             hoverColor: root.pacmanHoverColor
           }
@@ -927,7 +943,6 @@ Ui.Panel {
     width: root.width
     sourceComponent: Presentation.LightCell {
       id: spaces
-      property real wheelAccumulator: 0
       m: root.light
       open: root.opened
       onOpenChanged: if (!open) signs.invoked = -1
@@ -1049,12 +1064,7 @@ Ui.Panel {
               signs.invoked = target.index
               root.toggle()
             }
-            onWheel: event => {
-              const wheel = Commons.Util.wheelSteps(spaces.wheelAccumulator, event.angleDelta.y)
-              spaces.wheelAccumulator = wheel.remainder
-              const next = Math.max(0, Math.min(spaces.slots.length - 1, root.focusedDisplayIndex - wheel.steps))
-              if (wheel.steps && next !== root.focusedDisplayIndex) root.activateWorkspace(spaces.slots[next].id)
-            }
+            onWheel: event => root.scrollWorkspaces(event.angleDelta.y)
           }
         }
       }

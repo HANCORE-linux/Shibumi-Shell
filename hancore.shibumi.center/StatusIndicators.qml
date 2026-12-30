@@ -24,7 +24,8 @@ Item {
   readonly property string dndIconFamily: dndIcon.font.family
   readonly property string recordingIconFamily: recordingIcon.fontFamily
   readonly property string recordingIconGlyph: recordingIcon.text
-  readonly property color recordingIconColor: customToneActive
+  readonly property color recordingIconColor: bar?.signPalette && !bar.vertical
+    ? bar.signPalette.clearWarning : customToneActive
     ? contentColor
     : stateService && typeof stateService.paletteColor === "function"
       ? stateService.paletteColor("color01")

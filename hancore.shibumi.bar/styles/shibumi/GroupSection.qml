@@ -252,7 +252,7 @@ Item {
   }
 
   function tokenColor(name, fallback) {
-    const tokens = bar ? bar.visualTokens : null
+    const tokens = bar ? bar.signPalette ?? bar.visualTokens : null
     return tokens && tokens[name] !== undefined ? tokens[name] : fallback
   }
 
@@ -873,7 +873,7 @@ Item {
                 : "transparent"
               opacity: 0.62
 
-              Behavior on color { ColorAnimation { duration: 120 } }
+              Behavior on color { enabled: root.bar?.foregroundAnimationEnabled !== false; ColorAnimation { duration: 120 } }
             }
 
             Text {
@@ -881,9 +881,9 @@ Item {
               visible: root && root.persistentSeparators && !horizontalCell.separated
               text: "•"
               color: root
-                ? root.hoveredSeparatorGroupId === horizontalCell.modelData
+                ? root.bar.signPalette?.ink ?? (root.hoveredSeparatorGroupId === horizontalCell.modelData
                     || horizontalCell.separated
-                  ? root.bar.urgent : root.bar.visualTokens.sumi
+                  ? root.bar.urgent : root.bar.visualTokens.sumi)
                 : "transparent"
               font.pixelSize: 10
               font.family: root ? root.bar.fontFamily : ""

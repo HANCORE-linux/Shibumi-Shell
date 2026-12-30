@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import qs.Commons as Commons
 
 Rectangle {
@@ -17,10 +16,11 @@ Rectangle {
   property real uiScale: 1
   signal clicked()
 
-  height: Commons.Style.space(52)
+  readonly property bool compact: height < Commons.Style.space(52)
   activeFocusOnTab: true
-  Accessible.role: effectKey === "glass" || effectKey === "opaque"
-    ? Accessible.RadioButton : Accessible.CheckBox
+  Accessible.role: Accessible.RadioButton
+  Accessible.checkable: true
+  Accessible.onPressAction: clicked()
   Accessible.name: label
   Accessible.description: detail
   Accessible.checked: selected
@@ -41,10 +41,11 @@ Rectangle {
 
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    anchors.topMargin: Commons.Style.space(4)
+    anchors.topMargin: root.compact ? 0 : Commons.Style.space(4)
     width: Math.min(parent.width - Commons.Style.space(12),
       Commons.Style.space(52))
-    height: Commons.Style.space(28)
+    height: Commons.Style.space(root.compact ? 14 : 28)
+    scale: root.compact ? .6 : 1
 
     Gradient {
       id: glassGradient
@@ -54,28 +55,28 @@ Rectangle {
       GradientStop { position: 1; color: Commons.Util.alpha(root.foreground, 0.4) }
     }
 
-    Loader {
-      anchors.fill: sample
-      active: root.effectKey === "shadow"
-      sourceComponent: RectangularShadow {
-        radius: sample.radius
-        blur: 6
-        offset: Qt.vector2d(0, 2)
-        color: Qt.rgba(0, 0, 0, 0.72)
+    Row {
+      anchors.centerIn: parent
+      spacing: Commons.Style.space(3)
+      Repeater {
+        model: root.effectKey === "clear" ? [9, 3, 3, 3] : []
+        Rectangle {
+          required property int modelData
+          width: Commons.Style.space(modelData); height: Commons.Style.space(3); radius: height / 2
+          color: root.selected ? root.accent : Commons.Util.alpha(root.foreground, .75)
+        }
       }
     }
 
     Rectangle {
-      id: sample
-
+      visible: root.effectKey !== "clear"
       anchors.centerIn: parent
-      readonly property bool card: root.effectKey === "panelBorder"
-      width: Math.min(parent.width, Commons.Style.space(card ? 26 : 44))
-      height: Commons.Style.space(card ? 21 : 15)
-      radius: card ? Commons.Style.space(4) : height / 2
+      width: Math.min(parent.width, Commons.Style.space(44))
+      height: Commons.Style.space(15)
+      radius: height / 2
       gradient: root.effectKey === "glass" ? glassGradient : null
-      color: Commons.Util.alpha(root.foreground, root.effectKey === "opaque" ? 0.42 : 0.11)
-      border.width: card || root.effectKey === "border" || root.effectKey === "glass" ? 1 : 0
+      color: Commons.Util.alpha(root.foreground, 0.42)
+      border.width: root.effectKey === "glass" ? 1 : 0
       border.color: root.selected
         ? root.accent : Commons.Util.alpha(root.foreground, 0.64)
     }
@@ -84,7 +85,7 @@ Rectangle {
   Text {
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
-    anchors.bottomMargin: Commons.Style.space(4)
+    anchors.bottomMargin: Commons.Style.space(root.compact ? 2 : 4)
     text: root.label
     color: root.selected ? root.accent : root.foreground
     font.family: root.controller.marketFont
@@ -111,7 +112,10 @@ Rectangle {
     anchors.fill: parent
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
-    onClicked: root.clicked()
+    onClicked: {
+      root.forceActiveFocus(Qt.MouseFocusReason)
+      root.clicked()
+    }
   }
 
   Keys.onReturnPressed: root.clicked()

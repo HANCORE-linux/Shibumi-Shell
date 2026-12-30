@@ -25,12 +25,12 @@ Shared.VisualTokens {
   function lightFor(item) { return ancestor(item, 'signTokens')?.signTokens ?? null }
   readonly property bool dark: paper.hslLightness < ink.hslLightness
   readonly property bool mono: presentation.accent === "accent" && Commons.Color.accent.hsvSaturation < 0.12
-  readonly property color plate: fixedPaper ? paper : strips ? Commons.Util.alpha(dark ? mix(paper, ink, .05) : paper, 1) : dark ? mix(paper, Qt.rgba(0, 0, 0, 1), 0.45) : Commons.Util.alpha(paper, 1)
+  readonly property color plate: clear || fixedPaper ? paper : strips ? Commons.Util.alpha(dark ? mix(paper, ink, .05) : paper, 1) : dark ? mix(paper, Qt.rgba(0, 0, 0, 1), 0.45) : Commons.Util.alpha(paper, 1)
   readonly property color body: mono && !paperLift ? mix(paper, ink, dark ? 0.58 : 0.5) : ink
   readonly property color signInk: steps.signInk ?? ink
   readonly property color core: paperLift ? signInk : !dark ? body : mono ? mix(paper, ink, 0.62)
     : mix(ink, Qt.rgba(1, 1, 1, 1), 0.45)
-  readonly property color accent: strips && steps.accent ? steps.accent : selected
+  readonly property color accent: clear && steps.lift ? steps.lift(selected, 3) : strips && steps.accent ? steps.accent : selected
   function drawThreadSample(c, width, end) { Paper.drawThread(c, width, cord, end, 7) }
   readonly property color cord: {
     const key = strips && stateService?.config?.v3Thread
@@ -85,7 +85,7 @@ Shared.VisualTokens {
     // full glass lift to stay legible on a bright/dark desktop.
     const neutral = color => Math.max(color.r, color.g, color.b) - Math.min(color.r, color.g, color.b) < .12
     const signs = (color, dim, track) => {
-      const stock = strips ? plate : paper, backed = mix(backdrop, stock, strips ? alpha : shellFill.a)
+      const stock = strips ? plate : paper, backed = mix(backdrop, stock, strips || clear ? alpha : shellFill.a)
       const surface = glass && !neutral(color) ? stock : backed
       const depth = ref => contrast(Qt.tint(surface, ref), surface)
       const solve = floor => lift(color, floor, surface, !glass && contrast(ink, surface) >= floor + .04 ? ink : backdrop, dark, true)
@@ -117,7 +117,7 @@ Shared.VisualTokens {
     if (strips) return { alpha, signs, dim, track: lift(mix(plate, ink, .29), 1.6), accent: lift(selected, 3) }
     // Islands composite the rail first, then the arc.
     const frame = tone => {
-      const surface = neutral(tone) ? mix(backdrop, paper, shellFill.a) : paper
+      const surface = !clear && neutral(tone) ? mix(backdrop, paper, shellFill.a) : paper
       const white = Qt.rgba(1,1,1,1), end = dark ? white : Qt.rgba(0,0,0,1)
       const rail = Commons.Util.alpha(lift(tone, 3, paper, end), dark ? .34 : .30)
       // Leave headroom for Dimmed mode.
@@ -128,7 +128,7 @@ Shared.VisualTokens {
         strength = Math.min(1, strength + .02)
       return {rail, lit, strength}
     }
-    return { alpha, signs, tag, track: lift(rail, 1.6), dim, frame }
+    return { alpha, signs, tag, track: lift(rail, 1.6), dim, frame, lift }
   }
   readonly property string signKey: stateService?.config?.v3SignColor ?? ''
   readonly property var signs: signKey ? steps.signs(stateService.paletteColor(signKey), dim, track) : null

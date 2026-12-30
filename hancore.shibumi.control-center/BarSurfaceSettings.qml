@@ -12,17 +12,23 @@ Column {
   property color accent: Commons.Color.menu.selectedText
   property bool v2Active: false
   property bool showSurface: true
+  property bool stacked: false
   property bool showAccent: true
   readonly property bool paper: controller.barPresentation.shellStyle === "paper"
-  readonly property bool glassRequested: controller.bar?.barConfig?.background === "glassy"
-  readonly property var effectOptions: {
+  readonly property string surface: controller.bar?.barConfig?.background === "glassy" ? "glass"
+    : !paper && controller.bar?.visualTokens?.clearRequested ? "clear" : "opaque"
+  readonly property var switches: {
     const options = [{ key: "border", label: "Border", detail: "Outline the bar" }]
     if (v2Active && !paper)
       options.push({ key: "panelBorder", label: "Panels", detail: controller.activeFamily === "v3" ? "Outline panels and tags" : "Outline connected panels and tooltips" })
     if (!v2Active || controller.barPresentation.shellStyle !== "notch")
       options.push({ key: "shadow", label: "Shadow", detail: "Soft depth behind the bar" })
-    options.push({ key: "opaque", label: "Opaque", detail: "Solid bar and panels" },
-      { key: "glass", label: "Glass", detail: "Blur the desktop behind the bar and panels" })
+    return options
+  }
+  readonly property var effectOptions: {
+    const options = [{ key: "opaque", label: "Opaque", detail: "Solid bar and panels" },
+      { key: "glass", label: "Glass", detail: "Blur the desktop behind the bar and panels" }]
+    if (!paper) options.push({ key: "clear", label: "Clear", detail: "Only the signs, straight on the wallpaper" })
     return options
   }
   readonly property var radiusOptions: v2Active
@@ -45,22 +51,82 @@ Column {
   readonly property int previewEffectOptionCount:
     showSurface ? effectOptions.length : 0
   readonly property bool ready:
-    effectRepeater.count === (showSurface ? effectOptions.length : 0)
+    switchRepeater.count === (showSurface ? switches.length : 0)
+    && effectRepeater.count === (showSurface ? effectOptions.length : 0)
     && radiusRepeater.count === (showSurface ? radiusOptions.length : 0)
     && colorRepeater.count === (showAccent ? colorOptions.length : 0)
 
   width: parent ? parent.width : 1
   spacing: Commons.Style.space(8)
 
-  SectionLabel {
+  Item {
     visible: root.showSurface
-    text: "BAR SURFACE"
+    width: parent.width
+    height: title.height + (root.stacked ? toggles.height : 0)
+    SectionLabel { id: title; text: "BAR SURFACE" }
+    Row {
+      id: toggles
+      anchors.right: parent.right; anchors.bottom: parent.bottom
+      anchors.bottomMargin: -root.spacing
+      height: Math.max(24, title.height + 2 * root.spacing)
+      spacing: Commons.Style.space(8)
+      // Break with Position & Layout; fit the signs in the remaining space until then.
+      transform: Scale {
+        readonly property real available: root.width - (root.stacked ? 0 : title.width + Commons.Style.space(4))
+        origin.x: toggles.width
+        xScale: Math.min(1, Math.max(0, available) / Math.max(1, toggles.width))
+      }
+      Repeater {
+        id: switchRepeater
+        model: root.showSurface ? root.switches : []
+        delegate: WordAction {
+          id: toggle
+          required property var modelData
+          readonly property string effectKey: modelData.key
+          readonly property bool shadow: effectKey === "shadow"
+          readonly property string setting: shadow && root.controller.activeFamily === "v2" ? "v2Shadow" : effectKey
+          readonly property bool selected: root.controller.barPresentation[setting] ?? (setting !== "shadow")
+          page: root
+          text: modelData.label
+          font.pixelSize: Commons.Style.font.bodySmall * root.uiScale
+          prefix: sign.width + Commons.Style.space(5)
+          enabled: shadow ? root.surface === "opaque"
+            : effectKey !== "border" || root.surface !== "clear" || !root.v2Active
+          opacity: enabled ? 1 : root.controller.labelOpacity(.4)
+          Accessible.role: Accessible.CheckBox
+          Accessible.name: text
+          Accessible.description: modelData.detail
+          Accessible.checkable: true
+          Accessible.checked: selected
+          onClicked: root.controller.setBarPresentation(setting, !selected)
+
+          Rectangle {
+            id: sign
+            readonly property bool panel: toggle.effectKey === "panelBorder"
+            readonly property color tone: toggle.selected ? root.accent : Commons.Util.alpha(root.foreground, .55)
+            x: Commons.Style.space(2); anchors.verticalCenter: parent.verticalCenter
+            width: Commons.Style.space(panel ? 10 : toggle.shadow ? 13 : 15)
+            height: Commons.Style.space(panel ? 9 : toggle.shadow ? 5 : 7)
+            radius: panel ? Commons.Style.space(2) : height / 2
+            color: toggle.shadow ? tone : "transparent"
+            border.width: toggle.shadow ? 0 : 1; border.color: tone
+            Rectangle {
+              visible: toggle.shadow; z: -1
+              x: Commons.Style.space(2); y: Commons.Style.space(3)
+              width: sign.width; height: sign.height; radius: sign.radius
+              color: Commons.Util.alpha(sign.tone, .38)
+            }
+          }
+        }
+      }
+    }
   }
 
   Row {
     id: effectRow
     width: parent.width
-    height: Commons.Style.space(52)
+    // A stacked V2 heading leaves the height of the Top/Bottom buttons.
+    height: Commons.Style.space(root.stacked && root.controller.activeFamily === "v2" ? 30 : 52)
     spacing: Commons.Style.space(6)
     visible: root.showSurface
 
@@ -70,8 +136,7 @@ Column {
 
       delegate: SurfaceEffectChoice {
         required property var modelData
-        readonly property string setting: root.v2Active && root.controller.activeFamily !== "v3"
-          && effectKey === "shadow" ? "v2Shadow" : effectKey
+        height: effectRow.height
         width: (effectRow.width - effectRow.spacing * (root.effectOptions.length - 1))
           / root.effectOptions.length
         controller: root.controller
@@ -81,15 +146,11 @@ Column {
         foreground: root.foreground
         accent: root.accent
         uiScale: root.uiScale
-        enabled: effectKey !== "shadow" || !root.glassRequested
-        opacity: enabled ? 1 : root.controller.labelOpacity(.4)
-        selected: effectKey === "glass" ? root.glassRequested
-          : effectKey === "opaque" ? !root.glassRequested
-          : root.controller.barPresentation[setting] ?? (setting !== "shadow")
+        selected: effectKey === root.surface
         onClicked: {
-          if (effectKey === "opaque" || effectKey === "glass") {
-            if (!selected) root.controller.bar.setBarBackground(effectKey === "glass")
-          } else root.controller.setBarPresentation(setting, !selected)
+          if (selected) return
+          if (effectKey === "clear") root.controller.bar.setBarBackground(false, true)
+          else root.controller.bar.setBarBackground(effectKey === "glass")
         }
       }
     }

@@ -4,12 +4,47 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import qs.Commons as Commons
 import "FullscreenInput.js" as FullscreenInput
 
 PanelWindow {
   id: barWindow
 
   required property var bar
+  LazyLoader {
+    active: barWindow.visible && barWindow.bar.barMist === true
+    component: PanelWindow {
+      id: mist
+      readonly property var host: barWindow.bar
+      readonly property int depth: Math.round(1.5 * host.barSize)
+      screen: barWindow.screen
+      color: 'transparent'
+      mask: Region {}
+      exclusionMode: ExclusionMode.Ignore
+      WlrLayershell.namespace: 'shibumi-bar-mist'
+      WlrLayershell.layer: WlrLayer.Bottom
+      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+      anchors {
+        top: host.vertical || host.position === 'top'
+        bottom: host.vertical || host.position === 'bottom'
+        left: !host.vertical || host.position === 'left'
+        right: !host.vertical || host.position === 'right'
+      }
+      implicitWidth: host.vertical ? depth : 0
+      implicitHeight: host.vertical ? 0 : depth
+      Rectangle {
+        anchors.fill: parent
+        rotation: ['right','bottom'].includes(mist.host.position) ? 180 : 0
+        gradient: Gradient {
+          orientation: mist.host.vertical ? Gradient.Horizontal : Gradient.Vertical
+          GradientStop { position: 0; color: Commons.Util.alpha(Commons.Color.background, .62) }
+          GradientStop { position: .25; color: Commons.Util.alpha(Commons.Color.background, .56) }
+          GradientStop { position: .75; color: Commons.Util.alpha(Commons.Color.background, .07) }
+          GradientStop { position: 1; color: 'transparent' }
+        }
+      }
+    }
+  }
   property bool presented: false
   Connections {
     target: !barWindow.presented && barWindow.visible ? barSurfaceLoader.Window.window : null

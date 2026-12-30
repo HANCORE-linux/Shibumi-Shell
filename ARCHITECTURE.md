@@ -20,8 +20,7 @@ Use this order when documents, tests, or historical reports disagree:
 5. Phase reports and local files under `~/Projects/Reports` are historical
    evidence. They do not change the current contract.
 
-[`docs/README.md`](docs/README.md) classifies every supporting document and
-provides the canonical reading order. A product decision made in a discussion
+[`docs/README.md`](docs/README.md) groups the supporting documents by topic. A product decision made in a discussion
 is not binding until it is recorded here or in a linked normative contract.
 
 ## Canonical Product Premises
@@ -71,11 +70,8 @@ The detailed visual contract is
 [`docs/v1-presentation-contract.md`](docs/v1-presentation-contract.md). The
 current feature status is tracked in
 [`docs/v1-parity-matrix.md`](docs/v1-parity-matrix.md) and
-[`docs/v1-widget-parity-audit.md`](docs/v1-widget-parity-audit.md). A dated
-comparison with the current read-only V1 working tree belongs in
-[`docs/current-v1-discrepancy-audit.md`](docs/current-v1-discrepancy-audit.md);
-an uncommitted reference change is a parity candidate, not a stable release
-baseline.
+[`docs/v1-widget-parity-audit.md`](docs/v1-widget-parity-audit.md). An uncommitted
+reference change is a parity candidate, not a stable release baseline.
 
 ### Layout And Default Composition
 

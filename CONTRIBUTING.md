@@ -1,7 +1,11 @@
 # Contributing to Shibumi
 
 Shibumi is a suite of native Omarchy Quattro plugins written primarily in QML,
-JavaScript, shell, and Python.
+JavaScript, shell, and Python. See [repository instructions](AGENTS.md).
+
+Issue templates: [Bug report](.github/ISSUE_TEMPLATE/bug_report.md) ·
+[Feature request](.github/ISSUE_TEMPLATE/feature_request.md) ·
+[Third-party host wrapper](.github/ISSUE_TEMPLATE/third-party-host-wrapper.md).
 
 ## Ground rules
 
@@ -22,7 +26,8 @@ JavaScript, shell, and Python.
 1. Branch from `main`.
 2. Keep the change focused and match the surrounding two-space QML style.
 3. Update the affected contract and regression test with the implementation.
-4. Run the smallest affected regression locally.
+4. Run the smallest affected regression locally. For an example of an isolated
+   reproduction, see [INC-012](tests/incidents/inc012/README.md).
 5. Run the complete source contract before handoff:
 
    ```bash
@@ -61,11 +66,9 @@ idle/screensaver transitions when relevant.
 ## Documentation
 
 Use sentence-case headings, direct language, descriptive links, and exact
-commands. Put user guidance in the current reference documents and preserve
-dated phase notes as historical evidence.
-
-When adding screenshots, follow
-[the screenshot plan](docs/screenshots/README.md) and remove private data.
+commands. Keep user guides short and put implementation details in the
+[developer documentation](docs/README.md#contributing). Remove private data
+from screenshots before adding them to `docs/screenshots/`.
 
 ## Commits
 

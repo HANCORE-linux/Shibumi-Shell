@@ -136,8 +136,7 @@ widget. It revalidates the active Bar and own PID, then claims the warning budge
 before logging. Later slots, flaps and replacement Bars cannot replenish it.
 This diagnostic never starts a process, timer, registry mutation or lock query.
 The read-only census separates missing handles from unavailable status
-projections and reports current load provenance; see
-[Beta.14 validation](../development/beta14-validation.md).
+projections and reports current load provenance.
 
 The startup prime emits at most four structured observation lines per process.
 Each line contains exactly `processId`, `phase`, `attemptNumber`, and

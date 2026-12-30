@@ -156,7 +156,10 @@ Column {
   Component {
     id: menu
     Preview {
-      LightEmblem { anchors.fill: parent; owner: root.controller.ownerWidget; cell: parent; ink: root.page.foreground }
+      LightEmblem {
+        anchors.fill: parent; owner: root.controller.ownerWidget; cell: parent
+        ink: m.palette.signs?.sign ?? m.palette.core
+      }
     }
   }
   Component {

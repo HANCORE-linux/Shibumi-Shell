@@ -158,8 +158,12 @@ rg -Fq 'onClicked: function(mouse) { root.triggerPress(mouse.button) }' \
   || fail "G1 bypasses its shared host click path"
 [[ -f $control_dir/assets/shibumi-icon-hikiryo.svg ]] \
   || fail "stock Omarchy host icon is missing"
-rg -Fq 'source: Qt.resolvedUrl("assets/shibumi-icon-hikiryo.svg")' \
-  "$control_dir/BarWidget.qml" \
+rg -Fq 'artwork: Qt.resolvedUrl("assets/shibumi-icon-hikiryo.svg")' "$control_dir/Hikiryo.qml" \
+  && rg -Fq 'replace(/#d9d9db/g, String(Qt.rgba(ink.r, ink.g, ink.b, 1)))' "$control_dir/Hikiryo.qml" \
+  && rg -Fq '!root.stockOmarchyHost && !!root.tokens.widgetHasFill?.(root.settings)' "$control_dir/BarWidget.qml" \
+  && rg -Fq 'ink: filled ? root.widgetInk' "$control_dir/BarWidget.qml" \
+  && rg -Fq 'paper: filled ? root.tokens.widgetFillColor(root.settings)' "$control_dir/BarWidget.qml" \
+  && rg -Fq 'Hikiryo {' "$control_dir/BarWidget.qml" \
   || fail "Shibumi and stock-host launchers must retain the Hikiryō SVG"
 ! rg -Fq 'Presentation.BarGlyph {' "$control_dir/BarWidget.qml" \
   || fail "launcher logos must bypass the shared symbol mapper"
@@ -174,6 +178,16 @@ for hikiryo_tone_contract in \
   rg -Fq "$hikiryo_tone_contract" "$control_dir/BarWidget.qml" \
     || fail "Hikiryō V1 tone contract drifted: $hikiryo_tone_contract"
 done
+rg -Fq 'hovered || open ? dye?.hot ?? m.palette.hot : dye?.sign ?? m.palette.core' "$control_dir/BarWidget.qml" \
+  || fail "Light menu must follow the other signs at rest, on hover and when open"
+for emblem_contract in "!m.paper && !['shibumi', 'omarchy', 'dragon'].includes(emblem)" \
+  'anchors.alignWhenCentered: false' 'active: root.round' "c.textAlign = 'left'" \
+  'width: 4 * Math.ceil(root.m.logo / 2); height: width; scale: .5' \
+  'c.fillText(glyph, width / 2 - (b.x + b.width / 2) / s, height / 2 - (b.y + b.height / 2) / s)'; do
+  rg -Fq "$emblem_contract" "$control_dir/LightEmblem.qml" || fail "Light menu outline centering lost: $emblem_contract"
+done
+rg -Fq 'ink: m.palette.signs?.sign ?? m.palette.core' "$control_dir/FrameSettings.qml" \
+  || fail "Light Frames must preview the menu's resting ink"
 rg -Fq 'HostIdentity.shellName(bar)' "$control_dir/ControlCenterPanel.qml" \
   || fail "Bars page does not resolve the active host through Quattro shell state"
 rg -Fq 'readonly property real returnOnlyQuickPanelHeight:' \
@@ -495,7 +509,7 @@ for configure_preview_contract in \
     'SemanticPreviewImage.qml:property bool compact: false' \
     'PageMotionStage.qml:compact: true' \
     'SemanticPreviewImage.qml:visible: root.semanticRoute === "logo"' \
-    'SemanticPreviewImage.qml:source: Qt.resolvedUrl("assets/shibumi-icon-hikiryo.svg")' \
+    'SemanticPreviewImage.qml:Hikiryo {' \
     'ConfigureLandingPage.qml:property int lastPreviewIndex: 0' \
     'ConfigureLandingPage.qml:previewDetail: previewDetails[page.id] || "Settings preview"' \
     'ConfigureLandingPage.qml:detail: root.previewRoute.previewDetail' \
@@ -729,7 +743,7 @@ for preview_contract in \
 done
 for logo_contract in \
   'LogoSettingsPage.qml:WordmarkPreview {' \
-  'LogoSettingsPage.qml:source: Qt.resolvedUrl("assets/shibumi-icon-hikiryo.svg")' \
+  'LogoSettingsPage.qml:Hikiryo {' \
   'ControlCenterPanel.qml:"shibumi", "omarchy", "hyprland"' \
   'BarWidget.qml:root.launcherConfig.icon !== "shibumi"' \
   'WordmarkPreview.qml:Qt.resolvedUrl("assets/bob2.png")' \
@@ -868,7 +882,7 @@ for route_contract in \
   'readonly property int splitActionPreviewCount:' \
   'SplitLayoutChoice {' \
   'readonly property bool activeLayoutProtected:' \
-  'Accessible.onPressAction: activate()' \
+  'WordAction {' \
   'interval: 3000' \
   'Reset slots and splits' \
   'Reset order and gaps' \
@@ -1202,7 +1216,7 @@ for return_contract in \
 done
 
 for label in Status Battery \
-    Panels Border Shadow Opaque Glass \
+    Panels Border Shadow Opaque Glass Clear \
     'Radius 12' 'Radius 6'; do
   rg -Fq "label: \"$label\"" "$control_dir" \
     --glob '*.qml' --glob '*.js' \
@@ -1216,9 +1230,11 @@ for surface_contract in \
   'controller.barPresentation.shellStyle !== "notch"' \
   'readonly property var radiusOptions: v2Active' \
   'readonly property int previewEffectOptionCount:' \
-  'height: Commons.Style.space(52)' \
+  'height: Commons.Style.space(root.stacked && root.controller.activeFamily === "v2" ? 30 : 52)' \
   'spacing: Commons.Style.space(6)' \
-  'enabled: effectKey !== "shadow" || !root.glassRequested' \
+  'enabled: shadow ? root.surface === "opaque"' \
+  'Accessible.role: Accessible.CheckBox' \
+  'root.controller.bar.setBarBackground(false, true)' \
   'root.controller.bar.setBarBackground(effectKey === "glass")' \
   'SurfaceEffectChoice {' \
   'uiScale: root.uiScale' \
@@ -1230,16 +1246,16 @@ for surface_contract in \
 done
 for effect_preview_contract in \
     'required property string effectKey' \
-    'Accessible.RadioButton : Accessible.CheckBox' \
+    'Accessible.role: Accessible.RadioButton' \
     'Accessible.checked: selected' \
     'gradient: root.effectKey === "glass" ? glassGradient : null' \
-    'active: root.effectKey === "shadow"' \
-    'root.effectKey === "panelBorder"' \
-    'root.effectKey === "border"'; do
+    'root.effectKey === "clear" ? [9, 3, 3, 3] : []'; do
   rg -Fq "$effect_preview_contract" \
     "$control_dir/SurfaceEffectChoice.qml" \
     || fail "surface-effect preview drifted: $effect_preview_contract"
 done
+rg -Fq 'Accessible.onPressAction: activate()' "$control_dir/WordAction.qml" || fail "word action activation"
+rg -Fq 'surface color accent border panels shadow opaque glass clear' "$control_dir/ControlSettings.qml" || fail "surface search"
 rg -Fq 'v2Active: root.v2Active' \
   "$control_dir/ActiveBarSettingsPage.qml" \
   || fail "active bar version is not forwarded to Bar Surface"
@@ -1466,7 +1482,7 @@ for plugin_contract in \
     || fail "plugin provider-feedback contract drifted: $plugin_contract"
 done
 for provider_summary_contract in \
-    'assets/shibumi-icon-hikiryo.svg' \
+    'Hikiryo {' \
     'file:///usr/share/omarchy/icon.png' \
     'INSTALLED SHIBUMI PLUGINS' \
     'COMPATIBLE OMARCHY WIDGETS' \

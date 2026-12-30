@@ -200,7 +200,7 @@ rg -Fq 'implicitWidth: bar.vertical && validScreen ? bar.barSize + overhang : 0'
 rg -Fq 'WlrLayershell.keyboardFocus: dragSession.editing' \
   hancore.shibumi.bar/core/BarPanel.qml \
   || fail "stable bar surface must own temporary edit focus"
-if [[ $(rg '^[[:space:]]*mask:' hancore.shibumi.bar/core/BarPanel.qml) != '  mask: underFullscreen && !dragSession.editing ? noInputRegion : stripInputRegion' ]] \
+if [[ $(rg '^[[:space:]]*mask:' hancore.shibumi.bar/core/BarPanel.qml) != $'      mask: Region {}\n  mask: underFullscreen && !dragSession.editing ? noInputRegion : stripInputRegion' ]] \
     || ! rg -Uq '^  Region \{\n    id: stripInputRegion\n    item: barSurfaceLoader\n  \}$' hancore.shibumi.bar/core/BarPanel.qml \
     || ! rg -Uq '^  Region \{\n    id: noInputRegion\n  \}$' hancore.shibumi.bar/core/BarPanel.qml \
     || rg -Uq '^  (width|height):|\bMouseArea[[:space:]]*\{' hancore.shibumi.bar/core/BarPanel.qml; then

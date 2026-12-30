@@ -27,7 +27,7 @@ ShellRoot {
     id: state
     shell: fakeShell
     omarchyPath: Quickshell.env("OMARCHY_PATH")
-    manifest: ({id: "hancore.shibumi.state", version: "0.3.4", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.state", version: "0.3.5", kinds: ["service"]})
   }
 
   StatePlugin.ThemePalette { id: themeAccent; config: ({presentation: {accent: "accent"}}) }

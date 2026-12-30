@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.3.5] - 2026-12-29
+
+Validated on Omarchy 4.6.3 (package 4.6.3-1, source v4.6.3 at 470ba00c2; source contracts and isolated fixtures); forward reference 470ba00c (v4.6.3 itself).
+
+### Added
+
+- Clear, a new bar surface for V1, V2 and V3 Light, puts signs on the wallpaper. It can switch sign colors or add a soft gradient for contrast. The bar turns solid while a special workspace is open. (f976e8b6)
+- Bar Surface shows Opaque, Glass and Clear as cards (Opaque and Glass only in V3 Paper). Switches for Border, Panels and Shadow appear beside the title where available. (f976e8b6)
+- V1 and V2: scroll over the workspaces to switch between them. (2cc8f5fd)
+
+### Fixed
+
+- With larger text, the network name no longer runs into the Wi-Fi sign in V1 and grows with the other text in V2. (989c207c)
+- V3 Light: every menu sign sits in the middle of its ring and has the same color as the other signs. (26c1a669)
+- V1, V2: the Shibumi menu sign is visible on light bars. (f52fa6fd)
+
+### Documentation
+
+- The rewritten README and shorter user guides include new screenshots and commands you can copy. (93f2624f)
+
 ## [0.3.4] - 2026-12-28
 
 Validated on Omarchy 4.6.3 (package 4.6.3-1, source v4.6.3 at 470ba00c2; source contracts and isolated fixtures); forward reference 470ba00c (v4.6.3 itself).

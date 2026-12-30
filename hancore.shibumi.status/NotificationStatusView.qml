@@ -83,7 +83,7 @@ Item {
       : Qt.rgba(root.contentColor.r, root.contentColor.g,
           root.contentColor.b, 0.4)
 
-    Behavior on color { ColorAnimation { duration: 150 } }
+    Behavior on color { enabled: root.bar?.foregroundAnimationEnabled !== false; ColorAnimation { duration: 150 } }
   }
 
   Presentation.BarInk { id: indicatorPlacement; target: notificationBadge }
@@ -130,7 +130,7 @@ Item {
       width: diameter + 2 * pixel
       height: width
       radius: width / 2
-      color: root.bar ? root.bar.background : Commons.Color.background
+      color: root.bar ? root.bar.signPalette?.paper ?? root.bar.background : Commons.Color.background
       // Keep the narrow cutout, including its antialiased circle, inside the
       // owning slot. Both the circle extent and its scene origin are integral.
       x: {

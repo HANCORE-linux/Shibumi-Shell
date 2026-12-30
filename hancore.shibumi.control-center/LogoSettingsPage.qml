@@ -81,7 +81,7 @@ Column {
           fontFamily: root.controller.marketFont
         }
 
-        Image {
+        Hikiryo {
           visible: modeCard.modelData.value === "icon"
             && root.controller.launcherConfig.icon === "shibumi"
           anchors.horizontalCenter: parent.horizontalCenter
@@ -89,10 +89,7 @@ Column {
           anchors.topMargin: Commons.Style.space(5)
           width: Commons.Style.space(22)
           height: width
-          source: Qt.resolvedUrl("assets/shibumi-icon-hikiryo.svg")
-          fillMode: Image.PreserveAspectFit
-          smooth: true
-          mipmap: true
+          ink: root.foreground; paper: root.controller.marketBackground
         }
 
         Text {
@@ -179,7 +176,7 @@ Column {
           fontFamily: root.controller.marketFont
         }
 
-        Image {
+        Hikiryo {
           visible: root.activeMode === "icon"
             && optionCard.modelData === "shibumi"
           anchors.horizontalCenter: parent.horizontalCenter
@@ -187,10 +184,7 @@ Column {
           anchors.topMargin: Commons.Style.space(4)
           width: Commons.Style.space(23)
           height: width
-          source: Qt.resolvedUrl("assets/shibumi-icon-hikiryo.svg")
-          fillMode: Image.PreserveAspectFit
-          smooth: true
-          mipmap: true
+          ink: root.foreground; paper: root.controller.marketBackground
         }
 
         Text {

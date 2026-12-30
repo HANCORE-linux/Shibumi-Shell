@@ -167,7 +167,7 @@ Item {
     opacity: root.dynamicV1Group ? 1 : root.bar.visualTokens
       && typeof root.bar.visualTokens.widgetSurfaceOpacity === "function"
       ? root.bar.visualTokens.widgetSurfaceOpacity(root.groupSettings) : 1
-    color: root.dynamicV1Group && root.bar.visualTokens
+    color: root.dynamicV1Group && root.bar.signPalette ? 'transparent' : root.dynamicV1Group && root.bar.visualTokens
       && root.bar.visualTokens.pill !== undefined
       ? (dynamicShadowLoader.active && root.bar.visualTokens.paper !== undefined
           ? Qt.tint(root.bar.visualTokens.paper, root.bar.visualTokens.pill)
@@ -184,7 +184,7 @@ Item {
       : root.appearanceBorder ? 1 : 0
     border.color: root.dynamicV1Group && root.bar.visualTokens
       && root.bar.visualTokens.pillBorder !== undefined
-      ? root.bar.visualTokens.pillBorder : root.appearanceBorder
+      ? root.bar.signPalette?.pillBorder ?? root.bar.visualTokens.pillBorder : root.appearanceBorder
       && typeof root.bar.visualTokens.widgetBorderColor === "function"
       ? root.bar.visualTokens.widgetBorderColor(root.groupSettings)
       : "transparent"
@@ -193,7 +193,7 @@ Item {
       id: dynamicShadowLoader
 
       anchors.fill: parent
-      active: root.dynamicV1Group && !root.dynamicV1WidgetOwnsSurface
+      active: root.dynamicV1Group && !root.dynamicV1WidgetOwnsSurface && !root.bar.signPalette
         && root.bar.visualTokens
         && root.bar.visualTokens.shadowEnabled === true && !root.bar.visualTokens.glass
       sourceComponent: active ? dynamicV1Shadow : null

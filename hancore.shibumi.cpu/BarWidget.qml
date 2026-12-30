@@ -23,7 +23,7 @@ Ui.Panel {
   readonly property var telemetry: telemetryService
     ? telemetryService.system : null
   readonly property var tokens: bar && "visualTokens" in bar
-    && bar.visualTokens ? bar.visualTokens : hostTokens
+    && bar.visualTokens ? bar.signPalette ?? bar.visualTokens : hostTokens
   // V1 exposes fill-only appearance controls. Ignore any stale hidden V2
   // surface mode so the selected color owns the native CPU pill interior.
   readonly property var effectiveAppearanceSettings: {

@@ -1,85 +1,58 @@
 # Get started
 
-Status: user reference
-
-Shibumi is a native bar and plugin suite for Omarchy Quattro. It provides the
-approved QS Rise V1 and V2 layouts, a V3 side bar, controls, widgets, panels, and interaction
-model without replacing Omarchy's plugin system or starting a second
-Quickshell process.
-
-Shibumi is an independent third-party project. It is not an official Omarchy
-product, official Omarchy bar, or Basecamp-maintained plugin.
+After [installation](install.md), open the Control Center.
 
 ## Open the Control Center
 
-Select the **Shibumi** wordmark in the bar. The Control Center keeps the
-supported shell settings in seven focused pages:
+Click the **Shibumi** name or your icon in V1 and V2, the menu sign in V3.
+Use **Quick** to switch bars and **Configure** for settings.
 
-- **Bars** switches bar hosts and configures the active bar layout and surface.
-- **Icons** controls the icon/content mode and visual presentation of widgets
-  active in the current bar layout.
-- **Logo** selects the launcher wordmark or icon.
-- **Workspaces** controls workspace count and marker style.
-- **Pickers** selects the theme, wallpaper, screenshot, and video browser.
-- **Widgets** enables, configures, and places compatible bar widgets.
-- **Advanced** contains maintenance and session actions.
+| Page | What you do there |
+| --- | --- |
+| **Quick** | Switch between V1, V2, V3 and the Omarchy bar |
+| **Bars** | Set position, layout, shape, surface, colors and gap animations |
+| **Icons** | Show or hide widgets and change how they look |
+| **Logo** | Choose a wordmark or icon (V3: icon only) |
+| **Workspaces** | Choose how many you see and how they are marked |
+| **Pickers** | Choose how you browse themes, wallpapers, screenshots and videos |
+| **Plugins** | Add, remove and place other bar widgets |
+| **Health** | See whether everything runs, and what to do if not |
 
-## Switch bar hosts
+Not sure where something is? Press `Ctrl` + `K` and type.
 
-Use **Bars** to move between Shibumi and the stock Omarchy bar. Each host keeps
-its own layout, and both return paths remain available after the switch.
+## Choose a bar
 
-The suite also provides transactional activate and deactivate commands for
-recovery or terminal use. See [install and update](install.md#switch-bar-hosts)
-for those commands and the difference between an Omarchy bar reset and a full
-defaults reset.
+1. Open **Quick** and pick **V1**, **V2** or **V3**.
+2. Open **Bars** and pick a position. V1 and V2 sit at the top or bottom, V3 at
+   the left or right.
+3. V2: pick **Full**, **Fit**, **Dock** or **Notch**. V3: pick **Light** or
+   **Paper**.
 
-## The V3 side bar
+V1, V2 and V3 each keep their own layout.
 
-In Control Center → **Quick**, select **V3**. Open **Bars** to choose **Light**
-or **Paper** and place the bar on the **Left** or **Right** edge.
-Hover over a gap until the control appears, then click to split or join.
-On Paper, you can also cut the thread. In **Bars**, use **Merge all** or
-**Split all** to change the whole layout, then **Lock** beside **Position & Layout**
-to prevent accidental edits.
-Plugins from other authors sit in the side bar's tray.
-Switch back to **V1** or **V2** in **Quick** at any time. Their settings stay saved.
+## Make it yours
 
-## Customize Shibumi
+| You want to | Do this |
+| --- | --- |
+| Move a widget | **Bars → Edit**, then drag. `Esc` ends editing |
+| Split or join islands | Hover over a gap in V1 or V3 and click |
+| Start over | **Bars → Restore**, then **Restore?** within three seconds. Locked? **Unlock** first |
+| Prevent changes by accident | **Bars → Lock** |
+| Change the background | **Bars → Bar Surface** (no Clear in Paper) |
+| Change the color | **Bars → Bar Accent** in V1 and V2, **Color** in V3 |
+| Animate gaps in V1 or Light | **Bars → Gap Animations** |
 
-The Control Center exposes the supported product settings:
+[All settings explained](configuration.md)
 
-- switch between V1, V2 and V3;
-- place V1 or V2 at the top or bottom and select its shell shape;
-- choose a semantic accent from the active Omarchy theme;
-- choose monitors, borders, V1 Radius 12/6 and V2 panel outlines;
-- switch between Opaque and Glass and adjust shadows except in Notch;
-- choose workspace presentation and picker style;
-- set per-widget presentation and enabled state; and
-- rearrange widgets and control split or separator boundaries.
+## Use the bar
 
-Continue changing themes and wallpapers through Omarchy. Omarchy owns the
-active theme, while Shibumi maps its colors to semantic presentation tokens
-and retains its own geometry and interaction behavior.
+- Click a widget to open its panel. Click outside or press `Esc` to close it.
+- Click a workspace to go there, or scroll over the workspaces.
+- In V3, widgets from other authors are in the tray.
 
-## Understand saved state
+## Back to the Omarchy bar
 
-Shibumi stores its user-facing settings in the `.shibumi` object of the
-`hancore.shibumi.state` service entry in Omarchy's `shell.json` (`plugins[]`).
-The file lives at `~/.config/omarchy/shell.json`. Suite ownership, revision,
-hashes, and transaction recovery data live separately in the XDG state directory.
+Pick **Quick → Omarchy Bar**. Shibumi stays installed.
+[Activate Shibumi](install.md#switch-bars) to return.
 
-Use the Control Center for normal changes. Read [configuration](configuration.md)
-before editing JSON or suite state by hand.
-
-## Know the release boundary
-
-Shibumi 0.3.4 is the current stable release target. It supports Omarchy
-Quattro with horizontal V1 and V2 bars and a V3 side bar. "0.x" means APIs may still change between
-releases, not that a release is a prerelease. Use tagged releases and the documented update
-and recovery route. The 0.3.4 release pins Omarchy 4.6.3, Quickshell 0.3.2, Qt 6.12; forward
-reference 470ba00c. Historical physical acceptance is single-output, not a live 4.6.3 pass.
-
-Read [release readiness](release-readiness.md) for the current evidence and
-open gates. Use [troubleshooting](development/troubleshooting.md) if the bar,
-panel, or suite lifecycle enters an unexpected state.
+Something looks wrong? See [troubleshooting](development/troubleshooting.md).

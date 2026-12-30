@@ -105,12 +105,19 @@ done
 
 for bar_surface in \
     "$repo_root/hancore.shibumi.bar/styles/shibumi/BarSurface.qml"; do
-  rg -Fq 'visible: true' "$bar_surface" \
-    || fail "V1/V2 chrome is not explicitly visible in ${bar_surface#"$repo_root"/}"
+  rg -Fq 'visible: !root.bar.signPalette' "$bar_surface" \
+    || fail "Only explicit Clear may hide V1/V2 chrome in ${bar_surface#"$repo_root"/}"
   if rg -q 'bar\.transparent' "$bar_surface"; then
     fail "bar surface still consumes stock transparency in ${bar_surface#"$repo_root"/}"
   fi
 done
+
+rg -Fq 'Hyprland.monitors.values.some(m => !!m.lastIpcObject?.specialWorkspace?.name)' "$repo_root/hancore.shibumi.bar/Bar.qml" \
+  && rg -Fq 'signPalette: specialShown ? null : clearSurface.item?.item' "$repo_root/hancore.shibumi.bar/Bar.qml" \
+  || fail 'Clear must keep the sampled palette but suspend it for any special workspace'
+rg -Fq 'workspaceHoverColor: (tokens.clear ||' "$repo_root/hancore.shibumi.workspaces/BarWidget.qml" \
+  && rg -Fq 'root.bar.signPalette?.paper ?? root.bar.background' "$repo_root/hancore.shibumi.status/NotificationStatusView.qml" \
+  || fail 'Clear hover ink or notification cutout lost'
 
 [[ -n $omarchy_path && -d $omarchy_path/shell ]] \
   || fail 'OMARCHY_PATH must reference a Quattro checkout'

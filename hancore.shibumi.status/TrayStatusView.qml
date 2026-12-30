@@ -191,7 +191,7 @@ Item {
           : Qt.rgba(root.contentColor.r, root.contentColor.g,
             root.contentColor.b, root.contentColor.a * 0.7)
 
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { enabled: root.bar?.foregroundAnimationEnabled !== false; ColorAnimation { duration: 150 } }
       }
 
       Presentation.BarMouseArea {

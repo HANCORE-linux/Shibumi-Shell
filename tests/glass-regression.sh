@@ -13,11 +13,14 @@ cp "$tokens" "${tokens%/*}/RunChrome.qml" "$d/styles/shibumi/"
 cp hancore.shibumi.bar/core/{BlurProbe.qml,ShellStyles.js,GapLight.qml,gap.frag.qsb} "$d/core/"
 printf '%s\n' '#!/bin/sh' '[ "$3" = decoration:blur:enabled ] || exit 1' \
   'v=true; mkdir "$HOME/first" 2>/dev/null && v=false; echo "{\"option\":\"$3\",\"bool\":$v}"' > "$d/bin/hyprctl"
-chmod +x "$d/bin/hyprctl"
+printf '%s\n' '#!/bin/sh' '[ "$5 $6" = "--spans 0-1" ] || exit 1' 'case $1 in top) echo "$3";; bottom) echo "$4";; left) echo mist;; esac' > "$d/bin/omarchy-bar-text-color"
+chmod +x "$d/bin/"*
+cp hancore.shibumi.bar/core/ClearBar.qml "$d/core/"
 cat > "$d/shell.qml" <<'QML'
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import "core" as Core
 import "styles/shibumi" as S
 import "styles/light" as Light
 ShellRoot {
@@ -40,6 +43,33 @@ ShellRoot {
       function paletteColor(key) { return selectedColor }
     }
     Light.VisualTokens { id: tokens; bar: win }
+    property int barSize: 32; property string home: Quickshell.env('HOME')
+    Core.ClearBar { id: clearBar; bar: win; active: tokens.clearRequested }
+    Timer {
+      id: answers; interval: 25; repeat: true
+      property var theme
+      property string previous
+      onTriggered: {
+        if (clearBar.answer === previous) return
+        previous = clearBar.answer
+        const signs = clearBar.item, [ink, paper] = theme
+        if (!Qt.colorEqual(tokens.ink, ink) || !Qt.colorEqual(tokens.paper, paper)
+            || !Qt.colorEqual(tokens.panelFill, win.background) || signs.shellFill.a) return Qt.exit(24)
+        if (win.position === 'top') {
+          if (!Qt.colorEqual(signs.ink, ink) || clearBar.mist || !clearBar.answer) return Qt.exit(25)
+          win.position = 'bottom'
+        } else if (win.position === 'bottom') {
+          if (!Qt.colorEqual(signs.ink, paper) || !Qt.colorEqual(signs.paper, ink)) return Qt.exit(26)
+          win.position = 'left'
+          if (!signs.inverted || clearBar.mist) return Qt.exit(29)
+        } else {
+          if (!clearBar.mist || !Qt.colorEqual(signs.ink, ink)) return Qt.exit(27)
+          stop(); win.barConfig = {background:'glassy'}
+          if (tokens.clearRequested || !tokens.glassRequested) return Qt.exit(28)
+          win.barConfig = {background:'none'}; state.config = {v3LightForm:'floating'}; floating.start()
+        }
+      }
+    }
     Light.Islands {
       id: side
       width: tokens.bw; height: 100; offset: 0; onRight: false; hidden: false
@@ -134,8 +164,12 @@ ShellRoot {
           if (rows.length !== (reveal ? 2 : 1) || rows.some(r => r.opacity !== .5 || Math.abs(r.height*chrome.Window.window.devicePixelRatio-1) > .001
               || (pos === 'top' ? r.y+r.height !== chrome.height : r.y !== 0))) return Qt.exit(20)
         }
-        state.config = {v3LightForm:'floating'}
-        floating.start()
+        if (tokens.clearRequested !== false) return Qt.exit(21)
+        state.config = {clearBar:true, presentation:{shellStyle:'paper'}}
+        if (tokens.clearRequested || !tokens.shellFill.a) return Qt.exit(22)
+        win.position = 'top'; state.config = {clearBar:true, presentation:{shellStyle:'light'}}
+        if (!tokens.clearRequested) return Qt.exit(23)
+        answers.theme = [tokens.ink, tokens.paper]; answers.start()
       }
     }
   }

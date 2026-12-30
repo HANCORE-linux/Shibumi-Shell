@@ -20,7 +20,7 @@ Ui.Panel {
     : suiteShell.serviceFor("hancore.shibumi.power-state")
   readonly property var leaseService: powerService && powerService.ready === true ? powerService : null
   readonly property var tokens: bar && "visualTokens" in bar
-    && bar.visualTokens ? bar.visualTokens : hostTokens
+    && bar.visualTokens ? bar.signPalette ?? bar.visualTokens : hostTokens
   readonly property color widgetInk: tokens
     && typeof tokens.widgetContentColor === "function"
     ? tokens.widgetContentColor(settings,

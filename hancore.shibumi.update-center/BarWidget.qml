@@ -41,9 +41,9 @@ Ui.Panel {
       + (themeBadgeEnabled ? updateService.themeCount : 0)
     : 0
   readonly property color foreground: bar
-    ? bar.foreground : Commons.Color.foreground
+    ? bar.signPalette?.ink ?? bar.foreground : Commons.Color.foreground
   readonly property color activeColor: bar
-    ? bar.urgent : Commons.Color.bar.active
+    ? bar.signPalette?.seal ?? bar.urgent : Commons.Color.bar.active
   property color contentColor: activeColor
   readonly property string fontFamily: bar
     ? String(bar.fontFamily || Commons.Style.font.family)
@@ -60,7 +60,7 @@ Ui.Panel {
 
   Presentation.HostTokens { id: hostTokens; bar: root.bar }
   readonly property var tokens: bar && "visualTokens" in bar
-    && bar.visualTokens ? bar.visualTokens : hostTokens
+    && bar.visualTokens ? bar.signPalette ?? bar.visualTokens : hostTokens
   readonly property bool iconOnly: tokens.v2Shell !== true && stateService
     && typeof stateService.groupAppearanceSettingForVariant === "function"
     && stateService.groupAppearanceSettingForVariant(

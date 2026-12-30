@@ -770,8 +770,8 @@ rg -Fq 'if ("hostGroupId" in target) target.hostGroupId = region' \
 # public Commons palette does not expose.
 for palette_contract in \
   "readonly property string paperColor: shellStyle === 'paper' ?" \
-  'readonly property color paper: !fixedPaper ? Commons.Color.background' \
-  'readonly property color ink: !fixedPaper ? Commons.Color.foreground' \
+  'readonly property color paper: inverted ? Commons.Color.foreground : !fixedPaper ? Commons.Color.background' \
+  'readonly property color ink: inverted ? Commons.Color.background : !fixedPaper ? Commons.Color.foreground' \
   'readonly property color sumi: paperLift ?' \
   ': Commons.Color.muted'; do
   rg -Fq "$palette_contract" hancore.shibumi.bar/styles/shibumi/VisualTokens.qml \

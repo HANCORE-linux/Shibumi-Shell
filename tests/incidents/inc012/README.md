@@ -17,7 +17,7 @@ Quickshell binary with private `HOME` and `XDG_*` paths. It unsets the inherited
 Wayland and Hyprland identifiers and uses Qt's offscreen platform. It does not
 touch the installed Shibumi payload or any production registry entry.
 
-From the repository root, regenerate the committed bounded report with:
+From the repository root, write a local report with:
 
 ```sh
 python3 tests/incidents/inc012/reproduce.py \
@@ -25,7 +25,7 @@ python3 tests/incidents/inc012/reproduce.py \
   --revision current \
   --omarchy-path /usr/share/omarchy \
   --quickshell /usr/bin/quickshell \
-  --report docs/audits/evidence/issues/inc012/reproduction-2026-08-06.json
+  --report dist/inc012-reproduction.json
 ```
 
 Run one axis without writing a report with, for example:
