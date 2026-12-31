@@ -101,10 +101,11 @@ Ui.Panel {
   Item {
     id: surface
     anchors.centerIn: parent
+    // The Loader can still be resizing when it publishes the new Text item.
     implicitWidth: !root.bar || !root.tokens ? 0
       : root.sign ? root.sign.hitWidth
       : (root.tokens.inkSpacing && content.item && content.item.inkWidth !== undefined
-          ? content.item.inkWidth : content.implicitWidth) + 2 * root.tokens.pillPaddingX
+          ? content.item.inkWidth : content.item?.implicitWidth ?? 0) + 2 * root.tokens.pillPaddingX
     implicitHeight: !root.bar || !root.tokens ? 0 : root.sign ? root.height : root.tokens.slotHeight
     width: implicitWidth
     height: implicitHeight

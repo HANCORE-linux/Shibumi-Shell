@@ -19,7 +19,7 @@ ShellRoot {
   // Fixture precondition: explicitly configure the inert official audio provider;
   // the scoped resolver correctly refuses an unconfigured backend. No admission bypass.
   readonly property var hardware: ["memory", "cpu", "temperature", "gpu", "storage"].map(n => "hancore.shibumi." + n)
-  property var layout: ({left:["hancore.shibumi.status","hancore.shibumi.audio","hancore.shibumi.brightness"],center:["hancore.shibumi.center"],right:["omarchy.audio"].concat(hardware)})
+  property var layout: ({left:["hancore.shibumi.status","hancore.shibumi.audio","hancore.shibumi.brightness"],center:["hancore.shibumi.center"],right:["omarchy.audio","hancore.shibumi.power-profile"].concat(hardware)})
   property var config: ({id:stock?"omarchy.bar":"hancore.shibumi.bar",position:step[1],layout:layout})
   QtObject {
     id: state
@@ -27,7 +27,11 @@ ShellRoot {
     property color selectedColor: "#7aa2f7"
     property int revision: 0
     property var config: {const c=Config.defaultConfig();c.presentation.shellStyle=scene.stock?"shibumi":scene.step[0];return Config.normalize(c)}
-    function groupSettingsForVariant(group, variant) {return config.widgets[group] || ({})}
+    function groupSettingsForVariant(group, variant) {
+      if (group === "G6" && variant === "v1") return {displayMode:"icon"}
+      if (group === "G14") return {enabled:true, displayMode:variant === "v2" ? "text" : "full"}
+      return config.widgets[group] || ({})
+    }
   }
   QtObject {id: notifications; property bool liveAvailable:true; property string historyState:"ready"; property var pendingModel:({count:2}); property var pastModel:({count:3}); property bool doNotDisturb:false}
   QtObject {id: statusService; property var notificationService:notifications; property bool stayAwake:false; property bool notificationsSilenced:false; property bool recording:false; property bool voxtypeActive:false}
@@ -37,7 +41,9 @@ ShellRoot {
     id: host
     property var bar: scene.currentBar
     property var shellConfig: ({bar:scene.config})
-    function serviceFor(id) {return ({"hancore.shibumi.state":state,"hancore.shibumi.status":statusService,"hancore.shibumi.update-center":updates,"hancore.shibumi.audio":audioService,"hancore.shibumi.brightness":monitor})[id] || null}
+    function serviceFor(id) {
+      if (id === "hancore.shibumi.power-state") return {profileAvailable:true, activeProfile:"balanced", activeProfileShortName:"BAL", activeProfileLabel:"Balanced"}
+      return ({"hancore.shibumi.state":state,"hancore.shibumi.status":statusService,"hancore.shibumi.update-center":updates,"hancore.shibumi.audio":audioService,"hancore.shibumi.brightness":monitor})[id] || null}
     function firstPartyServiceFor(id) {return null}
     function pluginShellForId(id) {return host}
     function pluginShellForBarEntry(id, name) {return host}
@@ -157,7 +163,7 @@ ShellRoot {
   Timer {id:pace; interval:1200; onTriggered:scene.record()}
   Component.onCompleted: {
     const sources={"omarchy.audio":"AudioTestPanel.qml","omarchy.monitor":"MonitorTestPanel.qml","omarchy.tray":"StatusTestWidget.qml","omarchy.system-update":"StatusTestWidget.qml"}
-    for(const id of scene.layout.left.concat(scene.layout.center,hardware,["hancore.shibumi.update-center"]))sources[id]=id+"/BarWidget.qml"
+    for(const id of scene.layout.left.concat(scene.layout.center,hardware,["hancore.shibumi.update-center","hancore.shibumi.power-profile"]))sources[id]=id+"/BarWidget.qml"
     const out={};for(const id of Object.keys(sources)){const c=Qt.createComponent("file:///fixture/"+sources[id]);if(c.status!==Component.Ready){console.error(c.errorString());Qt.exit(2);return}out[id]=c}
     components=out;stepDeadline=Date.now()+4500;pace.start()
   }

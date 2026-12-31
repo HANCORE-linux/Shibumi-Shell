@@ -264,7 +264,7 @@ if rg -q 'text: "ACTIVITY"' "$audio_panel"; then
 fi
 rg -Fq 'width: Commons.Style.space(30)' "$audio_widget" \
   || fail "legacy audio label lost its stable panel anchor width"
-rg -Fq 'width: root.tokens.inkSpacing ? implicitWidth : Commons.Style.space(30)' "$audio_widget" \
+rg -Fq 'width: root.tokens.inkSpacing ? undefined : Commons.Style.space(30)' "$audio_widget" \
   || fail "compact audio label must use natural width only for horizontal V2"
 rg -q 'readonly property bool spectrumRequested: open && active && spectrumEnabled' \
   "$repo_root/hancore.shibumi.media/MediaPanel.qml" \
