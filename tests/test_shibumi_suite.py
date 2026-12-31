@@ -4028,6 +4028,7 @@ class SuiteLifecycleTests(unittest.TestCase):
                     if entry_id(e) not in foreign_ids]
             before["bar"]["layout"]["left"].reverse()
             before["bar"]["layout"]["right"] += [{"id": "hancore.omaq", "opaque": [False, "Malmö"]}, {"id": "hey"}]
+            before["bar"]["shibumiSurface"] = dict(of="light", light="glassy", paper="opaque", shibumi="opaque", v2="glassy")
             settings = state_entry(before)["shibumi"]
             settings["presentation"] = {"shellStyle": style}
             # V1 has no foreign group positions: these widgets use the Extra-Deck.
@@ -4051,6 +4052,7 @@ class SuiteLifecycleTests(unittest.TestCase):
             kept = json.loads(self.paths.config_file.read_text())
             with self.subTest(style=style, phase="kept"):
                 self.assertEqual(kept["bar"]["layout"], stock["bar"]["layout"])
+                self.assertEqual(kept["bar"]["shibumiSurface"], before["bar"]["shibumiSurface"])
                 expected = {**state_entry(before), "shibumiRetainedLayout": {
                     "schemaVersion": 1, "layout": before["bar"]["layout"]}}
                 self.assertEqual(state_entry(kept), expected)
@@ -4069,6 +4071,7 @@ class SuiteLifecycleTests(unittest.TestCase):
             after = json.loads(self.paths.config_file.read_text())
             with self.subTest(style=style, phase="reinstalled"):
                 self.assertEqual(after["bar"]["layout"], before["bar"]["layout"])
+                self.assertEqual(after["bar"]["shibumiSurface"], before["bar"]["shibumiSurface"])
                 self.assertEqual(encode_config(state_entry(after)), entry_bytes)
                 self.assertEqual(after["idle"], kept["idle"])
                 self.assertIn(kept["plugins"][-1], after["plugins"])
@@ -4085,6 +4088,7 @@ class SuiteLifecycleTests(unittest.TestCase):
             self.assertNotIn("shibumiRetainedLayout", state_entry(json.loads(self.paths.config_file.read_text())))
             self.assertEqual(command_uninstall(self.args(), self.suite, self.paths, self.runtime), 0)
             self.assertIsNone(state_entry(json.loads(self.paths.config_file.read_text())))
+            self.assertNotIn("shibumiSurface", json.loads(self.paths.config_file.read_text())["bar"])
 
     def test_state_storage_keeps_complete_entry_through_uninstall_reinstall(self) -> None:
         self.install()

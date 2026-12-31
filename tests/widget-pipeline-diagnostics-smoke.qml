@@ -227,6 +227,7 @@ ShellRoot {
   QtObject {
     id: stateOwner
     property bool ready: true
+    property var config: ({ presentation: ({ shellStyle: "shibumi" }) })
   }
 
   QtObject {

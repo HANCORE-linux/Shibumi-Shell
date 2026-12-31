@@ -13,7 +13,7 @@ Loader {
   property string answer
   readonly property bool mist: answer === 'mist'
   readonly property bool inverted: answer === String(Commons.Color.background).toLowerCase()
-  sourceComponent: bar.visualTokens.family === 'v3' ? side : horizontal
+  sourceComponent: !bar.visualTokens?.clearRequested ? null : bar.visualTokens.family === 'v3' ? side : horizontal
   Component { id: side; Light.VisualTokens { bar: root.bar; clear: true; inverted: root.inverted } }
   Component { id: horizontal; Horizontal.VisualTokens { bar: root.bar; clear: true; inverted: root.inverted } }
 
@@ -24,7 +24,11 @@ Loader {
     watchChanges: root.active
     onFileChanged: root.wallpaper++
   }
-  readonly property var request: active ? [bar.position, String(bar.barSize),
+  readonly property string edge: bar.clearEdge || bar.position
+  readonly property int size: !bar.clearEdge || !bar.targetStyle || bar.visualTokens?.clearRequested ? bar.barSize
+    : bar.targetStyle === 'light' ? 32
+    : Commons.Style.space(bar.targetStyle === 'full' ? 28 : bar.targetStyle === 'shibumi' ? 35 : 33)
+  readonly property var request: active ? [edge, String(size),
     String(Commons.Color.foreground), String(Commons.Color.background), wallpaper] : null
   onRequestChanged: Qt.callLater(sample)
 
