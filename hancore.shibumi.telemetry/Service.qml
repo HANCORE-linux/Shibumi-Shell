@@ -6,7 +6,6 @@ import "../hancore.shibumi.state/runtime" as SuiteRuntime
 Item {
   id: root
 
-  property string omarchyPath: ""
   property var shell: null
   property var manifest: null
   // Test fixtures may keep thermal state deterministic without host probes.

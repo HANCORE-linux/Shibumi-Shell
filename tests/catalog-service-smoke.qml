@@ -22,6 +22,7 @@ Scope {
   Component { id: holderFactory; QtObject {} }
   QtObject {
     id: firstShell
+    property var barWidgetRegistry: widgetRegistry
     property string pluginId: "hancore.shibumi.control-center"
     property var barConfig: ({})
   }
@@ -49,7 +50,6 @@ Scope {
   }
   Catalog.PluginUpdateService {
     id: service
-    barWidgetRegistry: widgetRegistry
     _catalogBackendOverride: backend
     onCatalogConsumerCountChanged: if (catalogConsumerCount > 0 && root.revokeCount) {
       root.revokeCount = false

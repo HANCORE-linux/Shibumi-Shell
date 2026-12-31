@@ -17,12 +17,11 @@ ShellRoot {
   }
 
   QtObject { id: legacyShell }
-  QtObject { id: scopedShell; property string pluginId: "hancore.shibumi.control-center" }
+  QtObject { id: scopedShell; property string pluginId: "hancore.shibumi.control-center"; property var barWidgetRegistry: widgetRegistry }
   QtObject { id: widgetRegistry; property int revision: 0 }
 
   Control.PluginUpdateService {
     id: service
-    barWidgetRegistry: widgetRegistry
     timeoutSeconds: 1
   }
 

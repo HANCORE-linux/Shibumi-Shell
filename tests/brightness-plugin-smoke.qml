@@ -128,13 +128,6 @@ ShellRoot {
       return true
     }
   }
-  QtObject {
-    id: scopedWidgetRegistry
-    property int revision: 1
-    property var widgets: ({ "omarchy.monitor": {
-      component: monitorPanelComponent, metadata: ({})
-    }})
-  }
 
   Brightness.BrightnessPanel { id: panel; anchorItem: fakeBar; bar: null; ownerWidget: ({ opened: false }); monitorService: sharedMonitorService }
   Brightness.Service {
@@ -146,7 +139,7 @@ ShellRoot {
   Brightness.Service {
     id: scopedMonitorService
     shell: scopedShell
-    barWidgetRegistry: scopedWidgetRegistry
+    panelComponent: monitorPanelComponent
   }
 
   Item { id: teardownLeaseHolder; visible: false }

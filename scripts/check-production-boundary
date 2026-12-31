@@ -466,10 +466,13 @@ def validate_manifest(root: Path, manifest: dict[str, Any]) -> tuple[set[str], b
         if kind in {"provider", "firstPartyService"}:
             require(re.fullmatch(r"omarchy\.[A-Za-z0-9_.-]+", value) is not None, f"{context}: invalid provider id")
         if kind == "resource":
-            require(owner == "hancore.shibumi.ai" and capability == "ai-usage"
-                    and category == "omarchyBackend" and value in {
-                        "/omarchy/agents/usage", "/shell/plugins/agents/assets/"},
-                    f"{context}: only Agents record discovery and SVG resources are admitted")
+            agents = owner == "hancore.shibumi.ai" and capability == "ai-usage" and value in {
+                "/omarchy/agents/usage", "/shell/plugins/agents/assets/"}
+            monitor = (owner == "hancore.shibumi.brightness" and source == owner + "/Service.qml"
+                       and capability == "displays" and rule.get("backend") == "omarchy.monitor"
+                       and value == "/shell/plugins/panels/monitor" and count == 1)
+            require(category == "omarchyBackend" and (agents or monitor),
+                    f"{context}: only Agents data/SVG and the monitor manifest directory are admitted")
         if kind == "firstPartyService" and category == "hostOwnedProvider":
             require(value in HOST_EXCEPTIONS.values(), f"{context}: undeclared host provider")
         if category == "hostOwnedProvider":

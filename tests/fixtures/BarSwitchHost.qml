@@ -56,7 +56,7 @@ ShellRoot {
     property var widgets: {void(revision);const out={};for(const id of Object.keys(scene.components))out[id]={component:scene.components[id],metadata:{pluginId:id,allowMultiple:false}};return out}
     function metadataFor(id) {return widgets[id] ? widgets[id].metadata : null}
   }
-  Brightness.Service {id: monitor; shell:host; barWidgetRegistry:registry}
+  Brightness.Service {id: monitor; shell:host; panelComponent:scene.components["omarchy.monitor"] || null}
   Loader {
     id: suiteLoader
     active: !scene.stock

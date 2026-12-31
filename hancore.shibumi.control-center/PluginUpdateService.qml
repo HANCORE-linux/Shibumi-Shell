@@ -11,8 +11,6 @@ Item {
   property string omarchyPath: ""
   property var shell: null
   property var manifest: null
-  property var pluginRegistry: null
-  property var barWidgetRegistry: null
   readonly property bool hostObject: Qt.isQtObject(shell)
   readonly property bool scopedHost: hostObject && "pluginId" in shell
   readonly property bool available: hostObject
@@ -28,8 +26,8 @@ Item {
   // Scoped catalog/update invalidation is explicit. Omarchy 4.0.3 republishes
   // its widget revision for every State write, so that counter is not a
   // structural or catalog revision. Legacy full registries retain their signal.
-  readonly property int pluginRevision: !scopedHost && pluginRegistry
-    ? Number(pluginRegistry.registryRevision || 0) : 0
+  readonly property int pluginRevision: hostObject && !scopedHost && "pluginRegistry" in shell
+    ? Number(shell.pluginRegistry?.registryRevision || 0) : 0
   // Read interest is independent of update scans and their network workers.
   // Only this existing admitted provider owns the process-wide native catalog.
   property var _catalogBackendOverride: null
