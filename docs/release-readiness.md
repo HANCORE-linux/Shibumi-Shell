@@ -13,10 +13,9 @@ separate approval.
 
 ## Stable-release scope and acceptance boundary
 
-0.3.5 adds the Clear surface to V1, V2 and V3 Light and workspace scrolling
-to V1 and V2. It fixes Wi-Fi labels at larger text sizes, centers menu signs
-in V3 Light and keeps the Shibumi sign visible on light V1 and V2 bars.
-The user guides are shorter.
+0.3.6 remembers the surface for each bar version and speeds up switching.
+It fixes Clear shade placement, V3 Paper panel borders, V3 Light frame lights
+and previews, keyboard focus in Control Center and two widget width loops.
 The `0.x` series is release-stable but API-unstable:
 release status does not promise frozen plugin or configuration APIs. Approval
 of the release text and local cut is not publication approval.
@@ -410,7 +409,7 @@ confers acceptance on 0.3.6.
 <details>
 <summary>Release notes by version</summary>
 
-- 0.3: [0.3.5](../.github/release-notes/v0.3.5.md) · [0.3.4](../.github/release-notes/v0.3.4.md) · [0.3.3](../.github/release-notes/v0.3.3.md) · [0.3.2](../.github/release-notes/v0.3.2.md) · [0.3.1](../.github/release-notes/v0.3.1.md) · [0.3.0](../.github/release-notes/v0.3.0.md)
+- 0.3: [0.3.6](../.github/release-notes/v0.3.6.md) · [0.3.5](../.github/release-notes/v0.3.5.md) · [0.3.4](../.github/release-notes/v0.3.4.md) · [0.3.3](../.github/release-notes/v0.3.3.md) · [0.3.2](../.github/release-notes/v0.3.2.md) · [0.3.1](../.github/release-notes/v0.3.1.md) · [0.3.0](../.github/release-notes/v0.3.0.md)
 - 0.2: [0.2.13](../.github/release-notes/v0.2.13.md) · [0.2.12](../.github/release-notes/v0.2.12.md) · [0.2.11](../.github/release-notes/v0.2.11.md) · [0.2.10](../.github/release-notes/v0.2.10.md) · [0.2.9](../.github/release-notes/v0.2.9.md) · [0.2.8](../.github/release-notes/v0.2.8.md) · [0.2.7](../.github/release-notes/v0.2.7.md) · [0.2.6](../.github/release-notes/v0.2.6.md) · [0.2.5](../.github/release-notes/v0.2.5.md) · [0.2.4](../.github/release-notes/v0.2.4.md) · [0.2.3](../.github/release-notes/v0.2.3.md) · [0.2.2](../.github/release-notes/v0.2.2.md) · [0.2.1](../.github/release-notes/v0.2.1.md) · [0.2.0](../.github/release-notes/v0.2.0.md)
 - 0.1.1 beta notes (including drafts): [16.5.1](../.github/release-notes/v0.1.1-beta.16.5.1.md) · [16.5](../.github/release-notes/v0.1.1-beta.16.5.md) · [16.4](../.github/release-notes/v0.1.1-beta.16.4.md) · [16.3](../.github/release-notes/v0.1.1-beta.16.3.md) · [16.2](../.github/release-notes/v0.1.1-beta.16.2.md) · [16.1](../.github/release-notes/v0.1.1-beta.16.1.md) · [16](../.github/release-notes/v0.1.1-beta.16.md) · [15.4](../.github/release-notes/v0.1.1-beta.15.4.md) · [15.3](../.github/release-notes/v0.1.1-beta.15.3.md) · [15.2](../.github/release-notes/v0.1.1-beta.15.2.md) · [15.1](../.github/release-notes/v0.1.1-beta.15.1.md) · [15](../.github/release-notes/v0.1.1-beta.15.md) · [14.1](../.github/release-notes/v0.1.1-beta.14.1.md) · [14](../.github/release-notes/v0.1.1-beta.14.md) · [13](../.github/release-notes/v0.1.1-beta.13.md) · [12](../.github/release-notes/v0.1.1-beta.12.md) · [11](../.github/release-notes/v0.1.1-beta.11.md) · [10](../.github/release-notes/v0.1.1-beta.10.md) · [9](../.github/release-notes/v0.1.1-beta.9.md) · [8](../.github/release-notes/v0.1.1-beta.8.md) · [7](../.github/release-notes/v0.1.1-beta.7.md) · [6](../.github/release-notes/v0.1.1-beta.6.md) · [5](../.github/release-notes/v0.1.1-beta.5.md) · [4](../.github/release-notes/v0.1.1-beta.4.md) · [3](../.github/release-notes/v0.1.1-beta.3.md) · [2](../.github/release-notes/v0.1.1-beta.2.md)
 

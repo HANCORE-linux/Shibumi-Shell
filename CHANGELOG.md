@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.3.6] - 2026-12-31
+
+Validated on Omarchy 4.6.3 (package 4.6.3-1, source v4.6.3 at 470ba00c2; source contracts and isolated fixtures); forward reference 470ba00c (v4.6.3 itself).
+
+### Added
+
+- Each bar version remembers its own surface. V1, V2 and V3 Light offer Opaque, Glass and Clear. V3 Paper offers Opaque and Glass. V2 Fit, Full, Dock and Notch share one choice. (cc1dcbe3)
+
+### Performance
+
+- Switching between bar versions took less time and used less CPU in tests against 0.3.5. (38bbecba)
+
+### Fixed
+
+- V3 Light: dimmed frame lights stay dimmer than bright ones, and soft ends stay visible when a ring is full. The large symbols in Light Frames reflect live readings when available. (54a398dd)
+- V3 Paper: panels of other plugins follow the Border switch, and Shibumi's own panels no longer show a second outline inside. (6a23e157)
+- Clear: the soft shade no longer slides across the screen when the bar moves to another edge. (b2c313db)
+- Control Center: keyboard focus stays visible on selected cards and options. (2984b71b)
+- Fixed width binding loops in the audio and power profile widgets. (b4c77737)
+
 ## [0.3.5] - 2026-12-29
 
 Validated on Omarchy 4.6.3 (package 4.6.3-1, source v4.6.3 at 470ba00c2; source contracts and isolated fixtures); forward reference 470ba00c (v4.6.3 itself).
