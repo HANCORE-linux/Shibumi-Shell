@@ -178,7 +178,7 @@ ShellRoot {
   Audio.Service {
     id: service
     shell: serviceHost
-    manifest: ({id: "hancore.shibumi.audio", version: "0.3.5", kinds: ["service"]})
+    manifest: ({id: "hancore.shibumi.audio", version: "0.3.6", kinds: ["service"]})
     nativeBackendEnabled: true
     nativeBackendOverride: fakeBackend
   }

@@ -257,11 +257,11 @@ ShellRoot {
     SuiteRuntime.Provider {
       id: leasedBarProvider
       pluginId: "hancore.shibumi.bar"
-      implementationVersion: "0.3.5"
+      implementationVersion: "0.3.6"
       owner: leasedBarOwner
       host: leasedBarOwner.providerHost
       manifest: ({ id: "hancore.shibumi.bar",
-        version: "0.3.5", kinds: ["bar"] })
+        version: "0.3.6", kinds: ["bar"] })
     }
   }
 
@@ -279,7 +279,7 @@ ShellRoot {
       Status.Service {
         shell: rawScopedStatusShell
         manifest: ({ id: "hancore.shibumi.status",
-          version: "0.3.5", kinds: ["service"] })
+          version: "0.3.6", kinds: ["service"] })
         actionRunner: actionRecorder
         runtimeProbesEnabled: false
       }
