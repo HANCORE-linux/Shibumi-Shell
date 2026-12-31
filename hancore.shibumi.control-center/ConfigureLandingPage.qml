@@ -176,14 +176,14 @@ Column {
       lastPreviewIndex = focusIndex
   }
 
-  Keys.onUpPressed: function(event) {
-    focusIndex = Math.max(0, focusIndex - 1)
-    event.accepted = true
+  function moveFocus(delta) {
+    const from = surfaceRouteRow.activeFocus ? childRouteIndex + (delta < 0 ? 1 : 0) : focusIndex
+    focusIndex = Math.max(0, Math.min(routeOptions.length - 1, from + delta))
+    controller.mouseFocus = null
+    forceActiveFocus(Qt.TabFocusReason)
   }
-  Keys.onDownPressed: function(event) {
-    focusIndex = Math.min(routeOptions.length - 1, focusIndex + 1)
-    event.accepted = true
-  }
+  Keys.onUpPressed: moveFocus(-1)
+  Keys.onDownPressed: moveFocus(1)
   Keys.onReturnPressed: function(event) {
     activateFocusedRoute()
     event.accepted = true
@@ -400,7 +400,7 @@ Column {
           readonly property bool selected:
             root.selectedPage === modelData.id
           readonly property bool focused:
-            root.activeFocus && root.focusIndex === index
+            root.activeFocus && root.controller.mouseFocus !== root && root.focusIndex === index
           x: 0
           y: root.transitioning
             ? root.targetY(modelData.id) + homeY : homeY
@@ -411,8 +411,8 @@ Column {
           color: selected || focused || routePointer.containsMouse
             ? root.controller.controlHoverFillColor
             : root.controller.controlFillColor
-          border.width: root.controller.controlBorderWidth
-          border.color: selected || focused
+          border.width: focused ? 2 : root.controller.controlBorderWidth
+          border.color: focused ? root.foreground : selected
             ? root.accent : root.controller.controlBorderColor
           opacity: 1
 
@@ -488,6 +488,7 @@ Column {
                 root.hoveredIndex = -1
             }
             onClicked: {
+              if (root.activeFocus || surfaceRouteRow.activeFocus) root.controller.focusByMouse(root)
               if (root.detailOpen) {
                 root.focusIndex = routeCard.index
                 root.pageRequested(routeCard.modelData.id)
@@ -587,8 +588,9 @@ Column {
         color: root.childRouteActive || activeFocus
             || surfaceRoutePointer.containsMouse
           ? root.controller.controlHoverFillColor : "transparent"
-        border.width: root.childRouteActive || activeFocus ? 1 : 0
-        border.color: root.childRouteActive
+        readonly property bool focusRing: activeFocus && root.controller.mouseFocus !== surfaceRouteRow
+        border.width: focusRing ? 2 : root.childRouteActive || activeFocus ? 1 : 0
+        border.color: focusRing ? root.foreground : root.childRouteActive
           ? root.accent : root.controller.controlBorderColor
 
         Text {
@@ -614,7 +616,7 @@ Column {
           hoverEnabled: true
           cursorShape: Qt.PointingHandCursor
           onClicked: {
-            surfaceRouteRow.forceActiveFocus()
+            root.controller.focusByMouse(surfaceRouteRow)
             if (root.pluginFavoritesVisible) root.favoritesRequested()
             else root.barsChildRequested()
           }

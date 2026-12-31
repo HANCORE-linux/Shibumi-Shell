@@ -159,8 +159,7 @@ Column {
         color: selected || optionPointer.containsMouse
           ? root.controller.controlHoverFillColor
           : root.controller.controlFillColor
-        border.width: selected ? Math.max(
-          1, root.controller.controlBorderWidth) : 1
+        border.width: activeFocus ? 2 : selected ? Math.max(1, root.controller.controlBorderWidth) : 1
         border.color: activeFocus ? root.foreground : selected
           ? root.accent : root.controller.controlBorderColor
 

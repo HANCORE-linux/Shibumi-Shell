@@ -1370,8 +1370,8 @@ Column {
       ? root.controller.buttonFillColor
       : editorPointer.containsMouse || moveAction.hovered || activeFocus
         ? root.controller.controlHoverFillColor : "transparent"
-    border.width: selected || activeFocus ? 1 : 0
-    border.color: root.accent
+    border.width: activeFocus ? 2 : selected ? 1 : 0
+    border.color: activeFocus ? root.foreground : root.accent
 
     Keys.onReturnPressed: openEditor()
     Keys.onEnterPressed: openEditor()

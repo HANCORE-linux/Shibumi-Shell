@@ -28,8 +28,8 @@ Rectangle {
   radius: controller.controlRadius
   color: pointer.containsMouse
     ? controller.buttonHoverFillColor : controller.buttonFillColor
-  border.width: controller.controlBorderWidth
-  border.color: selected || primary || activeFocus ? accent
+  border.width: activeFocus ? 2 : controller.controlBorderWidth
+  border.color: activeFocus ? foreground : selected || primary ? accent
     : pointer.containsMouse ? controller.buttonHoverBorderColor
     : controller.controlBorderColor
 

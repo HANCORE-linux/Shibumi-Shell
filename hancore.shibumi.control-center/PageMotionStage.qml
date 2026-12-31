@@ -26,7 +26,7 @@ Rectangle {
   color: (pointer.containsMouse || activeFocus) && interactive
     ? controller.controlHoverFillColor : controller.controlFillColor
   border.width: controller.controlBorderWidth
-  border.color: (pointer.containsMouse || activeFocus) && interactive
+  border.color: activeFocus ? foreground : pointer.containsMouse && interactive
     ? controller.controlHoverBorderColor : controller.controlBorderColor
   clip: true
 

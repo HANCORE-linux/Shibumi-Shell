@@ -295,6 +295,12 @@ ShibumiPanel {
   onSettingsPageChanged: if (!keyCatcher.Window.window?.activeFocusItem?.visible && open)
     keyCatcher.forceActiveFocus()
   readonly property var settingsPageItem: settings.pageItem
+  property Item mouseFocus: null
+  function focusByMouse(item) { item.forceActiveFocus(Qt.MouseFocusReason); mouseFocus = item }
+  property Connections mouseFocusReset: Connections {
+    target: panel.mouseFocus
+    function onActiveFocusChanged() { panel.mouseFocus = null }
+  }
   readonly property int headerHealthErrorCount: settings.healthErrorCount
   readonly property var settingsPageOptions: settings.pageOptions
   readonly property var healthReport: healthService.report
@@ -1576,7 +1582,7 @@ ShibumiPanel {
     // Up/down enter and walk the page's focus chain in visual order.
     onMoveRequested: function(dx, dy) {
       const page = panel.settingsPageItem
-      if (!dy || !page || !(["quick", "bars"].includes(panel.settingsPage)
+      if (!dy || !page || !(["quick", "bars", "bars-motion"].includes(panel.settingsPage)
           || (panel.activeFamily === "v3" && ["logo", "functions", "workspaces"].includes(panel.settingsPage)))) return
       const from = activeFocus ? page : Window.window.activeFocusItem
       const next = from?.nextItemInFocusChain(dy > 0)

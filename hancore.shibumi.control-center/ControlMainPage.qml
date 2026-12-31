@@ -461,7 +461,7 @@ Column {
           : root.controller.controlFillColor)
       : "transparent"
     border.width: interactive ? root.controller.controlBorderWidth : 0
-    border.color: interactive
+    border.color: activeFocus ? root.foreground : interactive
       && (check.status === "error" || check.status === "warning")
         ? Commons.Util.alpha(root.statusColor(check.status), 0.58)
         : root.controller.controlBorderColor

@@ -27,10 +27,9 @@ Rectangle {
   radius: controller.controlRadius
   color: pointer.containsMouse
     ? controller.buttonHoverFillColor : controller.buttonFillColor
-  border.width: selected || activeFocus
-    ? Math.max(1, controller.controlBorderWidth)
-    : controller.controlBorderWidth
-  border.color: selected ? accent : activeFocus ? foreground
+  readonly property bool focusRing: activeFocus && controller.mouseFocus !== root
+  border.width: focusRing ? 2 : selected ? Math.max(1, controller.controlBorderWidth) : controller.controlBorderWidth
+  border.color: focusRing ? foreground : selected ? accent
     : pointer.containsMouse ? controller.buttonHoverBorderColor
     : controller.controlBorderColor
 
@@ -112,10 +111,7 @@ Rectangle {
     anchors.fill: parent
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
-    onClicked: {
-      root.forceActiveFocus(Qt.MouseFocusReason)
-      root.clicked()
-    }
+    onClicked: { root.controller.focusByMouse(root); root.clicked() }
   }
 
   Keys.onReturnPressed: root.clicked()
