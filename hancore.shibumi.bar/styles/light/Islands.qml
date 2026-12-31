@@ -34,8 +34,12 @@ Item {
       : k === 'storage' ? w.storageSourceAvailable(w.selectedSource) : k === 'cpu' || k === 'memory' ? !!w.telemetry && w.percent >= 0 : true)
   })
   // Resolve page choices against this output's live providers, not the saved layout.
+  function tileFor(unit) {
+    const source = unit === 'system' || unit === 'hardware' ? m.source(unit, available) : null
+    return children.find(t => t.unit === unit && (!source || t.source === source))
+  }
   function sources(unit) {
-    const tile = children.find(t => t.unit === unit)
+    const tile = tileFor(unit)
     if (!tile) return []
     const keys = tile.device ? available : Object.keys(tile.readings).filter(k => tile.readings[k] >= 0)
     return m.palette.stateService.arcSources[unit].filter(k => keys.includes(k))
@@ -134,7 +138,7 @@ Item {
       readonly property color ink: alarm ? root.p.warning : frame?.lit ?? (position || quick ? root.p.hot : root.p.core)
       readonly property real strength: alarm || mode === 'bright' ? 1
         : mode === 'dim' ? Math.max(position || quick ? .5 : .66, frame?.strength ?? 0)
-        : mode === 'change' && flash.running ? Math.max(.9, frame?.strength ?? 0) : 0
+        : mode === 'change' && flash.running ? frame?.flash ?? .9 : 0
       readonly property vector4d light: Qt.vector4d(!strength ? 0 : alarm ? Math.max(.01,value)
         : source === 'track' && mode === 'change' ? 1 : value, strength, position ? 1 : quick ? 2 : 0,
         !alarm && (arc?.edge ? arc.edge === 'soft' : position) ? 1 : 0)

@@ -123,10 +123,11 @@ Shared.VisualTokens {
       // Leave headroom for Dimmed mode.
       const lit = lift(dark ? mix(tone, white, .2) : tone, 3.2, surface, end)
       const under = Qt.tint(surface, rail)
-      let strength = .5
-      while (strength < 1 && contrast(mix(under, lit, strength), surface) < 3.06)
-        strength = Math.min(1, strength + .02)
-      return {rail, lit, strength}
+      const level = (k, target, cap) => {
+        while (k < cap && contrast(mix(under, lit, k), surface) < target) k = Math.min(cap, k + .02)
+        return k
+      }
+      return {rail, lit, strength: level(.5, 2, .75), flash: level(.9, 3.06, 1)}
     }
     return { alpha, signs, tag, track: lift(rail, 1.6), dim, frame, lift }
   }

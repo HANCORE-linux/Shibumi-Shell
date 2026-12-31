@@ -132,6 +132,9 @@ ShellRoot {
         const accent = tokens.accent, thread = tokens.cord, palette = tokens.steps.text(state.selectedColor)
         state.config = {presentation:{shellStyle:'light'}, v3FrameColor:'color01'}
         const frame = tokens.frame
+        state.selectedColor = tokens.dark ? 'white' : 'black'
+        if (tokens.frame.strength > .75 || !(tokens.frame.flash >= .9)) return Qt.exit(31)
+        state.selectedColor = '#df8087'
         state.config = {presentation: {shellStyle: "notch", frost: true}}
         if (Array.from(parts).filter(p => p.width > 0).length !== 32
             || chrome.blurRows[0].x >= chrome.blurRows[31].x) return Qt.exit(2)

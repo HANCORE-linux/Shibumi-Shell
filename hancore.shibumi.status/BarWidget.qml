@@ -87,6 +87,7 @@ Item {
   readonly property int pendingCount: notificationView.pendingCount
   readonly property int recentCount: notificationView.recentCount
   readonly property int notificationCount: notificationView.notificationCount
+  function lightStatusIcon(kind) { return (kind === 'box' ? updateWidget?.lightAnchor : signs.item?.bell)?.tagIcon }
   readonly property string textLabel: notificationView.tooltipText
   readonly property bool ready: updateWidget !== null || trayWidget !== null
     || notificationService !== null || trayBarWidgets.length > 0

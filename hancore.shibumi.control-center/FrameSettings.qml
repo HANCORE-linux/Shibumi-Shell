@@ -51,10 +51,12 @@ Column {
     readonly property var frame: palette?.frame
     readonly property bool position: unit === 'workspaces' || unit === 'status'
     readonly property bool ring: unit === 'menu' || unit === 'quick'
-    readonly property bool trackFlash: unit === 'media' && light === 'change' && root.reading(unit,root.readings(unit)) === 'track'
-    readonly property color rail: frame?.rail ?? palette?.track ?? root.page.foreground
-    readonly property color ink: frame?.lit ?? (position || ring ? palette?.hot : palette?.core) ?? root.page.foreground
-    readonly property var drawing: [unit, light, edge, rail, ink, frame?.strength, trackFlash]
+    readonly property bool trackFlash: small && unit === 'media' && light === 'change' && root.current === 'track'
+    readonly property var tile: small || unit === 'menu' ? null : root.frames?.tileFor(unit)
+    readonly property color rail: tile?.rail ?? frame?.rail ?? palette?.track ?? root.page.foreground
+    readonly property color ink: tile?.ink ?? frame?.lit ?? (position || ring ? palette?.hot : palette?.core) ?? root.page.foreground
+    readonly property var drawing: [unit, light, edge, rail, ink, frame?.strength, frame?.flash, trackFlash,
+      tile?.light, position && tile?.nearSign, position && tile?.bounds.w]
     onDrawingChanged: requestPaint()
     onPaint: {
       const c = getContext('2d'), r = small ? 11 : 16, turn = 2*Math.PI
@@ -62,9 +64,10 @@ Column {
       function stroke(a,b,k) { c.globalAlpha = k; c.beginPath(); c.arc(0,0,r,a,b); c.stroke() }
       c.strokeStyle = rail
       stroke(0,turn,1)
-      if (light === 'off') return
-      const soft = edge === 'soft', change = light === 'change'
-      const strength = light === 'bright' ? 1 : Math.max(change ? .9 : position || ring ? .5 : .66, frame?.strength ?? 0)
+      const change = small && light === 'change', soft = tile ? tile.light.w > 0 : edge === 'soft'
+      const strength = tile ? tile.light.y : light === 'off' || (!small && unit !== 'menu') ? 0
+        : light === 'bright' ? 1 : change ? frame?.flash ?? .9 : Math.max(position || ring ? .5 : .66, frame?.strength ?? 0)
+      if (!strength) return
       c.strokeStyle = ink
       if (ring) {
         if (soft) {
@@ -74,15 +77,28 @@ Column {
         }
         return stroke(0,turn,strength)
       }
-      const span = position ? (soft ? 2.5 : 1.5) : trackFlash ? turn : 4.1
+      if (tile && position) {
+        // Project both sides of the island onto the circle at the same relative height.
+        const sign = tile.nearSign, step = turn/128
+        for (let i=0; i<128; ++i) {
+          const y = Math.sin((i+.5)*step)*(13+tile.bounds.w)
+          const d = Math.min(Math.max(sign.x-y,y-sign.y),Math.max(sign.z-y,y-sign.w))
+          const k = soft ? Math.min(1,1-d/16) : Number(d <= 4)
+          if (k > 0) stroke(i*step,(i+1)*step,strength*k)
+        }
+        return
+      }
+      const span = tile ? turn*tile.light.x : position ? (soft ? 2.5 : 1.5) : trackFlash ? turn : 4.1
+      if (!span) return
       const start = -Math.PI/2 - (position ? span/2 : 0)
       const steps = change || soft ? 80 : 1
+      const ramp = soft && tile ? Math.min(1,tile.light.x/.05) : 1
       if (steps === 1) c.lineCap = 'round'
       for (let i=0; i<steps; ++i) {
         const s = (i+.5)*span/steps
         if (change && s % .62 > .3) continue
-        const fade = soft && !trackFlash ? Math.min(s,span-s)/(position ? .95 : turn*.1) : 1
-        stroke(start+i*span/steps,start+(i+1)*span/steps,strength*Math.min(1,fade))
+        const fade = soft && !trackFlash ? Math.min(s,span-s)/(position ? .95 : Math.min(turn*.1,span/2)) : 1
+        stroke(start+i*span/steps,start+(i+1)*span/steps,strength*ramp*ramp*(3-2*ramp)*Math.min(1,fade))
       }
     }
   }
@@ -172,6 +188,8 @@ Column {
         Presentation.LightStroke {
           required property int index
           cell: playback; visible: playback.playing || !index
+          track: root.frames?.cells.G9?.widget?.active === false
+          lit: track ? 0 : 1
           dx: playback.playing ? (index ? 1 : -1) * m.pauseX : 0
           corners: playback.playing ? 0 : 1
           line: playback.playing ? m.pause : m.play
@@ -183,7 +201,7 @@ Column {
   Component {
     id: clock
     Caption {
-      text: Qt.formatTime(root.frames?.cells.G8?.widget?.displayDate ?? new Date(), 'hh')
+      text: root.frames?.cells.G8?.widget?.clockAnchor?.timeText?.split(':')[0] ?? Qt.formatTime(new Date(), 'hh')
       horizontalAlignment: Text.AlignHCenter; font.pixelSize: 13
     }
   }
@@ -193,6 +211,7 @@ Column {
       id: markers
       readonly property var widget: root.frames?.cells.G2?.widget
       readonly property bool numbers: widget?.workspaceService?.config?.v3LightStyle === 'numbers'
+      readonly property int current: widget ? Math.round(2*widget.focusedDisplayIndex / Math.max(1,widget.displayedWorkspaceIds.length-1)) : -1
       Caption {
         visible: parent.numbers; anchors.centerIn: parent
         text: String(Math.max(1, parent.widget?.focusedWorkspaceId ?? 1))
@@ -201,9 +220,9 @@ Column {
         model: parent.numbers ? 0 : 3
         Presentation.LightStroke {
           required property int index
-          cell: markers; dx: index ? index * 6 - 2 : -6; pen: 2
-          line: index ? Qt.vector4d(-1,0,1,0) : Qt.vector4d(-3.5,0,3.5,0)
-          lit: index ? .55 : 1
+          cell: markers; dx: (index-1)*6; pen: 2
+          line: index === markers.current ? Qt.vector4d(-3.5,0,3.5,0) : Qt.vector4d(-1,0,1,0)
+          lit: index === markers.current ? 1 : .55
         }
       }
     }
@@ -214,8 +233,12 @@ Column {
       readonly property string unit: parent.unit
       Presentation.LightIcon {
         cell: parent; hot: false; zoom: .85
+        readonly property var live: parent.unit === 'status' ? root.frames?.cells.G3?.widget?.lightStatusIcon(kind)
+          : root.frames?.cells[kind === 'chip' ? root.frames.tileFor('hardware')?.run?.key : kind]?.meter?.tagIcon
+        level: live?.level ?? 1; detail: live?.detail ?? ''
         kind: parent.unit === 'system' ? root.frames?.devices[root.reading('system', root.readings('system'))] ?? 'G12'
-          : parent.unit === 'hardware' ? 'chip' : parent.unit === 'status' ? 'bell' : 'quick'
+          : parent.unit === 'hardware' ? 'chip' : parent.unit === 'quick' ? 'quick'
+          : root.frames?.tileFor('status')?.source === 'updates' ? 'box' : 'bell'
       }
     }
   }

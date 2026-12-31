@@ -49,10 +49,10 @@ void main() {
             if (p.x < 0.) s = len-s;
             float endAt = len*light.x;
             if (light.w > 0.) {
-                // Reuse rail coverage. Ease tiny values in and close the seam on the last approach.
+                // Ease tiny values in. Keep both soft ends even when the arc is full.
                 float fade = min(min(softness,len*.1),endAt*.5);
                 float ends = clamp(min(s,endAt-s)/fade,0.,1.);
-                k *= mix(ends*smoothstep(0.,.05,light.x),1.,smoothstep(.94,1.,light.x));
+                k *= ends*smoothstep(0.,.05,light.x);
             } else {
                 float cap = max(0.,min(s-endAt,len-s));
                 cover = clamp(.5+(1.-length(vec2(d+2.,cap)))/aa,0.,1.);
