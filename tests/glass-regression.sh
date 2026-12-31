@@ -116,6 +116,13 @@ ShellRoot {
         if (!Qt.colorEqual(tokens.tag.sign, state.selectedColor)
             || !Qt.colorEqual(tokens.tag.markedSign, state.selectedColor)) return Qt.exit(14)
         for (const v3PaperColor of ['', 'light', 'dark']) {
+          for (const v3Border of [false,true]) for (const v3PanelBorder of [false,true]) {
+            for (const shellStyle of ['light','paper']) {
+              state.config = {presentation:{shellStyle,v3Border,v3PanelBorder}, v3PaperColor}
+              if (tokens.panelBorderWidth !== Number(shellStyle === 'light' && v3PanelBorder)) return Qt.exit(31)
+              if (tokens.hostedPanelBorderWidth !== Number(shellStyle === 'paper' ? v3Border : v3PanelBorder)) return Qt.exit(30)
+            }
+          }
           state.config = {presentation:{shellStyle:'paper'}, v3PaperColor}
           if (!tokens.glass || tokens.castShadow || tokens.glassLabelAlpha !== .92 || tokens.mark.a > .161
               || !near(tokens.plateFill, .55) || !near(tokens.cardFill, .75)) return Qt.exit(11)

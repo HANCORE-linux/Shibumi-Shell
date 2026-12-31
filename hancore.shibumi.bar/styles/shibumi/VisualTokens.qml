@@ -75,7 +75,7 @@ Item {
       ? presentation.border !== false : presentation.v2Border !== false)
     : (presentation.v1Border === undefined
       ? presentation.border !== false : presentation.v1Border !== false)
-  readonly property bool panelBorderEnabled: family === "v3" ? presentation.v3PanelBorder === true : v2Shell
+  readonly property bool panelBorderEnabled: family === "v3" ? shellStyle === "light" && presentation.v3PanelBorder === true : v2Shell
     ? presentation.panelBorder !== false : borderEnabled
   readonly property bool shadowEnabled: !clear && (family === "v3" ? presentation.v3Shadow !== false : presentation.shadow === true)
   readonly property bool v2ShadowEnabled: presentation.v2Shadow !== false
@@ -156,6 +156,8 @@ Item {
   readonly property int pillBorderWidth: borderEnabled && (!clear || family === 'v1') ? 1 : 0
   readonly property color panelBorder: pillBorder
   readonly property int panelBorderWidth: panelBorderEnabled ? 1 : 0
+  // Hosted panels have no Paper sheet to draw the outer rim for them.
+  readonly property int hostedPanelBorderWidth: shellStyle === 'paper' ? pillBorderWidth : panelBorderWidth
   readonly property int panelRadius: v2Shell
     ? Commons.Style.space(6) : family === 'v3' ? 14 : pillRadius
   readonly property color shellShadow: Qt.rgba(0, 0, 0, 0.46)
