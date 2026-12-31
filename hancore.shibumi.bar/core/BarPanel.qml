@@ -11,10 +11,15 @@ PanelWindow {
   id: barWindow
 
   required property var bar
-  LazyLoader {
-    active: barWindow.visible && barWindow.bar.barMist === true
-    component: PanelWindow {
+  // Recreate the shade at its new edge; moving a live layer slides it across the desktop.
+  Variants {
+    model: barWindow.validScreen && !barWindow.bar.barHidden && !barWindow.bar.specialShown
+      && (barWindow.visible || !barWindow.bar.styleReady) && barWindow.bar.preparingMist
+      ? [barWindow.bar.clearEdge] : barWindow.visible && barWindow.bar.barMist ? [barWindow.bar.position] : []
+    PanelWindow {
       id: mist
+      required property string modelData
+      readonly property bool vertical: modelData === 'left' || modelData === 'right'
       readonly property var host: barWindow.bar
       readonly property int depth: Math.round(1.5 * host.barSize)
       screen: barWindow.screen
@@ -25,18 +30,19 @@ PanelWindow {
       WlrLayershell.layer: WlrLayer.Bottom
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
       anchors {
-        top: host.vertical || host.position === 'top'
-        bottom: host.vertical || host.position === 'bottom'
-        left: !host.vertical || host.position === 'left'
-        right: !host.vertical || host.position === 'right'
+        top: vertical || modelData === 'top'
+        bottom: vertical || modelData === 'bottom'
+        left: !vertical || modelData === 'left'
+        right: !vertical || modelData === 'right'
       }
-      implicitWidth: host.vertical ? depth : 0
-      implicitHeight: host.vertical ? 0 : depth
+      implicitWidth: vertical ? depth : 0
+      implicitHeight: vertical ? 0 : depth
       Rectangle {
         anchors.fill: parent
-        rotation: ['right','bottom'].includes(mist.host.position) ? 180 : 0
+        visible: mist.host.barMist && mist.host.position === mist.modelData
+        rotation: ['right','bottom'].includes(mist.modelData) ? 180 : 0
         gradient: Gradient {
-          orientation: mist.host.vertical ? Gradient.Horizontal : Gradient.Vertical
+          orientation: mist.vertical ? Gradient.Horizontal : Gradient.Vertical
           GradientStop { position: 0; color: Commons.Util.alpha(Commons.Color.background, .62) }
           GradientStop { position: .25; color: Commons.Util.alpha(Commons.Color.background, .56) }
           GradientStop { position: .75; color: Commons.Util.alpha(Commons.Color.background, .07) }
