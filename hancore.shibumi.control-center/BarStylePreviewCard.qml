@@ -24,7 +24,7 @@ Rectangle {
   radius: controller.controlRadius
   color: selected || pointer.containsMouse
     ? controller.controlHoverFillColor : controller.controlFillColor
-  border.width: selected ? Math.max(1, controller.controlBorderWidth) : 1
+  border.width: activeFocus ? 2 : selected ? Math.max(1, controller.controlBorderWidth) : 1
   border.color: activeFocus ? foreground : selected ? accent : controller.controlBorderColor
   activeFocusOnTab: true
   Accessible.role: Accessible.RadioButton

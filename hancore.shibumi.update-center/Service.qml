@@ -8,11 +8,10 @@ Item {
   id: root
 
   property var shell: null
-  property string omarchyPath: Quickshell.env("OMARCHY_PATH")
   property var manifest: null
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.update-center"
-    implementationVersion: "0.3.5"
+    implementationVersion: "0.3.6"
     owner: root
     host: root.shell
     manifest: root.manifest

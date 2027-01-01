@@ -53,7 +53,8 @@ Item {
       bar?.releasePopout(chip)
     }
     Component.onDestruction: close()
-    LightIcon { cell: chip; kind: 'chip'; detail: chip.critical ? 'low' : '' }
+    readonly property alias mark: chipIcon
+    LightIcon { id: chipIcon; cell: chip; kind: 'chip'; detail: chip.critical ? 'low' : '' }
     BarMouseArea {
       bar: chip.bar; anchors.fill: parent
       hoverEnabled: true; cursorShape: Qt.PointingHandCursor

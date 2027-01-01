@@ -9,7 +9,6 @@ import "../hancore.shibumi.state/runtime" as SuiteRuntime
 Item {
   id: root
 
-  property string omarchyPath: ""
   property var shell: null
   property var manifest: null
   property bool runtimeProbesEnabled: true
@@ -18,7 +17,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "hancore.shibumi.reactor"
-    implementationVersion: "0.3.5"
+    implementationVersion: "0.3.6"
     owner: root
     host: root.shell
     manifest: root.manifest

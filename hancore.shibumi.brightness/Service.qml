@@ -13,12 +13,12 @@ Item {
   property var manifest: null
   SuiteRuntime.Provider {
     pluginId: "hancore.shibumi.brightness"
-    implementationVersion: "0.3.5"
+    implementationVersion: "0.3.6"
     owner: root
     host: root.shell
     manifest: root.manifest
   }
-  property var barWidgetRegistry: null
+  property string omarchyPath: ""
   property var bar: Qt.isQtObject(shell) && "bar" in shell ? shell.bar : null
   property var _visualBarLeases: []
   readonly property var visualBar: {
@@ -37,7 +37,11 @@ Item {
     id: embed
     bar: root.scopedHost ? null : root.bar
     shell: root.shell
-    registry: root.barWidgetRegistry
+    // Resolve only the built-in monitor manifest, even when the stock bar is active.
+    registry: root.scopedHost && root.omarchyPath.startsWith("/") ? ({ widgets: {
+      [widgetIds[0]]: { metadata: { pluginId: widgetIds[0],
+        sourceDir: root.omarchyPath + "/shell/plugins/panels/monitor" } }
+    } }) : null
     registryOnly: root.scopedHost
     widgetIds: ["omarchy.monitor"]
   }

@@ -10,7 +10,6 @@ import "../hancore.shibumi.state/runtime" as SuiteRuntime
 Item {
   id: root
 
-  property string omarchyPath: ""
   property var shell: null
   property var manifest: null
   property var batterySnapshotOverride: null
@@ -23,7 +22,7 @@ Item {
   SuiteRuntime.Provider {
     id: runtimeProvider
     pluginId: "hancore.shibumi.power-state"
-    implementationVersion: "0.3.5"
+    implementationVersion: "0.3.6"
     owner: root
     host: root.shell
     manifest: root.manifest

@@ -15,7 +15,7 @@ Column {
   property bool stacked: false
   property bool showAccent: true
   readonly property bool paper: controller.barPresentation.shellStyle === "paper"
-  readonly property string surface: controller.bar?.barConfig?.background === "glassy" ? "glass"
+  readonly property string surface: (controller.bar?.surface ?? controller.bar?.barConfig?.background) === "glassy" ? "glass"
     : !paper && controller.bar?.visualTokens?.clearRequested ? "clear" : "opaque"
   readonly property var switches: {
     const options = [{ key: "border", label: "Border", detail: "Outline the bar" }]

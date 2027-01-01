@@ -728,7 +728,7 @@ Item {
     property: "borderSpec"
     value: root.bar && root.bar.visualTokens
       ? Commons.Border.flat(root.bar.visualTokens.panelBorder,
-          root.bar.visualTokens.panelBorderWidth)
+          root.bar.visualTokens.hostedPanelBorderWidth ?? root.bar.visualTokens.panelBorderWidth)
       : Commons.Border.flat("transparent", 0)
     when: root.hostPanelChromeEnabled
     restoreMode: Binding.RestoreBindingOrValue

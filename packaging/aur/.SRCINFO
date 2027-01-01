@@ -1,6 +1,6 @@
 pkgbase = shibumi-shell
 	pkgdesc = Transactional Shibumi desktop shell plugins for Omarchy Quattro
-	pkgver = 0.3.5
+	pkgver = 0.3.6
 	pkgrel = 1
 	url = https://github.com/HANCORE-linux/Shibumi-Shell
 	arch = any
@@ -30,7 +30,7 @@ pkgbase = shibumi-shell
 	optdepends = btop: battery panel system monitor action
 	optdepends = nvidia-utils: NVIDIA GPU telemetry
 	optdepends = git: source-checkout diagnostics and migration
-	source = shibumi-shell-0.3.5.tar.gz::https://github.com/HANCORE-linux/Shibumi-Shell/releases/download/v0.3.5/shibumi-shell-0.3.5.tar.gz
-	sha256sums = 821743e25bf18c9c883679c7cbb82e4e8635b356bd63444eb0c5095b10bd239a
+	source = shibumi-shell-0.3.6.tar.gz::https://github.com/HANCORE-linux/Shibumi-Shell/releases/download/v0.3.6/shibumi-shell-0.3.6.tar.gz
+	sha256sums = d7d2447a9a07c9a3832c57f80ed2679f3559cbd17d74ffd51d696f8f8c113326
 
 pkgname = shibumi-shell

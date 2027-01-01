@@ -543,12 +543,10 @@ Column {
     radius: controller.controlRadius
     color: selected || previewPointer.containsMouse
       ? controller.controlHoverFillColor : controller.controlFillColor
-    border.width: selected || activeFocus
-      ? Math.max(1, controller.controlBorderWidth)
-      : controller.controlBorderWidth
-    border.color: selected ? accent : activeFocus
-      ? foreground : previewPointer.containsMouse
-        ? controller.controlHoverBorderColor : controller.controlBorderColor
+    readonly property bool focusRing: activeFocus && controller.mouseFocus !== gapChoice
+    border.width: focusRing ? 2 : selected ? Math.max(1, controller.controlBorderWidth) : controller.controlBorderWidth
+    border.color: focusRing ? foreground : selected ? accent
+      : previewPointer.containsMouse ? controller.controlHoverBorderColor : controller.controlBorderColor
 
     Item {
       id: sample
@@ -619,10 +617,7 @@ Column {
       anchors.fill: parent
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
-      onClicked: {
-        gapChoice.forceActiveFocus()
-        gapChoice.clicked()
-      }
+      onClicked: { gapChoice.controller.focusByMouse(gapChoice); gapChoice.clicked() }
     }
 
     Keys.onReturnPressed: gapChoice.clicked()

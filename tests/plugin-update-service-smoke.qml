@@ -17,12 +17,11 @@ ShellRoot {
   }
 
   QtObject { id: legacyShell }
-  QtObject { id: scopedShell; property string pluginId: "hancore.shibumi.control-center" }
+  QtObject { id: scopedShell; property string pluginId: "hancore.shibumi.control-center"; property var barWidgetRegistry: widgetRegistry }
   QtObject { id: widgetRegistry; property int revision: 0 }
 
   Control.PluginUpdateService {
     id: service
-    barWidgetRegistry: widgetRegistry
     timeoutSeconds: 1
   }
 
@@ -209,7 +208,7 @@ ShellRoot {
         if (service.available || service.check(true))
           return root.fail("scoped update worker started before manifest admission")
         service.manifest = {id: "hancore.shibumi.control-center",
-          version: "0.3.5", kinds: ["service", "bar-widget"]}
+          version: "0.3.6", kinds: ["service", "bar-widget"]}
         root.phase++
         root.ticks = 0
         return

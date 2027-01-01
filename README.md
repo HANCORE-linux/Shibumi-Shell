@@ -83,7 +83,7 @@ Install:
 
 ```bash
 sudo pacman -S --needed ttf-material-symbols-variable
-git clone -b v0.3.5 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
+git clone -b v0.3.6 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
 ~/Shibumi-Shell/scripts/shibumi-suite install --yes
 ```
 
@@ -91,8 +91,8 @@ Update, also from the Omarchy package. Your settings are kept:
 
 ```sh
 [ -d ~/Shibumi-Shell ] || git clone https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
-git -C ~/Shibumi-Shell fetch origin tag v0.3.5
-git -C ~/Shibumi-Shell checkout v0.3.5
+git -C ~/Shibumi-Shell fetch origin tag v0.3.6
+git -C ~/Shibumi-Shell checkout v0.3.6
 ~/Shibumi-Shell/scripts/shibumi-suite update --yes
 ```
 
@@ -130,7 +130,7 @@ For developers: [Contributing](CONTRIBUTING.md) · [Architecture](docs/architect
 ## Good to know
 
 - Shibumi is an independent project, not an official part of Omarchy.
-- 0.3.5 targets Omarchy 4.6.3. Multi-monitor tests used virtual monitors only. Please [report problems](https://github.com/HANCORE-linux/Shibumi-Shell/issues).
+- 0.3.6 targets Omarchy 4.6.3. Multi-monitor tests used virtual monitors only. Please [report problems](https://github.com/HANCORE-linux/Shibumi-Shell/issues).
 - Thanks to [@OldJobobo](https://github.com/OldJobobo): their
   [Lacuna Shell](https://github.com/OldJobobo/lacuna-shell) inspired how this
   plugin suite is organized.

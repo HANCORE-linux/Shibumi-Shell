@@ -392,7 +392,7 @@ Ui.Panel {
         barText: true
         visible: root.horizontalValueVisible
         anchors.verticalCenter: parent.verticalCenter
-        width: root.tokens.inkSpacing ? implicitWidth : Commons.Style.space(30)
+        width: root.tokens.inkSpacing ? undefined : Commons.Style.space(30)
         text: String(root.volume).padStart(2, "0") + "%"
         color: Qt.rgba(root.widgetInk.r, root.widgetInk.g,
           root.widgetInk.b, root.muted ? 0.35 : 1)

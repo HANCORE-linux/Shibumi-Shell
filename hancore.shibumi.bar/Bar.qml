@@ -29,7 +29,7 @@ Item {
   SuiteRuntime.Provider {
     id: barRuntimeProvider
     pluginId: "hancore.shibumi.bar"
-    implementationVersion: "0.3.5"
+    implementationVersion: "0.3.6"
     owner: root
     host: suiteHostShell.host
     manifest: root.manifest
@@ -138,6 +138,7 @@ Item {
   // Observe actual edge changes, not unrelated shell.json rewrites. A wrong-axis
   // request must neither move this bar nor overwrite the other axis's memory.
   onNativePositionChanged: {
+    surfacePosition = ''
     if (!acceptsPosition(nativePosition)) return
     if (sideAxis) lastSide = nativePosition
     else lastHorizontal = nativePosition
@@ -188,10 +189,17 @@ Item {
     Qt.callLater(() => { foregroundAnimationEnabled = true })
   }
   readonly property var signPalette: specialShown ? null : clearSurface.item?.item ?? null
-  readonly property bool barMist: !specialShown && !!clearSurface.item?.mist
+  readonly property bool barMist: !!signPalette && !!clearSurface.item?.mist
+  readonly property bool preparingMist: !!clearEdge && (!clearSurface.item?.answer || clearSurface.item.mist)
+  readonly property string clearEdge: {
+    if (!surfaceVersion || !clearEnabled || nextSurface !== 'none') return ''
+    const side = targetVersion === 'light'
+    if (surface === 'none' || side === sideAxis) return position
+    return side ? rememberedEdges?.side || lastSide : rememberedEdges?.horizontal || lastHorizontal
+  }
   LazyLoader {
     id: clearSurface
-    active: !!root.visualTokens?.clearRequested && !root.shutdownPrepared
+    active: (!!root.visualTokens?.clearRequested || !!root.clearEdge) && !root.shutdownPrepared
     component: Core.ClearBar { bar: root }
   }
   readonly property var hostWidgetResolver: hostWidgetResolverService
@@ -2256,23 +2264,106 @@ Item {
     return -1
   }
 
-  // Serialize the first opt-in with Omarchy's own write to shell.json.
+  // Publish the opt-in before changing Glass to none, so it never renders as Opaque.
   property bool enablingClear: false
-  readonly property bool clearSettled: enablingClear && !visualTokens?.stateService?.writePending
-  onClearSettledChanged: if (clearSettled) Qt.callLater(finishClear)
-  function finishClear() {
-    if (!clearSettled) return
-    enablingClear = false
-    if (visualTokens?.stateService?.config?.clearBar) setBarBackground(false, true)
-  }
   function setBarBackground(glassy, clear = false) {
     if (!mutationAdmissionReady || typeof glassy !== 'boolean' || enablingClear) return
     if (clear && (!visualTokens || visualTokens.shellStyle === 'paper')) return
-    if (clear && !visualTokens.stateService?.config?.clearBar) {
-      enablingClear = visualTokens.stateService?.enableClearBar() === true
-      return
+    if (clear && !restoreStateService?.config?.clearBar)
+      enablingClear = restoreStateService?.enableClearBar() === true
+    else writeSurface(clear ? 'none' : glassy ? 'glassy' : 'opaque')
+  }
+  property var inheritedSurfaces: null
+  readonly property bool clearEnabled: restoreStateService?.config?.clearBar === true
+  onClearEnabledChanged: Qt.callLater(writeSurface)
+  function surfaceKey(style) { return ShellStyles.lookup(style)?.family === 'v2' ? 'v2' : style }
+  readonly property string surfaceVersion: mutationAdmissionReady && restoreStateService?.ready
+    ? surfaceKey(restoreStateService.config.presentation?.shellStyle || 'shibumi') : ''
+  readonly property string targetStyle: restoreStateService?.requestedConfig?.presentation?.shellStyle || ''
+  readonly property string targetVersion: surfaceKey(targetStyle) || surfaceVersion
+  // Prepare the requested surface without repainting the still-published version.
+  readonly property string surface: rememberedSurface(surfaceVersion)
+  readonly property string nextSurface: rememberedSurface(targetVersion)
+  function shown(k, v) { return v === 'glassy' || (v === 'none' && clearEnabled && k !== 'paper') ? v : 'opaque' }
+  readonly property var surfaceKeys: ['shibumi', 'v2', 'light', 'paper']
+  function surfaceMemory() {
+    const stored = barConfig?.shibumiSurface
+    return surfaceKeys.includes(stored?.of) && surfaceKeys.every(k => stored[k] === shown(k, stored[k])) ? stored : null
+  }
+  // Paper can own Opaque on disk even after a switch. Only none seen on Paper belongs to it.
+  property bool paperNone: false
+  function rememberedSurface(key) {
+    const saved = surfaceMemory() || inheritedSurfaces, raw = barConfig?.background
+    return saved && saved[key] && saved[saved.of] === shown(saved.of, raw)
+      && (paperNone || saved[key] !== saved[saved.of]) ? saved[key] : shown(key, raw)
+  }
+  // Coalesce restores across a burst. Recheck the live owner at expiry, not a queued snapshot.
+  property string surfacePosition: ''
+  readonly property bool surfaceBusy: !!restoreStateService?.writePending || layoutTransitionBusy
+    || providerSnapshotTransitionBusy || stateTransitionBusy || layoutSessions.some(s => s.active || s.returning)
+  onSurfaceBusyChanged: Qt.callLater(writeSurface)
+  onSurfaceVersionChanged: Qt.callLater(writeSurface)
+  onNextSurfaceChanged: Qt.callLater(writeSurface)
+  Timer { id: saveSurface; interval: 650; onTriggered: root.writeSurface('', true) }
+  function writeSurface(choice = '', settled = false) {
+    if (!surfaceVersion || !shell?.mutateShellConfig || barConfig?.id !== 'hancore.shibumi.bar') return
+    const old = barConfig.background, stored = surfaceMemory(), keys = surfaceKeys
+    // Until the first choice all four defaults can be reconstructed without a write.
+    if (stored) inheritedSurfaces = null
+    else if (!inheritedSurfaces) {
+      const initial = {of: surfaceVersion}
+      for (const k of keys) initial[k] = shown(k, old)
+      inheritedSurfaces = initial
     }
-    Quickshell.execDetached(['omarchy-bar', 'background', clear ? 'none' : glassy ? 'glassy' : 'opaque'])
+    const saved = inheritedSurfaces || stored, owner = saved[saved.of], key = surfaceVersion
+    saveSurface.stop()
+    if (!choice) {
+      // Prime on request; keep blur until the published Glass background is replaced.
+      glassSync.select(nextSurface === 'glassy' || old === 'glassy', old)
+      if (surfaceBusy) return
+      paperNone = old === 'none' && clearEnabled && (key === 'paper' || paperNone)
+      // A changed host background overrides the waiting restore for the published version.
+      if (owner === shown(saved.of, old)) {
+        if (saved[key] !== owner || surface !== shown(key, old)) {
+          if (!settled) { saveSurface.restart(); return }
+          choice = saved[key]
+        } else if (surface === owner) {
+          if (surfacePosition === position) writeNativePosition(position)
+          return
+        }
+      }
+    }
+    const next = {of: key}
+    for (const k of keys) next[k] = k === key ? choice || shown(key, old) : saved[k]
+    shell.mutateShellConfig(config => {
+      const bar = config.bar
+      if (bar.id !== barConfig.id || bar.background !== old) return
+      if (surfacePosition === position && (bar.position || '') === nativePosition) bar.position = position
+      surfacePosition = ''
+      bar.shibumiSurface = next
+      if (!choice || old === choice) return
+      bar.background = choice
+      delete bar.transparent
+      glassSync.select(choice === 'glassy', old)
+    })
+  }
+  // The host saves asynchronously. Serialize explicit targets, never reread shell.json.
+  Process {
+    id: glassSync
+    property string wanted: ''
+    property string last: ''
+    function select(enabled, previous) {
+      if (!last) last = previous === 'glassy' ? 'on' : 'off'
+      wanted = enabled ? 'on' : 'off'
+      dispatch()
+    }
+    function dispatch() {
+      if (running || last === wanted) return
+      last = wanted
+      command = ['omarchy-hyprland-toggle', 'bar-glassy', last]
+      running = true
+    }
+    onExited: if (last !== wanted) Qt.callLater(dispatch)
   }
 
   function run(command) {
@@ -2839,6 +2930,10 @@ Item {
 
   function observeStateSettlement(throughSerial, result) {
     const writer = restoreStateService
+    if (enablingClear && !writer.writePending) {
+      if (writer.config.clearBar && surfaceVersion !== 'paper') writeSurface('none')
+      enablingClear = false
+    }
     for (const call of activeRestoreCalls) {
       if (call.writer === writer && throughSerial > call.serial)
         call.settlements.push({serial: throughSerial, result: result,
@@ -2864,7 +2959,10 @@ Item {
       const completed = pendingAxisWrites.filter(item => item.writer === writer && item.serial <= throughSerial)
       pendingAxisWrites = pendingAxisWrites.filter(item => item.writer === writer && item.serial > throughSerial)
       if (result === "confirmed" && completed.length && completed[completed.length - 1].axis === layoutStateController.style.axis
-          && position !== nativePosition) writeNativePosition(position)
+          && position !== nativePosition) {
+        surfacePosition = position
+        Qt.callLater(writeSurface)
+      }
     }
     const revision = observedRevision === undefined ? writer.revision : observedRevision
     const next = []
@@ -3425,6 +3523,7 @@ Item {
 
   onBarConfigChanged: {
     if (!shutdownPrepared) applyBarConfig()
+    Qt.callLater(writeSurface)
   }
   onLayoutConfigChanged: {
     if (!shutdownPrepared) v1PluginReconcileTimer.restart()

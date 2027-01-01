@@ -71,7 +71,7 @@ for p in Path('/proc').glob('[0-9]*'):
     except OSError: pass
 print(json.dumps(rows));raise SystemExit(0 if len(rows)==1 else 1)
 ''')
-        for name, text in {"hyprctl":'{"int":10,"custom":"10 10 10 10"}', "fc-match":"monospace", "bash":"no"}.items():
+        for name, text in {"hyprctl":'{"int":10,"custom":"10 10 10 10"}', "fc-match":"monospace", "bash":"no", "omarchy-bar":"", "omarchy-hyprland-toggle":""}.items():
             path = base / "bin" / name
             path.write_text("#!/bin/sh\nprintf '%s\\n' '"+text+"'\n"); path.chmod(0o700)
         env = {"HOME":"/fixture/home", "XDG_CONFIG_HOME":"/fixture/home/.config", "XDG_CACHE_HOME":"/fixture/cache",

@@ -200,7 +200,7 @@ Column {
       : primary ? Commons.Util.alpha(root.activeStateColor, 0.08)
         : root.controller.controlFillColor
     border.width: root.controller.controlBorderWidth
-    border.color: confirmation
+    border.color: activeFocus ? root.foreground : confirmation
       ? root.controller.accentColor("color01")
       : primary ? Commons.Util.alpha(root.activeStateColor, 0.62)
         : actionPointer.containsMouse
@@ -458,7 +458,7 @@ Column {
           height: barLanding.tileHeight
           radius: root.controller.controlRadius
           color: barOption.optionFill
-          border.width: root.controller.controlBorderWidth
+          border.width: activeFocus ? 2 : root.controller.controlBorderWidth
           border.color: activeFocus ? root.foreground : root.surfaceBorder(
             barOption.modelData.active, optionPointer.containsMouse)
           activeFocusOnTab: true

@@ -24,7 +24,7 @@ shibumi-shell install --yes
 
 ```bash
 sudo pacman -S --needed ttf-material-symbols-variable
-git clone -b v0.3.5 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
+git clone -b v0.3.6 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
 ~/Shibumi-Shell/scripts/shibumi-suite install --yes
 ```
 
@@ -63,8 +63,8 @@ This also works if you installed the Omarchy package:
 
 ```sh
 [ -d ~/Shibumi-Shell ] || git clone https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell
-git -C ~/Shibumi-Shell fetch origin tag v0.3.5
-git -C ~/Shibumi-Shell checkout v0.3.5
+git -C ~/Shibumi-Shell fetch origin tag v0.3.6
+git -C ~/Shibumi-Shell checkout v0.3.6
 ~/Shibumi-Shell/scripts/shibumi-suite update --yes
 ```
 
@@ -104,12 +104,12 @@ More help: [Troubleshooting](development/troubleshooting.md)
 > `~/.config/omarchy/shell.json`. Older versions can lose your V3 layout.
 
 Uninstall with the current version, keeping your settings. Then install the
-older one, for example 0.3.4:
+older one, for example 0.3.5:
 
 ```sh
 shibumi-shell uninstall --keep-settings --yes
-git clone -b v0.3.4 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell-0.3.4
-~/Shibumi-Shell-0.3.4/scripts/shibumi-suite install --yes
+git clone -b v0.3.5 https://github.com/HANCORE-linux/Shibumi-Shell.git ~/Shibumi-Shell-0.3.5
+~/Shibumi-Shell-0.3.5/scripts/shibumi-suite install --yes
 ```
 
 To return to the newest version, [update](#update) as usual. Uninstalling also

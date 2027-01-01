@@ -89,7 +89,7 @@ def main():
                  b'  Connections {\n    target: root.shell\n    ignoreUnknownSignals: true\n    function onBarConfigChanged() { nativeCatalog.requestRefresh() }\n  }\n  readonly property string command:',
                  'State/config signal started or invalidated the catalog', True),
                 ('PluginUpdateService.qml', b'  readonly property string command:',
-                 b'  Connections {\n    target: root.barWidgetRegistry\n    ignoreUnknownSignals: true\n    function onRevisionChanged() { nativeCatalog.requestRefresh() }\n  }\n  readonly property string command:',
+                 b'  Connections {\n    target: root.shell?.barWidgetRegistry || null\n    ignoreUnknownSignals: true\n    function onRevisionChanged() { nativeCatalog.requestRefresh() }\n  }\n  readonly property string command:',
                  'widget-registry signal started or invalidated the catalog', True),
                 ('PluginUpdateService.qml', b'demand: catalogDemand.count > 0',
                  b'demand: root.available', 'last explicit release retained catalog authority', True),

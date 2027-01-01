@@ -75,14 +75,15 @@ Item {
       ? presentation.border !== false : presentation.v2Border !== false)
     : (presentation.v1Border === undefined
       ? presentation.border !== false : presentation.v1Border !== false)
-  readonly property bool panelBorderEnabled: family === "v3" ? presentation.v3PanelBorder === true : v2Shell
+  readonly property bool panelBorderEnabled: family === "v3" ? shellStyle === "light" && presentation.v3PanelBorder === true : v2Shell
     ? presentation.panelBorder !== false : borderEnabled
   readonly property bool shadowEnabled: !clear && (family === "v3" ? presentation.v3Shadow !== false : presentation.shadow === true)
   readonly property bool v2ShadowEnabled: presentation.v2Shadow !== false
   readonly property string paperColor: shellStyle === 'paper' ? stateService?.config?.v3PaperColor ?? '' : ''
   readonly property bool fixedPaper: paperColor === 'light' || paperColor === 'dark'
   readonly property bool paperLift: fixedPaper || (shellStyle === 'paper' && glass)
-  readonly property bool clearRequested: shellStyle !== 'paper' && bar?.barConfig?.background === 'none'
+  readonly property string surface: bar?.surface ?? bar?.barConfig?.background ?? 'opaque'
+  readonly property bool clearRequested: shellStyle !== 'paper' && surface === 'none'
     && stateService?.config?.clearBar === true
   property bool clear: false
   property bool inverted: false
@@ -99,12 +100,13 @@ Item {
   readonly property color pill: clear ? 'transparent' : Qt.rgba(paper.r, paper.g, paper.b, 0.18)
   readonly property color barBackground: Qt.rgba(paper.r, paper.g, paper.b, 0.94)
   readonly property color panelBackground: family === 'v3' ? bar.background : Qt.rgba(paper.r, paper.g, paper.b, 0.94)
-  readonly property bool glassRequested: !clear && bar?.barConfig?.background === "glassy"
+  readonly property bool glassRequested: !clear && surface === "glassy"
+  readonly property bool probeGlass: glassRequested || (!clear && bar?.nextSurface === 'glassy')
   property var blurProbe: null
   property bool blurEnabled: false
-  onGlassRequestedChanged: refreshBlur()
+  onProbeGlassChanged: refreshBlur()
   function refreshBlur() {
-    if (!glassRequested) {
+    if (!probeGlass) {
       blurEnabled = false
       if (blurProbe) blurProbe.destroy()
       blurProbe = null
@@ -154,6 +156,8 @@ Item {
   readonly property int pillBorderWidth: borderEnabled && (!clear || family === 'v1') ? 1 : 0
   readonly property color panelBorder: pillBorder
   readonly property int panelBorderWidth: panelBorderEnabled ? 1 : 0
+  // Hosted panels have no Paper sheet to draw the outer rim for them.
+  readonly property int hostedPanelBorderWidth: shellStyle === 'paper' ? pillBorderWidth : panelBorderWidth
   readonly property int panelRadius: v2Shell
     ? Commons.Style.space(6) : family === 'v3' ? 14 : pillRadius
   readonly property color shellShadow: Qt.rgba(0, 0, 0, 0.46)

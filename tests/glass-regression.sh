@@ -116,6 +116,13 @@ ShellRoot {
         if (!Qt.colorEqual(tokens.tag.sign, state.selectedColor)
             || !Qt.colorEqual(tokens.tag.markedSign, state.selectedColor)) return Qt.exit(14)
         for (const v3PaperColor of ['', 'light', 'dark']) {
+          for (const v3Border of [false,true]) for (const v3PanelBorder of [false,true]) {
+            for (const shellStyle of ['light','paper']) {
+              state.config = {presentation:{shellStyle,v3Border,v3PanelBorder}, v3PaperColor}
+              if (tokens.panelBorderWidth !== Number(shellStyle === 'light' && v3PanelBorder)) return Qt.exit(31)
+              if (tokens.hostedPanelBorderWidth !== Number(shellStyle === 'paper' ? v3Border : v3PanelBorder)) return Qt.exit(30)
+            }
+          }
           state.config = {presentation:{shellStyle:'paper'}, v3PaperColor}
           if (!tokens.glass || tokens.castShadow || tokens.glassLabelAlpha !== .92 || tokens.mark.a > .161
               || !near(tokens.plateFill, .55) || !near(tokens.cardFill, .75)) return Qt.exit(11)
@@ -125,6 +132,9 @@ ShellRoot {
         const accent = tokens.accent, thread = tokens.cord, palette = tokens.steps.text(state.selectedColor)
         state.config = {presentation:{shellStyle:'light'}, v3FrameColor:'color01'}
         const frame = tokens.frame
+        state.selectedColor = tokens.dark ? 'white' : 'black'
+        if (tokens.frame.strength > .75 || !(tokens.frame.flash >= .9)) return Qt.exit(31)
+        state.selectedColor = '#df8087'
         state.config = {presentation: {shellStyle: "notch", frost: true}}
         if (Array.from(parts).filter(p => p.width > 0).length !== 32
             || chrome.blurRows[0].x >= chrome.blurRows[31].x) return Qt.exit(2)

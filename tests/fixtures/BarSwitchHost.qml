@@ -19,15 +19,22 @@ ShellRoot {
   // Fixture precondition: explicitly configure the inert official audio provider;
   // the scoped resolver correctly refuses an unconfigured backend. No admission bypass.
   readonly property var hardware: ["memory", "cpu", "temperature", "gpu", "storage"].map(n => "hancore.shibumi." + n)
-  property var layout: ({left:["hancore.shibumi.status","hancore.shibumi.audio","hancore.shibumi.brightness"],center:["hancore.shibumi.center"],right:["omarchy.audio"].concat(hardware)})
-  property var config: ({id:stock?"omarchy.bar":"hancore.shibumi.bar",position:step[1],layout:layout})
+  property var layout: ({left:["hancore.shibumi.status","hancore.shibumi.audio","hancore.shibumi.brightness"],center:["hancore.shibumi.center"],right:["omarchy.audio","hancore.shibumi.power-profile"].concat(hardware)})
+  property var config: ({id:stock?"omarchy.bar":"hancore.shibumi.bar",position:step[1],layout:layout,background:'none'})
   QtObject {
     id: state
     property bool ready: true
     property color selectedColor: "#7aa2f7"
     property int revision: 0
-    property var config: {const c=Config.defaultConfig();c.presentation.shellStyle=scene.stock?"shibumi":scene.step[0];return Config.normalize(c)}
-    function groupSettingsForVariant(group, variant) {return config.widgets[group] || ({})}
+    property var config: published
+    property var requestedConfig: config
+    property bool writePending: false
+    readonly property var published: {const c=Config.defaultConfig();c.presentation.shellStyle=scene.stock?"shibumi":scene.step[0];return Config.normalize(c)}
+    function groupSettingsForVariant(group, variant) {
+      if (group === "G6" && variant === "v1") return {displayMode:"icon"}
+      if (group === "G14") return {enabled:true, displayMode:variant === "v2" ? "text" : "full"}
+      return config.widgets[group] || ({})
+    }
   }
   QtObject {id: notifications; property bool liveAvailable:true; property string historyState:"ready"; property var pendingModel:({count:2}); property var pastModel:({count:3}); property bool doNotDisturb:false}
   QtObject {id: statusService; property var notificationService:notifications; property bool stayAwake:false; property bool notificationsSilenced:false; property bool recording:false; property bool voxtypeActive:false}
@@ -37,7 +44,11 @@ ShellRoot {
     id: host
     property var bar: scene.currentBar
     property var shellConfig: ({bar:scene.config})
-    function serviceFor(id) {return ({"hancore.shibumi.state":state,"hancore.shibumi.status":statusService,"hancore.shibumi.update-center":updates,"hancore.shibumi.audio":audioService,"hancore.shibumi.brightness":monitor})[id] || null}
+    property int writes: 0
+    function mutateShellConfig(write) { writes++; write(shellConfig); bar.barConfigChanged(); return true }
+    function serviceFor(id) {
+      if (id === "hancore.shibumi.power-state") return {profileAvailable:true, activeProfile:"balanced", activeProfileShortName:"BAL", activeProfileLabel:"Balanced"}
+      return ({"hancore.shibumi.state":state,"hancore.shibumi.status":statusService,"hancore.shibumi.update-center":updates,"hancore.shibumi.audio":audioService,"hancore.shibumi.brightness":monitor})[id] || null}
     function firstPartyServiceFor(id) {return null}
     function pluginShellForId(id) {return host}
     function pluginShellForBarEntry(id, name) {return host}
@@ -50,7 +61,7 @@ ShellRoot {
     property var widgets: {void(revision);const out={};for(const id of Object.keys(scene.components))out[id]={component:scene.components[id],metadata:{pluginId:id,allowMultiple:false}};return out}
     function metadataFor(id) {return widgets[id] ? widgets[id].metadata : null}
   }
-  Brightness.Service {id: monitor; shell:host; barWidgetRegistry:registry}
+  Brightness.Service {id: monitor; shell:host; panelComponent:scene.components["omarchy.monitor"] || null}
   Loader {
     id: suiteLoader
     active: !scene.stock
@@ -135,6 +146,37 @@ ShellRoot {
     }
     const ready=row.bar && row.bell && row.brightness && ["center","update","tray","audio","monitor"].every(k=>row[k].present && row[k].bound && row[k].loader===Loader.Ready)
     if(!ready && Date.now()<stepDeadline){pace.interval=100;pace.restart();return}
+    if (index === 0) {
+      function visit(style, expected, choice, clear = true) {
+        const c = Config.defaultConfig(); c.presentation.shellStyle = style; c.clearBar = clear
+        state.config = Config.normalize(c)
+        b.writeSurface('', true)
+        if (scene.config.background !== expected) return Qt.exit(2)
+        if (choice) b.setBarBackground(choice === 'glassy', choice === 'none')
+      }
+      visit('fit', 'none', null, false); if (host.writes) return Qt.exit(2)
+      visit('fit', 'none', 'none') // unlatched V1 showed Opaque
+      visit('shibumi', 'opaque', 'none')
+      visit('full', 'none', 'opaque')
+      visit('light', 'opaque', 'glassy')
+      visit('paper', 'opaque', 'opaque')
+      scene.config.background = 'none'; b.barConfigChanged(); b.writeSurface() // none on Paper is not Clear on Fit
+      visit('fit', 'opaque'); visit('paper', 'opaque', 'opaque')
+      const writes = host.writes; visit('dock', 'opaque')
+      if (!writes || host.writes !== writes) return Qt.exit(2)
+      scene.config.background = 'none'; b.barConfigChanged(); b.writeSurface() // cycle while Paper still owns Opaque
+      visit('light', 'glassy'); visit('paper', 'opaque'); visit('shibumi', 'none'); visit('fit', 'none')
+      const before = host.writes
+      state.writePending = true; visit('light', 'none')
+      state.writePending = false; b.writeSurface()
+      if (b.surface !== 'glassy' || host.writes !== before) return Qt.exit(2)
+      scene.config.background = 'opaque'; b.barConfigChanged(); b.writeSurface('', true)
+      if (b.surface !== 'opaque' || scene.config.shibumiSurface.light !== 'opaque') return Qt.exit(2)
+      visit('fit', 'none'); visit('light', 'opaque')
+      delete scene.config.position; b.barConfigChanged(); b.surfacePosition = b.position
+      visit('paper', 'opaque'); if (scene.config.position !== b.position) return Qt.exit(2)
+      state.config = Qt.binding(() => state.published)
+    }
     console.log("BAR_SWITCH_STEP "+JSON.stringify(row))
     census.running=true
   }
@@ -157,7 +199,7 @@ ShellRoot {
   Timer {id:pace; interval:1200; onTriggered:scene.record()}
   Component.onCompleted: {
     const sources={"omarchy.audio":"AudioTestPanel.qml","omarchy.monitor":"MonitorTestPanel.qml","omarchy.tray":"StatusTestWidget.qml","omarchy.system-update":"StatusTestWidget.qml"}
-    for(const id of scene.layout.left.concat(scene.layout.center,hardware,["hancore.shibumi.update-center"]))sources[id]=id+"/BarWidget.qml"
+    for(const id of scene.layout.left.concat(scene.layout.center,hardware,["hancore.shibumi.update-center","hancore.shibumi.power-profile"]))sources[id]=id+"/BarWidget.qml"
     const out={};for(const id of Object.keys(sources)){const c=Qt.createComponent("file:///fixture/"+sources[id]);if(c.status!==Component.Ready){console.error(c.errorString());Qt.exit(2);return}out[id]=c}
     components=out;stepDeadline=Date.now()+4500;pace.start()
   }

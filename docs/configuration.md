@@ -24,6 +24,8 @@ them.
 
 ### Bar Surface
 
+Each bar version keeps its own choice, including separate choices for V3 Light and V3 Paper.
+
 | Option | What it does |
 | --- | --- |
 | **Opaque** | Solid bar and panels |

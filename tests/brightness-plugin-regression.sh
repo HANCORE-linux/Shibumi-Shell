@@ -62,10 +62,8 @@ rg -Fq 'property var bar: Qt.isQtObject(shell) && "bar" in shell ? shell.bar : n
   || fail "monitor service does not guard the versioned active bar facade"
 rg -Fq 'embed.resolveComponent("", "omarchy.monitor")' "$service" \
   || fail "monitor service does not retain the official Omarchy owner"
-rg -Fq 'property var barWidgetRegistry: null' "$service" \
-  || fail "scoped monitor service cannot receive the accepted widget snapshot"
-rg -Fq 'registry: root.barWidgetRegistry' "$service" \
-  || fail "scoped monitor service does not use the accepted native component"
+if rg -Fq 'barWidgetRegistry' "$service"; then fail "monitor requests the full widget catalog"; fi
+rg -Fq 'root.omarchyPath + "/shell/plugins/panels/monitor"' "$service" || fail "missing built-in monitor manifest route"
 rg -Fxq '    registryOnly: root.scopedHost' "$service" \
   || fail "scoped monitor service falls through to wider registry access"
 rg -Fq '"barWidgetRegistry" in bar' "$repo_root/hancore.shibumi.brightness/HostWidgetEmbed.qml" \

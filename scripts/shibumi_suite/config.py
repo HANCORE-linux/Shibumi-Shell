@@ -755,7 +755,7 @@ def remove_suite(
             for entry in restored_layout[section]:
                 if section != "tray" and (pid := entry_id(entry)) in returning:
                     _set_clone_visible(result, installed, pid, visible=True)
-        for key in ("transparent", "background"):
+        for key in ("transparent", "background", "shibumiSurface"):
             if key in current_bar:
                 result["bar"][key] = copy.deepcopy(current_bar[key])
             else:
@@ -774,6 +774,7 @@ def remove_suite(
     if result["bar"].get("style") == "shibumi":
         result["bar"].pop("style", None)
     if not keep_settings:
+        result["bar"].pop("shibumiSurface", None)
         result["bar"].pop("shibumi", None)
     if retained_layout(result) is not None:
         # The snapshot plus restored stock bar must fit the canonical parser.

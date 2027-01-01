@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "hancore.shibumi.ai",
   "name": "Shibumi AI Usage",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "author": "HANCORE",
   "license": "MIT",
   "description": "Shibumi Claude, Codex, and OpenCode usage presentation.",
